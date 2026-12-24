@@ -1,0 +1,233 @@
+import React, { useState, useEffect } from 'react';
+import { certificateService } from '../services/certificateService';
+import { Certificate } from '../types';
+import { CertificateTemplate, ScaledCertificatePreview } from '../components/certificate/CertificateTemplate';
+import { downloadCertificatePdf } from '../utils/pdfExport';
+import { useAuth } from '../context/AuthContext';
+import {
+  ShieldCheck,
+  Printer,
+  Download,
+  Copy,
+  Check,
+  ArrowLeft,
+  RefreshCw,
+  ExternalLink,
+  Lock,
+} from 'lucide-react';
+
+interface CertificateViewPageProps {
+  certificateId: string;
+  navigate: (path: string) => void;
+}
+
+export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
+  certificateId,
+  navigate,
+}) => {
+  const { currentUser, isAdmin } = useAuth();
+  const [certificate, setCertificate] = useState<Certificate | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  useEffect(() => {
+    const fetchCert = async () => {
+      if (!certificateId) {
+        setError('No certificate ID specified.');
+        setLoading(false);
+        return;
+      }
+      try {
+        setLoading(true);
+        setError(null);
+        const cert = await certificateService.getCertificateByCertificateId(certificateId);
+        if (!cert) {
+          setError('Certificate not found in registry.');
+        } else {
+          setCertificate(cert);
+        }
+      } catch (err: any) {
+        console.error('Error fetching certificate:', err);
+        setError('Failed to load certificate record.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCert();
+  }, [certificateId]);
+
+  const certElementId = 'certificate-canvas';
+
+  const handleDownloadPdf = async () => {
+    if (!certificate) return;
+    try {
+      setDownloadingPdf(true);
+      const filename = `CraftoLearn-Certificate-${certificate.certificateId}.pdf`;
+      await downloadCertificatePdf(certElementId, filename);
+    } catch (err) {
+      console.error('Error downloading PDF:', err);
+      window.print();
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const verificationUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/verify-certificate/${certificate?.certificateId || certificateId}`;
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(verificationUrl);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center p-6">
+        <div className="text-center space-y-3">
+          <RefreshCw className="w-8 h-8 text-stone-400 animate-spin mx-auto" />
+          <p className="text-sm font-bold text-stone-700">Loading Certificate...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !certificate) {
+    return (
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-stone-200 rounded-3xl p-8 text-center space-y-4 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-bold text-stone-900">Certificate Not Found</h2>
+          <p className="text-xs text-stone-600">
+            {error || 'The requested certificate could not be located in our registry.'}
+          </p>
+          <div className="pt-2 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => navigate(`/verify-certificate/${certificateId}`)}
+              className="w-full py-2.5 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800 transition-colors"
+            >
+              Verify in Public Registry
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/learn')}
+              className="w-full py-2.5 border border-stone-200 text-stone-700 rounded-xl text-xs font-bold hover:bg-stone-100 transition-colors"
+            >
+              Return to Learn Hub
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F7F7F5] py-5 sm:py-8 px-3 sm:px-6 lg:px-8 print:p-0 print:bg-white print:min-h-0">
+      <div className="max-w-[1160px] mx-auto space-y-5 print:max-w-none print:space-y-0">
+        {/* Top Navigation & Action Controls (Hidden in Print) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-white border border-[#E4E4DF] rounded-xl print:hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate('/account')}
+              className="p-2 border border-[#E4E4DF] hover:border-[#C8C8C0] hover:bg-[#F7F7F5] rounded-lg text-[#111111] transition-colors cursor-pointer shrink-0"
+              title="Back to Account"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#111111] flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#059669]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#059669]" />
+                Verified STEM Credential
+              </span>
+              <h2 className="text-sm font-bold text-[#111111] truncate">
+                {certificate.projectNameSnapshot}
+              </h2>
+              <p className="text-[11px] font-mono text-[#5C5C56]">
+                {certificate.certificateId}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E4E4DF] hover:border-[#C8C8C0] bg-white hover:bg-[#F7F7F5] text-[#111111] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#059669]" />
+                  <span className="text-[#059669]">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 text-[#5C5C56]" />
+                  <span>Copy Verify Link</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate(`/verify-certificate/${certificate.certificateId}`)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E4E4DF] hover:border-[#C8C8C0] bg-[#F4F4F1] hover:bg-[#EAEAE5] text-[#111111] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-[#5C5C56]" />
+              <span>Public Verification</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={downloadingPdf}
+              onClick={handleDownloadPdf}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FF4D00] hover:bg-[#E04400] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {downloadingPdf ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Exporting PDF...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download PDF</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#111111] hover:bg-[#262626] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Responsive Scaled A4 Landscape Certificate Display */}
+        <div className="certificate-print-wrapper bg-white border border-[#E4E4DF] rounded-xl p-2 sm:p-5 print:border-none print:rounded-none print:p-0 print:bg-white">
+          <ScaledCertificatePreview>
+            <CertificateTemplate
+              elementId={certElementId}
+              certificate={certificate}
+              verificationUrl={verificationUrl}
+            />
+          </ScaledCertificatePreview>
+        </div>
+      </div>
+    </div>
+  );
+};

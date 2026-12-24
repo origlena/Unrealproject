@@ -1,0 +1,182 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --color-ori-bg: #F7F7F5;
+  --color-ori-surface: #FFFFFF;
+  --color-ori-primary: #111111;
+  --color-ori-primary-hover: #262626;
+  --color-ori-accent: #FF4D00;
+  --color-ori-accent-dark: #E04400;
+  --color-ori-accent-light: #FFF5F0;
+  --color-ori-text: #111111;
+  --color-ori-muted: #5C5C56;
+  --color-ori-border: #E4E4DF;
+  --color-ori-border-hover: #C8C8C0;
+  --color-ori-pill: #F4F4F1;
+}
+
+[data-theme="marketplace"] {
+  --color-ori-bg: #F7F7F5;
+  --color-ori-surface: #FFFFFF;
+  --color-ori-primary: #111111;
+  --color-ori-primary-hover: #262626;
+  --color-ori-accent: #FF4D00;
+  --color-ori-accent-dark: #E04400;
+  --color-ori-accent-light: #FFF5F0;
+  --color-ori-text: #111111;
+  --color-ori-muted: #5C5C56;
+  --color-ori-border: #E4E4DF;
+  --color-ori-border-hover: #C8C8C0;
+  --color-ori-pill: #F4F4F1;
+}
+
+@layer base {
+  body {
+    @apply bg-[#F7F7F5] text-[#111111] font-sans antialiased selection:bg-[#FF4D00]/15 selection:text-[#111111];
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-sans tracking-tight text-[#111111] font-bold;
+  }
+  code, pre {
+    @apply font-mono;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.technical-grid {
+  background-color: #F4F4F1;
+  background-image: radial-gradient(#D1D1C7 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  header, footer, nav, aside, .print\:hidden {
+    display: none !important;
+  }
+
+  .certificate-print-wrapper {
+    width: 297mm !important;
+    height: 210mm !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: #FFFDF7 !important;
+    overflow: hidden !important;
+  }
+
+  .certificate-preview-host,
+  .certificate-scale-outer,
+  .certificate-scale-inner {
+    width: 297mm !important;
+    height: 210mm !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .certificate-container,
+  #certificate-canvas {
+    width: 297mm !important;
+    height: 210mm !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+    page-break-before: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    cursor: default;
+  }
+}
+
+/* Continuous Marquee Ticker Keyframes & Animation */
+@keyframes marqueeContinuous {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee-smooth {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marqueeContinuous 32s linear infinite;
+}
+
+.animate-marquee-smooth-fast {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marqueeContinuous 20s linear infinite;
+}
+
+.animate-marquee-smooth-slow {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marqueeContinuous 48s linear infinite;
+}
+
+.animate-marquee-smooth:hover,
+.animate-marquee-smooth-fast:hover,
+.animate-marquee-smooth-slow:hover,
+.marquee-paused {
+  animation-play-state: paused !important;
+}
+
+/* Pulse Glow & Gradient Highlights */
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px rgba(234, 88, 12, 0.4));
+  }
+  50% {
+    opacity: 0.85;
+    filter: drop-shadow(0 0 8px rgba(234, 88, 12, 0.7));
+  }
+}
+
+.glow-accent {
+  animation: pulseGlow 2.5s ease-in-out infinite;
+}
+
+
+

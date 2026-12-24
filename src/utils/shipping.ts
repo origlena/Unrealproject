@@ -1,0 +1,43 @@
+export const FREE_SHIPPING_THRESHOLD = 999;
+export const STANDARD_SHIPPING_FEE = 79;
+
+/**
+ * Validates whether a 6-digit Indian PIN code is serviceable in West Bengal.
+ * West Bengal PIN codes span 700xxx–736xxx and 738xxx–743xxx (737xxx is Sikkim).
+ */
+export function isValidIndianPincode(pincode: string): boolean {
+  return /^[1-9]\d{5}$/.test(String(pincode || '').trim());
+}
+
+export function isWestBengalPincode(pincode: string): boolean {
+  const clean = String(pincode || '').trim();
+  if (!isValidIndianPincode(clean)) return false;
+  const prefix = Number(clean.slice(0, 3));
+  return prefix >= 700 && prefix <= 743 && prefix !== 737;
+}
+
+export function checkShippingServiceability(
+  pincode: string,
+  scope: 'WB_ONLY' | 'PAN_INDIA'
+): { serviceable: boolean; reason?: string } {
+  const clean = String(pincode || '').trim();
+  if (!isValidIndianPincode(clean)) {
+    return {
+      serviceable: false,
+      reason: 'Please enter a valid 6-digit Indian PIN code.',
+    };
+  }
+  if (scope === 'WB_ONLY' && !isWestBengalPincode(clean)) {
+    return {
+      serviceable: false,
+      reason:
+        'Shipping is currently available only within West Bengal (PIN codes 700001–743999, excluding Sikkim 737xxx).',
+    };
+  }
+  return { serviceable: true };
+}
+
+export function computeShippingFee(subtotal: number): number {
+  if (subtotal <= 0) return 0;
+  return subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+}

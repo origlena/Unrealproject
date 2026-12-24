@@ -1,0 +1,212 @@
+import { apiRequest } from '../lib/api';
+import { storeDelete, storeGet, storeList, storeUpdate } from '../lib/supabaseStore';
+import { Order, OrderStatus, PaymentStatus } from '../types';
+
+const ORDERS = 'orders';
+
+export interface PublicOrderTrackingResult {
+  orderId: string;
+  orderNumber: string;
+  paymentStatus: string;
+  fulfillmentStatus: string;
+  orderStatus: string;
+  courierName: string | null;
+  trackingId: string | null;
+  trackingUrl: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  totalAmount: number;
+  itemCount: number;
+  destination: {
+    city: string;
+    state: string;
+    pincodeMasked: string;
+  };
+  milestones: Array<{
+    key: string;
+    label: string;
+    completed: boolean;
+    timestamp: string | null;
+  }>;
+}
+
+const mapOrder = (data: Record<string, any>): Order => {
+  const addr = data.shippingAddress || {};
+  return {
+    id: data.id || '',
+    userId: data.userId || '',
+    userEmail: data.userEmail || data.customerEmail || '',
+    items: Array.isArray(data.items)
+      ? data.items.map((item: any) => ({
+          productId: item.productId || item.itemId || '',
+          productName: item.productName || item.name || item.title || 'Item',
+          productSlug: item.productSlug || item.slug || '',
+          price: Number(item.price ?? item.unitPrice ?? 0),
+          quantity: Number(item.quantity ?? 1),
+          subtotal: Number(
+            item.subtotal ??
+              item.lineTotal ??
+              Number(item.price ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1)
+          ),
+          thumbnail: item.thumbnail || '',
+          sku: item.sku || '',
+          projectId: item.projectId || null,
+          linkedProjectSlug: item.linkedProjectSlug || null,
+        }))
+      : [],
+    subtotal: Number(data.subtotal) || 0,
+    discount: Number(data.discount ?? data.discountAmount) || 0,
+    shipping: Number(data.shipping ?? data.shippingFee) || 0,
+    total: Number(data.total ?? data.totalAmount) || 0,
+    currency: data.currency === 'INR' ? '₹' : data.currency || '₹',
+    paymentMethod: data.paymentMethod || 'razorpay',
+    paymentStatus: (data.paymentStatus as PaymentStatus) || 'pending',
+    paymentProofUrl: data.paymentProofUrl || '',
+    paymentProofSubmittedAt: data.paymentProofSubmittedAt || '',
+    paymentProofNotes: data.paymentProofNotes || '',
+    paymentVerifiedAt: data.paymentVerifiedAt || data.paidAt || '',
+    paymentVerifiedBy:
+      data.paymentVerifiedBy ||
+      (data.paymentSource === 'razorpay' || data.paymentSource === 'webhook' || data.paymentSource === 'verify'
+        ? 'Razorpay'
+        : ''),
+    paymentRejectedAt: data.paymentRejectedAt || '',
+    paymentRejectedBy: data.paymentRejectedBy || '',
+    paymentRejectionReason: data.paymentRejectionReason || data.paymentFailureReason || '',
+    orderStatus: (data.orderStatus as OrderStatus) || 'pending',
+    trackingNumber: data.trackingNumber || data.trackingId || '',
+    shippingAddress: {
+      fullName: addr.fullName || data.customerName || '',
+      email: addr.email || data.customerEmail || data.userEmail || '',
+      phone: addr.phone || data.customerPhone || '',
+      addressLine1: addr.addressLine1 || '',
+      addressLine2: addr.addressLine2 || '',
+      city: addr.city || '',
+      state: addr.state || '',
+      postalCode: addr.postalCode || addr.pincode || '',
+      country: addr.country || 'India',
+    },
+    notes: data.notes || '',
+    createdAt: data.createdAt || new Date().toISOString(),
+    updatedAt: data.updatedAt || new Date().toISOString(),
+    ...(data.razorpayOrderId ? { razorpayOrderId: data.razorpayOrderId } : {}),
+    ...(data.razorpayPaymentId ? { razorpayPaymentId: data.razorpayPaymentId } : {}),
+    ...(data.fulfillmentStatus ? { fulfillmentStatus: data.fulfillmentStatus } : {}),
+    ...(data.couponCode ? { couponCode: data.couponCode } : {}),
+  } as Order;
+};
+
+export const orderService = {
+  async createServerOrder(payload: {
+    items: Array<{
+      productId?: string;
+      projectId?: string;
+      itemType?: 'product' | 'project';
+      quantity: number;
+    }>;
+    shippingAddress: {
+      fullName: string;
+      phone: string;
+      email: string;
+      addressLine1: string;
+      addressLine2?: string;
+      city: string;
+      state: string;
+      pincode: string;
+    };
+    couponCode?: string;
+    notes?: string;
+  }): Promise<{
+    order: any;
+    razorpay: { keyId: string; orderId: string; amount: number; currency: string } | null;
+  }> {
+    return apiRequest('/api/orders/create', {
+      method: 'POST',
+      authRequired: true,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async trackOrderPublic(params: {
+    orderId: string;
+    email?: string;
+    phone?: string;
+  }): Promise<PublicOrderTrackingResult> {
+    const res = await apiRequest<{ tracking: PublicOrderTrackingResult }>('/api/orders/track', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+    return res.tracking;
+  },
+
+  async getUserOrders(userId: string, userEmail?: string): Promise<Order[]> {
+    try {
+      const all = (await storeList(ORDERS, { authRequired: true })).map(mapOrder);
+      const email = userEmail?.toLowerCase().trim();
+      return all
+        .filter((o) => o.userId === userId || (email && o.userEmail?.toLowerCase() === email))
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    } catch (error) {
+      console.error('Error fetching user orders:', error);
+      return [];
+    }
+  },
+
+  async getAllOrders(): Promise<Order[]> {
+    try {
+      const all = (await storeList(ORDERS, { authRequired: true })).map(mapOrder);
+      return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    } catch (error) {
+      console.error('Error fetching all orders:', error);
+      return [];
+    }
+  },
+
+  async getOrderById(id: string): Promise<Order | null> {
+    try {
+      const doc = await storeGet(ORDERS, id.trim(), { authRequired: true });
+      return doc ? mapOrder(doc) : null;
+    } catch (error) {
+      console.error('Error getting order by id:', error);
+      return null;
+    }
+  },
+
+  async updateOrderStatus(
+    id: string,
+    updates:
+      | OrderStatus
+      | {
+          orderStatus?: OrderStatus;
+          paymentStatus?: PaymentStatus;
+          trackingNumber?: string;
+        }
+  ): Promise<void> {
+    const payload: any = {};
+    if (typeof updates === 'string') {
+      payload.orderStatus = updates;
+      payload.fulfillmentStatus = updates;
+    } else {
+      if (updates.orderStatus) {
+        payload.orderStatus = updates.orderStatus;
+        payload.fulfillmentStatus = updates.orderStatus;
+      }
+      if (updates.paymentStatus) payload.paymentStatus = updates.paymentStatus;
+      if (updates.trackingNumber !== undefined) {
+        payload.trackingNumber = updates.trackingNumber;
+        payload.trackingId = updates.trackingNumber;
+      }
+    }
+    await storeUpdate(ORDERS, id, payload);
+  },
+
+  async updatePaymentStatus(id: string, paymentStatus: PaymentStatus): Promise<void> {
+    await storeUpdate(ORDERS, id, { paymentStatus });
+  },
+
+  async deleteOrder(id: string): Promise<void> {
+    await storeDelete(ORDERS, id);
+  },
+};

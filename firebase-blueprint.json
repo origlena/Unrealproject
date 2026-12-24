@@ -1,0 +1,473 @@
+{
+  "entities": {
+    "users": {
+      "title": "User Profiles",
+      "description": "User profile with role-based access control",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "phone": { "type": "string" },
+        "bio": { "type": "string" },
+        "specialization": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "shippingAddress": { "type": "object" },
+        "role": { "type": "string", "enum": ["customer", "educator", "admin"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "products": {
+      "title": "STEM Products",
+      "description": "Hardware kits and learning packs",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "shortDescription": { "type": "string" },
+        "price": { "type": "number" },
+        "compareAtPrice": { "type": "number" },
+        "currency": { "type": "string" },
+        "images": { "type": "array" },
+        "thumbnail": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "stock": { "type": "number" },
+        "sku": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "difficulty": { "type": "string" },
+        "estimatedBuildTime": { "type": "string" },
+        "recommendedClass": { "type": "string" },
+        "learningOutcomes": { "type": "array" },
+        "includedItems": { "type": "array" },
+        "projectId": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "slug", "price", "status"]
+    },
+    "categories": {
+      "title": "Categories",
+      "description": "Product categories",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "image": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "slug"]
+    },
+    "projects": {
+      "title": "Learning Projects",
+      "description": "Interactive STEM projects and QR code tutorial modules",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "thumbnail": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "estimatedTime": { "type": "string" },
+        "learningObjectives": { "type": "array" },
+        "components": { "type": "array" },
+        "modules": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["title", "slug", "status"]
+    },
+    "orders": {
+      "title": "Orders",
+      "description": "Customer kit purchases",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "shipping": { "type": "number" },
+        "total": { "type": "number" },
+        "currency": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] },
+        "orderStatus": { "type": "string", "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"] },
+        "shippingAddress": { "type": "object" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "items", "total", "paymentStatus", "orderStatus"]
+    },
+    "faqs": {
+      "title": "FAQs",
+      "description": "Frequently asked questions",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string" },
+        "answer": { "type": "string" },
+        "category": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["question", "answer"]
+    },
+    "hero_banners": {
+      "title": "Hero Carousel Banners",
+      "description": "Customizable homepage hero showcase graphic banners",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "mobileImageUrl": { "type": "string" },
+        "linkUrl": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["imageUrl", "isActive"]
+    },
+    "announcements": {
+      "title": "Site Announcements",
+      "description": "Broadcast banners and alerts",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "active": { "type": "boolean" },
+        "type": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "message"]
+    },
+    "content": {
+      "title": "Site Settings",
+      "description": "Store configuration and global metadata",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "supportEmail": { "type": "string" },
+        "supportPhone": { "type": "string" },
+        "currencySymbol": { "type": "string" },
+        "currencyCode": { "type": "string" },
+        "freeShippingThreshold": { "type": "number" },
+        "standardShippingFee": { "type": "number" }
+      }
+    },
+    "user_progress": {
+      "title": "Learning Progress",
+      "description": "Student lesson completion and module progress per project",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "completedSteps": { "type": "array" },
+        "completedModules": { "type": "array" },
+        "totalSteps": { "type": "number" },
+        "isCompleted": { "type": "boolean" },
+        "lastAccessedAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "projectId"]
+    },
+    "submissions": {
+      "title": "Project Submissions",
+      "description": "Student proof-of-build project submissions for verification",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectTitle": { "type": "string" },
+        "photoUrls": { "type": "array" },
+        "videoUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "codeUrl": { "type": "string" },
+        "reflection": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "feedback": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "projectId", "status"]
+    },
+    "coupons": {
+      "title": "Discount Coupons",
+      "description": "Promotional discount codes for checkout",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "discountType": { "type": "string", "enum": ["percentage", "fixed"] },
+        "discountValue": { "type": "number" },
+        "minOrderAmount": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "expiryDate": { "type": "string" }
+      },
+      "required": ["code", "discountType", "discountValue"]
+    },
+    "feedback": {
+      "title": "User Feedback and Reviews",
+      "description": "Customer feedback, ratings, and reviews submissions",
+      "type": "object",
+      "properties": {
+        "message": { "type": "string" },
+        "rating": { "type": "number" },
+        "name": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "subject": { "type": "string" },
+        "inquiryType": { "type": "string" },
+        "projectName": { "type": "string" },
+        "isFeatured": { "type": "boolean" },
+        "isApproved": { "type": "boolean" },
+        "verifiedBuyer": { "type": "boolean" },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["message"]
+    },
+    "certificates": {
+      "title": "Issued STEM Certificates",
+      "description": "Academic certificates issued upon project build approval",
+      "type": "object",
+      "properties": {
+        "certificateId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectTitle": { "type": "string" },
+        "projectSlug": { "type": "string" },
+        "submissionId": { "type": "string" },
+        "issuedAt": { "type": "string" },
+        "status": { "type": "string", "enum": ["issued", "revoked"] },
+        "approvedBy": { "type": "string" },
+        "verificationUrl": { "type": "string" }
+      },
+      "required": ["certificateId", "userId", "projectId", "userName", "projectTitle", "issuedAt", "status"]
+    },
+    "maker_profiles": {
+      "title": "Student Maker Profiles",
+      "description": "Public or private STEM student portfolio and skills profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "bio": { "type": "string" },
+        "specialization": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "skills": { "type": "array" },
+        "isPublic": { "type": "boolean" },
+        "interests": { "type": "array" },
+        "githubUrl": { "type": "string" },
+        "portfolioUrl": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "displayName", "username", "isPublic"]
+    },
+    "showcases": {
+      "title": "Community Project Showcases",
+      "description": "Student completed STEM project builds and portfolio showcases",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "makerDisplayName": { "type": "string" },
+        "makerUsername": { "type": "string" },
+        "makerAvatarColor": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectTitle": { "type": "string" },
+        "projectSlug": { "type": "string" },
+        "projectCategory": { "type": "string" },
+        "projectDifficulty": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "whatIBuilt": { "type": "string" },
+        "skills": { "type": "array" },
+        "componentsUsed": { "type": "array" },
+        "challenges": { "type": "string" },
+        "lessonsLearned": { "type": "string" },
+        "media": { "type": "array" },
+        "videoUrl": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["draft", "published"] },
+        "moderationStatus": { "type": "string", "enum": ["pending_review", "approved", "rejected", "hidden"] },
+        "rejectionReason": { "type": "string" },
+        "isFeatured": { "type": "boolean" },
+        "certificateId": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "publishedAt": { "type": "string" }
+      },
+      "required": ["userId", "projectId", "title", "whatIBuilt", "visibility", "moderationStatus"]
+    },
+    "classrooms": {
+      "title": "Educator Classrooms",
+      "description": "Classroom or batch cohorts managed by educators",
+      "type": "object",
+      "properties": {
+        "ownerEducatorId": { "type": "string" },
+        "educatorName": { "type": "string" },
+        "educatorEmail": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "focus": { "type": "string" },
+        "session": { "type": "string" },
+        "joinCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "studentCount": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["ownerEducatorId", "name", "joinCode", "status"]
+    },
+    "classroom_enrollments": {
+      "title": "Classroom Enrollments",
+      "description": "Students joined to educator classrooms",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string" },
+        "studentUserId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentAvatarColor": { "type": "string" },
+        "joinedAt": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "dropped"] }
+      },
+      "required": ["classroomId", "studentUserId", "status"]
+    },
+    "classroom_assignments": {
+      "title": "Classroom Project Assignments",
+      "description": "Projects assigned to classrooms with deadlines and instructions",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectTitle": { "type": "string" },
+        "projectSlug": { "type": "string" },
+        "instructions": { "type": "string" },
+        "assignedBy": { "type": "string" },
+        "assignedAt": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "closed"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["classroomId", "projectId", "assignedBy", "status"]
+    },
+    "classroom_feedback": {
+      "title": "Teacher Feedback",
+      "description": "Educator reviews and structured feedback on student project submissions",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string" },
+        "assignmentId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "studentUserId": { "type": "string" },
+        "submissionId": { "type": "string" },
+        "educatorId": { "type": "string" },
+        "educatorName": { "type": "string" },
+        "feedbackText": { "type": "string" },
+        "reviewAction": { "type": "string", "enum": ["approved", "changes_requested"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["classroomId", "assignmentId", "studentUserId", "submissionId", "educatorId", "feedbackText", "reviewAction"]
+    }
+  },
+  "firestore": {
+    "/classrooms/{classroomId}": {
+      "schema": { "$ref": "classrooms" },
+      "description": "Educator classroom cohorts"
+    },
+    "/classroom_enrollments/{enrollmentId}": {
+      "schema": { "$ref": "classroom_enrollments" },
+      "description": "Student classroom enrollments"
+    },
+    "/classroom_assignments/{assignmentId}": {
+      "schema": { "$ref": "classroom_assignments" },
+      "description": "Classroom project assignments"
+    },
+    "/classroom_feedback/{feedbackId}": {
+      "schema": { "$ref": "classroom_feedback" },
+      "description": "Educator submission reviews and feedback"
+    },
+    "/maker_profiles/{userId}": {
+      "schema": { "$ref": "maker_profiles" },
+      "description": "Public and privacy-controlled student maker profiles"
+    },
+    "/showcases/{showcaseId}": {
+      "schema": { "$ref": "showcases" },
+      "description": "Community project build showcase cards and portfolios"
+    },
+    "/certificates/{certificateId}": {
+      "schema": { "$ref": "certificates" },
+      "description": "Official stem completion certificates"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "users" },
+      "description": "User profiles and RBAC documents"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "products" },
+      "description": "STEM kits catalogue"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "categories" },
+      "description": "Product taxonomy"
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "projects" },
+      "description": "Interactive learning and build guide blueprints"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "orders" },
+      "description": "Customer order records"
+    },
+    "/user_progress/{progressId}": {
+      "schema": { "$ref": "user_progress" },
+      "description": "Student lesson and module progress"
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "submissions" },
+      "description": "Student physical build submissions"
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "coupons" },
+      "description": "Store discount coupons"
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "feedback" },
+      "description": "User feedback messages"
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "faqs" },
+      "description": "Help center frequently asked questions"
+    },
+    "/hero_banners/{bannerId}": {
+      "schema": { "$ref": "hero_banners" },
+      "description": "Customizable homepage hero showcase graphic banners"
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "announcements" },
+      "description": "Store announcement bar items"
+    },
+    "/content/{contentId}": {
+      "schema": { "$ref": "content" },
+      "description": "Site configurations and CMS properties"
+    }
+  }
+}

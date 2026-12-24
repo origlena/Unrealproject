@@ -1,0 +1,94 @@
+import React from 'react';
+import { BookOpen, Scale, Cpu, UserCheck } from 'lucide-react';
+import { BRAND } from '../config/brand';
+
+interface TermsPageProps {
+  navigate: (path: string) => void;
+}
+
+export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10">
+      {/* Header */}
+      <div className="space-y-4 text-center sm:text-left border-b border-ori-border pb-8">
+        <span className="text-xs font-bold uppercase tracking-wider text-ori-accent">
+          Legal Agreement
+        </span>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-stone-900 tracking-tight">
+          Terms of Service
+        </h1>
+        <p className="text-stone-600 text-sm sm:text-base leading-relaxed max-w-2xl">
+          Please read these terms governing your use of {BRAND.name} hardware kits, digital lab guides, software code snippets, and platform services operated by {BRAND.legalName}.
+        </p>
+      </div>
+
+      <div className="bg-white p-8 rounded-xl border border-ori-border space-y-8 text-stone-800 text-sm leading-relaxed">
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+            <Cpu className="w-5 h-5 text-ori-accent" />
+            1. Hardware Kit Safety &amp; Usage
+          </h2>
+          <p className="text-stone-600">
+            {BRAND.name} STEM kits contain low-voltage microcontrollers, electronic sensors, battery holders, and mechanical components intended for educational experimentation.
+          </p>
+          <ul className="list-disc pl-5 space-y-1 text-stone-600 text-xs">
+            <li>Users must follow recommended pinouts and voltage limits (e.g. 3.3V / 5V logic) specified in the official interactive project guides.</li>
+            <li>Adult or educator supervision is recommended for children under 12 years when handling wiring or tools.</li>
+            <li>Component damage caused by short circuits, reverse polarity, or over-voltage wiring is not covered under free DOA replacement.</li>
+          </ul>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-ori-accent" />
+            2. Educational License &amp; Digital Lab Access
+          </h2>
+          <p className="text-stone-600">
+            Code snippets and pinout references included in purchased project guides may be modified for personal and educational projects. Commercial redistribution or unauthorized republication of paid curriculum content without written consent is prohibited. Digital Lab simulations are logical educational models and do not replace testing on physical hardware.
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+            <Scale className="w-5 h-5 text-ori-accent" />
+            3. Pricing, Orders &amp; Delivery Scope
+          </h2>
+          <p className="text-stone-600">
+            All order totals, coupon discounts, and shipping fees are calculated and verified on our server before Razorpay payment capture.{' '}
+            {BRAND.shippingScope === 'WB_ONLY'
+              ? 'At present, physical kit deliveries are serviceable within West Bengal, India only.'
+              : 'Physical kit deliveries are serviceable across supported PIN codes in India.'}
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+            <UserCheck className="w-5 h-5 text-ori-accent" />
+            4. User Accounts &amp; Support
+          </h2>
+          <p className="text-stone-600">
+            Accounts are authenticated via Google Sign-In. You are responsible for keeping your Google account secure. For questions regarding these terms, contact{' '}
+            <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span> ({BRAND.legalName}, {BRAND.address}).
+          </p>
+        </section>
+      </div>
+
+      <div className="flex justify-between items-center pt-4">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="px-6 py-2.5 bg-[#111111] text-white font-bold text-xs rounded-xl hover:bg-[#262626] transition-colors cursor-pointer"
+        >
+          Return Home
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/privacy')}
+          className="text-xs font-semibold text-ori-accent hover:underline"
+        >
+          View Privacy Policy →
+        </button>
+      </div>
+    </div>
+  );
+};

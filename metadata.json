@@ -1,0 +1,8 @@
+{
+  "name": "Remix BuildBox",
+  "description": "Real STEM project-kit e-commerce and interactive learning platform for students and makers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

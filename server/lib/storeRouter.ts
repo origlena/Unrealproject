@@ -1,0 +1,478 @@
+import crypto from 'node:crypto';
+import { Router } from 'express';
+import {
+  AuthenticatedRequest,
+  isUserAdmin,
+  TokenVerifier,
+  VerifiedUser,
+} from './authMiddleware';
+import {
+  isSupabaseMissingTableError,
+  isSupabasePermissionError,
+  requireSupabaseAdmin,
+  SupabaseConfigError,
+} from './supabaseAdmin';
+import {
+  isDocOwnedByUser,
+  isPublicRowVisible,
+  isValidStoreCollection,
+  rowToDocument,
+  sanitizeSelfWritePayload,
+  STORE_POLICIES,
+  StoreCollection,
+} from './storePolicy';
+import { getAdminAuth } from './firebaseAdmin';
+
+const DEFAULT_VERIFY: TokenVerifier = async (token: string) => {
+  const decoded = await getAdminAuth().verifyIdToken(token);
+  return {
+    uid: decoded.uid,
+    email: decoded.email,
+    admin: decoded.admin === true,
+    name: decoded.name,
+  };
+};
+
+async function getOptionalUser(
+  req: AuthenticatedRequest,
+  verifier: TokenVerifier
+): Promise<VerifiedUser | null> {
+  const header = req.headers.authorization || '';
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  if (!match || !match[1]) return null;
+  try {
+    const user = await verifier(match[1].trim());
+    return user?.uid ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+async function isEducatorOrAdmin(user: VerifiedUser): Promise<boolean> {
+  if (isUserAdmin(user)) return true;
+  const supabase = requireSupabaseAdmin();
+  const { data } = await supabase.from('users').select('role').eq('id', user.uid).maybeSingle();
+  return data?.role === 'educator' || data?.role === 'admin';
+}
+
+function handleStoreError(res: any, context: string, err: any) {
+  if (err instanceof SupabaseConfigError || err?.status === 503) {
+    return res.status(503).json({
+      error: err.message || 'Supabase database is not configured.',
+      code: 'SUPABASE_NOT_CONFIGURED',
+    });
+  }
+  if (isSupabaseMissingTableError(err)) {
+    console.error(`[${context}] Missing Supabase table. Run supabase/schema.sql in Supabase SQL Editor.`);
+    return res.status(503).json({
+      error: 'Database schema is not initialized yet. Run supabase/schema.sql in Supabase SQL Editor.',
+      code: 'SUPABASE_SCHEMA_MISSING',
+    });
+  }
+  if (isSupabasePermissionError(err)) {
+    console.error(`[${context}] Missing Supabase table grants or invalid API key role. Run the latest supabase/schema.sql (including GRANT statements) in Supabase SQL Editor.`);
+    return res.status(503).json({
+      error: 'Database table permissions are missing or the API key role is invalid. Run the latest supabase/schema.sql (with GRANT statements) in Supabase SQL Editor and use SUPABASE_SECRET_KEY (sb_secret_...).',
+      code: 'SUPABASE_PERMISSIONS_MISSING',
+    });
+  }
+  if (err?.message === 'FORBIDDEN') {
+    return res.status(403).json({ error: 'Forbidden.' });
+  }
+  const status = Number(err?.status) || 500;
+  if (status >= 500) {
+    console.error(`[${context}]`, err);
+  }
+  return res.status(status).json({ error: status >= 500 ? 'Database request failed.' : err.message });
+}
+
+function makeDocId(): string {
+  return crypto.randomBytes(12).toString('hex');
+}
+
+export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
+  const router = Router();
+
+  const attachOptionalUser = async (req: AuthenticatedRequest, _res: any, next: any) => {
+    req.user = (await getOptionalUser(req, verifier)) || undefined;
+    next();
+  };
+
+  const requireVerifiedUser = async (req: AuthenticatedRequest, res: any, next: any) => {
+    const user = await getOptionalUser(req, verifier);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    req.user = user;
+    next();
+  };
+
+  // LIST /api/store/:collection
+  router.get('/:collection', attachOptionalUser, async (req: AuthenticatedRequest, res) => {
+    const collection = String(req.params.collection || '');
+    if (!isValidStoreCollection(collection)) {
+      return res.status(404).json({ error: 'Unknown collection.' });
+    }
+
+    const policy = STORE_POLICIES[collection];
+    const user = req.user || null;
+    const admin = isUserAdmin(user);
+
+    if (!policy.publicRead && !user) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+
+    try {
+      const supabase = requireSupabaseAdmin();
+      const { data: rows, error } = await supabase
+        .from(policy.table)
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(500);
+
+      if (error) throw error;
+      const list = Array.isArray(rows) ? rows : [];
+
+      if (admin) {
+        return res.json({ items: list.map((r) => rowToDocument(r)) });
+      }
+
+      if (collection === 'users') {
+        const selfRows = list.filter((r) => r.id === user?.uid);
+        return res.json({ items: selfRows.map((r) => rowToDocument(r)) });
+      }
+
+      if (policy.publicRead) {
+        const visible = list.filter(
+          (r) => isPublicRowVisible(collection, r) || (user && isDocOwnedByUser(policy, r, user as any))
+        );
+        return res.json({
+          items: visible.map((r) => {
+            const owned = user && isDocOwnedByUser(policy, r, user as any);
+            return rowToDocument(r, owned ? undefined : policy.publicStripFields);
+          }),
+        });
+      }
+
+      // Authenticated non-public reads: educator sees own classroom submissions/enrollments
+      if (
+        user &&
+        (collection === 'submissions' || collection === 'classroom_enrollments' || collection === 'classroom_feedback') &&
+        (await isEducatorOrAdmin(user))
+      ) {
+        return res.json({ items: list.map((r) => rowToDocument(r)) });
+      }
+
+      if (policy.authListAll && user) {
+        return res.json({
+          items: list.map((r) => rowToDocument(r, policy.publicStripFields)),
+        });
+      }
+
+      const ownRows = list.filter((r) => isDocOwnedByUser(policy, r, user as any));
+      return res.json({ items: ownRows.map((r) => rowToDocument(r)) });
+    } catch (err: any) {
+      return handleStoreError(res, `GET /api/store/${collection}`, err);
+    }
+  });
+
+  // GET /api/store/:collection/:id
+  router.get('/:collection/:id', attachOptionalUser, async (req: AuthenticatedRequest, res) => {
+    const collection = String(req.params.collection || '');
+    const id = String(req.params.id || '').trim();
+    if (!isValidStoreCollection(collection) || !id) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+
+    const policy = STORE_POLICIES[collection];
+    const user = req.user || null;
+    const admin = isUserAdmin(user);
+
+    try {
+      const supabase = requireSupabaseAdmin();
+      const { data: row, error } = await supabase
+        .from(policy.table)
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!row) {
+        return res.status(404).json({ error: 'Document not found.' });
+      }
+
+      if (admin) {
+        return res.json({ item: rowToDocument(row) });
+      }
+
+      if (policy.publicRead && isPublicRowVisible(collection, row)) {
+        const owned = user && isDocOwnedByUser(policy, row, user as any);
+        return res.json({ item: rowToDocument(row, owned ? undefined : policy.publicStripFields) });
+      }
+
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required.' });
+      }
+
+      if (
+        policy.authListAll ||
+        isDocOwnedByUser(policy, row, user as any) ||
+        ((collection === 'submissions' || collection === 'classroom_enrollments') &&
+          (await isEducatorOrAdmin(user)))
+      ) {
+        return res.json({ item: rowToDocument(row, policy.publicStripFields) });
+      }
+
+      return res.status(403).json({ error: 'Forbidden.' });
+    } catch (err: any) {
+      return handleStoreError(res, `GET /api/store/${collection}/${id}`, err);
+    }
+  });
+
+  // CREATE /api/store/:collection
+  router.post('/:collection', requireVerifiedUser, async (req: AuthenticatedRequest, res) => {
+    const collection = String(req.params.collection || '');
+    if (!isValidStoreCollection(collection)) {
+      return res.status(404).json({ error: 'Unknown collection.' });
+    }
+
+    const policy = STORE_POLICIES[collection];
+    const user = req.user!;
+    const admin = isUserAdmin(user);
+
+    if (policy.writeMode === 'none') {
+      return res.status(403).json({ error: 'This collection is managed exclusively by dedicated server APIs.' });
+    }
+    if (policy.writeMode === 'admin' && !admin) {
+      return res.status(403).json({ error: 'Administrator access required.' });
+    }
+    if (policy.writeMode === 'educator_or_admin' && !(await isEducatorOrAdmin(user))) {
+      return res.status(403).json({ error: 'Educator or administrator access required.' });
+    }
+
+    try {
+      const rawData = req.body?.data && typeof req.body.data === 'object' ? req.body.data : {};
+      const id = policy.idIsOwnerUid ? user.uid : String(rawData.id || '').trim() || makeDocId();
+      const nowIso = new Date().toISOString();
+      const sanitized = sanitizeSelfWritePayload(collection, id, rawData, null, user as any, admin);
+      const docData = {
+        ...sanitized,
+        id,
+        createdAt: sanitized.createdAt || nowIso,
+        updatedAt: nowIso,
+      };
+      const cols = policy.toColumns ? policy.toColumns(id, docData) : { data: docData };
+
+      const supabase = requireSupabaseAdmin();
+      const { data: row, error } = await supabase
+        .from(policy.table)
+        .insert({ id, ...cols })
+        .select('*')
+        .single();
+
+      if (error) throw error;
+      return res.status(201).json({ item: rowToDocument(row) });
+    } catch (err: any) {
+      return handleStoreError(res, `POST /api/store/${collection}`, err);
+    }
+  });
+
+  // UPSERT /api/store/:collection/:id
+  router.put('/:collection/:id', requireVerifiedUser, async (req: AuthenticatedRequest, res) => {
+    const collection = String(req.params.collection || '') as StoreCollection;
+    const id = String(req.params.id || '').trim();
+    if (!isValidStoreCollection(collection) || !id) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+
+    const policy = STORE_POLICIES[collection];
+    const user = req.user!;
+    const admin = isUserAdmin(user);
+    const merge = req.body?.merge !== false;
+
+    if (policy.writeMode === 'none') {
+      return res.status(403).json({ error: 'This collection is managed exclusively by dedicated server APIs.' });
+    }
+    if (policy.writeMode === 'admin' && !admin) {
+      return res.status(403).json({ error: 'Administrator access required.' });
+    }
+    if (policy.writeMode === 'educator_or_admin' && !(await isEducatorOrAdmin(user))) {
+      return res.status(403).json({ error: 'Educator or administrator access required.' });
+    }
+    if (policy.idIsOwnerUid && !admin && id !== user.uid) {
+      return res.status(403).json({ error: 'Forbidden.' });
+    }
+
+    try {
+      const supabase = requireSupabaseAdmin();
+      const { data: existingRow, error: readErr } = await supabase
+        .from(policy.table)
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (readErr) throw readErr;
+
+      if (existingRow && !admin && !isDocOwnedByUser(policy, existingRow, user as any)) {
+        if (policy.writeMode === 'educator_or_admin' && (await isEducatorOrAdmin(user))) {
+          // allowed for educator owning classroom or updating feedback
+        } else {
+          return res.status(403).json({ error: 'Forbidden.' });
+        }
+      }
+
+      const rawData = req.body?.data && typeof req.body.data === 'object' ? req.body.data : {};
+      const existingData = existingRow?.data && typeof existingRow.data === 'object' ? existingRow.data : {};
+      const mergedInput = merge ? { ...existingData, ...rawData } : rawData;
+      const nowIso = new Date().toISOString();
+      const sanitized = sanitizeSelfWritePayload(collection, id, mergedInput, existingRow, user as any, admin);
+      const docData = {
+        ...sanitized,
+        id,
+        createdAt: existingData.createdAt || sanitized.createdAt || nowIso,
+        updatedAt: nowIso,
+      };
+      const cols = policy.toColumns ? policy.toColumns(id, docData) : { data: docData };
+
+      const { data: row, error } = await supabase
+        .from(policy.table)
+        .upsert({ id, ...cols })
+        .select('*')
+        .single();
+
+      if (error) throw error;
+      return res.json({ item: rowToDocument(row) });
+    } catch (err: any) {
+      return handleStoreError(res, `PUT /api/store/${collection}/${id}`, err);
+    }
+  });
+
+  // PATCH /api/store/:collection/:id
+  router.patch('/:collection/:id', requireVerifiedUser, async (req: AuthenticatedRequest, res) => {
+    const collection = String(req.params.collection || '') as StoreCollection;
+    const id = String(req.params.id || '').trim();
+    if (!isValidStoreCollection(collection) || !id) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+
+    const policy = STORE_POLICIES[collection];
+    const user = req.user!;
+    const admin = isUserAdmin(user);
+
+    if (policy.writeMode === 'none') {
+      return res.status(403).json({ error: 'This collection is managed exclusively by dedicated server APIs.' });
+    }
+    if (policy.writeMode === 'admin' && !admin) {
+      return res.status(403).json({ error: 'Administrator access required.' });
+    }
+    if (policy.writeMode === 'educator_or_admin' && !(await isEducatorOrAdmin(user))) {
+      return res.status(403).json({ error: 'Educator or administrator access required.' });
+    }
+
+    try {
+      const supabase = requireSupabaseAdmin();
+      const { data: existingRow, error: readErr } = await supabase
+        .from(policy.table)
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (readErr) throw readErr;
+      if (!existingRow) {
+        return res.status(404).json({ error: 'Document not found.' });
+      }
+
+      const canEducatorUpdate =
+        (collection === 'submissions' || policy.writeMode === 'educator_or_admin') &&
+        (await isEducatorOrAdmin(user));
+
+      if (!admin && !isDocOwnedByUser(policy, existingRow, user as any) && !canEducatorUpdate) {
+        return res.status(403).json({ error: 'Forbidden.' });
+      }
+
+      const patch = req.body?.data && typeof req.body.data === 'object' ? req.body.data : {};
+      const existingData = existingRow.data && typeof existingRow.data === 'object' ? existingRow.data : {};
+      let docData: Record<string, any>;
+
+      if (collection === 'submissions' && !admin && !isDocOwnedByUser(policy, existingRow, user as any) && canEducatorUpdate) {
+        const allowedReviewPatch: Record<string, any> = {};
+        for (const key of ['status', 'feedback', 'reviewedAt', 'approvedAt', 'approvedBy']) {
+          if (patch[key] !== undefined) allowedReviewPatch[key] = patch[key];
+        }
+        docData = {
+          ...existingData,
+          ...allowedReviewPatch,
+          id,
+          userId: existingData.userId || existingRow.user_id,
+          createdAt: existingData.createdAt || existingRow.created_at || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+      } else {
+        const mergedInput = { ...existingData, ...patch };
+        const sanitized = sanitizeSelfWritePayload(collection, id, mergedInput, existingRow, user as any, admin);
+        docData = {
+          ...sanitized,
+          id,
+          createdAt: existingData.createdAt || existingRow.created_at || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      const cols = policy.toColumns ? policy.toColumns(id, docData) : { data: docData };
+
+      const { data: row, error } = await supabase
+        .from(policy.table)
+        .update(cols)
+        .eq('id', id)
+        .select('*')
+        .single();
+
+      if (error) throw error;
+      return res.json({ item: rowToDocument(row) });
+    } catch (err: any) {
+      return handleStoreError(res, `PATCH /api/store/${collection}/${id}`, err);
+    }
+  });
+
+  // DELETE /api/store/:collection/:id
+  router.delete('/:collection/:id', requireVerifiedUser, async (req: AuthenticatedRequest, res) => {
+    const collection = String(req.params.collection || '') as StoreCollection;
+    const id = String(req.params.id || '').trim();
+    if (!isValidStoreCollection(collection) || !id) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+
+    const policy = STORE_POLICIES[collection];
+    const user = req.user!;
+    const admin = isUserAdmin(user);
+
+    if (policy.writeMode === 'none') {
+      return res.status(403).json({ error: 'This collection cannot be deleted directly.' });
+    }
+    if (policy.writeMode === 'admin' && !admin) {
+      return res.status(403).json({ error: 'Administrator access required.' });
+    }
+
+    try {
+      const supabase = requireSupabaseAdmin();
+      const { data: existingRow, error: readErr } = await supabase
+        .from(policy.table)
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (readErr) throw readErr;
+      if (!existingRow) {
+        return res.json({ deleted: true });
+      }
+
+      if (!admin && !isDocOwnedByUser(policy, existingRow, user as any)) {
+        return res.status(403).json({ error: 'Forbidden.' });
+      }
+
+      const { error } = await supabase.from(policy.table).delete().eq('id', id);
+      if (error) throw error;
+      return res.json({ deleted: true, id });
+    } catch (err: any) {
+      return handleStoreError(res, `DELETE /api/store/${collection}/${id}`, err);
+    }
+  });
+
+  return router;
+}

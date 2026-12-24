@@ -1,0 +1,109 @@
+import React from 'react';
+import { ShieldCheck, Lock, Eye, FileText } from 'lucide-react';
+import { BRAND, getSupportEmailHref } from '../config/brand';
+
+interface PrivacyPageProps {
+  navigate: (path: string) => void;
+}
+
+export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
+  const emailHref = getSupportEmailHref('Privacy / Data Request');
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10">
+      {/* Header */}
+      <div className="space-y-4 text-center sm:text-left border-b border-ori-border pb-8">
+        <span className="text-xs font-bold uppercase tracking-wider text-ori-accent">
+          Data Governance
+        </span>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-stone-900 tracking-tight">
+          Privacy Policy
+        </h1>
+        <p className="text-stone-600 text-sm sm:text-base leading-relaxed max-w-2xl">
+          At {BRAND.name} (operated by {BRAND.legalName}), we protect your personal information and student privacy with strict access controls and encrypted transport.
+        </p>
+      </div>
+
+      <div className="bg-white p-8 rounded-xl border border-ori-border space-y-8 text-stone-800 text-sm leading-relaxed">
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+            <Lock className="w-5 h-5 text-ori-accent" />
+            1. Information We Collect
+          </h2>
+          <p className="text-stone-600">
+            We collect only the information required to authenticate your account, process hardware kit orders, and provide access to digital learning lab guides:
+          </p>
+          <ul className="list-disc pl-5 space-y-1 text-stone-600 text-xs">
+            <li>
+              <strong>Account Information (Google Sign-In):</strong> Your display name, email address, and profile photo provided via Google OAuth through Firebase Authentication. CraftoLearn does not create or store passwords.
+            </li>
+            <li>
+              <strong>Order &amp; Fulfillment Data:</strong> Shipping address, phone number for courier delivery updates, and order history.
+            </li>
+            <li>
+              <strong>Learning Progress:</strong> Saved project bookmarks, completed build guide steps, digital lab sessions, and hardware lab preferences.
+            </li>
+          </ul>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-ori-accent" />
+            2. Payment Security
+          </h2>
+          <p className="text-stone-600">
+            All online transactions (UPI, Credit/Debit Cards, NetBanking, Wallets) are processed securely through <strong>Razorpay</strong>, a PCI-DSS compliant Indian payment gateway. {BRAND.name} <strong>never stores, logs, or accesses your card numbers, CVV, UPI PIN, or banking credentials</strong>.
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+            <Eye className="w-5 h-5 text-ori-accent" />
+            3. No Data Selling
+          </h2>
+          <p className="text-stone-600">
+            We respect maker and student privacy. We <strong>never sell, rent, or trade your personal data</strong> to third-party advertisers. Information is shared strictly with essential service providers (Firebase for hosting/database, Razorpay for payments, and courier partners for physical delivery).
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+            <FileText className="w-5 h-5 text-ori-accent" />
+            4. Your Data Rights &amp; Contact
+          </h2>
+          <p className="text-stone-600">
+            You may request an export of your account and learning progress data, or request account deletion at any time, by emailing{' '}
+            {emailHref ? (
+              <a href={emailHref} className="font-semibold text-stone-900 underline">
+                {BRAND.supportEmail}
+              </a>
+            ) : (
+              <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span>
+            )}
+            .
+          </p>
+          <p className="text-xs text-stone-500">
+            Business Address: {BRAND.legalName}, {BRAND.address}.
+          </p>
+        </section>
+      </div>
+
+      <div className="flex justify-between items-center pt-4">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="px-6 py-2.5 bg-[#111111] text-white font-bold text-xs rounded-xl hover:bg-[#262626] transition-colors cursor-pointer"
+        >
+          Return Home
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/terms')}
+          className="text-xs font-semibold text-ori-accent hover:underline"
+        >
+          View Terms of Service →
+        </button>
+      </div>
+    </div>
+  );
+};
