@@ -75,31 +75,78 @@ export function isSupabaseConfigured(): boolean {
   return isValidSupabaseUrl(getSupabaseUrl()) && (mode === 'secret' || mode === 'legacy_service_role');
 }
 
-export function getSupabaseAdmin(): SupabaseClient | null {
+export function getSupabasePublicKey(): string {
+  return String(
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+      process.env.SUPABASE_ANON_KEY ||
+      process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+      ''
+  ).trim();
+}
+
+export function getSupabaseHealthInfo(): {
+  databaseConfigured: boolean;
+  keyMode: SupabaseKeyMode;
+  hasUrl: boolean;
+  hasSecretKey: boolean;
+  hasPublishableKey: boolean;
+  missingEnvVars: string[];
+} {
   const url = getSupabaseUrl();
-  const key = getSupabaseServerKey();
-  const mode = getSupabaseKeyMode(key);
-  if (!isValidSupabaseUrl(url) || (mode !== 'secret' && mode !== 'legacy_service_role')) {
+  const hasUrl = isValidSupabaseUrl(url);
+  const serverKey = getSupabaseServerKey();
+  const keyMode = getSupabaseKeyMode(serverKey);
+  const hasSecretKey = keyMode === 'secret' || keyMode === 'legacy_service_role';
+  const hasPublishableKey = Boolean(getSupabasePublicKey());
+
+  const missingEnvVars: string[] = [];
+  if (!hasUrl) {
+    missingEnvVars.push('SUPABASE_URL');
+  }
+  if (!hasSecretKey) {
+    missingEnvVars.push('SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY)');
+  }
+
+  return {
+    databaseConfigured: hasUrl && hasSecretKey,
+    keyMode,
+    hasUrl,
+    hasSecretKey,
+    hasPublishableKey,
+    missingEnvVars,
+  };
+}
+
+export function getSupabaseAdmin(): SupabaseClient | null {
+  try {
+    const url = getSupabaseUrl();
+    const key = getSupabaseServerKey();
+    const mode = getSupabaseKeyMode(key);
+    if (!isValidSupabaseUrl(url) || (mode !== 'secret' && mode !== 'legacy_service_role')) {
+      return null;
+    }
+
+    const fingerprint = `${url}|${mode}|${key.slice(-8)}|${key.length}`;
+    if (cachedClient && cachedKeyFingerprint === fingerprint) {
+      return cachedClient;
+    }
+
+    cachedClient = createClient(url, key, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+      db: {
+        schema: 'public',
+      },
+    });
+    cachedKeyFingerprint = fingerprint;
+    return cachedClient;
+  } catch (err) {
+    console.error('[supabaseAdmin] Safe lazy initialization failed:', err);
     return null;
   }
-
-  const fingerprint = `${url}|${mode}|${key.slice(-8)}|${key.length}`;
-  if (cachedClient && cachedKeyFingerprint === fingerprint) {
-    return cachedClient;
-  }
-
-  cachedClient = createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-    db: {
-      schema: 'public',
-    },
-  });
-  cachedKeyFingerprint = fingerprint;
-  return cachedClient;
 }
 
 export function requireSupabaseAdmin(): SupabaseClient {

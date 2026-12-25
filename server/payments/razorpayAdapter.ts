@@ -6,7 +6,7 @@ import {
   InitiatePaymentResult,
   PaymentAdapter,
   WebhookVerificationResult,
-} from './types';
+} from './types.js';
 
 let cachedRazorpay: Razorpay | null = null;
 let cachedCredentialKey = '';

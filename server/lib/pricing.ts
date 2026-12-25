@@ -3,7 +3,7 @@ import {
   STANDARD_SHIPPING_FEE,
   checkShippingServiceability,
   computeShippingFee,
-} from '../../src/utils/shipping';
+} from '../../src/utils/shipping.js';
 
 export type ServerShippingScope = 'WB_ONLY' | 'PAN_INDIA';
 

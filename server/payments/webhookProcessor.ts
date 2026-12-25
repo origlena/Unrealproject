@@ -1,5 +1,5 @@
-import { requireSupabaseAdmin, getSupabaseAdmin } from '../lib/supabaseAdmin';
-import { getPaymentAdapter, PaymentAdapter, PaymentProviderName, WebhookVerificationResult } from './index';
+import { requireSupabaseAdmin, getSupabaseAdmin } from '../lib/supabaseAdmin.js';
+import { getPaymentAdapter, PaymentAdapter, PaymentProviderName, WebhookVerificationResult } from './index.js';
 
 export interface UnifiedWebhookResult {
   status: number;

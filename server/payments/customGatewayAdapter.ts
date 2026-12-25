@@ -1,11 +1,11 @@
-import { verifyHmacSignature } from './hmac';
+import { verifyHmacSignature } from './hmac.js';
 import {
   getHeaderValue,
   InitiatePaymentInput,
   InitiatePaymentResult,
   PaymentAdapter,
   WebhookVerificationResult,
-} from './types';
+} from './types.js';
 
 function resolveCustomGatewayBaseUrl(): string {
   const raw = String(process.env.CUSTOM_GATEWAY_BASE_URL || '').trim().replace(/\/+$/, '');

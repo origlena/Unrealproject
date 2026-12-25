@@ -1,4 +1,4 @@
-import { signPayload, verifyHmacSignature, WEBHOOK_REPLAY_TOLERANCE_SECONDS } from './hmac';
+import { signPayload, verifyHmacSignature, WEBHOOK_REPLAY_TOLERANCE_SECONDS } from './hmac.js';
 
 export const UPI_BRIDGE_TIMESTAMP_HEADER = 'x-bridge-timestamp';
 export const UPI_BRIDGE_SIGNATURE_HEADER = 'x-bridge-signature';

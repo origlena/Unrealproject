@@ -1,8 +1,8 @@
-import { CustomGatewayAdapter } from './customGatewayAdapter';
-import { HyperswitchAdapter } from './hyperswitchAdapter';
-import { MockPaymentAdapter } from './mockAdapter';
-import { RazorpayAdapter } from './razorpayAdapter';
-import { PaymentAdapter, PaymentProviderName } from './types';
+import { CustomGatewayAdapter } from './customGatewayAdapter.js';
+import { HyperswitchAdapter } from './hyperswitchAdapter.js';
+import { MockPaymentAdapter } from './mockAdapter.js';
+import { RazorpayAdapter } from './razorpayAdapter.js';
+import { PaymentAdapter, PaymentProviderName } from './types.js';
 
 const VALID_PROVIDERS: ReadonlySet<PaymentProviderName> = new Set([
   'mock',
@@ -32,6 +32,6 @@ export function getPaymentAdapter(provider?: PaymentProviderName): PaymentAdapte
   }
 }
 
-export * from './types';
-export { signPayload, verifyHmacSignature, getMockWebhookSecret, WEBHOOK_REPLAY_TOLERANCE_SECONDS } from './hmac';
-export { buildSignedMockWebhook } from './mockAdapter';
+export * from './types.js';
+export { signPayload, verifyHmacSignature, getMockWebhookSecret, WEBHOOK_REPLAY_TOLERANCE_SECONDS } from './hmac.js';
+export { buildSignedMockWebhook } from './mockAdapter.js';

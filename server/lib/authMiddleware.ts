@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { getSupabaseAdmin } from './supabaseAdmin';
+import { getSupabaseAdmin } from './supabaseAdmin.js';
 
 export interface VerifiedUser {
   uid: string;

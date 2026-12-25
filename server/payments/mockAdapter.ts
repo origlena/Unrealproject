@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
-import { getMockWebhookSecret, signPayload, verifyHmacSignature } from './hmac';
+import { getMockWebhookSecret, signPayload, verifyHmacSignature } from './hmac.js';
 import {
   getHeaderValue,
   InitiatePaymentInput,
   InitiatePaymentResult,
   PaymentAdapter,
   WebhookVerificationResult,
-} from './types';
+} from './types.js';
 function isValidUpiVpa(vpa: string): boolean {
   return /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(String(vpa || '').trim());
 }

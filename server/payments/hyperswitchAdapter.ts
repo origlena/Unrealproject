@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
-import { verifyHmacSignature } from './hmac';
+import { verifyHmacSignature } from './hmac.js';
 import {
   getHeaderValue,
   InitiatePaymentInput,
   InitiatePaymentResult,
   PaymentAdapter,
   WebhookVerificationResult,
-} from './types';
+} from './types.js';
 
 function resolveHyperswitchBaseUrl(): string {
   const raw = String(process.env.HYPERSWITCH_BASE_URL || 'https://sandbox.hyperswitch.io')

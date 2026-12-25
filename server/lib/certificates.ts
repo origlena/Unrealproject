@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { requireSupabaseAdmin } from './supabaseAdmin';
+import { requireSupabaseAdmin } from './supabaseAdmin.js';
 
 export function generateCertificateId(): string {
   const year = new Date().getFullYear();

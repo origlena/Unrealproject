@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
-import { requireSupabaseAdmin } from './supabaseAdmin';
+import { requireSupabaseAdmin } from './supabaseAdmin.js';
 import {
   calculateOrderPricing,
   CouponRule,
   getServerShippingScope,
   validateShippingAddress,
-} from './pricing';
-import { getPaymentProviderName } from '../payments';
+} from './pricing.js';
+import { getPaymentProviderName } from '../payments/index.js';
 
 export interface RequestedOrderItem {
   itemId?: string;

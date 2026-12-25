@@ -9,35 +9,36 @@ import {
   isUserAdmin,
   requireAdmin,
   TokenVerifier,
-} from "./server/lib/authMiddleware";
+} from "./server/lib/authMiddleware.js";
 import {
   createServerOrder,
   formatPublicTrackingResponse,
   verifyTrackingOwnership,
-} from "./server/lib/orders";
+} from "./server/lib/orders.js";
 import {
   issueCertificateServer,
   revokeCertificateServer,
   verifyCertificateServer,
-} from "./server/lib/certificates";
+} from "./server/lib/certificates.js";
 import {
   getSupabaseAdmin,
+  getSupabaseHealthInfo,
   getSupabaseKeyMode,
   isSupabaseConfigured,
   isSupabaseMissingTableError,
   isSupabasePermissionError,
   requireSupabaseAdmin,
   SupabaseConfigError,
-} from "./server/lib/supabaseAdmin";
-import { createStoreRouter } from "./server/lib/storeRouter";
+} from "./server/lib/supabaseAdmin.js";
+import { createStoreRouter } from "./server/lib/storeRouter.js";
 import {
   buildSignedMockWebhook,
   getPaymentAdapter,
   getPaymentProviderName,
   PaymentAdapter,
   PaymentProviderName,
-} from "./server/payments";
-import { isValidUuid, processPaymentWebhook } from "./server/payments/webhookProcessor";
+} from "./server/payments/index.js";
+import { isValidUuid, processPaymentWebhook } from "./server/payments/webhookProcessor.js";
 import {
   formatPaiseInr,
   isValidUpiVpa,
@@ -46,7 +47,7 @@ import {
   ParsedUpiBridgePayload,
   signUpiBridgeWebhook,
   verifyUpiBridgeWebhook,
-} from "./server/payments/upiBridge";
+} from "./server/payments/upiBridge.js";
 
 function logDbRouteError(context: string, err: any) {
   if (err instanceof SupabaseConfigError || err?.status === 503) {
@@ -2387,12 +2388,18 @@ Sitemap: ${baseUrl}/sitemap.xml
     res.send(robots);
   });
 
-  app.get("/api/health", (req, res) => {
-    res.json({
+  app.get("/api/health", (_req, res) => {
+    const supabaseHealth = getSupabaseHealthInfo();
+    res.status(200).json({
       status: "ok",
       database: "supabase",
-      databaseConfigured: isSupabaseConfigured(),
-      keyMode: getSupabaseKeyMode(),
+      databaseConfigured: supabaseHealth.databaseConfigured,
+      keyMode: supabaseHealth.keyMode,
+      hasUrl: supabaseHealth.hasUrl,
+      hasSecretKey: supabaseHealth.hasSecretKey,
+      hasPublishableKey: supabaseHealth.hasPublishableKey,
+      missingEnvVars: supabaseHealth.missingEnvVars,
+      vercel: Boolean(process.env.VERCEL),
     });
   });
 
@@ -2403,30 +2410,36 @@ export const app = createApp();
 export default app;
 
 async function startServer() {
+  if (process.env.VERCEL) {
+    return;
+  }
+
   const PORT = Number(process.env.PORT || 3000);
 
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
-  } else {
+  } else if (!process.env.VERCEL) {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    app.get(/.*/, (req, res) => {
+    app.get(/.*/, (_req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
+  if (!process.env.VERCEL) {
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  }
 }
 
 if (
-  process.env.VERCEL !== "1" &&
+  !process.env.VERCEL &&
   process.env.NODE_ENV !== "test" &&
   !process.env.SKIP_SERVER_AUTOSTART
 ) {

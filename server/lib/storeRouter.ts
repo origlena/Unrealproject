@@ -6,13 +6,13 @@ import {
   isUserAdmin,
   TokenVerifier,
   VerifiedUser,
-} from './authMiddleware';
+} from './authMiddleware.js';
 import {
   isSupabaseMissingTableError,
   isSupabasePermissionError,
   requireSupabaseAdmin,
   SupabaseConfigError,
-} from './supabaseAdmin';
+} from './supabaseAdmin.js';
 import {
   isDocOwnedByUser,
   isPublicRowVisible,
@@ -21,7 +21,7 @@ import {
   sanitizeSelfWritePayload,
   STORE_POLICIES,
   StoreCollection,
-} from './storePolicy';
+} from './storePolicy.js';
 
 const DEFAULT_VERIFY: TokenVerifier = defaultVerifyToken;
 

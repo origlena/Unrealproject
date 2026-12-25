@@ -1,4 +1,4 @@
-import { isUserAdmin, type VerifiedUser } from './authMiddleware';
+import { isUserAdmin, type VerifiedUser } from './authMiddleware.js';
 
 export type StoreCollection =
   | 'users'
