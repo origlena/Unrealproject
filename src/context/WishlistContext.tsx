@@ -52,7 +52,7 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
     }
   };
 
-  // Sync with Firestore whenever user authentication state transitions
+  // Sync with Supabase whenever user authentication state transitions
   useEffect(() => {
     const userId = currentUser?.uid || userProfile?.uid || null;
 
@@ -91,7 +91,7 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
           setWishlist(merged);
           saveToLocal(merged);
 
-          // Persist merged wishlist to Firestore
+          // Persist merged wishlist to Supabase
           await userService.saveUserWishlist(userId, merged);
         } catch (err) {
           console.warn('Error syncing wishlist with user account:', err);

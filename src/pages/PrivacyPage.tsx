@@ -35,7 +35,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
           </p>
           <ul className="list-disc pl-5 space-y-1 text-stone-600 text-xs">
             <li>
-              <strong>Account Information (Google Sign-In):</strong> Your display name, email address, and profile photo provided via Google OAuth through Firebase Authentication. CraftoLearn does not create or store passwords.
+              <strong>Account Information (Email &amp; Password):</strong> Your full name, email address, and optional mobile phone number used to create your account. Authentication is managed via <strong>Supabase Auth</strong> with industry-standard salted password hashing—{BRAND.name} never stores plaintext passwords.
             </li>
             <li>
               <strong>Order &amp; Fulfillment Data:</strong> Shipping address, phone number for courier delivery updates, and order history.
@@ -62,7 +62,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
             3. No Data Selling
           </h2>
           <p className="text-stone-600">
-            We respect maker and student privacy. We <strong>never sell, rent, or trade your personal data</strong> to third-party advertisers. Information is shared strictly with essential service providers (Firebase for hosting/database, Razorpay for payments, and courier partners for physical delivery).
+            We respect maker and student privacy. We <strong>never sell, rent, or trade your personal data</strong> to third-party advertisers. Information is shared strictly with essential service providers (Supabase for authentication and database, Razorpay for payments, and courier partners for physical delivery).
           </p>
         </section>
 

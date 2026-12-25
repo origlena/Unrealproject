@@ -17,8 +17,7 @@ import { DirectKitOrderPage } from './pages/DirectKitOrderPage';
 import { LearnPage } from './pages/LearnPage';
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
 import { OrderDetailsPage } from './pages/OrderDetailsPage';
-import { PaymentVerificationPage } from './pages/PaymentVerificationPage';
-import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage';
+import { PaymentSessionPage } from './pages/PaymentSessionPage';
 import { TrackOrderPage } from './pages/TrackOrderPage';
 import { AboutPage } from './pages/AboutPage';
 import { FaqPage } from './pages/FaqPage';
@@ -32,25 +31,26 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { AccountPage } from './pages/AccountPage';
 import { AdminPage } from './pages/AdminPage';
 import { CertificateVerificationPage } from './pages/CertificateVerificationPage';
 import { CertificateViewPage } from './pages/CertificateViewPage';
-import { CommunityShowcasePage } from './pages/CommunityShowcasePage';
-import { ShowcaseDetailPage } from './pages/ShowcaseDetailPage';
-import { MakerProfilePage } from './pages/MakerProfilePage';
-import { EducatorPage } from './pages/EducatorPage';
 import { DigitalLabPage } from './pages/DigitalLabPage';
-import { FEATURES } from './config/features';
+
+function normalizePathname(raw: string): string {
+  const withoutQuery = (raw || '/').split('?')[0].split('#')[0];
+  return withoutQuery.replace(/\/+$/, '') || '/';
+}
 
 export function AppContent() {
   const [currentPath, setCurrentPath] = useState<string>(() => {
-    return window.location.pathname || '/';
+    return normalizePathname(window.location.pathname);
   });
 
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentPath(window.location.pathname || '/');
+      setCurrentPath(normalizePathname(window.location.pathname));
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -58,21 +58,16 @@ export function AppContent() {
   }, []);
 
   const navigate = (path: string) => {
-    if (path === currentPath) return;
+    const nextPathname = normalizePathname(path);
+    if (path === currentPath && nextPathname === currentPath) return;
     window.history.pushState({}, '', path);
-    setCurrentPath(path);
+    setCurrentPath(nextPathname);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Route matching logic
   const renderRoute = () => {
-    const cleanPath = (p: string) => {
-      const withoutQuery = p.split('?')[0].split('#')[0];
-      const trimmed = withoutQuery.replace(/\/+$/, '');
-      return trimmed === '' ? '/' : trimmed;
-    };
-
-    const path = cleanPath(currentPath);
+    const path = normalizePathname(currentPath);
 
     // 1. Home
     if (path === '/') {
@@ -171,22 +166,10 @@ export function AppContent() {
       return <OrderDetailsPage orderId={orderId} navigate={navigate} />;
     }
 
-    // 10b. Razorpay Payment Status & Retry Routes
-    if (path.startsWith('/payment/confirmed/')) {
-      const orderId = path.replace('/payment/confirmed/', '');
-      return <PaymentConfirmationPage orderId={orderId} navigate={navigate} />;
-    }
-    if (path.startsWith('/payment-confirmation/')) {
-      const orderId = path.replace('/payment-confirmation/', '');
-      return <PaymentConfirmationPage orderId={orderId} navigate={navigate} />;
-    }
-    if (path.startsWith('/payment/')) {
-      const orderId = path.replace('/payment/', '');
-      return <PaymentVerificationPage orderId={orderId} navigate={navigate} />;
-    }
-    if (path.startsWith('/payment-verification/')) {
-      const orderId = path.replace('/payment-verification/', '');
-      return <PaymentVerificationPage orderId={orderId} navigate={navigate} />;
+    // 10b. Pluggable Payment Session Route
+    if (path.startsWith('/pay/')) {
+      const sessionId = path.replace('/pay/', '').split('/')[0];
+      return <PaymentSessionPage sessionId={sessionId} navigate={navigate} />;
     }
 
     // 11. About
@@ -247,16 +230,13 @@ export function AppContent() {
       return <ForgotPasswordPage navigate={navigate} />;
     }
 
+    if (path === '/reset-password') {
+      return <ResetPasswordPage navigate={navigate} />;
+    }
+
     // 21. Account & Student Hub
     if (path === '/account/dashboard' || path === '/account/projects') {
       return <AccountPage navigate={navigate} subview="dashboard" />;
-    }
-
-    if (path === '/account/classrooms' || path === '/account/classroom' || path === '/account/lms') {
-      if (!FEATURES.ENABLE_EDUCATOR_PORTAL) {
-        return <AccountPage navigate={navigate} subview="dashboard" />;
-      }
-      return <AccountPage navigate={navigate} subview="classrooms" />;
     }
 
     if (path === '/account/wishlist' || path === '/account/saved') {
@@ -271,13 +251,6 @@ export function AppContent() {
       return <AccountPage navigate={navigate} subview="certificates" />;
     }
 
-    if (path === '/account/showcase' || path === '/account/showcases' || path === '/account/maker') {
-      if (!FEATURES.ENABLE_MAKER_PROFILES) {
-        return <AccountPage navigate={navigate} subview="dashboard" />;
-      }
-      return <AccountPage navigate={navigate} subview="showcase" />;
-    }
-
     if (path === '/account/cart') {
       return <AccountPage navigate={navigate} subview="cart" />;
     }
@@ -288,48 +261,6 @@ export function AppContent() {
 
     if (path === '/account' || path.startsWith('/account/')) {
       return <AccountPage navigate={navigate} subview="dashboard" />;
-    }
-
-    // 21b. Community Project Showcases & Maker Profiles (guarded by feature flags)
-    if (path === '/community' || path === '/showcase' || path === '/community/showcase') {
-      if (!FEATURES.ENABLE_COMMUNITY) return <HomePage navigate={navigate} />;
-      return <CommunityShowcasePage navigate={navigate} />;
-    }
-
-    if (path.startsWith('/community/project/')) {
-      if (!FEATURES.ENABLE_COMMUNITY) return <HomePage navigate={navigate} />;
-      const showcaseId = path.replace('/community/project/', '').split('/')[0];
-      return <ShowcaseDetailPage showcaseId={showcaseId} navigate={navigate} />;
-    }
-
-    if (path.startsWith('/showcase/')) {
-      if (!FEATURES.ENABLE_COMMUNITY) return <HomePage navigate={navigate} />;
-      const showcaseId = path.replace('/showcase/', '').split('/')[0];
-      return <ShowcaseDetailPage showcaseId={showcaseId} navigate={navigate} />;
-    }
-
-    if (path.startsWith('/maker/')) {
-      if (!FEATURES.ENABLE_MAKER_PROFILES) return <HomePage navigate={navigate} />;
-      const username = path.replace('/maker/', '').split('/')[0];
-      return <MakerProfilePage username={username} navigate={navigate} />;
-    }
-
-    // 21c. Educator Portal & Classrooms (guarded by feature flag)
-    if (path === '/educator' || path === '/classrooms') {
-      if (!FEATURES.ENABLE_EDUCATOR_PORTAL) return <HomePage navigate={navigate} />;
-      return <EducatorPage navigate={navigate} />;
-    }
-
-    if (path.startsWith('/educator/classroom/')) {
-      if (!FEATURES.ENABLE_EDUCATOR_PORTAL) return <HomePage navigate={navigate} />;
-      const classroomId = path.replace('/educator/classroom/', '').split('/')[0];
-      return <EducatorPage navigate={navigate} initialClassroomId={classroomId} />;
-    }
-
-    if (path.startsWith('/educator/')) {
-      if (!FEATURES.ENABLE_EDUCATOR_PORTAL) return <HomePage navigate={navigate} />;
-      const classroomId = path.replace('/educator/', '').split('/')[0];
-      return <EducatorPage navigate={navigate} initialClassroomId={classroomId} />;
     }
 
     // 22. Admin Management Portal: /admin or /admin/:tab

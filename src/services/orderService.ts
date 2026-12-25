@@ -61,17 +61,13 @@ const mapOrder = (data: Record<string, any>): Order => {
     shipping: Number(data.shipping ?? data.shippingFee) || 0,
     total: Number(data.total ?? data.totalAmount) || 0,
     currency: data.currency === 'INR' ? '₹' : data.currency || '₹',
-    paymentMethod: data.paymentMethod || 'razorpay',
+    paymentMethod: data.paymentMethod || data.paymentProvider || 'gateway',
     paymentStatus: (data.paymentStatus as PaymentStatus) || 'pending',
-    paymentProofUrl: data.paymentProofUrl || '',
-    paymentProofSubmittedAt: data.paymentProofSubmittedAt || '',
-    paymentProofNotes: data.paymentProofNotes || '',
     paymentVerifiedAt: data.paymentVerifiedAt || data.paidAt || '',
     paymentVerifiedBy:
       data.paymentVerifiedBy ||
-      (data.paymentSource === 'razorpay' || data.paymentSource === 'webhook' || data.paymentSource === 'verify'
-        ? 'Razorpay'
-        : ''),
+      data.paymentProvider ||
+      (data.paymentSource === 'webhook' ? 'Gateway Webhook' : ''),
     paymentRejectedAt: data.paymentRejectedAt || '',
     paymentRejectedBy: data.paymentRejectedBy || '',
     paymentRejectionReason: data.paymentRejectionReason || data.paymentFailureReason || '',
@@ -120,7 +116,6 @@ export const orderService = {
     notes?: string;
   }): Promise<{
     order: any;
-    razorpay: { keyId: string; orderId: string; amount: number; currency: string } | null;
   }> {
     return apiRequest('/api/orders/create', {
       method: 'POST',

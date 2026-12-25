@@ -18,7 +18,7 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = ({
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
 
-  // Load dynamic hero banners from Firestore
+  // Load dynamic hero banners from Supabase
   useEffect(() => {
     let isMounted = true;
     const fetchBanners = async () => {

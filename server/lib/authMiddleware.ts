@@ -1,10 +1,11 @@
 import type { Request, Response, NextFunction } from 'express';
-import { getAdminAuth } from './firebaseAdmin';
+import { getSupabaseAdmin } from './supabaseAdmin';
 
 export interface VerifiedUser {
   uid: string;
   email?: string;
   admin?: boolean;
+  role?: string;
   name?: string;
 }
 
@@ -21,7 +22,7 @@ export function getAdminAllowlist(): string[] {
 
 export function isUserAdmin(user?: VerifiedUser | null): boolean {
   if (!user) return false;
-  if (user.admin === true) return true;
+  if (user.admin === true || user.role === 'admin') return true;
   if (!user.email) return false;
   const normalized = user.email.trim().toLowerCase();
   return getAdminAllowlist().includes(normalized);
@@ -29,13 +30,66 @@ export function isUserAdmin(user?: VerifiedUser | null): boolean {
 
 export type TokenVerifier = (token: string) => Promise<VerifiedUser>;
 
-const defaultVerifyToken: TokenVerifier = async (token: string) => {
-  const decoded = await getAdminAuth().verifyIdToken(token);
+/**
+ * Verifies a Supabase Auth access token server-side via `auth.getUser(token)`
+ * and enriches the caller's role from `public.profiles` (with `public.users` fallback).
+ */
+export const defaultVerifyToken: TokenVerifier = async (token: string) => {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    throw new Error('Supabase Auth backend is not configured.');
+  }
+
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data?.user) {
+    throw new Error('Invalid or expired authentication token.');
+  }
+
+  const user = data.user;
+  let dbRole: string | undefined;
+  let fullName: string | undefined =
+    typeof user.user_metadata?.full_name === 'string'
+      ? user.user_metadata.full_name
+      : typeof user.user_metadata?.name === 'string'
+        ? user.user_metadata.name
+        : undefined;
+
+  try {
+    const { data: profileRow } = await supabase
+      .from('profiles')
+      .select('role, full_name')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (profileRow) {
+      dbRole = profileRow.role;
+      if (profileRow.full_name) fullName = profileRow.full_name;
+    } else {
+      const { data: legacyUser } = await supabase
+        .from('users')
+        .select('role, name')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (legacyUser) {
+        dbRole = legacyUser.role;
+        if (legacyUser.name) fullName = legacyUser.name;
+      }
+    }
+  } catch {
+    // Non-fatal: allowlist check remains authoritative for admin access
+  }
+
+  const allowlisted = Boolean(
+    user.email && getAdminAllowlist().includes(user.email.trim().toLowerCase())
+  );
+  const effectiveAdmin = dbRole === 'admin' || allowlisted;
+
   return {
-    uid: decoded.uid,
-    email: decoded.email,
-    admin: decoded.admin === true,
-    name: decoded.name,
+    uid: user.id,
+    email: user.email,
+    admin: effectiveAdmin,
+    role: effectiveAdmin ? 'admin' : dbRole || 'student',
+    name: fullName,
   };
 };
 

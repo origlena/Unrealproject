@@ -108,9 +108,7 @@ export function isOrderVerified(order: Order): boolean {
  */
 export function isOrderPendingVerification(order: Order): boolean {
   if (order.orderStatus === 'cancelled') return false;
-  if (order.paymentStatus === 'verification_pending') return true;
-  if (order.paymentStatus === 'pending' && Boolean(order.paymentProofUrl)) return true;
-  return false;
+  return order.paymentStatus === 'verification_pending';
 }
 
 export interface ExecutiveKPIs {

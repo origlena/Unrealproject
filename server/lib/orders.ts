@@ -6,7 +6,7 @@ import {
   getServerShippingScope,
   validateShippingAddress,
 } from './pricing';
-import { getRazorpayClient, getRazorpayKeyId, isRazorpayConfigured } from './razorpay';
+import { getPaymentProviderName } from '../payments';
 
 export interface RequestedOrderItem {
   itemId?: string;
@@ -340,29 +340,7 @@ export async function createServerOrder(params: {
   }
 
   const orderNumber = generateOrderNumber();
-  let razorpayOrderId: string | null = null;
-  const razorpayKeyId = getRazorpayKeyId();
-
-  if (pricing.amountInPaise > 0) {
-    if (!isRazorpayConfigured()) {
-      throw Object.assign(
-        new Error('Razorpay payment gateway is not configured. Please contact support.'),
-        { status: 503 }
-      );
-    }
-    const rzp = getRazorpayClient();
-    const rzpOrder = await rzp.orders.create({
-      amount: pricing.amountInPaise,
-      currency: 'INR',
-      receipt: orderNumber,
-      notes: {
-        orderNumber,
-        userId: params.uid,
-        shippingScope: scope,
-      },
-    });
-    razorpayOrderId = rzpOrder.id;
-  }
+  const activeProvider = getPaymentProviderName();
 
   const nowIso = new Date().toISOString();
   const customerEmail = String(params.shippingAddress.email || params.userEmail || '').trim().toLowerCase();
@@ -387,15 +365,21 @@ export async function createServerOrder(params: {
       pincode: params.shippingAddress.pincode.trim(),
     },
     items: pricing.items.map((item) => ({
+      // Standardized fields consumed atomically by public.finalize_paid_order RPC
+      item_type: item.itemType,
+      product_id: item.itemId,
+      project_slug: item.linkedProjectSlug || (item.itemType === 'project' ? item.slug || null : null),
+      title: item.title,
+      unit_price_inr: item.unitPrice,
+      quantity: item.quantity,
+      // Backward-compatible UI fields
       productId: item.itemId,
       itemType: item.itemType,
       name: item.title,
-      title: item.title,
       slug: item.slug || '',
       thumbnail: item.thumbnail || '',
       price: item.unitPrice,
       unitPrice: item.unitPrice,
-      quantity: item.quantity,
       lineTotal: item.lineTotal,
       projectId: item.projectId || null,
       linkedProjectSlug: item.linkedProjectSlug || null,
@@ -407,18 +391,26 @@ export async function createServerOrder(params: {
     totalAmount: pricing.totalAmount,
     amountInPaise: pricing.amountInPaise,
     currency: 'INR',
-    paymentMethod: 'razorpay',
+    paymentMethod: activeProvider,
+    paymentProvider: activeProvider,
     paymentStatus: 'pending',
     orderStatus: 'pending',
     fulfillmentStatus: 'created',
-    razorpayOrderId,
-    razorpayPaymentId: null,
     inventoryDeducted: false,
     entitlementsGranted: false,
     notes: (params.notes || '').trim(),
     createdAt: nowIso,
     updatedAt: nowIso,
   };
+
+  const standardizedItems = pricing.items.map((item) => ({
+    item_type: item.itemType,
+    product_id: item.itemId,
+    project_slug: item.linkedProjectSlug || (item.itemType === 'project' ? item.slug || null : null),
+    title: item.title,
+    unit_price_inr: item.unitPrice,
+    quantity: item.quantity,
+  }));
 
   const { error: insertErr } = await supabase.from('orders').insert({
     id: orderNumber,
@@ -429,11 +421,10 @@ export async function createServerOrder(params: {
     payment_status: 'pending',
     fulfillment_status: 'created',
     order_status: 'pending',
-    razorpay_order_id: razorpayOrderId,
-    razorpay_payment_id: null,
     total_amount: pricing.totalAmount,
     inventory_deducted: false,
     entitlements_granted: false,
+    items: standardizedItems,
     data: orderDoc,
   });
 
@@ -441,319 +432,6 @@ export async function createServerOrder(params: {
 
   return {
     order: orderDoc,
-    razorpay: razorpayOrderId
-      ? {
-          keyId: razorpayKeyId,
-          orderId: razorpayOrderId,
-          amount: pricing.amountInPaise,
-          currency: 'INR',
-        }
-      : null,
   };
 }
 
-export async function getOrCreateRazorpayOrder(orderId: string, uid: string, isAdmin: boolean) {
-  const supabase = requireSupabaseAdmin();
-  const { data: row, error } = await supabase
-    .from('orders')
-    .select('*')
-    .eq('id', orderId)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!row) {
-    throw Object.assign(new Error('Order not found.'), { status: 404 });
-  }
-
-  const order = hydrateOrderRow(row);
-  if (order.userId !== uid && !isAdmin) {
-    throw Object.assign(new Error('You do not have permission to pay for this order.'), { status: 403 });
-  }
-  if (order.paymentStatus === 'paid' || order.paymentStatus === 'verified') {
-    throw Object.assign(new Error('This order has already been paid.'), { status: 400 });
-  }
-
-  if (order.razorpayOrderId) {
-    return {
-      keyId: getRazorpayKeyId(),
-      orderId: order.razorpayOrderId,
-      amount: Number(order.amountInPaise || Math.round(Number(order.totalAmount || 0) * 100)),
-      currency: 'INR',
-      internalOrderId: orderId,
-    };
-  }
-
-  if (!isRazorpayConfigured()) {
-    throw Object.assign(new Error('Razorpay payment gateway is not configured.'), { status: 503 });
-  }
-
-  const amountInPaise = Number(
-    order.amountInPaise || Math.round(Number(order.totalAmount || 0) * 100)
-  );
-  if (!Number.isFinite(amountInPaise) || amountInPaise <= 0) {
-    throw Object.assign(new Error('Invalid order payable amount.'), { status: 400 });
-  }
-
-  const rzp = getRazorpayClient();
-  const rzpOrder = await rzp.orders.create({
-    amount: amountInPaise,
-    currency: 'INR',
-    receipt: orderId,
-    notes: {
-      orderNumber: orderId,
-      userId: order.userId || uid,
-    },
-  });
-
-  const nowIso = new Date().toISOString();
-  const updatedData = {
-    ...order,
-    razorpayOrderId: rzpOrder.id,
-    paymentMethod: 'razorpay',
-    updatedAt: nowIso,
-  };
-
-  const { error: updErr } = await supabase
-    .from('orders')
-    .update({
-      razorpay_order_id: rzpOrder.id,
-      data: updatedData,
-    })
-    .eq('id', orderId);
-  if (updErr) throw updErr;
-
-  return {
-    keyId: getRazorpayKeyId(),
-    orderId: rzpOrder.id,
-    amount: amountInPaise,
-    currency: 'INR',
-    internalOrderId: orderId,
-  };
-}
-
-export async function finalizePaidOrder(params: {
-  orderId?: string;
-  razorpayOrderId: string;
-  razorpayPaymentId: string;
-  source: 'verify' | 'webhook';
-  webhookEventId?: string;
-}) {
-  const supabase = requireSupabaseAdmin();
-
-  let row: any = null;
-  if (params.orderId) {
-    const res = await supabase.from('orders').select('*').eq('id', params.orderId).maybeSingle();
-    if (res.error) throw res.error;
-    row = res.data;
-  } else {
-    const res = await supabase
-      .from('orders')
-      .select('*')
-      .eq('razorpay_order_id', params.razorpayOrderId)
-      .maybeSingle();
-    if (res.error) throw res.error;
-    row = res.data;
-  }
-
-  if (!row) {
-    return { found: false, alreadyProcessed: false, orderId: null };
-  }
-
-  const order = hydrateOrderRow(row);
-
-  if (params.source === 'verify') {
-    if (!order.razorpayOrderId || order.razorpayOrderId !== params.razorpayOrderId) {
-      throw Object.assign(new Error('Razorpay order ID mismatch.'), { status: 400 });
-    }
-  } else if (
-    params.razorpayOrderId &&
-    order.razorpayOrderId &&
-    order.razorpayOrderId !== params.razorpayOrderId
-  ) {
-    throw Object.assign(new Error('Razorpay order ID mismatch.'), { status: 400 });
-  }
-
-  if (!shouldFulfillPayment(order)) {
-    return { found: true, alreadyProcessed: true, orderId: row.id };
-  }
-
-  const nowIso = new Date().toISOString();
-  const updatedOrderData = {
-    ...order,
-    paymentStatus: 'paid',
-    orderStatus: order.orderStatus === 'pending' ? 'confirmed' : order.orderStatus,
-    fulfillmentStatus: order.fulfillmentStatus === 'created' ? 'paid' : order.fulfillmentStatus,
-    razorpayOrderId: params.razorpayOrderId || order.razorpayOrderId,
-    razorpayPaymentId: params.razorpayPaymentId,
-    paidAt: order.paidAt || nowIso,
-    paymentVerifiedAt: nowIso,
-    paymentSource: params.source,
-    inventoryDeducted: true,
-    entitlementsGranted: true,
-    updatedAt: nowIso,
-    ...(params.webhookEventId ? { lastWebhookEventId: params.webhookEventId } : {}),
-  };
-
-  // Atomic conditional claim so concurrent verify + webhook calls cannot double-deduct stock
-  const { data: claimed, error: claimErr } = await supabase
-    .from('orders')
-    .update({
-      payment_status: 'paid',
-      order_status: updatedOrderData.orderStatus,
-      fulfillment_status: updatedOrderData.fulfillmentStatus,
-      razorpay_order_id: updatedOrderData.razorpayOrderId,
-      razorpay_payment_id: params.razorpayPaymentId,
-      inventory_deducted: true,
-      entitlements_granted: true,
-      data: updatedOrderData,
-    })
-    .eq('id', row.id)
-    .eq('inventory_deducted', false)
-    .select('id')
-    .maybeSingle();
-
-  if (claimErr) throw claimErr;
-  if (!claimed) {
-    return { found: true, alreadyProcessed: true, orderId: row.id };
-  }
-
-  const items = Array.isArray(order.items) ? order.items : [];
-
-  // Decrement stock once per item
-  const aggregated = new Map<string, { table: 'products' | 'projects'; id: string; qty: number }>();
-  for (const item of items) {
-    const table = item.itemType === 'project' ? 'projects' : 'products';
-    const itemId = String(item.productId || item.itemId || '').trim();
-    if (!itemId) continue;
-    const key = `${table}:${itemId}`;
-    const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
-    const existing = aggregated.get(key);
-    if (existing) existing.qty += qty;
-    else aggregated.set(key, { table, id: itemId, qty });
-  }
-
-  for (const entry of aggregated.values()) {
-    const { data: itemRow } = await supabase
-      .from(entry.table)
-      .select('id, stock, data')
-      .eq('id', entry.id)
-      .maybeSingle();
-    if (itemRow && typeof itemRow.stock === 'number') {
-      const nextStock = Math.max(0, itemRow.stock - entry.qty);
-      const nextData = { ...(itemRow.data || {}), stock: nextStock, updatedAt: nowIso };
-      await supabase
-        .from(entry.table)
-        .update({ stock: nextStock, data: nextData })
-        .eq('id', entry.id);
-    }
-  }
-
-  // Increment coupon usage count once
-  if (order.couponCode) {
-    const cleanCode = String(order.couponCode).trim().toUpperCase();
-    const { data: cRow } = await supabase
-      .from('coupons')
-      .select('id, used_count, data')
-      .eq('code', cleanCode)
-      .maybeSingle();
-    if (cRow) {
-      const nextUsed = Number(cRow.used_count || 0) + 1;
-      await supabase
-        .from('coupons')
-        .update({
-          used_count: nextUsed,
-          data: { ...(cRow.data || {}), usedCount: nextUsed, updatedAt: nowIso },
-        })
-        .eq('id', cRow.id);
-    }
-  }
-
-  // Grant Digital Lab entitlements
-  if (order.userId) {
-    const projectKeys = new Set<string>();
-    for (const item of items) {
-      if (item.projectId) projectKeys.add(String(item.projectId));
-      if (item.itemType === 'project' && (item.productId || item.itemId)) {
-        projectKeys.add(String(item.productId || item.itemId));
-      }
-    }
-    if (projectKeys.size > 0) {
-      const { data: existingEnt } = await supabase
-        .from('user_entitlements')
-        .select('id, data')
-        .eq('id', String(order.userId))
-        .maybeSingle();
-
-      const existingData = existingEnt?.data || {};
-      const existingProjects = existingData.projects || {};
-      const existingIds: string[] = Array.isArray(existingData.projectIds) ? existingData.projectIds : [];
-
-      for (const pid of projectKeys) {
-        existingProjects[pid] = {
-          granted: true,
-          orderId: row.id,
-          source: 'razorpay_paid_order',
-          grantedAt: nowIso,
-        };
-      }
-      const mergedIds = Array.from(new Set([...existingIds, ...Array.from(projectKeys)]));
-
-      await supabase.from('user_entitlements').upsert({
-        id: String(order.userId),
-        user_id: String(order.userId),
-        status: 'active',
-        data: {
-          userId: String(order.userId),
-          projects: existingProjects,
-          projectIds: mergedIds,
-          updatedAt: nowIso,
-        },
-      });
-    }
-  }
-
-  return { found: true, alreadyProcessed: false, orderId: row.id };
-}
-
-export async function markOrderPaymentFailed(params: {
-  razorpayOrderId: string;
-  razorpayPaymentId?: string;
-  reason?: string;
-  webhookEventId?: string;
-}) {
-  const supabase = requireSupabaseAdmin();
-  const { data: row, error } = await supabase
-    .from('orders')
-    .select('*')
-    .eq('razorpay_order_id', params.razorpayOrderId)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!row) {
-    return { found: false, orderId: null };
-  }
-
-  const data = hydrateOrderRow(row);
-  if (data.paymentStatus === 'paid' || data.paymentStatus === 'verified') {
-    return { found: true, orderId: row.id, ignored: true };
-  }
-
-  const updatedData = {
-    ...data,
-    paymentStatus: 'failed',
-    paymentFailureReason: params.reason || 'Payment failed at gateway.',
-    ...(params.razorpayPaymentId ? { lastFailedPaymentId: params.razorpayPaymentId } : {}),
-    ...(params.webhookEventId ? { lastWebhookEventId: params.webhookEventId } : {}),
-    updatedAt: new Date().toISOString(),
-  };
-
-  await supabase
-    .from('orders')
-    .update({
-      payment_status: 'failed',
-      data: updatedData,
-    })
-    .eq('id', row.id);
-
-  return { found: true, orderId: row.id, ignored: false };
-}

@@ -3,7 +3,6 @@ import { Logo } from './Logo';
 import { MessageCircle, Phone, Send, ShieldCheck, Truck, Cpu, CheckCircle2 } from 'lucide-react';
 import { feedbackService } from '../../services/feedbackService';
 import { BRAND, getWhatsAppHref } from '../../config/brand';
-import { FEATURES } from '../../config/features';
 
 interface FooterProps {
   navigate: (path: string) => void;
@@ -130,13 +129,6 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                     Learn Lab
                   </button>
                 </li>
-                {FEATURES.ENABLE_COMMUNITY && (
-                  <li>
-                    <button type="button" onClick={() => navigate('/community')} className="hover:text-white transition-colors cursor-pointer">
-                      Community
-                    </button>
-                  </li>
-                )}
               </ul>
             </div>
 

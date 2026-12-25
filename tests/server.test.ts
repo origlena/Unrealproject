@@ -7,24 +7,12 @@ import {
   validateShippingAddress,
 } from '../server/lib/pricing';
 import {
-  computeCheckoutSignature,
-  computeWebhookSignature,
-  verifyRazorpayCheckoutSignature,
-  verifyRazorpayWebhookSignature,
-} from '../server/lib/razorpay';
-import {
   formatPublicTrackingResponse,
   sanitizeHttpUrl,
   shouldFulfillPayment,
   verifyTrackingOwnership,
 } from '../server/lib/orders';
 import { generateCertificateId } from '../server/lib/certificates';
-import {
-  DEFAULT_FIREBASE_PROJECT_ID,
-  isValidPrivateKey,
-  isValidServiceAccountEmail,
-  resolveFirestoreDatabaseId,
-} from '../server/lib/firebaseAdmin';
 import {
   getSupabaseKeyMode,
   isSupabasePermissionError,
@@ -38,6 +26,20 @@ import {
   rowToDocument,
   sanitizeSelfWritePayload,
 } from '../server/lib/storePolicy';
+import {
+  buildSignedMockWebhook,
+  signPayload,
+  verifyHmacSignature,
+  WEBHOOK_REPLAY_TOLERANCE_SECONDS,
+} from '../server/payments';
+import {
+  buildLockedUpiIntent,
+  formatPaiseInr,
+  isValidUpiVpa,
+  isValidUtr,
+  parseAmountToPaise,
+  signUpiBridgeWebhook,
+} from '../server/payments/upiBridge';
 
 describe('Pricing & Shipping Serviceability', () => {
   it('computes subtotal, ₹79 shipping under ₹999, and ignores tampered fields', () => {
@@ -139,51 +141,7 @@ describe('Pricing & Shipping Serviceability', () => {
   });
 });
 
-describe('Razorpay Signatures & Idempotency', () => {
-  it('verifies checkout HMAC signatures accurately and rejects tampering', () => {
-    const secret = 'rzp_test_secret_123';
-    const sig = computeCheckoutSignature('order_ABC', 'pay_XYZ', secret);
-
-    assert.equal(
-      verifyRazorpayCheckoutSignature({
-        razorpayOrderId: 'order_ABC',
-        razorpayPaymentId: 'pay_XYZ',
-        razorpaySignature: sig,
-        keySecret: secret,
-      }),
-      true
-    );
-
-    assert.equal(
-      verifyRazorpayCheckoutSignature({
-        razorpayOrderId: 'order_TAMPERED',
-        razorpayPaymentId: 'pay_XYZ',
-        razorpaySignature: sig,
-        keySecret: secret,
-      }),
-      false
-    );
-  });
-
-  it('verifies raw-body webhook HMAC signatures accurately', () => {
-    const webhookSecret = 'whsec_test_999';
-    const rawBody = Buffer.from(JSON.stringify({ event: 'payment.captured', id: 1 }));
-    const sig = computeWebhookSignature(rawBody, webhookSecret);
-
-    assert.equal(
-      verifyRazorpayWebhookSignature({ rawBody, signatureHeader: sig, webhookSecret }),
-      true
-    );
-    assert.equal(
-      verifyRazorpayWebhookSignature({
-        rawBody: Buffer.from(JSON.stringify({ event: 'payment.captured', id: 2 })),
-        signatureHeader: sig,
-        webhookSecret,
-      }),
-      false
-    );
-  });
-
+describe('Payment Fulfillment Guard & Certificate ID', () => {
   it('guards duplicate payment fulfillment via shouldFulfillPayment', () => {
     assert.equal(shouldFulfillPayment({ paymentStatus: 'pending', inventoryDeducted: false }), true);
     assert.equal(shouldFulfillPayment({ paymentStatus: 'paid', inventoryDeducted: true }), false);
@@ -245,18 +203,15 @@ describe('Public Order Tracking Privacy', () => {
   });
 });
 
-describe('Express Security Middleware & Webhook Route', () => {
-  const webhookSecret = 'whsec_http_test_secret';
+describe('Express Security Middleware', () => {
   let server: Server;
   let baseUrl: string;
-  let capturedCalls = 0;
 
   before(async () => {
     process.env.SKIP_SERVER_AUTOSTART = '1';
     process.env.NODE_ENV = 'test';
     const { createApp } = await import('../server');
     const app = createApp({
-      webhookSecret,
       verifyToken: async (token: string) => {
         if (token === 'user-token') {
           return { uid: 'u1', email: 'student@example.com', admin: false } as any;
@@ -265,10 +220,6 @@ describe('Express Security Middleware & Webhook Route', () => {
           return { uid: 'a1', email: 'admin@example.com', admin: true } as any;
         }
         throw new Error('Invalid token');
-      },
-      onPaymentCaptured: async () => {
-        capturedCalls += 1;
-        return { found: true, alreadyProcessed: false, orderId: 'order_1' };
       },
     });
 
@@ -307,54 +258,6 @@ describe('Express Security Middleware & Webhook Route', () => {
     assert.equal(resUser.status, 403);
   });
 
-  it('rejects invalid webhook signatures (400) and deduplicates valid webhook events (200)', async () => {
-    const payload = JSON.stringify({
-      event: 'payment.captured',
-      payload: { payment: { entity: { id: 'pay_1', order_id: 'order_rzp_1' } } },
-    });
-
-    const badRes = await fetch(`${baseUrl}/api/webhooks/razorpay`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-razorpay-signature': 'deadbeef',
-      },
-      body: payload,
-    });
-    assert.equal(badRes.status, 400);
-    assert.equal(capturedCalls, 0);
-
-    const validSig = computeWebhookSignature(Buffer.from(payload), webhookSecret);
-
-    const okRes1 = await fetch(`${baseUrl}/api/webhooks/razorpay`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-razorpay-signature': validSig,
-        'x-razorpay-event-id': 'evt_unique_1',
-      },
-      body: payload,
-    });
-    assert.equal(okRes1.status, 200);
-    const body1 = (await okRes1.json()) as any;
-    assert.equal(body1.status, 'processed');
-    assert.equal(capturedCalls, 1);
-
-    const okRes2 = await fetch(`${baseUrl}/api/webhooks/razorpay`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-razorpay-signature': validSig,
-        'x-razorpay-event-id': 'evt_unique_1',
-      },
-      body: payload,
-    });
-    assert.equal(okRes2.status, 200);
-    const body2 = (await okRes2.json()) as any;
-    assert.equal(body2.status, 'duplicate_ignored');
-    assert.equal(capturedCalls, 1);
-  });
-
   it('requires authentication on /api/auth/sync-role and refuses non-admin escalation', async () => {
     const resUnauth = await fetch(`${baseUrl}/api/auth/sync-role`, { method: 'POST' });
     assert.equal(resUnauth.status, 401);
@@ -367,29 +270,6 @@ describe('Express Security Middleware & Webhook Route', () => {
     const body = (await resUser.json()) as any;
     assert.equal(body.isAdmin, false);
     assert.equal(body.claimsUpdated, false);
-  });
-});
-
-describe('Firebase Admin Configuration Guards (origlena-5109f)', () => {
-  it('defaults to origlena-5109f and treats (default) database ID as default Firestore', () => {
-    assert.equal(DEFAULT_FIREBASE_PROJECT_ID, 'origlena-5109f');
-    assert.equal(resolveFirestoreDatabaseId(''), undefined);
-    assert.equal(resolveFirestoreDatabaseId(undefined), undefined);
-    assert.equal(resolveFirestoreDatabaseId('(default)'), undefined);
-    assert.equal(resolveFirestoreDatabaseId('custom-db'), 'custom-db');
-  });
-
-  it('rejects personal emails and Web API keys as service account credentials', () => {
-    assert.equal(isValidServiceAccountEmail('origlena0299@gmail.com'), false);
-    assert.equal(
-      isValidServiceAccountEmail('firebase-adminsdk@origlena-5109f.iam.gserviceaccount.com'),
-      true
-    );
-    assert.equal(isValidPrivateKey('AIzaSyCnwfltzFd4_jy84vsNc3vNPFHpVTuAU7o'), false);
-    assert.equal(
-      isValidPrivateKey('-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----'),
-      true
-    );
   });
 });
 
@@ -459,8 +339,9 @@ describe('Supabase Admin Guards & Store Policy Security', () => {
     assert.equal(isPublicRowVisible('products', { status: 'draft' }), false);
     assert.equal(isPublicRowVisible('site_content', { id: 'certificate_config' }), true);
     assert.equal(isPublicRowVisible('site_content', { id: 'internal_secret' }), false);
-    assert.equal(isPublicRowVisible('showcases', { visibility: 'published', moderation_status: 'approved' }), true);
-    assert.equal(isPublicRowVisible('showcases', { visibility: 'published', moderation_status: 'pending_review' }), false);
+    assert.equal(isValidStoreCollection('showcases'), false);
+    assert.equal(isValidStoreCollection('classrooms'), false);
+    assert.equal(isValidStoreCollection('maker_profiles'), false);
   });
 
   it('strips sensitive fields from public rows and blocks privilege escalation on self-writes', () => {
@@ -550,5 +431,384 @@ describe('Supabase Admin Guards & Store Policy Security', () => {
     }
   });
 });
+
+describe('Pluggable Payment Gateway Layer (HMAC, Replay, Idempotency & Provider Gate)', () => {
+  it('accepts valid HMAC-SHA256 signatures and rejects tampered body or >5m old timestamp', () => {
+    const secret = 'test-webhook-secret-xyz';
+    const rawBody = Buffer.from(JSON.stringify({ event_id: 'evt_1', order_id: 'ORD-1' }), 'utf8');
+    const nowSec = Math.floor(Date.now() / 1000);
+    const ts = String(nowSec);
+    const sig = signPayload(rawBody, ts, secret);
+
+    const validRes = verifyHmacSignature({
+      rawBody,
+      timestamp: ts,
+      signature: sig,
+      secret,
+      nowMs: nowSec * 1000,
+    });
+    assert.equal(validRes.valid, true);
+
+    const tamperedBody = Buffer.from(JSON.stringify({ event_id: 'evt_1', order_id: 'ORD-HACKED' }), 'utf8');
+    const tamperedRes = verifyHmacSignature({
+      rawBody: tamperedBody,
+      timestamp: ts,
+      signature: sig,
+      secret,
+      nowMs: nowSec * 1000,
+    });
+    assert.equal(tamperedRes.valid, false);
+
+    const staleTs = String(nowSec - (WEBHOOK_REPLAY_TOLERANCE_SECONDS + 30));
+    const staleSig = signPayload(rawBody, staleTs, secret);
+    const staleRes = verifyHmacSignature({
+      rawBody,
+      timestamp: staleTs,
+      signature: staleSig,
+      secret,
+      nowMs: nowSec * 1000,
+    });
+    assert.equal(staleRes.valid, false);
+  });
+
+  it('rejects tampered/stale webhooks with 401 and deduplicates repeated event_id with 200 duplicate:true', async () => {
+    const { createApp } = await import('../server');
+    const prevProvider = process.env.PAYMENT_PROVIDER;
+    const prevSecret = process.env.WEBHOOK_SECRET;
+    process.env.PAYMENT_PROVIDER = 'mock';
+    process.env.WEBHOOK_SECRET = 'unit-test-hmac-secret';
+
+    let finalizeCalls = 0;
+    const app = createApp({
+      verifyToken: async () => ({ uid: 'user-1', email: 'buyer@example.com' }),
+      onUnifiedFinalizePaidOrder: async (params) => {
+        finalizeCalls += 1;
+        return { found: true, already_processed: false, order_id: params.orderId };
+      },
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. Valid signed webhook succeeds and calls finalizer once
+      const good = buildSignedMockWebhook({
+        orderId: 'ORD-2026-ABCDEF',
+        sessionId: '11111111-1111-4111-8111-111111111111',
+        outcome: 'succeeded',
+        eventId: 'evt_dedupe_001',
+        secret: 'unit-test-hmac-secret',
+      });
+      const res1 = await fetch(`${baseUrl}/api/webhooks/payment`, {
+        method: 'POST',
+        headers: good.headers,
+        body: good.rawBody,
+      });
+      assert.equal(res1.status, 200);
+      const body1 = (await res1.json()) as any;
+      assert.equal(body1.ok, true);
+      assert.equal(finalizeCalls, 1);
+
+      // 2. Duplicate event_id returns 200 { ok: true, duplicate: true } without re-running finalizer
+      const resDup = await fetch(`${baseUrl}/api/webhooks/payment`, {
+        method: 'POST',
+        headers: good.headers,
+        body: good.rawBody,
+      });
+      assert.equal(resDup.status, 200);
+      const bodyDup = (await resDup.json()) as any;
+      assert.equal(bodyDup.ok, true);
+      assert.equal(bodyDup.duplicate, true);
+      assert.equal(finalizeCalls, 1);
+
+      // 3. Tampered body returns 401
+      const tampered = Buffer.from(
+        good.rawBody.toString('utf8').replace('ORD-2026-ABCDEF', 'ORD-2026-TAMPER'),
+        'utf8'
+      );
+      const resTamper = await fetch(`${baseUrl}/api/webhooks/payment`, {
+        method: 'POST',
+        headers: good.headers,
+        body: tampered,
+      });
+      assert.equal(resTamper.status, 401);
+
+      // 4. Stale timestamp (>5 min old) returns 401
+      const stale = buildSignedMockWebhook({
+        orderId: 'ORD-2026-ABCDEF',
+        sessionId: '11111111-1111-4111-8111-111111111111',
+        outcome: 'succeeded',
+        eventId: 'evt_stale_001',
+        timestampSeconds: Math.floor(Date.now() / 1000) - 600,
+        secret: 'unit-test-hmac-secret',
+      });
+      const resStale = await fetch(`${baseUrl}/api/webhooks/payment`, {
+        method: 'POST',
+        headers: stale.headers,
+        body: stale.rawBody,
+      });
+      assert.equal(resStale.status, 401);
+      assert.equal(finalizeCalls, 1);
+    } finally {
+      if (prevProvider === undefined) delete process.env.PAYMENT_PROVIDER;
+      else process.env.PAYMENT_PROVIDER = prevProvider;
+      if (prevSecret === undefined) delete process.env.WEBHOOK_SECRET;
+      else process.env.WEBHOOK_SECRET = prevSecret;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('returns 403 on POST /api/payments/mock-webhook when PAYMENT_PROVIDER !== mock', async () => {
+    const { createApp } = await import('../server');
+    const prevProvider = process.env.PAYMENT_PROVIDER;
+    process.env.PAYMENT_PROVIDER = 'razorpay';
+
+    const app = createApp({
+      verifyToken: async () => ({ uid: 'user-1', email: 'buyer@example.com' }),
+    });
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const res = await fetch(`http://127.0.0.1:${port}/api/payments/mock-webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer valid-user-token',
+        },
+        body: JSON.stringify({
+          sessionId: '11111111-1111-4111-8111-111111111111',
+          outcome: 'succeeded',
+        }),
+      });
+      assert.equal(res.status, 403);
+    } finally {
+      if (prevProvider === undefined) delete process.env.PAYMENT_PROVIDER;
+      else process.env.PAYMENT_PROVIDER = prevProvider;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('requires authentication on initiate and status endpoints', async () => {
+    const { createApp } = await import('../server');
+    const app = createApp({
+      verifyToken: async () => {
+        throw new Error('Unauthorized');
+      },
+    });
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const initRes = await fetch(`http://127.0.0.1:${port}/api/payments/initiate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: 'ORD-2026-ABCDEF' }),
+      });
+      assert.equal(initRes.status, 401);
+
+      const statusRes = await fetch(
+        `http://127.0.0.1:${port}/api/payments/status/11111111-1111-4111-8111-111111111111`
+      );
+      assert.equal(statusRes.status, 401);
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
+describe('Unique-Paise UPI Bridge Gateway (Integer Paise, UTR, HMAC & Auth Guards)', () => {
+  it('converts INR and paise inputs to exact integer paise with zero floating-point drift', () => {
+    assert.equal(parseAmountToPaise({ amount_paise: 97814 }), 97814);
+    assert.equal(parseAmountToPaise({ amount_paise: '97814' }), 97814);
+    assert.equal(parseAmountToPaise({ amount_inr: '978.14' }), 97814);
+    assert.equal(parseAmountToPaise({ amount_inr: 19.99 }), 1999);
+    assert.equal(parseAmountToPaise({ amount_inr: '₹1,299.05' }), 129905);
+    assert.equal(parseAmountToPaise({ amount_inr: '500' }), 50000);
+
+    // Rejects invalid, negative, zero, or >2 decimal inputs
+    assert.equal(parseAmountToPaise({ amount_paise: 0 }), null);
+    assert.equal(parseAmountToPaise({ amount_paise: -50 }), null);
+    assert.equal(parseAmountToPaise({ amount_paise: 99.5 }), null);
+    assert.equal(parseAmountToPaise({ amount_inr: '12.345' }), null);
+    assert.equal(parseAmountToPaise({ amount_inr: '-10.00' }), null);
+    assert.equal(parseAmountToPaise({ amount_inr: 'abc' }), null);
+
+    assert.equal(formatPaiseInr(97814), '978.14');
+    assert.equal(formatPaiseInr(50005), '500.05');
+  });
+
+  it('validates 12-digit numeric UTRs, UPI VPAs, and builds exact upi://pay intent URLs', () => {
+    assert.equal(isValidUtr('435812345678'), true);
+    assert.equal(isValidUtr(' 435812345678 '), true);
+    assert.equal(isValidUtr('12345678901'), false);
+    assert.equal(isValidUtr('1234567890123'), false);
+    assert.equal(isValidUtr('43581234567A'), false);
+    assert.equal(isValidUtr(''), false);
+
+    assert.equal(isValidUpiVpa('craftolearn@okicici'), true);
+    assert.equal(isValidUpiVpa('not-a-vpa'), false);
+
+    const intent = buildLockedUpiIntent({
+      vpa: 'craftolearn@okicici',
+      merchantName: 'CraftoLearn',
+      orderId: 'ORD-2026-XYZ',
+      lockedAmountPaise: 97814,
+    });
+    assert.ok(intent.startsWith('upi://pay?'));
+    assert.ok(intent.includes('pa=craftolearn%40okicici'));
+    assert.ok(intent.includes('am=978.14'));
+    assert.ok(intent.includes('cu=INR'));
+  });
+
+  it('verifies raw-body HMAC-SHA256 on POST /api/webhooks/upi-bridge and rejects tampered/stale requests with 401', async () => {
+    const { createApp } = await import('../server');
+    const secret = 'upi-bridge-test-secret-2026';
+    const captured: Array<{ amountPaise: number; utrNumber: string | null }> = [];
+
+    const app = createApp({
+      upiBridgeSecret: secret,
+      onVerifyUpiWebhook: async (payload) => {
+        captured.push({ amountPaise: payload.amountPaise, utrNumber: payload.utrNumber });
+        return { matched: true, order_id: 'ORD-UPI-001' };
+      },
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. Valid signed bridge webhook passes with 200 and exact integer paise
+      const payload = JSON.stringify({
+        amount_inr: '978.14',
+        utr_number: '435812345678',
+        sender_name: 'Student Buyer',
+        source_app: 'gpay',
+      });
+      const good = signUpiBridgeWebhook({ rawBody: payload, secret });
+      const resOk = await fetch(`${baseUrl}/api/webhooks/upi-bridge`, {
+        method: 'POST',
+        headers: good.headers,
+        body: good.rawBody,
+      });
+      assert.equal(resOk.status, 200);
+      assert.equal(captured.length, 1);
+      assert.equal(captured[0].amountPaise, 97814);
+      assert.equal(captured[0].utrNumber, '435812345678');
+
+      // 2. Tampered body returns 401
+      const tampered = Buffer.from(payload.replace('978.14', '1.00'), 'utf8');
+      const resTamper = await fetch(`${baseUrl}/api/webhooks/upi-bridge`, {
+        method: 'POST',
+        headers: good.headers,
+        body: tampered,
+      });
+      assert.equal(resTamper.status, 401);
+      assert.equal(captured.length, 1);
+
+      // 3. Stale timestamp (>5 min old) returns 401
+      const stale = signUpiBridgeWebhook({
+        rawBody: payload,
+        secret,
+        timestampSeconds: Math.floor(Date.now() / 1000) - 600,
+      });
+      const resStale = await fetch(`${baseUrl}/api/webhooks/upi-bridge`, {
+        method: 'POST',
+        headers: stale.headers,
+        body: stale.rawBody,
+      });
+      assert.equal(resStale.status, 401);
+      assert.equal(captured.length, 1);
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('gates simulator (403 when disabled) and protects admin UTR review routes (401/403)', async () => {
+    const { createApp } = await import('../server');
+    const prevAllow = process.env.ALLOW_UPI_SIMULATOR;
+    process.env.ALLOW_UPI_SIMULATOR = 'false';
+
+    const app = createApp({
+      upiBridgeSecret: 'sim-test-secret',
+      verifyToken: async (token: string) => {
+        if (token === 'user-token') return { uid: 'u1', email: 'student@example.com', admin: false } as any;
+        if (token === 'admin-token') return { uid: 'a1', email: 'admin@example.com', admin: true } as any;
+        throw new Error('Unauthorized');
+      },
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // Simulator returns 403 for admin when ALLOW_UPI_SIMULATOR !== 'true'
+      const simDisabled = await fetch(`${baseUrl}/api/payments/upi/simulate-bridge`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer admin-token',
+        },
+        body: JSON.stringify({ amountPaise: 97814 }),
+      });
+      assert.equal(simDisabled.status, 403);
+
+      // Admin review queue enforces 401 & 403
+      const qNoAuth = await fetch(`${baseUrl}/api/admin/upi/review-queue`);
+      assert.equal(qNoAuth.status, 401);
+
+      const qUser = await fetch(`${baseUrl}/api/admin/upi/review-queue`, {
+        headers: { Authorization: 'Bearer user-token' },
+      });
+      assert.equal(qUser.status, 403);
+
+      // Admin resolve enforces 401 & 403
+      const rNoAuth = await fetch(`${baseUrl}/api/admin/upi/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: '11111111-1111-4111-8111-111111111111', action: 'approve' }),
+      });
+      assert.equal(rNoAuth.status, 401);
+
+      const rUser = await fetch(`${baseUrl}/api/admin/upi/resolve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer user-token',
+        },
+        body: JSON.stringify({ sessionId: '11111111-1111-4111-8111-111111111111', action: 'approve' }),
+      });
+      assert.equal(rUser.status, 403);
+    } finally {
+      if (prevAllow === undefined) delete process.env.ALLOW_UPI_SIMULATOR;
+      else process.env.ALLOW_UPI_SIMULATOR = prevAllow;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
+
+
 
 

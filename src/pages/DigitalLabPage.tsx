@@ -4,7 +4,6 @@ import { projectService } from '../services/projectService';
 import { learningService } from '../services/learningService';
 import { digitalLabService } from '../services/digitalLabService';
 import { useAuth } from '../context/AuthContext';
-import { FEATURES } from '../config/features';
 import { DigitalLabWorkspace } from '../components/lab/DigitalLabWorkspace';
 import {
   Lock,
@@ -13,7 +12,6 @@ import {
   ChevronLeft,
   Cpu,
   AlertCircle,
-  GraduationCap,
 } from 'lucide-react';
 
 interface DigitalLabPageProps {
@@ -22,7 +20,7 @@ interface DigitalLabPageProps {
 }
 
 export const DigitalLabPage: React.FC<DigitalLabPageProps> = ({ slug, navigate }) => {
-  const { currentUser, userProfile, isAdmin, isEducator } = useAuth();
+  const { currentUser, userProfile } = useAuth();
 
   const [project, setProject] = useState<Project | null>(null);
   const [session, setSession] = useState<DigitalLabSession | null>(null);
@@ -151,16 +149,6 @@ export const DigitalLabPage: React.FC<DigitalLabPageProps> = ({ slug, navigate }
               <ShoppingBag className="w-4 h-4" />
               <span>Get Hardware Kit{project.kitPrice ? ` (₹${project.kitPrice})` : ''}</span>
             </button>
-
-            {FEATURES.ENABLE_EDUCATOR_PORTAL && (
-              <button
-                onClick={() => navigate('/classrooms')}
-                className="flex items-center gap-2 px-5 py-3 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-2xl text-xs font-bold transition-colors cursor-pointer border border-stone-200"
-              >
-                <GraduationCap className="w-4 h-4 text-emerald-700" />
-                <span>Join School Classroom</span>
-              </button>
-            )}
           </div>
         </div>
       </div>

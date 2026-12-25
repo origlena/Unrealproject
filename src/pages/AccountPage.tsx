@@ -14,13 +14,8 @@ import { CertificatesTab } from '../components/account/CertificatesTab';
 import { WishlistTab } from '../components/account/WishlistTab';
 import { CartTab } from '../components/account/CartTab';
 import { EditProfileTab } from '../components/account/EditProfileTab';
-import { ShowcasesTab } from '../components/account/ShowcasesTab';
-import { StudentClassroomsTab } from '../components/account/StudentClassroomsTab';
-import { showcaseService } from '../services/showcaseService';
-import { classroomService } from '../services/classroomService';
 import { EmptyState } from '../components/common/EmptyState';
 import { User, RefreshCw } from 'lucide-react';
-import { FEATURES } from '../config/features';
 
 interface AccountPageProps {
   navigate: (path: string) => void;
@@ -36,13 +31,9 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loadingCertificates, setLoadingCertificates] = useState(true);
-  const [showcasesCount, setShowcasesCount] = useState(0);
-  const [classroomsCount, setClassroomsCount] = useState(0);
 
   // Active tab state
   const parseTabFromSubview = (sub: string): AccountTabKey => {
-    if (FEATURES.ENABLE_EDUCATOR_PORTAL && (sub === 'classroom' || sub === 'classrooms' || sub === 'lms')) return 'classrooms';
-    if (FEATURES.ENABLE_MAKER_PROFILES && (sub === 'showcase' || sub === 'showcases' || sub === 'maker')) return 'showcase';
     if (sub === 'orders') return 'orders';
     if (sub === 'certificates') return 'certificates';
     if (sub === 'wishlist' || sub === 'saved') return 'wishlist';
@@ -91,24 +82,6 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
         console.error('Error loading certificates:', err);
       } finally {
         setLoadingCertificates(false);
-      }
-
-      if (FEATURES.ENABLE_MAKER_PROFILES) {
-        try {
-          const userShowcases = await showcaseService.getUserShowcases(currentUser.uid);
-          setShowcasesCount(userShowcases.length);
-        } catch (err) {
-          console.error('Error loading showcases count:', err);
-        }
-      }
-
-      if (FEATURES.ENABLE_EDUCATOR_PORTAL) {
-        try {
-          const userEnrollments = await classroomService.getStudentEnrollments(currentUser.uid);
-          setClassroomsCount(userEnrollments.length);
-        } catch (err) {
-          console.error('Error loading classrooms count:', err);
-        }
       }
     };
 
@@ -160,7 +133,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     }
   };
 
-  // Wait for Firebase Auth to restore session
+  // Wait for Supabase Auth to restore session
   if (authLoading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-24 flex flex-col items-center justify-center gap-3">
@@ -210,30 +183,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
         certificatesCount={certificates.length}
         wishlistCount={wishlistCount}
         cartCount={itemCount}
-        showcasesCount={showcasesCount}
-        classroomsCount={classroomsCount}
       />
 
       {/* 3. Tab Contents based on selected option */}
       <div className="transition-all">
         {activeTab === 'dashboard' && userProfile && (
           <StudentDashboardTab
-            userProfile={userProfile}
-            navigate={navigate}
-            setActiveTab={setActiveTab}
-          />
-        )}
-
-        {activeTab === 'classrooms' && userProfile && (
-          <StudentClassroomsTab
-            userProfile={userProfile}
-            navigate={navigate}
-            setActiveTab={setActiveTab}
-          />
-        )}
-
-        {activeTab === 'showcase' && userProfile && (
-          <ShowcasesTab
             userProfile={userProfile}
             navigate={navigate}
             setActiveTab={setActiveTab}

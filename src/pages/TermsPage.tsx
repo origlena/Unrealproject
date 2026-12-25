@@ -67,7 +67,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
             4. User Accounts &amp; Support
           </h2>
           <p className="text-stone-600">
-            Accounts are authenticated via Google Sign-In. You are responsible for keeping your Google account secure. For questions regarding these terms, contact{' '}
+            Accounts use Email &amp; Password authentication via Supabase Auth. You are responsible for keeping your account password secure. For questions regarding these terms, contact{' '}
             <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span> ({BRAND.legalName}, {BRAND.address}).
           </p>
         </section>

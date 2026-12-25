@@ -13,13 +13,11 @@ import {
   MessageSquare,
   Award,
   Sparkles,
-  GraduationCap,
 } from 'lucide-react';
 import { Logo } from '../common/Logo';
 
 export type AdminTab =
   | 'dashboard'
-  | 'analytics'
   | 'projects'
   | 'learning'
   | 'products'
@@ -29,8 +27,6 @@ export type AdminTab =
   | 'coupons'
   | 'certificates'
   | 'feedback'
-  | 'community'
-  | 'classrooms'
   | 'content'
   | 'seo';
 
@@ -87,8 +83,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       title: 'Lab & Education',
       items: [
         { id: 'learning', label: 'Learn Hub & Guides', icon: BookOpen },
-        { id: 'classrooms', label: 'Classrooms & Batches', icon: GraduationCap },
-        { id: 'community', label: 'Community Showcases', icon: Sparkles },
         { id: 'certificates', label: 'Certificate Settings', icon: Award },
         { id: 'feedback', label: 'Submissions & Feedback', icon: MessageSquare },
       ],

@@ -15,7 +15,6 @@ import {
   HelpCircle,
   Menu,
   Heart,
-  GraduationCap,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -25,7 +24,6 @@ import { projectService } from '../../services/projectService';
 import { Product, Project } from '../../types';
 import { Logo } from './Logo';
 import { AnnouncementBar } from './AnnouncementBar';
-import { FEATURES } from '../../config/features';
 
 interface NavbarProps {
   currentPath: string;
@@ -33,7 +31,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
-  const { currentUser, userProfile, isAdmin, isEducator, logout } = useAuth();
+  const { currentUser, userProfile, isAdmin, logout } = useAuth();
   const { itemCount } = useCart();
   const { totalCount: wishlistCount } = useWishlist();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -190,28 +188,6 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                   Track Order
                   {currentPath.startsWith('/track') && activeIndicator}
                 </button>
-
-                {FEATURES.ENABLE_COMMUNITY && (
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/community')}
-                    className={navLinkClass(currentPath.startsWith('/community') || currentPath.startsWith('/maker'))}
-                  >
-                    Community
-                    {(currentPath.startsWith('/community') || currentPath.startsWith('/maker')) && activeIndicator}
-                  </button>
-                )}
-
-                {FEATURES.ENABLE_EDUCATOR_PORTAL && (
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/educator')}
-                    className={navLinkClass(currentPath.startsWith('/educator'))}
-                  >
-                    Educators
-                    {currentPath.startsWith('/educator') && activeIndicator}
-                  </button>
-                )}
               </nav>
             </div>
 
@@ -365,17 +341,6 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                             Verify Certificate
                           </button>
 
-                          {FEATURES.ENABLE_EDUCATOR_PORTAL && (isEducator || isAdmin) && (
-                            <button
-                              type="button"
-                              onClick={() => handleNav('/educator')}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#111111] hover:bg-[#F7F7F5] text-left cursor-pointer"
-                            >
-                              <GraduationCap className="w-3.5 h-3.5" />
-                              Educator Portal
-                            </button>
-                          )}
-
                           {isAdmin && (
                             <button
                               type="button"
@@ -473,28 +438,6 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                 >
                   <ShieldCheck className="w-4 h-4 text-[#FF4D00]" />
                   Admin Console
-                </button>
-              )}
-
-              {FEATURES.ENABLE_COMMUNITY && (
-                <button
-                  type="button"
-                  onClick={() => handleNav('/community')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-semibold text-[#111111] hover:bg-[#F4F4F1] text-left cursor-pointer"
-                >
-                  <span>Community</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#5C5C56]" />
-                </button>
-              )}
-
-              {FEATURES.ENABLE_EDUCATOR_PORTAL && (
-                <button
-                  type="button"
-                  onClick={() => handleNav('/educator')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-semibold text-[#111111] hover:bg-[#F4F4F1] text-left cursor-pointer"
-                >
-                  <span>Educator Portal</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#5C5C56]" />
                 </button>
               )}
             </div>

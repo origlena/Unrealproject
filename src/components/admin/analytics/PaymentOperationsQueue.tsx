@@ -36,7 +36,7 @@ export const PaymentOperationsQueue: React.FC<PaymentOperationsQueueProps> = ({
               Payment Verification Queue Clear
             </h3>
             <p className="text-xs text-emerald-700 mt-0.5">
-              No legacy payment proofs are pending review. Razorpay payments are verified automatically.
+              No payments are pending review. Gateway payments are verified automatically via signed webhook.
             </p>
           </div>
         </div>
@@ -71,7 +71,7 @@ export const PaymentOperationsQueue: React.FC<PaymentOperationsQueueProps> = ({
               </span>
             </div>
             <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
-              Total <strong className="font-mono font-bold">₹{pendingTotalAmount.toLocaleString()}</strong> in pending/legacy payments requiring review before dispatch and Digital Lab unlock.
+              Total <strong className="font-mono font-bold">₹{pendingTotalAmount.toLocaleString()}</strong> in pending payments awaiting confirmation before dispatch and Digital Lab unlock.
             </p>
           </div>
         </div>
@@ -106,7 +106,7 @@ export const PaymentOperationsQueue: React.FC<PaymentOperationsQueueProps> = ({
                 <th className="py-2.5 px-3">Customer / Student</th>
                 <th className="py-2.5 px-3">Kit / Items</th>
                 <th className="py-2.5 px-3">Total Amount</th>
-                <th className="py-2.5 px-3">Payment Proof</th>
+                <th className="py-2.5 px-3">Payment Status</th>
                 <th className="py-2.5 px-3">Date Placed</th>
                 <th className="py-2.5 px-3 text-right">Audit</th>
               </tr>
@@ -139,21 +139,9 @@ export const PaymentOperationsQueue: React.FC<PaymentOperationsQueueProps> = ({
                     ₹{o.total?.toLocaleString() || 0}
                   </td>
                   <td className="py-3 px-3">
-                    {o.paymentProofUrl ? (
-                      <a
-                        href={o.paymentProofUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold hover:bg-blue-100"
-                      >
-                        <span>Receipt / UTR</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    ) : (
-                      <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-md text-[10px] font-bold">
-                        Proof Pending
-                      </span>
-                    )}
+                    <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-md text-[10px] font-bold">
+                      Awaiting Webhook
+                    </span>
                   </td>
                   <td className="py-3 px-3 text-stone-500 text-[11px]">
                     {o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : 'N/A'}

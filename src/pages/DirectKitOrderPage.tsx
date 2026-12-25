@@ -261,7 +261,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
     try {
       setSubmitting(true);
 
-      const { order, razorpay } = await orderService.createServerOrder({
+      const { order } = await orderService.createServerOrder({
         items: [
           product
             ? { productId: product.id, itemType: 'product', quantity }
@@ -282,47 +282,9 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
       });
 
       const orderId = order.id || order.orderNumber;
+      const session = await paymentService.initiateUpiPayment(orderId);
 
-      if (!razorpay) {
-        navigate(`/order-confirmation/${orderId}`);
-        return;
-      }
-
-      await paymentService.openRazorpayCheckout({
-        keyId: razorpay.keyId,
-        razorpayOrderId: razorpay.orderId,
-        amount: razorpay.amount,
-        currency: razorpay.currency,
-        brandName: BRAND.name,
-        description: `${project.title} Kit (${orderId})`,
-        prefill: {
-          name: address.fullName,
-          email: address.email,
-          contact: address.phone,
-        },
-        notes: { orderId },
-        onSuccess: async (resp) => {
-          try {
-            await paymentService.verifyRazorpayPayment({
-              orderId,
-              razorpay_order_id: resp.razorpay_order_id,
-              razorpay_payment_id: resp.razorpay_payment_id,
-              razorpay_signature: resp.razorpay_signature,
-            });
-            navigate(`/order-confirmation/${orderId}`);
-          } catch (verifyErr: any) {
-            setError(
-              verifyErr.message || 'Payment received, awaiting server confirmation.'
-            );
-            navigate(`/payment/${orderId}`);
-          }
-        },
-        onDismiss: () => navigate(`/payment/${orderId}`),
-        onFailure: (msg) => {
-          setError(msg);
-          navigate(`/payment/${orderId}`);
-        },
-      });
+      navigate(`/pay/${session.sessionId}`);
     } catch (err: any) {
       console.error('Direct kit checkout error:', err);
       setError(err.message || 'Failed to complete project kit order. Please try again.');
@@ -403,7 +365,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
               Complete Interactive Learning Lab Access Included
             </h3>
             <p className="text-xs text-emerald-200 mt-0.5 leading-relaxed">
-              Completing your Razorpay payment unlocks the step-by-step guided build tutorial, circuit wiring schematics, firmware code, and Digital STEM Lab in your Learn Hub.
+              Completing your UPI payment automatically unlocks the step-by-step guided build tutorial, circuit wiring schematics, firmware code, and Digital STEM Lab in your Learn Hub.
             </p>
           </div>
         </div>
@@ -804,7 +766,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
               className="w-full py-4 bg-[#111111] text-white hover:bg-[#262626] disabled:opacity-50 font-bold text-sm rounded-xl transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
-              {submitting ? 'Opening Razorpay Checkout...' : `Pay ₹${total.toLocaleString('en-IN')} Securely →`}
+              {submitting ? 'Generating Locked UPI QR...' : `Pay ₹${total.toLocaleString('en-IN')} via UPI →`}
             </button>
 
             {/* Security Badges */}
@@ -819,7 +781,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
               </div>
               <div className="flex items-center gap-2">
                 <Lock className="w-4 h-4 text-emerald-700 shrink-0" />
-                <span>Secure Firestore record with immediate digital lab access</span>
+                <span>Secure encrypted order record with immediate digital lab access</span>
               </div>
             </div>
           </div>

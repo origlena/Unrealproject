@@ -55,7 +55,7 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
   // Wiring View State
   const [wiringViewMode, setWiringViewMode] = useState<'interactive' | 'static'>('interactive');
 
-  // Load real user progress & submission from Firestore
+  // Load real user progress & submission from Supabase
   useEffect(() => {
     const loadUserData = async () => {
       if (!currentUser) {
@@ -80,7 +80,7 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
           setExistingSubmission(submission);
         }
       } catch (err) {
-        console.warn('Error loading learning data from Firestore:', err);
+        console.warn('Error loading learning data from Supabase:', err);
       } finally {
         setLoadingProgress(false);
       }
@@ -127,7 +127,7 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
           projectSlug: project.slug,
         });
       } catch (err) {
-        console.warn('Could not save progress to Firestore:', err);
+        console.warn('Could not save progress to Supabase:', err);
       }
     }
   };

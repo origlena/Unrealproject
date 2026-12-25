@@ -225,7 +225,7 @@ export const AdminAiProjectModal: React.FC<AdminAiProjectModalProps> = ({
       const specs = proposal.marketplaceContent?.specifications || proposal.specifications || [];
       const curriculum = proposal.learningCurriculum || proposal.learningPlan || [];
 
-      // Create physical Project Kit product in Firestore strictly with DRAFT status
+      // Create physical Project Kit product in Supabase strictly with DRAFT status
       const projectPayload: any = {
         title: info.title || 'Untitled STEM Kit',
         slug: info.slug || `kit-${Date.now()}`,
@@ -270,7 +270,7 @@ export const AdminAiProjectModal: React.FC<AdminAiProjectModalProps> = ({
       }, 1200);
     } catch (err: any) {
       console.error('Error saving AI project draft:', err);
-      setError(err.message || 'Failed to save project draft to Firestore.');
+      setError(err.message || 'Failed to save project draft to Supabase.');
     } finally {
       setSaving(false);
     }
@@ -1313,7 +1313,7 @@ export const AdminAiProjectModal: React.FC<AdminAiProjectModalProps> = ({
             {saveSuccess && (
               <div className="p-3 border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs rounded-xl flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Saved successfully to Firestore as Draft! Admin can now review and publish.</span>
+                <span>Saved successfully as Draft! Admin can now review and publish.</span>
               </div>
             )}
 
@@ -1346,7 +1346,7 @@ export const AdminAiProjectModal: React.FC<AdminAiProjectModalProps> = ({
                   {saving ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
-                      <span>Saving Draft to Firestore...</span>
+                      <span>Saving Draft...</span>
                     </>
                   ) : (
                     <>

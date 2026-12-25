@@ -1,132 +1,210 @@
 import { apiRequest } from '../lib/api';
 
-declare global {
-  interface Window {
-    Razorpay?: any;
-  }
-}
-
-export interface RazorpayOrderPayload {
-  keyId: string;
-  orderId: string;
-  amount: number; // in paise
-  currency: string;
-  internalOrderId?: string;
-}
-
-export interface RazorpayCheckoutSuccess {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
-}
-
-let razorpayScriptPromise: Promise<boolean> | null = null;
-
-export function loadRazorpayScript(): Promise<boolean> {
-  if (typeof window === 'undefined') return Promise.resolve(false);
-  if (window.Razorpay) return Promise.resolve(true);
-
-  if (!razorpayScriptPromise) {
-    razorpayScriptPromise = new Promise((resolve) => {
-      const script = document.createElement('script');
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-      script.async = true;
-      script.onload = () => resolve(true);
-      script.onerror = () => {
-        razorpayScriptPromise = null;
-        resolve(false);
-      };
-      document.body.appendChild(script);
-    });
-  }
-
-  return razorpayScriptPromise;
-}
-
 export const paymentService = {
-  async createRazorpayOrder(orderId: string): Promise<RazorpayOrderPayload> {
-    const res = await apiRequest<{ razorpay: RazorpayOrderPayload }>(
-      '/api/payments/create-order',
-      {
-        method: 'POST',
-        authRequired: true,
-        body: JSON.stringify({ orderId }),
-      }
-    );
-    return res.razorpay;
-  },
-
-  async verifyRazorpayPayment(params: {
-    orderId: string;
-    razorpay_order_id: string;
-    razorpay_payment_id: string;
-    razorpay_signature: string;
-  }): Promise<{ verified: boolean; alreadyProcessed?: boolean; orderId: string }> {
-    return apiRequest('/api/payments/verify', {
+  // --- Legacy Pluggable Payment Gateway Layer ---
+  async initiatePayment(orderId: string): Promise<PaymentSessionPayload> {
+    return apiRequest<PaymentSessionPayload>('/api/payments/initiate', {
       method: 'POST',
       authRequired: true,
-      body: JSON.stringify(params),
+      body: JSON.stringify({ orderId }),
     });
   },
 
-  async openRazorpayCheckout(options: {
-    keyId: string;
-    razorpayOrderId: string;
-    amount: number; // in paise
-    currency?: string;
-    brandName: string;
-    description: string;
-    prefill?: {
-      name?: string;
-      email?: string;
-      contact?: string;
-    };
-    notes?: Record<string, string>;
-    onSuccess: (response: RazorpayCheckoutSuccess) => void | Promise<void>;
-    onDismiss?: () => void;
-    onFailure?: (message: string) => void;
-  }): Promise<void> {
-    const loaded = await loadRazorpayScript();
-    if (!loaded || !window.Razorpay) {
-      throw new Error(
-        'Could not load Razorpay Checkout. Please check your internet connection and try again.'
-      );
-    }
+  async getPaymentStatus(sessionId: string): Promise<PaymentSessionStatusResponse> {
+    return apiRequest<PaymentSessionStatusResponse>(
+      `/api/payments/status/${encodeURIComponent(sessionId)}`,
+      {
+        method: 'GET',
+        authRequired: true,
+      }
+    );
+  },
 
-    const rzp = new window.Razorpay({
-      key: options.keyId,
-      amount: options.amount,
-      currency: options.currency || 'INR',
-      name: options.brandName,
-      description: options.description,
-      order_id: options.razorpayOrderId,
-      prefill: {
-        name: options.prefill?.name || '',
-        email: options.prefill?.email || '',
-        contact: options.prefill?.contact || '',
-      },
-      notes: options.notes || {},
-      theme: {
-        color: '#EA580C',
-      },
-      modal: {
-        ondismiss: () => {
-          options.onDismiss?.();
-        },
-      },
-      handler: (response: RazorpayCheckoutSuccess) => {
-        options.onSuccess(response);
-      },
+  async triggerMockWebhook(
+    sessionId: string,
+    outcome: 'succeeded' | 'failed'
+  ): Promise<{ ok: boolean; duplicate?: boolean; eventId?: string; eventType?: string }> {
+    return apiRequest('/api/payments/mock-webhook', {
+      method: 'POST',
+      authRequired: true,
+      body: JSON.stringify({ sessionId, outcome }),
     });
+  },
 
-    rzp.on('payment.failed', (resp: any) => {
-      const msg =
-        resp?.error?.description ||
-        resp?.error?.reason ||
-        'Payment failed or was declined by your bank.';
-      options.onFailure?.(msg);
+  // --- Self-Hosted Unique-Paise Lock UPI Gateway ---
+  async initiateUpiPayment(orderId: string): Promise<UpiSessionPayload> {
+    return apiRequest<UpiSessionPayload>('/api/payments/upi/initiate', {
+      method: 'POST',
+      authRequired: true,
+      body: JSON.stringify({ orderId }),
     });
+  },
 
-    rzp.open();
+  async getUpiPaymentStatus(sessionId: string): Promise<UpiSessionStatusResponse> {
+    return apiRequest<UpiSessionStatusResponse>(
+      `/api/payments/upi/status/${encodeURIComponent(sessionId)}`,
+      {
+        method: 'GET',
+        authRequired: true,
+      }
+    );
+  },
+
+  async submitUpiUtr(sessionId: string, utrNumber: string): Promise<SubmitUtrResponse> {
+    return apiRequest<SubmitUtrResponse>('/api/payments/upi/submit-utr', {
+      method: 'POST',
+      authRequired: true,
+      body: JSON.stringify({ sessionId, utrNumber: utrNumber.trim() }),
+    });
+  },
+
+  async simulateUpiBridge(
+    sessionId: string
+  ): Promise<{ ok: boolean; matched?: boolean; order_id?: string; utr_number?: string }> {
+    return apiRequest('/api/payments/upi/simulate-bridge', {
+      method: 'POST',
+      authRequired: true,
+      body: JSON.stringify({ sessionId }),
+    });
+  },
+
+  async getAdminUpiReviewQueue(): Promise<AdminUpiReviewQueueResponse> {
+    return apiRequest<AdminUpiReviewQueueResponse>('/api/admin/upi/review-queue', {
+      method: 'GET',
+      authRequired: true,
+    });
+  },
+
+  async resolveAdminUpiUtr(
+    sessionId: string,
+    action: 'approve' | 'reject',
+    note?: string
+  ): Promise<{ ok: boolean; status: string; orderId: string; sessionId: string }> {
+    return apiRequest('/api/admin/upi/resolve', {
+      method: 'POST',
+      authRequired: true,
+      body: JSON.stringify({ sessionId, action, note }),
+    });
   },
 };
+
+export type PaymentProviderName = 'mock' | 'custom_gateway' | 'razorpay' | 'hyperswitch';
+export type PaymentSessionStatus = 'created' | 'pending' | 'succeeded' | 'failed' | 'expired';
+export type UpiSessionStatus = 'pending' | 'paid' | 'expired' | 'manual_review' | 'rejected';
+
+export interface PaymentSessionItem {
+  item_type?: string;
+  itemType?: string;
+  product_id?: string;
+  productId?: string;
+  project_slug?: string | null;
+  title?: string;
+  name?: string;
+  unit_price_inr?: number;
+  unitPrice?: number;
+  price?: number;
+  quantity?: number;
+}
+
+export interface PaymentSessionPayload {
+  sessionId: string;
+  orderId: string;
+  provider: PaymentProviderName;
+  amountInr: number;
+  status: PaymentSessionStatus;
+  gatewayOrderId?: string | null;
+  checkoutUrl?: string | null;
+  upiIntent?: string | null;
+  clientPayload?: Record<string, any>;
+  expiresAt: string;
+  items?: PaymentSessionItem[];
+}
+
+export interface PaymentSessionStatusResponse extends PaymentSessionPayload {
+  paymentStatus: string;
+  redirectUrl: string | null;
+  failureReason: string | null;
+}
+
+export interface UpiSessionPayload {
+  sessionId: string;
+  orderId: string;
+  baseAmountPaise: number;
+  paiseOffset: number;
+  lockedAmountPaise: number;
+  formattedAmount: string;
+  upiVpa: string;
+  merchantName: string;
+  upiIntent: string;
+  status: UpiSessionStatus;
+  expiresAt: string;
+  reused?: boolean;
+}
+
+export interface UpiSessionStatusResponse extends UpiSessionPayload {
+  paymentStatus: string;
+  utrNumber: string | null;
+  matchedVia: string | null;
+  adminNote: string | null;
+  paidAt: string | null;
+  items?: PaymentSessionItem[];
+  redirectUrl: string | null;
+  simulatorEnabled?: boolean;
+}
+
+export interface SubmitUtrResponse {
+  ok: boolean;
+  status: UpiSessionStatus;
+  autoMatched: boolean;
+  alreadyPaid?: boolean;
+  sessionId: string;
+  orderId: string;
+  utrNumber: string;
+  redirectUrl: string | null;
+}
+
+export interface UpiCreditHint {
+  id: string;
+  amountPaise: number;
+  formattedAmount: string;
+  utrNumber: string | null;
+  senderName: string | null;
+  senderVpa: string | null;
+  sourceApp: string | null;
+  receivedAt: string;
+  exactAmountMatch?: boolean;
+  exactUtrMatch?: boolean;
+}
+
+export interface AdminUpiReviewItem {
+  sessionId: string;
+  orderId: string;
+  userId: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  lockedAmountPaise: number;
+  formattedAmount: string;
+  utrNumber: string;
+  status: UpiSessionStatus;
+  submittedAt: string;
+  expiresAt: string;
+  matchingCreditHints: UpiCreditHint[];
+}
+
+export interface AdminUpiReviewQueueResponse {
+  queue: AdminUpiReviewItem[];
+  unmatchedCredits: UpiCreditHint[];
+}
+
+export function isExternalCheckoutUrl(raw?: string | null): boolean {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}

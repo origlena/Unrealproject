@@ -1,11 +1,8 @@
 import React from 'react';
-import { LayoutDashboard, Package, Award, Heart, ShoppingCart, UserCog, Sparkles, GraduationCap } from 'lucide-react';
-import { FEATURES } from '../../config/features';
+import { LayoutDashboard, Package, Award, Heart, ShoppingCart, UserCog } from 'lucide-react';
 
 export type AccountTabKey =
   | 'dashboard'
-  | 'classrooms'
-  | 'showcase'
   | 'orders'
   | 'certificates'
   | 'wishlist'
@@ -19,8 +16,6 @@ interface ProfileTabsNavProps {
   certificatesCount: number;
   wishlistCount: number;
   cartCount: number;
-  showcasesCount?: number;
-  classroomsCount?: number;
 }
 
 export const ProfileTabsNav: React.FC<ProfileTabsNavProps> = ({
@@ -30,21 +25,15 @@ export const ProfileTabsNav: React.FC<ProfileTabsNavProps> = ({
   certificatesCount,
   wishlistCount,
   cartCount,
-  showcasesCount = 0,
-  classroomsCount = 0,
 }) => {
-  const allTabs = [
-    { key: 'dashboard' as AccountTabKey, label: 'Hub', icon: LayoutDashboard, badge: null, enabled: true },
-    { key: 'classrooms' as AccountTabKey, label: 'Classrooms', icon: GraduationCap, badge: classroomsCount, enabled: FEATURES.ENABLE_EDUCATOR_PORTAL },
-    { key: 'showcase' as AccountTabKey, label: 'Portfolio', icon: Sparkles, badge: showcasesCount, enabled: FEATURES.ENABLE_MAKER_PROFILES },
-    { key: 'orders' as AccountTabKey, label: 'Orders', icon: Package, badge: ordersCount, enabled: true },
-    { key: 'certificates' as AccountTabKey, label: 'Certificates', icon: Award, badge: certificatesCount, enabled: true },
-    { key: 'wishlist' as AccountTabKey, label: 'Wishlist', icon: Heart, badge: wishlistCount, enabled: true },
-    { key: 'cart' as AccountTabKey, label: 'Cart', icon: ShoppingCart, badge: cartCount, enabled: true },
-    { key: 'edit-profile' as AccountTabKey, label: 'Settings', icon: UserCog, badge: null, enabled: true },
+  const tabs = [
+    { key: 'dashboard' as AccountTabKey, label: 'Hub', icon: LayoutDashboard, badge: null },
+    { key: 'orders' as AccountTabKey, label: 'Orders', icon: Package, badge: ordersCount },
+    { key: 'certificates' as AccountTabKey, label: 'Certificates', icon: Award, badge: certificatesCount },
+    { key: 'wishlist' as AccountTabKey, label: 'Wishlist', icon: Heart, badge: wishlistCount },
+    { key: 'cart' as AccountTabKey, label: 'Cart', icon: ShoppingCart, badge: cartCount },
+    { key: 'edit-profile' as AccountTabKey, label: 'Settings', icon: UserCog, badge: null },
   ];
-
-  const tabs = allTabs.filter((t) => t.enabled);
 
   return (
     <div className="sticky top-14 z-30 bg-[#F7F7F5]/95 backdrop-blur-xs -mx-4 px-4 sm:mx-0 sm:px-0 py-1 border-b border-[#E4E4DF]">

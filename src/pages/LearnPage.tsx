@@ -60,7 +60,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
         setLoading(true);
         setError(null);
 
-        // 1. Fetch published projects from Firestore
+        // 1. Fetch published projects from Supabase
         const allProjects = await projectService.getPublishedProjects();
         setProjects(allProjects);
 

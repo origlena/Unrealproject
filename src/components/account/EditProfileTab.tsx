@@ -1,8 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { UserProfile, ShippingAddress, MakerProfile } from '../../types';
-import { makerProfileService } from '../../services/makerProfileService';
-import { BRAND } from '../../config/brand';
-import { FEATURES } from '../../config/features';
+import React, { useState } from 'react';
+import { UserProfile, ShippingAddress } from '../../types';
 import {
   User,
   Phone,
@@ -12,12 +9,6 @@ import {
   AlertCircle,
   ShieldCheck,
   RefreshCw,
-  Sparkles,
-  Globe,
-  Lock,
-  Github,
-  Link,
-  ExternalLink,
 } from 'lucide-react';
 
 interface EditProfileTabProps {
@@ -81,49 +72,6 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
   const [gradeLevel, setGradeLevel] = useState(userProfile?.gradeLevel || 'High School (Grades 9-12)');
   const [avatarColor, setAvatarColor] = useState(userProfile?.avatarColor || 'teal');
 
-  // Maker Profile States
-  const [makerProfile, setMakerProfile] = useState<MakerProfile | null>(null);
-  const [isPublic, setIsPublic] = useState(false);
-  const [username, setUsername] = useState('');
-  const [githubUrl, setGithubUrl] = useState('');
-  const [portfolioUrl, setPortfolioUrl] = useState('');
-  const [usernameStatus, setUsernameStatus] = useState<'checking' | 'available' | 'taken' | 'invalid' | null>(null);
-
-  useEffect(() => {
-    if (userProfile) {
-      makerProfileService.getOrCreateMakerProfile(userProfile).then((mp) => {
-        setMakerProfile(mp);
-        setIsPublic(mp.isPublic);
-        setUsername(mp.username);
-        setGithubUrl(mp.githubUrl || '');
-        setPortfolioUrl(mp.portfolioUrl || '');
-      }).catch(console.error);
-    }
-  }, [userProfile]);
-
-  const handleUsernameChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30);
-    setUsername(raw);
-
-    if (!raw || raw.length < 3) {
-      setUsernameStatus(raw.length === 0 ? null : 'invalid');
-      return;
-    }
-
-    if (makerProfile && raw === makerProfile.username) {
-      setUsernameStatus('available');
-      return;
-    }
-
-    setUsernameStatus('checking');
-    try {
-      const isAvail = await makerProfileService.checkUsernameAvailable(raw, currentUser.uid);
-      setUsernameStatus(isAvail ? 'available' : 'taken');
-    } catch {
-      setUsernameStatus(null);
-    }
-  };
-
   // Address fields
   const [addressLine1, setAddressLine1] = useState(userProfile?.shippingAddress?.addressLine1 || '');
   const [addressLine2, setAddressLine2] = useState(userProfile?.shippingAddress?.addressLine2 || '');
@@ -178,25 +126,6 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
         postalCode: postalCode.trim(),
         country: 'India',
       };
-    }
-
-    // Also update Maker Profile in background
-    try {
-      if (username.trim()) {
-        await makerProfileService.updateMakerProfile(currentUser.uid, {
-          displayName: name.trim(),
-          username: username.trim(),
-          isPublic,
-          bio: bio.trim(),
-          specialization,
-          gradeLevel,
-          avatarColor,
-          githubUrl: githubUrl.trim(),
-          portfolioUrl: portfolioUrl.trim(),
-        });
-      }
-    } catch (err) {
-      console.error('Error updating maker profile settings:', err);
     }
 
     onSaveProfile({
@@ -336,147 +265,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
         </div>
       </div>
 
-      {/* 2. Maker Profile & Community Visibility */}
-      {FEATURES.ENABLE_MAKER_PROFILES && (
-      <div className="bg-white border border-[#E2E8E6] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-100">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="w-5 h-5 text-orange-600" />
-            <div>
-              <h2 className="text-base font-bold text-[#17201F]">
-                Maker Profile & Community Visibility
-              </h2>
-              <p className="text-xs text-[#64706E]">
-                Configure your public handle, social links, and privacy settings for the STEM community.
-              </p>
-            </div>
-          </div>
-
-          {username && (
-            <a
-              href={`/maker/${username}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0"
-            >
-              <span>View Live Portfolio</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          )}
-        </div>
-
-        {/* Public / Private Toggle */}
-        <div className="p-4 bg-stone-50 border border-stone-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              {isPublic ? (
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">
-                  <Globe className="w-3 h-3" />
-                  Public Maker Portfolio
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-600 bg-stone-200 px-2 py-0.5 rounded-full">
-                  <Lock className="w-3 h-3" />
-                  Private Portfolio
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              {isPublic
-                ? 'Your maker profile and approved project builds are publicly visible to the CraftoLearn community.'
-                : 'Your profile is private. Only you can view your maker page and builds.'}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsPublic(!isPublic)}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
-              isPublic
-                ? 'bg-[#F4F4F1] text-[#111111] border border-[#E4E4DF] hover:border-[#C8C8C0]'
-                : 'bg-[#111111] text-white hover:bg-[#262626]'
-            }`}
-          >
-            {isPublic ? 'Switch to Private' : 'Make Portfolio Public'}
-          </button>
-        </div>
-
-        {/* Username Handle */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1.5">
-              Maker Handle (@username)
-            </label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-2.5 text-sm font-mono text-stone-400">@</span>
-              <input
-                type="text"
-                value={username}
-                onChange={handleUsernameChange}
-                placeholder="maker_handle"
-                className="w-full pl-8 pr-24 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-orange-600 focus:border-orange-600 text-sm font-mono font-medium"
-              />
-              <div className="absolute right-3 top-2.5">
-                {usernameStatus === 'checking' && (
-                  <RefreshCw className="w-4 h-4 text-stone-400 animate-spin" />
-                )}
-                {usernameStatus === 'available' && (
-                  <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" /> Available
-                  </span>
-                )}
-                {usernameStatus === 'taken' && (
-                  <span className="text-[11px] font-bold text-rose-600">Taken</span>
-                )}
-                {usernameStatus === 'invalid' && (
-                  <span className="text-[11px] font-bold text-amber-600">Min 3 chars</span>
-                )}
-              </div>
-            </div>
-            <p className="text-[11px] text-stone-500 mt-1">
-              Used in your public profile URL: {(BRAND.siteUrl || '').replace(/^https?:\/\//, '')}/maker/{username || 'yourhandle'}
-            </p>
-          </div>
-
-          {/* Social Links */}
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                GitHub Profile URL (Optional)
-              </label>
-              <div className="relative">
-                <Github className="w-4 h-4 text-stone-400 absolute left-3 top-3 pointer-events-none" />
-                <input
-                  type="url"
-                  value={githubUrl}
-                  onChange={(e) => setGithubUrl(e.target.value)}
-                  placeholder="https://github.com/username"
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Personal Portfolio or Blog URL (Optional)
-              </label>
-              <div className="relative">
-                <Link className="w-4 h-4 text-stone-400 absolute left-3 top-3 pointer-events-none" />
-                <input
-                  type="url"
-                  value={portfolioUrl}
-                  onChange={(e) => setPortfolioUrl(e.target.value)}
-                  placeholder="https://myportfolio.dev"
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      )}
-
-      {/* 3. Default Shipping & Delivery Address */}
+      {/* 2. Default Shipping & Delivery Address */}
       <div className="bg-white border border-[#E2E8E6] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-stone-100">
           <div className="flex items-center gap-2.5">

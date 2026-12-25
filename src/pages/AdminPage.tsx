@@ -21,8 +21,6 @@ import { AdminContentFaqView } from '../components/admin/AdminContentFaqView';
 import { AdminCouponsView } from '../components/admin/AdminCouponsView';
 import { AdminFeedbackView } from '../components/admin/AdminFeedbackView';
 import { AdminCertificateSettingsView } from '../components/admin/AdminCertificateSettingsView';
-import { AdminCommunityModerationView } from '../components/admin/AdminCommunityModerationView';
-import { AdminClassroomsView } from '../components/admin/AdminClassroomsView';
 import { AdminSeoSettingsView } from '../components/admin/AdminSeoSettingsView';
 import { EmptyState } from '../components/common/EmptyState';
 import { ShieldAlert, ShieldCheck, Lock, User, RefreshCw } from 'lucide-react';
@@ -33,15 +31,13 @@ interface AdminPageProps {
 }
 
 export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) => {
-  const { currentUser, userProfile, isAdmin, loading: authLoading, refreshProfile, loginWithGoogle } = useAuth();
+  const { currentUser, userProfile, isAdmin, loading: authLoading } = useAuth();
   
   const validTabs: AdminTab[] = [
     'dashboard',
     'projects',
     'products',
     'learning',
-    'community',
-    'classrooms',
     'certificates',
     'orders',
     'inventory',
@@ -79,9 +75,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
 
-  // Admin Claim State
-  const [claiming, setClaiming] = useState(false);
-
   const loadAllAdminResources = async () => {
     try {
       setLoadingInitial(true);
@@ -108,7 +101,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
     }
   }, [isAdmin]);
 
-  // 0. Wait for Firebase Auth to restore session
+  // 0. Wait for Supabase Auth to restore session
   if (authLoading) {
     return (
       <div className="max-w-md mx-auto px-4 py-24 flex flex-col items-center justify-center gap-3">
@@ -141,33 +134,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
               <h4 className="text-xs font-bold text-amber-950">Authorized Admin Sign In</h4>
             </div>
             <p className="text-[11px] text-stone-700">
-              Sign in with your authorized administrator Google account to access the management suite.
+              Sign in with your authorized administrator email and password to access the management suite.
             </p>
             <button
               type="button"
-              disabled={claiming}
-              onClick={async () => {
-                try {
-                  setClaiming(true);
-                  await loginWithGoogle();
-                  await refreshProfile();
-                } catch (e: any) {
-                  console.error(e);
-                  navigate('/login');
-                } finally {
-                  setClaiming(false);
-                }
-              }}
-              className="w-full py-2.5 px-4 bg-stone-900 hover:bg-stone-800 active:bg-black text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer rounded-xl shadow-xs disabled:opacity-50"
+              onClick={() => navigate('/login?redirect=/admin')}
+              className="w-full py-2.5 px-4 bg-stone-900 hover:bg-stone-800 active:bg-black text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer rounded-xl shadow-xs"
             >
-              {claiming ? 'Signing in...' : 'Sign in with Google'}
+              Sign in with Email &amp; Password
             </button>
           </div>
 
           <div className="pt-2 flex gap-3">
             <button
               type="button"
-              onClick={() => navigate('/login')}
+              onClick={() => navigate('/login?redirect=/admin')}
               className="flex-1 py-2.5 px-4 border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-50 rounded-xl cursor-pointer"
             >
               Go to Login Page
@@ -232,7 +213,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
 
         {/* Right Tab Content */}
         <main className="flex-1 w-full min-w-0">
-          {(currentTab === 'dashboard' || currentTab === 'analytics') && (
+          {currentTab === 'dashboard' && (
             <AdminDashboardView
               onNavigateTab={(tab) => setCurrentTab(tab)}
               onNewProduct={() => setIsProductModalOpen(true)}
@@ -279,14 +260,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
           {currentTab === 'coupons' && <AdminCouponsView />}
 
           {currentTab === 'feedback' && <AdminFeedbackView />}
-
-          {currentTab === 'community' && (
-            <AdminCommunityModerationView navigate={navigate} />
-          )}
-
-          {currentTab === 'classrooms' && (
-            <AdminClassroomsView navigate={navigate} />
-          )}
 
           {currentTab === 'content' && <AdminContentFaqView />}
 

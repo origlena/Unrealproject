@@ -1,7 +1,6 @@
 import "dotenv/config";
 import express from "express";
 import path from "path";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import {
   AuthenticatedRequest,
@@ -13,22 +12,14 @@ import {
 } from "./server/lib/authMiddleware";
 import {
   createServerOrder,
-  finalizePaidOrder,
   formatPublicTrackingResponse,
-  getOrCreateRazorpayOrder,
-  markOrderPaymentFailed,
   verifyTrackingOwnership,
 } from "./server/lib/orders";
-import {
-  verifyRazorpayCheckoutSignature,
-  verifyRazorpayWebhookSignature,
-} from "./server/lib/razorpay";
 import {
   issueCertificateServer,
   revokeCertificateServer,
   verifyCertificateServer,
 } from "./server/lib/certificates";
-import { getAdminAuth } from "./server/lib/firebaseAdmin";
 import {
   getSupabaseAdmin,
   getSupabaseKeyMode,
@@ -39,6 +30,23 @@ import {
   SupabaseConfigError,
 } from "./server/lib/supabaseAdmin";
 import { createStoreRouter } from "./server/lib/storeRouter";
+import {
+  buildSignedMockWebhook,
+  getPaymentAdapter,
+  getPaymentProviderName,
+  PaymentAdapter,
+  PaymentProviderName,
+} from "./server/payments";
+import { isValidUuid, processPaymentWebhook } from "./server/payments/webhookProcessor";
+import {
+  formatPaiseInr,
+  isValidUpiVpa,
+  isValidUtr,
+  parseUpiBridgePayload,
+  ParsedUpiBridgePayload,
+  signUpiBridgeWebhook,
+  verifyUpiBridgeWebhook,
+} from "./server/payments/upiBridge";
 
 function logDbRouteError(context: string, err: any) {
   if (err instanceof SupabaseConfigError || err?.status === 503) {
@@ -685,18 +693,24 @@ function getAi(): GoogleGenAI | null {
 
 export interface AppDependencies {
   verifyToken?: TokenVerifier;
-  webhookSecret?: string;
-  onPaymentCaptured?: (params: {
-    razorpayOrderId: string;
-    razorpayPaymentId: string;
-    webhookEventId?: string;
-  }) => Promise<{ found: boolean; alreadyProcessed: boolean; orderId: string | null }>;
-  onPaymentFailed?: (params: {
-    razorpayOrderId: string;
-    razorpayPaymentId?: string;
+  paymentAdapter?: PaymentAdapter;
+  onUnifiedFinalizePaidOrder?: (params: {
+    orderId: string;
+    sessionId?: string;
+    provider: PaymentProviderName;
+    gatewayPaymentId: string;
+    utrNumber?: string;
+    eventId: string;
+  }) => Promise<Record<string, unknown>>;
+  onUnifiedMarkPaymentFailed?: (params: {
+    orderId: string;
+    sessionId?: string;
+    provider: PaymentProviderName;
     reason?: string;
-    webhookEventId?: string;
-  }) => Promise<{ found: boolean; orderId: string | null; ignored?: boolean }>;
+    eventId: string;
+  }) => Promise<Record<string, unknown>>;
+  upiBridgeSecret?: string;
+  onVerifyUpiWebhook?: (payload: ParsedUpiBridgePayload) => Promise<Record<string, unknown>>;
 }
 
 export function createApp(deps: AppDependencies = {}) {
@@ -714,136 +728,100 @@ export function createApp(deps: AppDependencies = {}) {
     maxRequests: 30,
     message: "Too many tracking requests. Please wait a moment and try again.",
   });
-  const seenWebhookEvents = new Set<string>();
+  const seenUnifiedWebhookEvents = new Set<string>();
 
-  // IMPORTANT: Razorpay webhook MUST receive raw body BEFORE express.json().
+  // IMPORTANT: Unified pluggable payment webhook MUST receive raw body BEFORE express.json().
   app.post(
-    "/api/webhooks/razorpay",
+    "/api/webhooks/payment",
     express.raw({ type: "application/json" }),
     async (req, res) => {
       try {
-        const signatureHeader = String(req.headers["x-razorpay-signature"] || "");
         const rawBody = Buffer.isBuffer(req.body)
           ? req.body
           : Buffer.from(typeof req.body === "string" ? req.body : JSON.stringify(req.body || {}));
 
-        const valid = verifyRazorpayWebhookSignature({
-          rawBody,
-          signatureHeader,
-          webhookSecret: deps.webhookSecret,
+        const result = await processPaymentWebhook(rawBody, req.headers, {
+          seenEventIds: seenUnifiedWebhookEvents,
+          adapter: deps.paymentAdapter,
+          onFinalizePaidOrder: deps.onUnifiedFinalizePaidOrder,
+          onMarkPaymentFailed: deps.onUnifiedMarkPaymentFailed,
         });
-
-        if (!valid) {
-          return res.status(400).json({ error: "Invalid webhook signature." });
-        }
-
-        const eventId = String(req.headers["x-razorpay-event-id"] || "").trim();
-        if (eventId && seenWebhookEvents.has(eventId)) {
-          return res.status(200).json({ status: "duplicate_ignored", eventId });
-        }
-
-        // Persistent webhook idempotency check in Supabase when using live handler
-        if (eventId && !deps.onPaymentCaptured && !deps.onPaymentFailed) {
-          try {
-            const supabase = getSupabaseAdmin();
-            if (supabase) {
-              const { data: existingEvent } = await supabase
-                .from("razorpay_webhook_events")
-                .select("id")
-                .eq("id", eventId)
-                .maybeSingle();
-              if (existingEvent) {
-                seenWebhookEvents.add(eventId);
-                return res.status(200).json({ status: "duplicate_ignored", eventId });
-              }
-            }
-          } catch (evtErr) {
-            logDbRouteError("Webhook idempotency read", evtErr);
-          }
-        }
-
-        let payload: any;
-        try {
-          payload = JSON.parse(rawBody.toString("utf8"));
-        } catch {
-          return res.status(400).json({ error: "Invalid JSON webhook payload." });
-        }
-
-        const eventType = String(payload?.event || "");
-        const paymentEntity = payload?.payload?.payment?.entity || {};
-        const razorpayOrderId = String(paymentEntity.order_id || "");
-        const razorpayPaymentId = String(paymentEntity.id || "");
-
-        const recordWebhookEvent = async (status: string, orderId?: string | null) => {
-          if (!eventId) return;
-          seenWebhookEvents.add(eventId);
-          if (!deps.onPaymentCaptured && !deps.onPaymentFailed) {
-            try {
-              const supabase = getSupabaseAdmin();
-              if (supabase) {
-                await supabase.from("razorpay_webhook_events").upsert({
-                  id: eventId,
-                  event_type: eventType,
-                  razorpay_order_id: razorpayOrderId || null,
-                  razorpay_payment_id: razorpayPaymentId || null,
-                  result: { orderId: orderId || null, status },
-                  processed_at: new Date().toISOString(),
-                });
-              }
-            } catch (evtErr) {
-              logDbRouteError("Webhook idempotency write", evtErr);
-            }
-          }
-        };
-
-        if (eventType === "payment.captured" && razorpayOrderId && razorpayPaymentId) {
-          const handler =
-            deps.onPaymentCaptured ||
-            ((p) =>
-              finalizePaidOrder({
-                razorpayOrderId: p.razorpayOrderId,
-                razorpayPaymentId: p.razorpayPaymentId,
-                source: "webhook",
-                webhookEventId: p.webhookEventId,
-              }));
-          const result = await handler({
-            razorpayOrderId,
-            razorpayPaymentId,
-            webhookEventId: eventId || undefined,
-          });
-          await recordWebhookEvent(result.alreadyProcessed ? "already_processed" : "processed", result.orderId);
-          return res.status(200).json({
-            status: result.alreadyProcessed ? "already_processed" : "processed",
-            orderId: result.orderId,
-          });
-        }
-
-        if (eventType === "payment.failed" && razorpayOrderId) {
-          const handler =
-            deps.onPaymentFailed ||
-            ((p) =>
-              markOrderPaymentFailed({
-                razorpayOrderId: p.razorpayOrderId,
-                razorpayPaymentId: p.razorpayPaymentId,
-                reason: p.reason,
-                webhookEventId: p.webhookEventId,
-              }));
-          const result = await handler({
-            razorpayOrderId,
-            razorpayPaymentId: razorpayPaymentId || undefined,
-            reason: paymentEntity.error_description || paymentEntity.error_reason,
-            webhookEventId: eventId || undefined,
-          });
-          await recordWebhookEvent("failed_recorded", result.orderId);
-          return res.status(200).json({ status: "failed_recorded", orderId: result.orderId });
-        }
-
-        await recordWebhookEvent("ignored", null);
-        return res.status(200).json({ status: "ignored", event: eventType });
+        return res.status(result.status).json(result.body);
       } catch (err: any) {
-        logDbRouteError("Razorpay webhook error", err);
+        logDbRouteError("Unified payment webhook error", err);
         const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
-        return res.status(status).json({ error: err?.message || "Webhook processing failed." });
+        return res.status(status).json({ ok: false, error: err?.message || "Webhook processing failed." });
+      }
+    }
+  );
+
+  // Helper shared by raw webhook endpoint and Admin sandbox simulator
+  const executeVerifiedUpiBridgeWebhook = async (
+    rawBody: Buffer,
+    headers: Record<string, string | string[] | undefined>
+  ): Promise<{ status: number; body: Record<string, unknown> }> => {
+    const secret = String(deps.upiBridgeSecret ?? process.env.UPI_BRIDGE_SECRET ?? "").trim();
+    if (!secret) {
+      return {
+        status: 503,
+        body: { ok: false, error: "UPI_BRIDGE_SECRET is not configured on the server." },
+      };
+    }
+
+    const sigCheck = verifyUpiBridgeWebhook(rawBody, headers, secret);
+    if (!sigCheck.valid) {
+      return {
+        status: 401,
+        body: { ok: false, error: sigCheck.reason || "Invalid bridge webhook signature." },
+      };
+    }
+
+    const parsed = parseUpiBridgePayload(rawBody);
+    if (parsed.ok === false) {
+      return {
+        status: 400,
+        body: { ok: false, error: parsed.error },
+      };
+    }
+
+    if (deps.onVerifyUpiWebhook) {
+      const rpcResult = await deps.onVerifyUpiWebhook(parsed.data);
+      return { status: 200, body: { ok: true, ...rpcResult } };
+    }
+
+    const supabase = requireSupabaseAdmin();
+    const { data, error } = await supabase.rpc("verify_upi_webhook_payment", {
+      p_amount_paise: parsed.data.amountPaise,
+      p_utr_number: parsed.data.utrNumber,
+      p_sender_name: parsed.data.senderName,
+      p_sender_vpa: parsed.data.senderVpa,
+      p_source_app: parsed.data.sourceApp,
+      p_raw_payload: parsed.data.rawPayload,
+    });
+
+    if (error) throw error;
+    return { status: 200, body: { ok: true, ...(data && typeof data === "object" ? data : { result: data }) } };
+  };
+
+  // IMPORTANT: Android Notification Bridge webhook MUST receive raw body BEFORE express.json().
+  app.post(
+    "/api/webhooks/upi-bridge",
+    express.raw({ type: "application/json" }),
+    async (req, res) => {
+      try {
+        const rawBody = Buffer.isBuffer(req.body)
+          ? req.body
+          : Buffer.from(typeof req.body === "string" ? req.body : JSON.stringify(req.body || {}));
+
+        const result = await executeVerifiedUpiBridgeWebhook(rawBody, req.headers);
+        return res.status(result.status).json(result.body);
+      } catch (err: any) {
+        logDbRouteError("UPI Bridge webhook error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({
+          ok: false,
+          error: err?.message || "UPI bridge webhook processing failed.",
+        });
       }
     }
   );
@@ -853,69 +831,67 @@ export function createApp(deps: AppDependencies = {}) {
   // --- Supabase PostgreSQL Data Store Gateway (strict per-collection auth & RLS-aligned) ---
   app.use("/api/store", createStoreRouter(deps.verifyToken));
 
-  // --- Server-Side Admin Role Sync (bridges ADMIN_EMAILS allowlist to Supabase users & optional Auth claims) ---
+  // --- Server-Side Admin Role Sync (bridges ADMIN_EMAILS allowlist to Supabase public.profiles & public.users) ---
   app.post("/api/auth/sync-role", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const user = req.user!;
       const allowedAdmin = isUserAdmin(user);
       if (!allowedAdmin) {
-        return res.json({ isAdmin: false, claimsUpdated: false });
+        return res.json({ isAdmin: false, role: user.role || "student", claimsUpdated: false });
       }
 
-      let claimsUpdated = false;
-      try {
-        const adminAuth = getAdminAuth();
-        const userRecord = await adminAuth.getUser(user.uid);
-        const existingClaims = userRecord.customClaims || {};
-        if (existingClaims.admin !== true || existingClaims.role !== "admin") {
-          await adminAuth.setCustomUserClaims(user.uid, {
-            ...existingClaims,
-            admin: true,
-            role: "admin",
-          });
-          claimsUpdated = true;
-        }
-      } catch (claimErr: any) {
-        logDbRouteError("Admin custom claim sync", claimErr);
-      }
-
+      let profileUpdated = false;
       try {
         const supabase = getSupabaseAdmin();
         if (supabase) {
+          const nowIso = new Date().toISOString();
+          const emailLower = (user.email || "").toLowerCase() || null;
+          const displayName = user.name || user.email?.split("@")[0] || "Admin";
+
+          // Update public.profiles role to admin (Supabase Auth primary profile table)
+          await supabase.from("profiles").upsert({
+            id: user.uid,
+            email: emailLower,
+            full_name: displayName,
+            role: "admin",
+            updated_at: nowIso,
+          });
+
+          // Mirror to public.users document store for backward compatibility
           const { data: existing } = await supabase
             .from("users")
             .select("data")
             .eq("id", user.uid)
             .maybeSingle();
-          const nowIso = new Date().toISOString();
           const nextData = {
             ...(existing?.data || {}),
             uid: user.uid,
             email: user.email || existing?.data?.email || "",
-            name: user.name || existing?.data?.name || user.email?.split("@")[0] || "Admin",
+            name: user.name || existing?.data?.name || displayName,
             role: "admin",
             updatedAt: nowIso,
           };
           await supabase.from("users").upsert({
             id: user.uid,
-            email: (user.email || "").toLowerCase() || null,
+            email: emailLower,
             name: nextData.name,
             role: "admin",
             data: nextData,
           });
+          profileUpdated = true;
         }
       } catch (dbErr: any) {
         logDbRouteError("Admin profile role sync", dbErr);
       }
 
-      return res.json({ isAdmin: true, claimsUpdated });
+      return res.json({ isAdmin: true, role: "admin", claimsUpdated: profileUpdated });
     } catch (err: any) {
       logDbRouteError("Auth sync-role error", err);
       return res.status(500).json({ error: "Unable to synchronize account role." });
     }
   });
 
-  // --- Server-Authoritative Orders & Razorpay Checkout ---
+  // --- Server-Authoritative Orders ---
   app.post("/api/orders/create", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const { items, shippingAddress, couponCode, notes } = req.body || {};
@@ -935,75 +911,701 @@ export function createApp(deps: AppDependencies = {}) {
     }
   });
 
-  app.post("/api/payments/create-order", requireAuth, async (req: AuthenticatedRequest, res) => {
+  // --- Pluggable Payment Gateway Layer Endpoints ---
+  app.post("/api/payments/initiate", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const { orderId } = req.body || {};
-      if (!orderId || typeof orderId !== "string") {
+      const cleanOrderId = typeof orderId === "string" ? orderId.trim() : "";
+      if (!cleanOrderId) {
         return res.status(400).json({ error: "orderId is required." });
       }
-      const razorpay = await getOrCreateRazorpayOrder(
-        orderId.trim(),
-        req.user!.uid,
-        isUserAdmin(req.user)
-      );
-      return res.json({ razorpay });
-    } catch (err: any) {
-      const status = Number(err?.status) || 500;
-      if (status >= 500) console.error("Create Razorpay order error:", err);
-      return res.status(status).json({ error: err.message || "Unable to initialize payment." });
-    }
-  });
 
-  app.post("/api/payments/verify", requireAuth, async (req: AuthenticatedRequest, res) => {
-    try {
-      const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
-      if (!orderId || !razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-        return res.status(400).json({ error: "Missing required Razorpay verification fields." });
-      }
-
-      const valid = verifyRazorpayCheckoutSignature({
-        razorpayOrderId: String(razorpay_order_id),
-        razorpayPaymentId: String(razorpay_payment_id),
-        razorpaySignature: String(razorpay_signature),
-      });
-
-      if (!valid) {
-        return res.status(400).json({ error: "Payment signature verification failed." });
-      }
-
-      // Confirm order belongs to requesting user (or admin)
       const supabase = requireSupabaseAdmin();
       const { data: orderRow, error: orderErr } = await supabase
         .from("orders")
-        .select("id, user_id")
-        .eq("id", String(orderId).trim())
+        .select("*")
+        .eq("id", cleanOrderId)
         .maybeSingle();
       if (orderErr) throw orderErr;
       if (!orderRow) {
         return res.status(404).json({ error: "Order not found." });
       }
       if (orderRow.user_id !== req.user!.uid && !isUserAdmin(req.user)) {
+        return res.status(403).json({ error: "You do not have permission to pay for this order." });
+      }
+      if (orderRow.payment_status === "paid" || orderRow.payment_status === "verified") {
+        return res.status(400).json({ error: "This order has already been paid." });
+      }
+
+      const provider = getPaymentProviderName();
+      const amountInr = Number(orderRow.total_amount ?? orderRow.data?.totalAmount ?? 0);
+      if (!Number.isFinite(amountInr) || amountInr <= 0) {
+        return res.status(400).json({ error: "Invalid order payable amount." });
+      }
+
+      const nowIso = new Date().toISOString();
+      const { data: existingSession } = await supabase
+        .from("payment_sessions")
+        .select("*")
+        .eq("order_id", cleanOrderId)
+        .eq("provider", provider)
+        .in("status", ["created", "pending"])
+        .gt("expires_at", nowIso)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const orderItems =
+        Array.isArray(orderRow.items) && orderRow.items.length > 0
+          ? orderRow.items
+          : Array.isArray(orderRow.data?.items)
+          ? orderRow.data.items
+          : [];
+
+      if (existingSession && (existingSession.checkout_url || existingSession.upi_intent)) {
+        return res.status(200).json({
+          sessionId: existingSession.id,
+          orderId: cleanOrderId,
+          provider: existingSession.provider,
+          amountInr: Number(existingSession.amount_inr),
+          status: existingSession.status,
+          gatewayOrderId: existingSession.gateway_order_id,
+          checkoutUrl: existingSession.checkout_url,
+          upiIntent: existingSession.upi_intent,
+          clientPayload: existingSession.client_payload || {},
+          expiresAt: existingSession.expires_at,
+          items: orderItems,
+        });
+      }
+
+      const baseAppUrl = String(
+        process.env.APP_URL ||
+          process.env.SITE_URL ||
+          `${req.protocol}://${req.get("host")}`
+      ).replace(/\/+$/, "");
+
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+      const { data: newSession, error: insertErr } = await supabase
+        .from("payment_sessions")
+        .insert({
+          order_id: cleanOrderId,
+          user_id: orderRow.user_id,
+          provider,
+          amount_inr: amountInr,
+          status: "created",
+          expires_at: expiresAt,
+        })
+        .select("*")
+        .single();
+
+      if (insertErr || !newSession) throw insertErr || new Error("Failed to create payment session.");
+
+      const returnUrl = `${baseAppUrl}/pay/${newSession.id}?returned=1`;
+      const webhookUrl = `${baseAppUrl}/api/webhooks/payment`;
+      const adapter = deps.paymentAdapter || getPaymentAdapter(provider);
+
+      const initiated = await adapter.initiate({
+        sessionId: newSession.id,
+        orderId: cleanOrderId,
+        amountInr,
+        customer: {
+          name: orderRow.data?.customerName || orderRow.data?.shippingAddress?.fullName,
+          email: orderRow.customer_email || orderRow.data?.customerEmail,
+          phone: orderRow.customer_phone || orderRow.data?.customerPhone,
+        },
+        returnUrl,
+        webhookUrl,
+      });
+
+      const { data: updatedSession, error: updErr } = await supabase
+        .from("payment_sessions")
+        .update({
+          status: "pending",
+          gateway_order_id: initiated.gatewayOrderId,
+          checkout_url: initiated.checkoutUrl || `/pay/${newSession.id}`,
+          upi_intent: initiated.upiIntent || null,
+          return_url: returnUrl,
+          webhook_url: webhookUrl,
+          client_payload: initiated.clientPayload || {},
+        })
+        .eq("id", newSession.id)
+        .select("*")
+        .single();
+
+      if (updErr || !updatedSession) throw updErr || new Error("Failed to update payment session.");
+
+      return res.status(200).json({
+        sessionId: updatedSession.id,
+        orderId: cleanOrderId,
+        provider: updatedSession.provider,
+        amountInr: Number(updatedSession.amount_inr),
+        status: updatedSession.status,
+        gatewayOrderId: updatedSession.gateway_order_id,
+        checkoutUrl: updatedSession.checkout_url,
+        upiIntent: updatedSession.upi_intent,
+        clientPayload: updatedSession.client_payload || {},
+        expiresAt: updatedSession.expires_at,
+        items: orderItems,
+      });
+    } catch (err: any) {
+      logDbRouteError("Payment initiate error", err);
+      const status = Number(err?.status) || 500;
+      return res.status(status).json({ error: err?.message || "Unable to initiate payment session." });
+    }
+  });
+
+  app.get("/api/payments/status/:sessionId", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const sessionId = String(req.params.sessionId || "").trim();
+      if (!isValidUuid(sessionId)) {
+        return res.status(400).json({ error: "Invalid payment session ID." });
+      }
+
+      const supabase = requireSupabaseAdmin();
+      const { data: sessionRow, error: sessErr } = await supabase
+        .from("payment_sessions")
+        .select("*")
+        .eq("id", sessionId)
+        .maybeSingle();
+
+      if (sessErr) throw sessErr;
+      if (!sessionRow) {
+        return res.status(404).json({ error: "Payment session not found." });
+      }
+      if (sessionRow.user_id !== req.user!.uid && !isUserAdmin(req.user)) {
         return res.status(403).json({ error: "Forbidden." });
       }
 
-      const result = await finalizePaidOrder({
-        orderId: orderRow.id,
-        razorpayOrderId: String(razorpay_order_id),
-        razorpayPaymentId: String(razorpay_payment_id),
-        source: "verify",
-      });
+      const { data: orderRow } = await supabase
+        .from("orders")
+        .select("id, payment_status, total_amount, items, data")
+        .eq("id", sessionRow.order_id)
+        .maybeSingle();
 
-      return res.json({
-        verified: true,
-        alreadyProcessed: result.alreadyProcessed,
-        orderId: result.orderId,
+      let currentStatus = String(sessionRow.status);
+      const paymentStatus = String(orderRow?.payment_status || "pending");
+      if (paymentStatus === "paid" && currentStatus !== "succeeded") {
+        currentStatus = "succeeded";
+      } else if (
+        (currentStatus === "created" || currentStatus === "pending") &&
+        new Date(sessionRow.expires_at).getTime() <= Date.now()
+      ) {
+        currentStatus = "expired";
+        await supabase
+          .from("payment_sessions")
+          .update({ status: "expired" })
+          .eq("id", sessionId)
+          .in("status", ["created", "pending"]);
+      }
+
+      const orderItems =
+        orderRow && Array.isArray(orderRow.items) && orderRow.items.length > 0
+          ? orderRow.items
+          : orderRow && Array.isArray(orderRow.data?.items)
+          ? orderRow.data.items
+          : [];
+
+      return res.status(200).json({
+        sessionId: sessionRow.id,
+        orderId: sessionRow.order_id,
+        provider: sessionRow.provider,
+        amountInr: Number(sessionRow.amount_inr ?? orderRow?.total_amount ?? 0),
+        status: currentStatus,
+        paymentStatus,
+        gatewayOrderId: sessionRow.gateway_order_id,
+        checkoutUrl: sessionRow.checkout_url,
+        upiIntent: sessionRow.upi_intent,
+        clientPayload: sessionRow.client_payload || {},
+        items: orderItems,
+        redirectUrl: currentStatus === "succeeded" ? `/order-confirmation/${sessionRow.order_id}` : null,
+        expiresAt: sessionRow.expires_at,
+        failureReason: sessionRow.failure_reason || null,
       });
     } catch (err: any) {
+      logDbRouteError("Payment status error", err);
       const status = Number(err?.status) || 500;
-      if (status >= 500) console.error("Verify payment error:", err);
-      return res.status(status).json({ error: err.message || "Payment verification failed." });
+      return res.status(status).json({ error: err?.message || "Unable to fetch payment status." });
     }
   });
+
+  app.post("/api/payments/mock-webhook", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      // Strictly gated — never callable outside mock sandbox mode
+      if (getPaymentProviderName() !== "mock") {
+        return res.status(403).json({
+          error: "Mock webhook simulator is disabled unless PAYMENT_PROVIDER=mock.",
+        });
+      }
+
+      const { sessionId, outcome } = req.body || {};
+      const cleanSessionId = typeof sessionId === "string" ? sessionId.trim() : "";
+      if (!isValidUuid(cleanSessionId)) {
+        return res.status(400).json({ error: "Valid sessionId is required." });
+      }
+      if (outcome !== "succeeded" && outcome !== "failed") {
+        return res.status(400).json({ error: "outcome must be 'succeeded' or 'failed'." });
+      }
+
+      const supabase = requireSupabaseAdmin();
+      const { data: sessionRow, error: sessErr } = await supabase
+        .from("payment_sessions")
+        .select("*")
+        .eq("id", cleanSessionId)
+        .maybeSingle();
+
+      if (sessErr) throw sessErr;
+      if (!sessionRow) {
+        return res.status(404).json({ error: "Payment session not found." });
+      }
+      if (sessionRow.user_id !== req.user!.uid && !isUserAdmin(req.user)) {
+        return res.status(403).json({ error: "Forbidden." });
+      }
+      if (sessionRow.provider !== "mock") {
+        return res.status(403).json({ error: "Session does not belong to the mock gateway." });
+      }
+
+      const signed = buildSignedMockWebhook({
+        orderId: sessionRow.order_id,
+        sessionId: sessionRow.id,
+        outcome,
+      });
+
+      // Runs through the exact same HMAC-verified, replay-protected, idempotent webhook pipeline
+      const result = await processPaymentWebhook(signed.rawBody, signed.headers, {
+        seenEventIds: seenUnifiedWebhookEvents,
+        adapter: deps.paymentAdapter || getPaymentAdapter("mock"),
+        onFinalizePaidOrder: deps.onUnifiedFinalizePaidOrder,
+        onMarkPaymentFailed: deps.onUnifiedMarkPaymentFailed,
+      });
+
+      return res.status(result.status).json(result.body);
+    } catch (err: any) {
+      logDbRouteError("Mock webhook simulator error", err);
+      const status = Number(err?.status) || 500;
+      return res.status(status).json({ error: err?.message || "Mock webhook dispatch failed." });
+    }
+  });
+
+  // --- Unique-Paise Lock UPI Gateway, Realtime & Hybrid UTR Fallback Endpoints ---
+  app.post("/api/payments/upi/initiate", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const cleanOrderId = typeof req.body?.orderId === "string" ? req.body.orderId.trim() : "";
+      if (!cleanOrderId) {
+        return res.status(400).json({ error: "orderId is required." });
+      }
+
+      const upiVpa = String(process.env.MERCHANT_UPI_VPA || "").trim();
+      if (!upiVpa || !isValidUpiVpa(upiVpa)) {
+        return res.status(503).json({
+          error: "MERCHANT_UPI_VPA is missing or invalid in server environment variables.",
+        });
+      }
+
+      const merchantName = String(process.env.MERCHANT_NAME || "CraftoLearn").trim() || "CraftoLearn";
+      const supabase = requireSupabaseAdmin();
+
+      const { data, error } = await supabase.rpc("create_locked_upi_session", {
+        p_order_id: cleanOrderId,
+        p_user_id: req.user!.uid,
+        p_upi_vpa: upiVpa,
+        p_merchant_name: merchantName,
+        p_ttl_minutes: 10,
+      });
+
+      if (error) {
+        const msg = String(error.message || "Unable to create locked UPI session.");
+        const status = /not found/i.test(msg)
+          ? 404
+          : /forbidden/i.test(msg)
+          ? 403
+          : /already been paid|invalid order|busy/i.test(msg)
+          ? 400
+          : 500;
+        if (status >= 500) logDbRouteError("UPI initiate RPC error", error);
+        return res.status(status).json({ error: msg });
+      }
+
+      const row = (data || {}) as Record<string, any>;
+      const lockedPaise = Number(row.locked_amount_paise || 0);
+      return res.status(200).json({
+        sessionId: row.session_id,
+        orderId: row.order_id,
+        baseAmountPaise: Number(row.base_amount_paise || 0),
+        paiseOffset: Number(row.paise_offset || 0),
+        lockedAmountPaise: lockedPaise,
+        formattedAmount: String(row.formatted_amount || formatPaiseInr(lockedPaise)),
+        upiVpa: String(row.upi_vpa || upiVpa),
+        merchantName: String(row.merchant_name || merchantName),
+        upiIntent: String(row.upi_intent || ""),
+        status: String(row.status || "pending"),
+        expiresAt: row.expires_at,
+        reused: Boolean(row.reused),
+      });
+    } catch (err: any) {
+      logDbRouteError("UPI initiate error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({ error: err?.message || "Unable to initiate UPI payment." });
+    }
+  });
+
+  app.get("/api/payments/upi/status/:sessionId", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const sessionId = String(req.params.sessionId || "").trim();
+      if (!isValidUuid(sessionId)) {
+        return res.status(400).json({ error: "Invalid UPI session ID." });
+      }
+
+      const supabase = requireSupabaseAdmin();
+      const { data: sessionRow, error: sessErr } = await supabase
+        .from("upi_sessions")
+        .select("*")
+        .eq("id", sessionId)
+        .maybeSingle();
+
+      if (sessErr) throw sessErr;
+      if (!sessionRow) {
+        return res.status(404).json({ error: "UPI session not found." });
+      }
+      if (sessionRow.user_id !== req.user!.uid && !isUserAdmin(req.user)) {
+        return res.status(403).json({ error: "Forbidden." });
+      }
+
+      let currentStatus = String(sessionRow.status);
+      if (
+        currentStatus === "pending" &&
+        new Date(sessionRow.expires_at).getTime() <= Date.now()
+      ) {
+        currentStatus = "expired";
+        await supabase
+          .from("upi_sessions")
+          .update({ status: "expired" })
+          .eq("id", sessionId)
+          .eq("status", "pending");
+      }
+
+      const { data: orderRow } = await supabase
+        .from("orders")
+        .select("id, payment_status, total_amount, items, data")
+        .eq("id", sessionRow.order_id)
+        .maybeSingle();
+
+      if (orderRow?.payment_status === "paid" && currentStatus !== "paid") {
+        currentStatus = "paid";
+      }
+
+      const orderItems =
+        orderRow && Array.isArray(orderRow.items) && orderRow.items.length > 0
+          ? orderRow.items
+          : orderRow && Array.isArray(orderRow.data?.items)
+          ? orderRow.data.items
+          : [];
+
+      const lockedPaise = Number(sessionRow.locked_amount_paise || 0);
+      const simulatorEnabled =
+        isUserAdmin(req.user) && String(process.env.ALLOW_UPI_SIMULATOR || "").trim() === "true";
+
+      return res.status(200).json({
+        sessionId: sessionRow.id,
+        orderId: sessionRow.order_id,
+        baseAmountPaise: Number(sessionRow.base_amount_paise || 0),
+        paiseOffset: Number(sessionRow.paise_offset || 0),
+        lockedAmountPaise: lockedPaise,
+        formattedAmount: formatPaiseInr(lockedPaise),
+        upiVpa: sessionRow.upi_vpa,
+        merchantName: sessionRow.merchant_name || "CraftoLearn",
+        upiIntent: sessionRow.upi_intent,
+        status: currentStatus,
+        paymentStatus: String(orderRow?.payment_status || "pending"),
+        utrNumber: sessionRow.utr_number || null,
+        matchedVia: sessionRow.matched_via || null,
+        adminNote: sessionRow.admin_note || null,
+        expiresAt: sessionRow.expires_at,
+        paidAt: sessionRow.paid_at || null,
+        items: orderItems,
+        redirectUrl: currentStatus === "paid" ? `/order-confirmation/${sessionRow.order_id}` : null,
+        simulatorEnabled,
+      });
+    } catch (err: any) {
+      logDbRouteError("UPI status error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({ error: err?.message || "Unable to fetch UPI session status." });
+    }
+  });
+
+  app.post("/api/payments/upi/submit-utr", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const cleanSessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId.trim() : "";
+      const cleanUtr = typeof req.body?.utrNumber === "string" ? req.body.utrNumber.trim() : "";
+
+      if (!isValidUuid(cleanSessionId)) {
+        return res.status(400).json({ error: "Valid sessionId is required." });
+      }
+      if (!isValidUtr(cleanUtr)) {
+        return res.status(400).json({ error: "UTR must be exactly 12 numeric digits." });
+      }
+
+      const supabase = requireSupabaseAdmin();
+      const { data, error } = await supabase.rpc("submit_manual_utr", {
+        p_session_id: cleanSessionId,
+        p_user_id: req.user!.uid,
+        p_utr_number: cleanUtr,
+      });
+
+      if (error) {
+        const msg = String(error.message || "Unable to submit UTR reference.");
+        const status = /not found/i.test(msg)
+          ? 404
+          : /forbidden/i.test(msg)
+          ? 403
+          : /already been submitted|12-digit/i.test(msg)
+          ? 400
+          : 500;
+        if (status >= 500) logDbRouteError("Submit manual UTR RPC error", error);
+        return res.status(status).json({ error: msg });
+      }
+
+      const result = (data || {}) as Record<string, any>;
+      return res.status(200).json({
+        ok: true,
+        status: result.status,
+        autoMatched: Boolean(result.auto_matched),
+        alreadyPaid: Boolean(result.already_paid),
+        sessionId: result.session_id,
+        orderId: result.order_id,
+        utrNumber: result.utr_number,
+        redirectUrl: result.status === "paid" ? `/order-confirmation/${result.order_id}` : null,
+      });
+    } catch (err: any) {
+      logDbRouteError("Submit manual UTR error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({ error: err?.message || "Unable to submit UTR reference." });
+    }
+  });
+
+  app.get(
+    "/api/admin/upi/review-queue",
+    requireAuth,
+    requireAdmin,
+    async (_req: AuthenticatedRequest, res) => {
+      try {
+        const supabase = requireSupabaseAdmin();
+        const [sessionsRes, creditsRes] = await Promise.all([
+          supabase
+            .from("upi_sessions")
+            .select("*")
+            .eq("status", "manual_review")
+            .order("updated_at", { ascending: false })
+            .limit(100),
+          supabase
+            .from("unmatched_upi_credits")
+            .select("*")
+            .eq("reconciled", false)
+            .order("received_at", { ascending: false })
+            .limit(100),
+        ]);
+
+        if (sessionsRes.error) throw sessionsRes.error;
+        if (creditsRes.error) throw creditsRes.error;
+
+        const sessions = sessionsRes.data || [];
+        const credits = creditsRes.data || [];
+        const orderIds = Array.from(new Set(sessions.map((s: any) => s.order_id).filter(Boolean)));
+
+        let ordersMap = new Map<string, any>();
+        if (orderIds.length > 0) {
+          const { data: orderRows, error: ordErr } = await supabase
+            .from("orders")
+            .select("id, customer_email, customer_phone, total_amount, payment_status, data")
+            .in("id", orderIds);
+          if (ordErr) throw ordErr;
+          for (const row of orderRows || []) {
+            ordersMap.set(row.id, row);
+          }
+        }
+
+        const queue = sessions.map((s: any) => {
+          const ord = ordersMap.get(s.order_id);
+          const lockedPaise = Number(s.locked_amount_paise || 0);
+          const hints = credits.filter(
+            (c: any) =>
+              Number(c.amount_paise) === lockedPaise ||
+              (s.utr_number && c.utr_number && c.utr_number === s.utr_number)
+          );
+
+          return {
+            sessionId: s.id,
+            orderId: s.order_id,
+            userId: s.user_id,
+            customerName:
+              ord?.data?.shippingAddress?.fullName ||
+              ord?.data?.customerName ||
+              ord?.customer_email ||
+              "Customer",
+            customerEmail: ord?.customer_email || ord?.data?.customerEmail || "",
+            customerPhone: ord?.customer_phone || ord?.data?.customerPhone || "",
+            lockedAmountPaise: lockedPaise,
+            formattedAmount: formatPaiseInr(lockedPaise),
+            utrNumber: s.utr_number || "",
+            status: s.status,
+            submittedAt: s.updated_at,
+            expiresAt: s.expires_at,
+            matchingCreditHints: hints.map((h: any) => ({
+              id: h.id,
+              amountPaise: Number(h.amount_paise),
+              formattedAmount: formatPaiseInr(Number(h.amount_paise)),
+              utrNumber: h.utr_number || null,
+              senderName: h.sender_name || null,
+              senderVpa: h.sender_vpa || null,
+              sourceApp: h.source_app || null,
+              receivedAt: h.received_at,
+              exactAmountMatch: Number(h.amount_paise) === lockedPaise,
+              exactUtrMatch: Boolean(s.utr_number && h.utr_number === s.utr_number),
+            })),
+          };
+        });
+
+        const unmatchedCredits = credits.map((c: any) => ({
+          id: c.id,
+          amountPaise: Number(c.amount_paise),
+          formattedAmount: formatPaiseInr(Number(c.amount_paise)),
+          utrNumber: c.utr_number || null,
+          senderName: c.sender_name || null,
+          senderVpa: c.sender_vpa || null,
+          sourceApp: c.source_app || null,
+          receivedAt: c.received_at,
+        }));
+
+        return res.status(200).json({ queue, unmatchedCredits });
+      } catch (err: any) {
+        logDbRouteError("Admin UPI review queue error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to load UTR review queue." });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/upi/resolve",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const cleanSessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId.trim() : "";
+        const action = typeof req.body?.action === "string" ? req.body.action.trim().toLowerCase() : "";
+        const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 300) : null;
+
+        if (!isValidUuid(cleanSessionId)) {
+          return res.status(400).json({ error: "Valid sessionId is required." });
+        }
+        if (action !== "approve" && action !== "reject") {
+          return res.status(400).json({ error: "action must be 'approve' or 'reject'." });
+        }
+
+        const supabase = requireSupabaseAdmin();
+        const { data, error } = await supabase.rpc("admin_resolve_manual_utr", {
+          p_session_id: cleanSessionId,
+          p_action: action,
+          p_admin_note: note,
+        });
+
+        if (error) {
+          const msg = String(error.message || "Unable to resolve manual UTR review.");
+          const status = /not found/i.test(msg)
+            ? 404
+            : /cannot reject|action must/i.test(msg)
+            ? 400
+            : 500;
+          if (status >= 500) logDbRouteError("Admin resolve UTR RPC error", error);
+          return res.status(status).json({ error: msg });
+        }
+
+        const result = (data || {}) as Record<string, any>;
+        return res.status(200).json({
+          ok: true,
+          status: result.status,
+          alreadyProcessed: Boolean(result.already_processed),
+          sessionId: result.session_id,
+          orderId: result.order_id,
+          utrNumber: result.utr_number || null,
+        });
+      } catch (err: any) {
+        logDbRouteError("Admin resolve UTR error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to resolve UTR review." });
+      }
+    }
+  );
+
+  // Admin-only Sandbox Bridge Simulator (strictly gated by ALLOW_UPI_SIMULATOR === 'true')
+  app.post(
+    "/api/payments/upi/simulate-bridge",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        if (String(process.env.ALLOW_UPI_SIMULATOR || "").trim() !== "true") {
+          return res.status(403).json({
+            error: "UPI bridge simulator is disabled. Set ALLOW_UPI_SIMULATOR=true for sandbox testing.",
+          });
+        }
+
+        const secret = String(deps.upiBridgeSecret ?? process.env.UPI_BRIDGE_SECRET ?? "").trim();
+        if (!secret) {
+          return res.status(503).json({
+            error: "UPI_BRIDGE_SECRET is not configured on the server.",
+          });
+        }
+
+        const cleanSessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId.trim() : "";
+        let amountPaise: number | null =
+          Number.isInteger(req.body?.amountPaise) && req.body.amountPaise > 0
+            ? req.body.amountPaise
+            : null;
+        let utrNumber =
+          typeof req.body?.utrNumber === "string" && isValidUtr(req.body.utrNumber)
+            ? req.body.utrNumber.trim()
+            : `${Math.floor(100000000000 + Math.random() * 899999999999)}`;
+
+        if (cleanSessionId) {
+          if (!isValidUuid(cleanSessionId)) {
+            return res.status(400).json({ error: "Invalid sessionId." });
+          }
+          const supabase = requireSupabaseAdmin();
+          const { data: sessionRow, error: sessErr } = await supabase
+            .from("upi_sessions")
+            .select("id, locked_amount_paise, status")
+            .eq("id", cleanSessionId)
+            .maybeSingle();
+          if (sessErr) throw sessErr;
+          if (!sessionRow) {
+            return res.status(404).json({ error: "UPI session not found." });
+          }
+          amountPaise = Number(sessionRow.locked_amount_paise);
+        }
+
+        if (!amountPaise || amountPaise <= 0) {
+          return res.status(400).json({ error: "Provide a valid sessionId or positive integer amountPaise." });
+        }
+
+        const rawPayload = JSON.stringify({
+          amount_paise: amountPaise,
+          utr_number: utrNumber,
+          sender_name: "Sandbox Bridge Tester",
+          sender_vpa: "sandbox@upi",
+          source_app: "craftolearn_simulator",
+          simulated_by: req.user!.email || req.user!.uid,
+        });
+
+        const signed = signUpiBridgeWebhook({ rawBody: rawPayload, secret });
+        const result = await executeVerifiedUpiBridgeWebhook(signed.rawBody, signed.headers);
+        return res.status(result.status).json(result.body);
+      } catch (err: any) {
+        logDbRouteError("UPI simulate-bridge error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Bridge simulation failed." });
+      }
+    }
+  );
 
   // Safe Public Order Tracking (requires orderId + matching email OR phone; returns zero PII)
   app.post("/api/orders/track", trackRateLimit, async (req, res) => {
@@ -1797,11 +2399,14 @@ Sitemap: ${baseUrl}/sitemap.xml
   return app;
 }
 
+export const app = createApp();
+export default app;
+
 async function startServer() {
-  const app = createApp();
   const PORT = Number(process.env.PORT || 3000);
 
   if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
@@ -1820,6 +2425,10 @@ async function startServer() {
   });
 }
 
-if (process.env.NODE_ENV !== "test" && !process.env.SKIP_SERVER_AUTOSTART) {
+if (
+  process.env.VERCEL !== "1" &&
+  process.env.NODE_ENV !== "test" &&
+  !process.env.SKIP_SERVER_AUTOSTART
+) {
   startServer();
 }

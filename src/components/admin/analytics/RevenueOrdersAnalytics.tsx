@@ -142,7 +142,7 @@ export const RevenueOrdersAnalytics: React.FC<RevenueOrdersAnalyticsProps> = ({
                 Verified Daily Revenue Trend
               </h3>
               <p className="text-[11px] text-stone-400 mt-0.5">
-                Excludes pending & rejected manual UPI orders
+                Excludes pending, failed, and rejected orders
               </p>
             </div>
             {hoveredPoint && (

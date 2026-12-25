@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import {
   AuthenticatedRequest,
+  defaultVerifyToken,
   isUserAdmin,
   TokenVerifier,
   VerifiedUser,
@@ -21,17 +22,8 @@ import {
   STORE_POLICIES,
   StoreCollection,
 } from './storePolicy';
-import { getAdminAuth } from './firebaseAdmin';
 
-const DEFAULT_VERIFY: TokenVerifier = async (token: string) => {
-  const decoded = await getAdminAuth().verifyIdToken(token);
-  return {
-    uid: decoded.uid,
-    email: decoded.email,
-    admin: decoded.admin === true,
-    name: decoded.name,
-  };
-};
+const DEFAULT_VERIFY: TokenVerifier = defaultVerifyToken;
 
 async function getOptionalUser(
   req: AuthenticatedRequest,
@@ -154,10 +146,10 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         });
       }
 
-      // Authenticated non-public reads: educator sees own classroom submissions/enrollments
+      // Authenticated non-public reads: educator sees submissions
       if (
         user &&
-        (collection === 'submissions' || collection === 'classroom_enrollments' || collection === 'classroom_feedback') &&
+        collection === 'submissions' &&
         (await isEducatorOrAdmin(user))
       ) {
         return res.json({ items: list.map((r) => rowToDocument(r)) });
@@ -217,8 +209,7 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
       if (
         policy.authListAll ||
         isDocOwnedByUser(policy, row, user as any) ||
-        ((collection === 'submissions' || collection === 'classroom_enrollments') &&
-          (await isEducatorOrAdmin(user)))
+        (collection === 'submissions' && (await isEducatorOrAdmin(user)))
       ) {
         return res.json({ item: rowToDocument(row, policy.publicStripFields) });
       }

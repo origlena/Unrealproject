@@ -25,8 +25,10 @@ export const isBrowserSupabaseConfigured = Boolean(
 export const supabase: SupabaseClient | null = isBrowserSupabaseConfigured
   ? createClient(supabaseUrl, supabasePublicKey, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        flowType: 'pkce',
       },
       db: {
         schema: 'public',

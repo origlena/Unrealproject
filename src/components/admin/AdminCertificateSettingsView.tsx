@@ -31,7 +31,7 @@ export const AdminCertificateSettingsView: React.FC = () => {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Load current settings from Firestore
+  // Load current settings from Supabase
   useEffect(() => {
     const loadSettings = async () => {
       try {

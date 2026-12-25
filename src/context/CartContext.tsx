@@ -74,7 +74,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return Array.from(mergedMap.values()).filter((item) => item.quantity > 0);
   };
 
-  // Sync with Firestore whenever user authentication state transitions
+  // Sync with Supabase whenever user authentication state transitions
   useEffect(() => {
     const userId = currentUser?.uid || userProfile?.uid || null;
 
@@ -99,7 +99,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           setItems(merged);
           saveToLocal(merged);
 
-          // Save merged back to Firestore for account persistence
+          // Save merged back to Supabase for account persistence
           await userService.saveUserCart(userId, merged);
         } catch (err) {
           console.warn('Error syncing cart with user account:', err);
@@ -119,7 +119,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [currentUser?.uid, userProfile?.uid]);
 
-  // Sync mutations to Firestore in the background
+  // Sync mutations to Supabase in the background
   const persistToAccount = async (updatedItems: CartItem[]) => {
     saveToLocal(updatedItems);
     const userId = currentUser?.uid || userProfile?.uid;

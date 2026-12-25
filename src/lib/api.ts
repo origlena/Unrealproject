@@ -1,4 +1,4 @@
-import { auth } from './firebase';
+import { supabase } from './supabase';
 
 export class ApiError extends Error {
   status: number;
@@ -23,18 +23,20 @@ export async function apiRequest<T = any>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const user = auth.currentUser;
-  if (user) {
+  let accessToken: string | null = null;
+  if (supabase) {
     try {
-      const token = await user.getIdToken();
-      headers.set('Authorization', `Bearer ${token}`);
-    } catch (err) {
-      if (authRequired) {
-        throw new ApiError('Please sign in again to continue.', 401);
-      }
+      const { data } = await supabase.auth.getSession();
+      accessToken = data?.session?.access_token || null;
+    } catch {
+      accessToken = null;
     }
+  }
+
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
   } else if (authRequired) {
-    throw new ApiError('Authentication required. Please sign in with Google.', 401);
+    throw new ApiError('Authentication required. Please sign in to continue.', 401);
   }
 
   const response = await fetch(url, {

@@ -1,5 +1,4 @@
-import type { DecodedIdToken } from 'firebase-admin/auth';
-import { isUserAdmin } from './authMiddleware';
+import { isUserAdmin, type VerifiedUser } from './authMiddleware';
 
 export type StoreCollection =
   | 'users'
@@ -18,12 +17,6 @@ export type StoreCollection =
   | 'announcements'
   | 'hero_banners'
   | 'site_content'
-  | 'maker_profiles'
-  | 'showcases'
-  | 'classrooms'
-  | 'classroom_enrollments'
-  | 'classroom_assignments'
-  | 'classroom_feedback'
   | 'digital_lab_sessions'
   | 'lab_evidence';
 
@@ -238,84 +231,6 @@ export const STORE_POLICIES: Record<StoreCollection, CollectionPolicy> = {
     writeMode: 'admin',
     toColumns: (_id, d) => ({ data: d }),
   },
-  maker_profiles: {
-    table: 'maker_profiles',
-    publicRead: true,
-    idIsOwnerUid: true,
-    writeMode: 'owner',
-    toColumns: (id, d) => ({
-      username: d.username ? str(d.username).toLowerCase() : null,
-      is_public: d.isPublic !== undefined ? bool(d.isPublic, true) : true,
-      data: { ...d, userId: id },
-    }),
-  },
-  showcases: {
-    table: 'showcases',
-    publicRead: true,
-    ownerField: 'userId',
-    writeMode: 'auth_create_owner_update',
-    toColumns: (_id, d) => ({
-      user_id: str(d.userId),
-      project_id: str(d.projectId),
-      visibility: str(d.visibility, 'draft'),
-      moderation_status: str(d.moderationStatus, 'pending_review'),
-      is_featured: bool(d.isFeatured, false),
-      data: d,
-    }),
-  },
-  classrooms: {
-    table: 'classrooms',
-    publicRead: false,
-    ownerField: 'ownerEducatorId',
-    authListAll: true,
-    writeMode: 'educator_or_admin',
-    publicStripFields: ['educatorEmail'],
-    toColumns: (_id, d) => ({
-      owner_educator_id: str(d.ownerEducatorId),
-      join_code: d.joinCode ? str(d.joinCode).toUpperCase() : null,
-      status: str(d.status, 'active'),
-      data: d,
-    }),
-  },
-  classroom_enrollments: {
-    table: 'classroom_enrollments',
-    publicRead: false,
-    ownerField: 'studentUserId',
-    authListAll: false,
-    writeMode: 'auth_create_owner_update',
-    toColumns: (_id, d) => ({
-      classroom_id: str(d.classroomId),
-      student_user_id: str(d.studentUserId),
-      status: str(d.status, 'active'),
-      data: d,
-    }),
-  },
-  classroom_assignments: {
-    table: 'classroom_assignments',
-    publicRead: false,
-    authListAll: true,
-    writeMode: 'educator_or_admin',
-    toColumns: (_id, d) => ({
-      classroom_id: str(d.classroomId),
-      project_id: str(d.projectId),
-      status: str(d.status, 'active'),
-      data: d,
-    }),
-  },
-  classroom_feedback: {
-    table: 'classroom_feedback',
-    publicRead: false,
-    ownerField: 'studentUserId',
-    writeMode: 'educator_or_admin',
-    toColumns: (_id, d) => ({
-      classroom_id: str(d.classroomId),
-      assignment_id: str(d.assignmentId),
-      submission_id: str(d.submissionId),
-      student_user_id: str(d.studentUserId),
-      educator_id: str(d.educatorId),
-      data: d,
-    }),
-  },
   digital_lab_sessions: {
     table: 'digital_lab_sessions',
     publicRead: false,
@@ -372,10 +287,6 @@ export function isPublicRowVisible(collection: StoreCollection, row: any): boole
       return row.is_active === true;
     case 'feedback':
       return row.is_approved !== false;
-    case 'showcases':
-      return row.visibility === 'published' && row.moderation_status === 'approved';
-    case 'maker_profiles':
-      return row.is_public !== false;
     case 'site_content':
       return row.id === 'site_settings' || row.id === 'certificate_config';
     case 'categories':
@@ -389,7 +300,7 @@ export function isPublicRowVisible(collection: StoreCollection, row: any): boole
 export function isDocOwnedByUser(
   policy: CollectionPolicy,
   row: any,
-  user?: DecodedIdToken | null
+  user?: VerifiedUser | null
 ): boolean {
   if (!user || !row) return false;
   if (isUserAdmin(user)) return true;
@@ -411,7 +322,7 @@ export function sanitizeSelfWritePayload(
   id: string,
   payload: Record<string, any>,
   existingRow: any | null,
-  user: DecodedIdToken,
+  user: VerifiedUser,
   adminUser: boolean
 ): Record<string, any> {
   const next = { ...payload };
@@ -437,20 +348,10 @@ export function sanitizeSelfWritePayload(
     }
   }
 
-  if (collection === 'showcases' && !adminUser) {
-    next.userId = user.uid;
-    next.isFeatured = existingRow?.is_featured ?? false;
-    next.moderationStatus = existingRow?.moderation_status ?? 'pending_review';
-  }
-
   if (collection === 'feedback' && !adminUser) {
     next.userId = user.uid;
     if (user.email && !next.userEmail) next.userEmail = user.email;
     delete next.adminReply;
-  }
-
-  if (collection === 'maker_profiles' && !adminUser) {
-    next.userId = user.uid;
   }
 
   if (collection === 'user_progress' && !adminUser) {
@@ -463,14 +364,6 @@ export function sanitizeSelfWritePayload(
 
   if (collection === 'lab_evidence' && !adminUser) {
     next.userId = user.uid;
-  }
-
-  if (collection === 'classroom_enrollments' && !adminUser) {
-    next.studentUserId = user.uid;
-  }
-
-  if (collection === 'classrooms' && !adminUser) {
-    next.ownerEducatorId = existingRow?.owner_educator_id || user.uid;
   }
 
   if (collection === 'wishlists' && !adminUser && id !== user.uid) {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Order, OrderStatus, PaymentStatus } from '../../types';
 import { orderService } from '../../services/orderService';
+import { AdminUpiReviewItem, paymentService } from '../../services/paymentService';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
@@ -21,7 +22,6 @@ import {
   ExternalLink,
   ShieldCheck,
   AlertCircle,
-  FileImage,
   QrCode,
   Trash2,
   Copy,
@@ -40,8 +40,12 @@ export const AdminOrdersView: React.FC = () => {
   const [updating, setUpdating] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
-  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
+  const [utrQueue, setUtrQueue] = useState<AdminUpiReviewItem[]>([]);
+  const [utrBusyId, setUtrBusyId] = useState<string | null>(null);
+  const [utrRejectId, setUtrRejectId] = useState<string | null>(null);
+  const [utrRejectNote, setUtrRejectNote] = useState('');
+  const [utrBannerError, setUtrBannerError] = useState<string | null>(null);
 
   const handleCopyOrderId = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -75,12 +79,37 @@ export const AdminOrdersView: React.FC = () => {
   const loadOrders = async () => {
     try {
       setLoading(true);
-      const data = await orderService.getAllOrders();
+      setUtrBannerError(null);
+      const [data, queueResp] = await Promise.all([
+        orderService.getAllOrders(),
+        paymentService.getAdminUpiReviewQueue().catch(() => ({ queue: [], unmatchedCredits: [] })),
+      ]);
       setOrders(data);
+      setUtrQueue(queueResp.queue || []);
     } catch (err) {
       console.error('Error loading admin orders:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResolveUtr = async (
+    sessionId: string,
+    action: 'approve' | 'reject',
+    note?: string
+  ) => {
+    try {
+      setUtrBusyId(sessionId);
+      setUtrBannerError(null);
+      await paymentService.resolveAdminUpiUtr(sessionId, action, note);
+      setUtrQueue((prev) => prev.filter((item) => item.sessionId !== sessionId));
+      setUtrRejectId(null);
+      setUtrRejectNote('');
+      await loadOrders();
+    } catch (err: any) {
+      setUtrBannerError(err?.message || `Failed to ${action} UTR review.`);
+    } finally {
+      setUtrBusyId(null);
     }
   };
 
@@ -135,7 +164,7 @@ export const AdminOrdersView: React.FC = () => {
     }
   };
 
-  // Payment verification is handled automatically via Razorpay server verification and webhooks.
+  // Payment verification is handled automatically via signed payment gateway webhooks.
 
   const getOrderStatusBadge = (status: OrderStatus) => {
     switch (status) {
@@ -215,6 +244,158 @@ export const AdminOrdersView: React.FC = () => {
         </button>
       </div>
 
+      {/* Pending UTR Reviews — 1-Click Approval Queue */}
+      {utrQueue.length > 0 && (
+        <div className="p-5 bg-white border-2 border-[#FF4D00]/40 rounded-2xl space-y-4 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-200">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#FFF5F0] border border-[#FF4D00]/30 text-[#FF4D00] flex items-center justify-center shrink-0">
+                <QrCode className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-extrabold text-stone-900">
+                  Pending UTR Reviews ({utrQueue.length})
+                </h2>
+                <p className="text-[11px] text-stone-500">
+                  Approving atomically marks the order paid, deducts stock, and unlocks Digital Lab access.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {utrBannerError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+              <span>{utrBannerError}</span>
+            </div>
+          )}
+
+          <div className="space-y-3">
+            {utrQueue.map((item) => {
+              const isBusy = utrBusyId === item.sessionId;
+              const isRejecting = utrRejectId === item.sessionId;
+              const hasExactHint = item.matchingCreditHints.some(
+                (h) => h.exactAmountMatch && h.exactUtrMatch
+              );
+              return (
+                <div
+                  key={item.sessionId}
+                  className="p-4 rounded-xl border border-stone-200 bg-stone-50 space-y-3"
+                >
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 flex-1 text-xs">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
+                          Order ID
+                        </span>
+                        <span className="font-mono font-bold text-stone-900">{item.orderId}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
+                          Customer
+                        </span>
+                        <span className="font-bold text-stone-900">{item.customerName}</span>
+                        {item.customerPhone && (
+                          <span className="block text-[11px] text-stone-500">{item.customerPhone}</span>
+                        )}
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
+                          Locked Amount
+                        </span>
+                        <span className="font-mono font-extrabold text-sm text-stone-900">
+                          ₹{item.formattedAmount}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
+                          Submitted 12-Digit UTR
+                        </span>
+                        <span className="font-mono font-bold text-stone-900 select-all">
+                          {item.utrNumber}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleResolveUtr(item.sessionId, 'approve')}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{isBusy ? 'Processing...' : 'Approve'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setUtrRejectId(isRejecting ? null : item.sessionId);
+                          setUtrRejectNote('');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-rose-300 hover:bg-rose-50 text-rose-800 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Reject</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {item.matchingCreditHints.length > 0 && (
+                    <div
+                      className={`p-2.5 rounded-lg border text-[11px] space-y-1 ${
+                        hasExactHint
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                          : 'bg-amber-50 border-amber-200 text-amber-900'
+                      }`}
+                    >
+                      <p className="font-bold flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {hasExactHint
+                            ? 'Exact amount & UTR alert found in bank bridge log:'
+                            : 'Possible unmatched bank bridge alert(s):'}
+                        </span>
+                      </p>
+                      {item.matchingCreditHints.map((hint) => (
+                        <p key={hint.id} className="font-mono text-[10px]">
+                          ₹{hint.formattedAmount} · UTR {hint.utrNumber || 'N/A'} ·{' '}
+                          {hint.sourceApp || 'UPI'} ·{' '}
+                          {new Date(hint.receivedAt).toLocaleString('en-IN')}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+
+                  {isRejecting && (
+                    <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-stone-200">
+                      <input
+                        type="text"
+                        value={utrRejectNote}
+                        onChange={(e) => setUtrRejectNote(e.target.value)}
+                        placeholder="Optional rejection reason (e.g., UTR not found in bank statement)"
+                        className="flex-1 px-3 py-2 text-xs bg-white border border-stone-300 rounded-xl focus:outline-hidden focus:border-rose-500 text-stone-900"
+                      />
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          void handleResolveUtr(item.sessionId, 'reject', utrRejectNote)
+                        }
+                        className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-60 shrink-0"
+                      >
+                        Confirm Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Verification Pending Quick Banner */}
       {pendingVerificationCount > 0 && (
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -224,10 +405,10 @@ export const AdminOrdersView: React.FC = () => {
             </div>
             <div>
               <p className="text-xs font-bold text-amber-950">
-                {pendingVerificationCount} legacy payment{pendingVerificationCount > 1 ? 's' : ''} awaiting review
+                {pendingVerificationCount} payment{pendingVerificationCount > 1 ? 's' : ''} awaiting review
               </p>
               <p className="text-[11px] text-amber-700">
-                New Razorpay orders confirm automatically via webhook.
+                Automatic UPI credits confirm instantly via the signed bridge webhook.
               </p>
             </div>
           </div>
@@ -240,7 +421,7 @@ export const AdminOrdersView: React.FC = () => {
             }}
             className="px-3.5 py-1.5 bg-amber-800 hover:bg-amber-900 text-white rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer self-start sm:self-auto"
           >
-            Filter Pending Proofs ({pendingVerificationCount})
+            Filter Pending ({pendingVerificationCount})
           </button>
         </div>
       )}
@@ -312,7 +493,7 @@ export const AdminOrdersView: React.FC = () => {
                 <th className="py-3 px-4">Items</th>
                 <th className="py-3 px-4">Total</th>
                 <th className="py-3 px-4">Fulfillment</th>
-                <th className="py-3 px-4">Payment & Proof</th>
+                <th className="py-3 px-4">Payment Status</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -358,11 +539,6 @@ export const AdminOrdersView: React.FC = () => {
                   <td className="py-3.5 px-4">
                     <div className="space-y-1">
                       {getPaymentStatusBadge(order.paymentStatus)}
-                      {order.paymentProofUrl && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded block w-fit">
-                          <FileImage className="w-3 h-3" /> Proof Uploaded
-                        </span>
-                      )}
                     </div>
                   </td>
 
@@ -430,7 +606,7 @@ export const AdminOrdersView: React.FC = () => {
           maxWidth="max-w-3xl"
         >
           <div className="space-y-6 max-h-[80vh] overflow-y-auto pr-1">
-            {/* 1. RAZORPAY PAYMENT DETAILS CARD */}
+            {/* 1. PAYMENT GATEWAY DETAILS CARD */}
             <div className="p-5 border border-stone-200 bg-stone-50 rounded-2xl space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-stone-200">
                 <div className="flex items-center gap-2">
@@ -439,11 +615,11 @@ export const AdminOrdersView: React.FC = () => {
                   </div>
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wider text-stone-900">
-                      Payment Details (Razorpay)
+                      Payment Details
                     </h3>
                     <p className="text-[11px] text-stone-500">
                       Expected Amount: <strong className="text-stone-900">₹{selectedOrder.total.toLocaleString('en-IN')}</strong>
-                      {' · '}Method: <span className="font-semibold text-stone-800">{selectedOrder.paymentMethod === 'qr_upi' ? 'Legacy UPI' : 'Razorpay Online'}</span>
+                      {' · '}Provider: <span className="font-semibold text-stone-800">{selectedOrder.paymentVerifiedBy || 'Payment Gateway'}</span>
                     </p>
                   </div>
                 </div>
@@ -453,7 +629,7 @@ export const AdminOrdersView: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-3 bg-white border border-stone-200 rounded-xl">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
-                    Razorpay Order ID
+                    Gateway Order ID
                   </span>
                   <span className="font-mono font-bold text-stone-900 break-all">
                     {(selectedOrder as any).razorpayOrderId || '—'}
@@ -461,7 +637,7 @@ export const AdminOrdersView: React.FC = () => {
                 </div>
                 <div className="p-3 bg-white border border-stone-200 rounded-xl">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
-                    Razorpay Payment ID
+                    Gateway Payment ID
                   </span>
                   <span className="font-mono font-bold text-stone-900 break-all">
                     {(selectedOrder as any).razorpayPaymentId || '—'}
@@ -476,28 +652,14 @@ export const AdminOrdersView: React.FC = () => {
                     Payment Confirmed
                   </p>
                   <p className="text-[11px] text-emerald-700">
-                    Source: {selectedOrder.paymentVerifiedBy || 'Razorpay'} on{' '}
+                    Source: {selectedOrder.paymentVerifiedBy || 'Gateway Webhook'} on{' '}
                     {new Date(selectedOrder.paymentVerifiedAt).toLocaleString('en-IN')}
                   </p>
                 </div>
               )}
 
-              {selectedOrder.paymentProofUrl && (
-                <div className="pt-2 border-t border-stone-200 flex items-center justify-between text-xs">
-                  <span className="text-stone-500">Legacy payment proof attached to this older order.</span>
-                  <button
-                    type="button"
-                    onClick={() => setProofPreviewUrl(selectedOrder.paymentProofUrl || null)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-stone-200 rounded-lg font-bold text-stone-800 hover:bg-stone-100 cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    View Legacy Proof
-                  </button>
-                </div>
-              )}
-
               <p className="text-[11px] text-stone-500">
-                Payments are verified automatically via Razorpay server signature &amp; webhook. Use the override selector below only for exceptional manual adjustments (e.g., refunds).
+                Payments are verified automatically via signed payment gateway webhooks. Use the override selector below only for exceptional manual adjustments (e.g., refunds).
               </p>
             </div>
 
@@ -646,45 +808,6 @@ export const AdminOrdersView: React.FC = () => {
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 {deletingOrder ? 'Deleting...' : 'Delete Order'}
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
-
-      {/* Lightbox Modal for Payment Proof Screenshot */}
-      {proofPreviewUrl && (
-        <Modal
-          isOpen={Boolean(proofPreviewUrl)}
-          onClose={() => setProofPreviewUrl(null)}
-          title="Payment Screenshot Full View"
-          maxWidth="max-w-4xl"
-        >
-          <div className="space-y-4">
-            <div className="max-h-[75vh] overflow-auto flex items-center justify-center p-2 bg-stone-900 rounded-xl">
-              <img
-                src={proofPreviewUrl}
-                alt="Payment Screenshot Full"
-                className="max-h-full max-w-full object-contain rounded-lg"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div className="flex justify-between items-center text-xs">
-              <a
-                href={proofPreviewUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-emerald-700 hover:text-emerald-800 font-bold flex items-center gap-1"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                Open original in new tab
-              </a>
-              <button
-                type="button"
-                onClick={() => setProofPreviewUrl(null)}
-                className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl font-bold cursor-pointer"
-              >
-                Close View
               </button>
             </div>
           </div>

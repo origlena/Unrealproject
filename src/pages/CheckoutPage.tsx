@@ -232,7 +232,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
     try {
       setSubmitting(true);
 
-      const { order, razorpay } = await orderService.createServerOrder({
+      const { order } = await orderService.createServerOrder({
         items: items.map(({ product, quantity }) => ({
           productId: product.id,
           itemType: 'product',
@@ -253,51 +253,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
       });
 
       const orderId = order.id || order.orderNumber;
+      const session = await paymentService.initiateUpiPayment(orderId);
       clearCart();
 
-      if (!razorpay) {
-        navigate(`/order-confirmation/${orderId}`);
-        return;
-      }
-
-      await paymentService.openRazorpayCheckout({
-        keyId: razorpay.keyId,
-        razorpayOrderId: razorpay.orderId,
-        amount: razorpay.amount,
-        currency: razorpay.currency,
-        brandName: BRAND.name,
-        description: `Order ${orderId}`,
-        prefill: {
-          name: address.fullName,
-          email: address.email,
-          contact: address.phone,
-        },
-        notes: { orderId },
-        onSuccess: async (resp) => {
-          try {
-            await paymentService.verifyRazorpayPayment({
-              orderId,
-              razorpay_order_id: resp.razorpay_order_id,
-              razorpay_payment_id: resp.razorpay_payment_id,
-              razorpay_signature: resp.razorpay_signature,
-            });
-            navigate(`/order-confirmation/${orderId}`);
-          } catch (verifyErr: any) {
-            setError(
-              verifyErr.message ||
-                'Payment received, awaiting confirmation. Please check your order status.'
-            );
-            navigate(`/payment/${orderId}`);
-          }
-        },
-        onDismiss: () => {
-          navigate(`/payment/${orderId}`);
-        },
-        onFailure: (msg) => {
-          setError(msg);
-          navigate(`/payment/${orderId}`);
-        },
-      });
+      navigate(`/pay/${session.sessionId}`);
     } catch (err: any) {
       console.error('Checkout error:', err);
       setError(err.message || 'Failed to initiate order. Please check your details and try again.');
@@ -639,18 +598,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               disabled={submitting}
               className="w-full py-4 text-sm font-bold text-white bg-[#111111] hover:bg-[#262626] disabled:opacity-50 transition-colors shadow-sm rounded-xl flex items-center justify-center gap-2 cursor-pointer"
             >
-              {submitting ? 'Opening Razorpay Checkout...' : `Pay ₹${total.toLocaleString('en-IN')} Securely →`}
+              {submitting ? 'Generating Locked UPI QR...' : `Pay ₹${total.toLocaleString('en-IN')} via UPI →`}
             </button>
 
             {/* Security & Payment Notice */}
             <div className="p-4 bg-stone-50 border border-stone-200 rounded-xl space-y-2 text-xs text-stone-600 font-medium">
               <div className="flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                <p>Final prices, coupons, and stock are verified server-side by {BRAND.name} before payment.</p>
+                <p>Final prices, coupons, and stock are verified server-side by {BRAND.name} before locking your UPI amount.</p>
               </div>
               <div className="flex items-start gap-2">
                 <CreditCard className="w-4 h-4 text-stone-700 shrink-0 mt-0.5" />
-                <p>Pay securely via <strong>Razorpay</strong> (UPI, Cards, Netbanking & Wallets). Instant automated verification.</p>
+                <p>Pay directly via <strong>any UPI app</strong> (GPay, PhonePe, Paytm, BHIM) with instant automated verification and 0% gateway surcharge.</p>
               </div>
             </div>
           </div>

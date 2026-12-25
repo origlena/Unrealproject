@@ -1,60 +1,128 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import {
-  User as FirebaseUser,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut as firebaseSignOut,
-} from 'firebase/auth';
-import { auth, googleProvider } from '../lib/firebase';
+import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
+import { isBrowserSupabaseConfigured, supabase } from '../lib/supabase';
 import { apiRequest } from '../lib/api';
 import { userService } from '../services/userService';
-import { UserProfile } from '../types';
+import { UserProfile, UserRole } from '../types';
 
-const mapAuthError = (err: any): string => {
-  const code = err?.code || '';
-  const message = err?.message || '';
-
-  switch (code) {
-    case 'auth/too-many-requests':
-      return 'Too many attempts. Please wait a moment before trying again.';
-    case 'auth/popup-closed-by-user':
-      return 'Google sign-in was closed before completing.';
-    case 'auth/cancelled-popup-request':
-      return 'Sign-in was cancelled.';
-    case 'auth/network-request-failed':
-      return 'Network connection issue. Please check your connection.';
-    case 'auth/popup-blocked':
-      return 'Sign-in popup was blocked by your browser. Please allow popups and try again.';
-    default:
-      return message || 'Authentication failed. Please try again.';
-  }
-};
+export type ProfileRole = 'admin' | 'student' | 'educator';
 
 export interface UnifiedUser {
   uid: string;
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
-  provider: 'firebase';
-  rawFirebaseUser?: FirebaseUser | null;
+  phone?: string;
+  role: ProfileRole;
+  provider: 'supabase';
 }
 
-const toUnifiedUser = (user: FirebaseUser, profile?: UserProfile | null): UnifiedUser => ({
-  uid: user.uid,
-  email: user.email,
-  displayName: profile?.name || user.displayName || user.email?.split('@')[0] || 'Maker',
-  photoURL: user.photoURL || profile?.photoURL || null,
-  provider: 'firebase',
-  rawFirebaseUser: user,
+export interface SignUpResult {
+  user: SupabaseUser | null;
+  session: Session | null;
+  needsEmailVerification: boolean;
+  message: string;
+}
+
+export interface SignInResult {
+  user: SupabaseUser;
+  profile: UserProfile | null;
+  role: ProfileRole;
+}
+
+interface SupabaseProfileRow {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  phone: string | null;
+  avatar_url: string | null;
+  role: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+const mapAuthError = (err: any): string => {
+  const msg = String(err?.message || '').trim();
+  const lower = msg.toLowerCase();
+
+  if (lower.includes('invalid login credentials')) {
+    return 'Incorrect email or password. Please check your credentials and try again.';
+  }
+  if (lower.includes('email not confirmed')) {
+    return 'Please verify your email address using the confirmation link sent to your inbox before signing in.';
+  }
+  if (lower.includes('user already registered') || lower.includes('already been registered')) {
+    return 'An account with this email already exists. Try signing in or resetting your password.';
+  }
+  if (lower.includes('password should be at least')) {
+    return 'Password must be at least 8 characters long.';
+  }
+  if (lower.includes('rate limit') || lower.includes('too many requests')) {
+    return 'Too many attempts. Please wait a moment and try again.';
+  }
+  if (lower.includes('failed to fetch') || lower.includes('network')) {
+    return 'Network connection error. Please check your internet connection and try again.';
+  }
+  if (lower.includes('new password should be different')) {
+    return 'Your new password must be different from your current password.';
+  }
+  return msg || 'Authentication failed. Please try again.';
+};
+
+const normalizeProfileRole = (raw?: string | null): ProfileRole => {
+  if (raw === 'admin') return 'admin';
+  if (raw === 'educator') return 'educator';
+  return 'student';
+};
+
+const toUserRole = (role: ProfileRole): UserRole => {
+  if (role === 'admin') return 'admin';
+  if (role === 'educator') return 'educator';
+  return 'customer';
+};
+
+const toUnifiedUser = (
+  user: SupabaseUser,
+  role: ProfileRole,
+  profile?: UserProfile | null
+): UnifiedUser => ({
+  uid: user.id,
+  email: user.email || null,
+  displayName:
+    profile?.name ||
+    (typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name) ||
+    user.email?.split('@')[0] ||
+    'Maker',
+  photoURL: profile?.photoURL || null,
+  phone: profile?.phone || (typeof user.user_metadata?.phone === 'string' ? user.user_metadata.phone : ''),
+  role,
+  provider: 'supabase',
 });
+
+const requireSupabaseClient = () => {
+  if (!supabase || !isBrowserSupabaseConfigured) {
+    throw new Error(
+      'Authentication is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (sb_publishable_...) to your environment settings.'
+    );
+  }
+  return supabase;
+};
 
 interface AuthContextType {
   currentUser: UnifiedUser | null;
   userProfile: UserProfile | null;
+  session: Session | null;
+  role: ProfileRole;
   isAdmin: boolean;
   isEducator: boolean;
   loading: boolean;
-  loginWithGoogle: () => Promise<UserProfile | null>;
+  isRecoveryMode: boolean;
+  authConfigured: boolean;
+  signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<SignUpResult>;
+  signIn: (email: string, password: string) => Promise<SignInResult>;
+  resetPassword: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
+  signOut: () => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   getIdToken: (forceRefresh?: boolean) => Promise<string | null>;
@@ -63,146 +131,340 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [currentUser, setCurrentUser] = useState<UnifiedUser | null>(null);
-  const [hasAdminClaim, setHasAdminClaim] = useState(false);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [role, setRole] = useState<ProfileRole>('student');
   const [loading, setLoading] = useState<boolean>(true);
+  const [isRecoveryMode, setIsRecoveryMode] = useState<boolean>(false);
 
-  const syncFirebaseUser = async (user: FirebaseUser): Promise<UserProfile | null> => {
-    let claimAdmin = false;
-    try {
-      const tokenResult = await user.getIdTokenResult();
-      claimAdmin = tokenResult.claims?.admin === true;
-    } catch {
-      claimAdmin = false;
-    }
+  const loadSupabaseProfile = useCallback(
+    async (user: SupabaseUser, activeSession?: Session | null): Promise<{ profile: UserProfile; role: ProfileRole }> => {
+      const fallbackName =
+        (typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
+        user.email?.split('@')[0] ||
+        'Maker';
+      const fallbackPhone =
+        typeof user.user_metadata?.phone === 'string' ? user.user_metadata.phone.trim() : '';
 
-    if (!claimAdmin) {
-      try {
-        const syncRes = await apiRequest<{ isAdmin?: boolean; claimsUpdated?: boolean }>(
-          '/api/auth/sync-role',
-          { method: 'POST', authRequired: true }
-        );
-        if (syncRes?.isAdmin === true) {
-          claimAdmin = true;
-          if (syncRes.claimsUpdated) {
-            await user.getIdToken(true);
+      let profileRow: SupabaseProfileRow | null = null;
+
+      if (supabase) {
+        try {
+          const { data } = await supabase
+            .from('profiles')
+            .select('id, email, full_name, phone, avatar_url, role, created_at, updated_at')
+            .eq('id', user.id)
+            .maybeSingle();
+          if (data) {
+            profileRow = data as SupabaseProfileRow;
           }
+        } catch {
+          // Non-fatal: continue with metadata / server sync fallback
         }
-      } catch {
-        // Non-fatal: server remains authority; continue with existing claim/profile.
       }
-    }
 
-    setHasAdminClaim(claimAdmin);
+      let derivedRole: ProfileRole = normalizeProfileRole(profileRow?.role);
 
-    try {
-      let profile = await userService.getUserProfile(user.uid);
-      if (!profile) {
-        profile = await userService.createUserProfile({
-          uid: user.uid,
-          name: user.displayName || user.email?.split('@')[0] || 'Maker',
-          email: user.email || '',
-          photoURL: user.photoURL || '',
-        });
+      // Ask server to check ADMIN_EMAILS allowlist and promote public.profiles if authorized
+      if (activeSession?.access_token && derivedRole !== 'admin') {
+        try {
+          const syncRes = await apiRequest<{ isAdmin?: boolean; role?: string }>(
+            '/api/auth/sync-role',
+            { method: 'POST', authRequired: true }
+          );
+          if (syncRes?.isAdmin === true) {
+            derivedRole = 'admin';
+          }
+        } catch {
+          // Server remains authority; ignore transient sync errors
+        }
       }
-      const effectiveProfile: UserProfile =
-        claimAdmin && profile.role !== 'admin' ? { ...profile, role: 'admin' } : profile;
-      setUserProfile(effectiveProfile);
-      setCurrentUser(toUnifiedUser(user, effectiveProfile));
-      return effectiveProfile;
-    } catch (err) {
-      console.warn('Firestore profile synchronization notice:', err);
-      const fallback: UserProfile = {
-        uid: user.uid,
-        name: user.displayName || user.email?.split('@')[0] || 'Maker',
-        email: user.email || '',
-        photoURL: user.photoURL || '',
-        role: claimAdmin ? 'admin' : 'customer',
-        createdAt: new Date().toISOString(),
+
+      // Merge optional extended profile fields from the app's users store
+      let extended: UserProfile | null = null;
+      if (activeSession?.access_token) {
+        try {
+          extended = await userService.getUserProfile(user.id);
+          if (!extended) {
+            extended = await userService.createUserProfile({
+              uid: user.id,
+              name: profileRow?.full_name || fallbackName,
+              email: user.email || '',
+              photoURL: profileRow?.avatar_url || '',
+            });
+          }
+        } catch {
+          extended = null;
+        }
+      }
+
+      const effectiveProfile: UserProfile = {
+        uid: user.id,
+        name: profileRow?.full_name || extended?.name || fallbackName,
+        email: profileRow?.email || user.email || extended?.email || '',
+        phone: profileRow?.phone || extended?.phone || fallbackPhone,
+        photoURL: profileRow?.avatar_url || extended?.photoURL || '',
+        bio: extended?.bio || '',
+        specialization: extended?.specialization || '',
+        gradeLevel: extended?.gradeLevel || '',
+        avatarColor: extended?.avatarColor || '',
+        shippingAddress: extended?.shippingAddress,
+        role: toUserRole(derivedRole),
+        createdAt: profileRow?.created_at || extended?.createdAt || user.created_at || new Date().toISOString(),
+        updatedAt: profileRow?.updated_at || extended?.updatedAt,
       };
-      setUserProfile(fallback);
-      setCurrentUser(toUnifiedUser(user, fallback));
-      return fallback;
-    }
-  };
+
+      return { profile: effectiveProfile, role: derivedRole };
+    },
+    []
+  );
+
+  const applySession = useCallback(
+    async (nextSession: Session | null, isActive?: () => boolean) => {
+      setSession(nextSession);
+      if (!nextSession?.user) {
+        if (!isActive || isActive()) {
+          setCurrentUser(null);
+          setUserProfile(null);
+          setRole('student');
+        }
+        return;
+      }
+
+      const { profile, role: derivedRole } = await loadSupabaseProfile(nextSession.user, nextSession);
+      if (!isActive || isActive()) {
+        setRole(derivedRole);
+        setUserProfile(profile);
+        setCurrentUser(toUnifiedUser(nextSession.user, derivedRole, profile));
+      }
+    },
+    [loadSupabaseProfile]
+  );
 
   useEffect(() => {
-    let isSubscribed = true;
+    let active = true;
+    const checkActive = () => active;
 
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!isSubscribed) return;
+    if (!supabase || !isBrowserSupabaseConfigured) {
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
 
-      if (user) {
-        setFirebaseUser(user);
-        await syncFirebaseUser(user);
-      } else {
-        setFirebaseUser(null);
-        setUserProfile(null);
-        setCurrentUser(null);
-        setHasAdminClaim(false);
+    // Check hash/query for password recovery link arrival
+    const hash = window.location.hash || '';
+    if (hash.includes('type=recovery')) {
+      setIsRecoveryMode(true);
+    }
+
+    const init = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!active) return;
+        await applySession(data.session ?? null, checkActive);
+      } catch (err) {
+        console.warn('Supabase session restore notice:', err);
+      } finally {
+        if (active) setLoading(false);
       }
-      if (isSubscribed) setLoading(false);
+    };
+
+    init();
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecoveryMode(true);
+      }
+      if (event === 'SIGNED_OUT') {
+        setIsRecoveryMode(false);
+        setSession(null);
+        setCurrentUser(null);
+        setUserProfile(null);
+        setRole('student');
+        return;
+      }
+
+      // Defer async profile reads outside the synchronous auth callback
+      window.setTimeout(() => {
+        if (!active) return;
+        void applySession(nextSession, checkActive);
+      }, 0);
     });
 
     return () => {
-      isSubscribed = false;
-      unsubscribe();
+      active = false;
+      subscription.subscription.unsubscribe();
     };
-  }, []);
+  }, [applySession]);
 
-  const loginWithGoogle = async (): Promise<UserProfile | null> => {
-    try {
-      const res = await signInWithPopup(auth, googleProvider);
-      setFirebaseUser(res.user);
-      return await syncFirebaseUser(res.user);
-    } catch (err: any) {
-      throw new Error(mapAuthError(err));
+  const signUp = async (
+    email: string,
+    password: string,
+    fullName: string,
+    phone?: string
+  ): Promise<SignUpResult> => {
+    const client = requireSupabaseClient();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanName = fullName.trim();
+    const cleanPhone = (phone || '').trim();
+
+    const { data, error } = await client.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        data: {
+          full_name: cleanName,
+          phone: cleanPhone,
+        },
+        emailRedirectTo: `${window.location.origin}/login`,
+      },
+    });
+
+    if (error) {
+      throw new Error(mapAuthError(error));
+    }
+
+    const hasSession = Boolean(data.session && data.user);
+
+    if (hasSession && data.session && data.user) {
+      // Ensure profile row exists in case DB trigger hasn't fired yet
+      try {
+        await client.from('profiles').upsert(
+          {
+            id: data.user.id,
+            email: cleanEmail,
+            full_name: cleanName,
+            phone: cleanPhone,
+            role: 'student',
+          },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+      } catch {
+        // Non-fatal: trigger or later sync handles profile creation
+      }
+      await applySession(data.session);
+      return {
+        user: data.user,
+        session: data.session,
+        needsEmailVerification: false,
+        message: 'Account created! Redirecting to your account...',
+      };
+    }
+
+    return {
+      user: data.user ?? null,
+      session: null,
+      needsEmailVerification: true,
+      message: `We've sent a confirmation link to ${cleanEmail}. Please verify your email before signing in.`,
+    };
+  };
+
+  const signIn = async (email: string, password: string): Promise<SignInResult> => {
+    const client = requireSupabaseClient();
+    const cleanEmail = email.trim().toLowerCase();
+
+    const { data, error } = await client.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+
+    if (error || !data.user || !data.session) {
+      throw new Error(mapAuthError(error));
+    }
+
+    setSession(data.session);
+    const { profile, role: derivedRole } = await loadSupabaseProfile(data.user, data.session);
+    setRole(derivedRole);
+    setUserProfile(profile);
+    setCurrentUser(toUnifiedUser(data.user, derivedRole, profile));
+    setIsRecoveryMode(false);
+
+    return {
+      user: data.user,
+      profile,
+      role: derivedRole,
+    };
+  };
+
+  const resetPassword = async (email: string): Promise<void> => {
+    const client = requireSupabaseClient();
+    const cleanEmail = email.trim().toLowerCase();
+    const { error } = await client.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) {
+      throw new Error(mapAuthError(error));
     }
   };
 
-  const logout = async () => {
+  const updatePassword = async (newPassword: string): Promise<void> => {
+    const client = requireSupabaseClient();
+    const { error } = await client.auth.updateUser({
+      password: newPassword,
+    });
+    if (error) {
+      throw new Error(mapAuthError(error));
+    }
+    setIsRecoveryMode(false);
+  };
+
+  const signOut = async (): Promise<void> => {
     try {
-      await firebaseSignOut(auth);
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
     } catch (e) {
       console.warn('Sign out notice:', e);
     }
-    setFirebaseUser(null);
-    setUserProfile(null);
+    setSession(null);
     setCurrentUser(null);
-    setHasAdminClaim(false);
+    setUserProfile(null);
+    setRole('student');
+    setIsRecoveryMode(false);
   };
 
-  const refreshProfile = async () => {
-    if (auth.currentUser) {
-      await syncFirebaseUser(auth.currentUser);
+  const refreshProfile = async (): Promise<void> => {
+    if (!supabase) return;
+    const { data } = await supabase.auth.getSession();
+    if (data.session) {
+      await applySession(data.session);
     }
   };
 
-  const getIdToken = async (forceRefresh = false): Promise<string | null> => {
-    if (!auth.currentUser) return null;
+  const getIdToken = async (_forceRefresh = false): Promise<string | null> => {
+    if (!supabase) return null;
     try {
-      return await auth.currentUser.getIdToken(forceRefresh);
+      const { data } = await supabase.auth.getSession();
+      return data.session?.access_token || null;
     } catch {
       return null;
     }
   };
 
-  // Client UI check only — server & Firestore Rules remain the authority.
-  const isAdmin = hasAdminClaim || userProfile?.role === 'admin';
-  const isEducator = isAdmin || userProfile?.role === 'educator';
+  const isAdmin = role === 'admin';
+  const isEducator = isAdmin || role === 'educator';
 
   return (
     <AuthContext.Provider
       value={{
         currentUser,
         userProfile,
+        session,
+        role,
         isAdmin,
         isEducator,
         loading,
-        loginWithGoogle,
-        logout,
+        isRecoveryMode,
+        authConfigured: isBrowserSupabaseConfigured,
+        signUp,
+        signIn,
+        resetPassword,
+        updatePassword,
+        signOut,
+        logout: signOut,
         refreshProfile,
         getIdToken,
       }}
