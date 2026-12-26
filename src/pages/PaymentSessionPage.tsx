@@ -528,43 +528,64 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                 </div>
 
                 {/* Exact Locked Paise Banner */}
-                {mode === 'upi' && upiSession && (
-                  <div className="p-4 sm:p-5 rounded-xl bg-[#111111] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
-                        Exact Locked Amount
-                      </p>
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-                          {formattedTotal}
-                        </span>
-                        <span className="text-[11px] font-mono text-[#FF4D00] font-bold">
-                          (+{upiSession.paiseOffset}p lock)
-                        </span>
+                {mode === 'upi' && upiSession && (() => {
+                  const diffPaise = upiSession.lockedAmountPaise - upiSession.baseAmountPaise;
+                  const isDiscount = diffPaise < 0;
+                  const absDiffFormatted = (Math.abs(diffPaise) / 100).toFixed(2);
+                  const baseFormatted = (upiSession.baseAmountPaise / 100).toFixed(2);
+
+                  return (
+                    <div className="p-4 sm:p-5 rounded-xl bg-[#111111] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+                          Exact Locked Amount
+                        </p>
+                        <div className="flex flex-wrap items-baseline gap-2.5">
+                          {isDiscount && (
+                            <span className="font-mono text-lg sm:text-xl font-semibold text-neutral-400 line-through">
+                              ₹{baseFormatted}
+                            </span>
+                          )}
+                          <span className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                            {formattedTotal}
+                          </span>
+                          {!isDiscount && diffPaise > 0 && (
+                            <span className="text-[11px] font-mono text-[#FF4D00] font-bold">
+                              (+{diffPaise}p lock)
+                            </span>
+                          )}
+                        </div>
+                        {isDiscount && (
+                          <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-medium">
+                            Instant UPI Discount: -₹{absDiffFormatted} applied for auto-verification
+                          </div>
+                        )}
+                        <p className="text-[11px] text-amber-200 font-medium leading-snug">
+                          Important: Pay the exact amount{' '}
+                          <span className="font-mono font-bold text-white">{formattedTotal}</span>{' '}
+                          (including paise) so automated verification succeeds instantly.
+                        </p>
                       </div>
-                      <p className="text-[11px] text-neutral-300 leading-snug">
-                        Pay this exact paise amount so our system detects your transfer automatically.
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopy(exactAmountText, 'amount')}
+                        className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-mono font-bold text-white transition-colors cursor-pointer"
+                      >
+                        {copiedAmount ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Copy Amount</span>
+                          </>
+                        )}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopy(exactAmountText, 'amount')}
-                      className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-mono font-bold text-white transition-colors cursor-pointer"
-                    >
-                      {copiedAmount ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Copy Amount</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {error && (
                   <div
@@ -853,20 +874,31 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                 )}
               </div>
 
-              {mode === 'upi' && upiSession && (
-                <div className="pt-3 border-t border-[#E4E4DF] space-y-1.5 text-xs">
-                  <div className="flex justify-between text-[#5C5C56]">
-                    <span>Order Subtotal</span>
-                    <span className="font-mono">₹{(upiSession.baseAmountPaise / 100).toFixed(2)}</span>
+              {mode === 'upi' && upiSession && (() => {
+                const diffPaise = upiSession.lockedAmountPaise - upiSession.baseAmountPaise;
+                const isDiscount = diffPaise < 0;
+                const absDiffFormatted = (Math.abs(diffPaise) / 100).toFixed(2);
+                return (
+                  <div className="pt-3 border-t border-[#E4E4DF] space-y-1.5 text-xs">
+                    <div className="flex justify-between text-[#5C5C56]">
+                      <span>Order Subtotal</span>
+                      <span className="font-mono">₹{(upiSession.baseAmountPaise / 100).toFixed(2)}</span>
+                    </div>
+                    {diffPaise !== 0 && (
+                      <div className="flex justify-between text-[#5C5C56]">
+                        <span>{isDiscount ? 'Instant UPI Discount' : 'Unique Paise Lock'}</span>
+                        <span
+                          className={`font-mono font-semibold ${
+                            isDiscount ? 'text-emerald-700' : 'text-[#FF4D00]'
+                          }`}
+                        >
+                          {isDiscount ? `-₹${absDiffFormatted}` : `+₹${absDiffFormatted}`}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex justify-between text-[#5C5C56]">
-                    <span>Unique Paise Lock</span>
-                    <span className="font-mono text-[#FF4D00] font-semibold">
-                      +₹{(upiSession.paiseOffset / 100).toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               <div className="pt-4 border-t border-[#E4E4DF] flex items-center justify-between">
                 <span className="text-xs font-bold text-[#111111]">Exact Payable</span>

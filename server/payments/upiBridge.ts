@@ -195,16 +195,32 @@ export function parseUpiBridgePayload(rawBody: Buffer): {
     };
   }
 
-  const rawUtr = sanitizeOptionalUtr(json.utr_number ?? json.utrNumber ?? json.utr);
-  if (rawUtr && !isValidUtr(rawUtr)) {
-    return { ok: false, error: 'If provided, utr_number must be a 12-digit numeric string.' };
+  const rawUtrCandidate =
+    json.utr_number !== undefined && json.utr_number !== null && String(json.utr_number).trim() !== ''
+      ? json.utr_number
+      : json.utrNumber !== undefined && json.utrNumber !== null && String(json.utrNumber).trim() !== ''
+        ? json.utrNumber
+        : json.utr;
+
+  let utrNumber: string | null = null;
+  if (rawUtrCandidate !== undefined && rawUtrCandidate !== null) {
+    if (typeof rawUtrCandidate !== 'string') {
+      return { ok: false, error: 'If provided, utr_number must be a 12-digit numeric string.' };
+    }
+    const trimmedUtr = sanitizeOptionalUtr(rawUtrCandidate);
+    if (trimmedUtr !== null) {
+      if (!isValidUtr(trimmedUtr)) {
+        return { ok: false, error: 'If provided, utr_number must be a 12-digit numeric string.' };
+      }
+      utrNumber = trimmedUtr;
+    }
   }
 
   return {
     ok: true,
     data: {
       amountPaise,
-      utrNumber: rawUtr,
+      utrNumber,
       senderName:
         typeof (json.sender_name ?? json.senderName) === 'string'
           ? String(json.sender_name ?? json.senderName).trim().slice(0, 120) || null

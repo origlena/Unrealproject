@@ -740,6 +740,107 @@ describe('Unique-Paise UPI Bridge Gateway (Integer Paise, UTR, HMAC & Auth Guard
     }
   });
 
+  it('accepts valid HMAC-signed webhook with utr: null or omitted (e.g., FamPay) and rejects invalid non-empty UTR with 400', async () => {
+    const { createApp } = await import('../server');
+    const secret = 'upi-bridge-fampay-secret-2026';
+    const captured: Array<{
+      amountPaise: number;
+      utrNumber: string | null;
+      senderName: string | null;
+      sourceApp: string | null;
+      rawPayload: Record<string, unknown>;
+    }> = [];
+
+    const app = createApp({
+      upiBridgeSecret: secret,
+      onVerifyUpiWebhook: async (payload) => {
+        captured.push({
+          amountPaise: payload.amountPaise,
+          utrNumber: payload.utrNumber,
+          senderName: payload.senderName,
+          sourceApp: payload.sourceApp,
+          rawPayload: payload.rawPayload,
+        });
+        return { matched: true, order_id: 'ORD-FAMPAY-001' };
+      },
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. FamPay-style banner with explicit utr: null
+      const nullUtrPayload = JSON.stringify({
+        amount_paise: 97814,
+        utr: null,
+        sender_name: 'Riya Das',
+        source_app: 'fampay',
+      });
+      const signedNull = signUpiBridgeWebhook({ rawBody: nullUtrPayload, secret });
+      const resNull = await fetch(`${baseUrl}/api/webhooks/upi-bridge`, {
+        method: 'POST',
+        headers: signedNull.headers,
+        body: signedNull.rawBody,
+      });
+      assert.equal(resNull.status, 200);
+      assert.equal(captured.length, 1);
+      assert.equal(captured[0].amountPaise, 97814);
+      assert.equal(captured[0].utrNumber, null);
+      assert.equal(captured[0].senderName, 'Riya Das');
+      assert.equal(captured[0].sourceApp, 'fampay');
+      assert.deepEqual(captured[0].rawPayload, JSON.parse(nullUtrPayload));
+
+      // 2. Omitted utr / utr_number
+      const omittedPayload = JSON.stringify({
+        amount_paise: 50007,
+        sender_name: 'Aarav Sen',
+        source_app: 'fampay',
+      });
+      const signedOmitted = signUpiBridgeWebhook({ rawBody: omittedPayload, secret });
+      const resOmitted = await fetch(`${baseUrl}/api/webhooks/upi-bridge`, {
+        method: 'POST',
+        headers: signedOmitted.headers,
+        body: signedOmitted.rawBody,
+      });
+      assert.equal(resOmitted.status, 200);
+      assert.equal(captured.length, 2);
+      assert.equal(captured[1].utrNumber, null);
+
+      // 3. Invalid non-empty utr returns 400
+      const invalidUtr = signUpiBridgeWebhook({
+        rawBody: JSON.stringify({ amount_paise: 97814, utr: '12345' }),
+        secret,
+      });
+      const resInvalid = await fetch(`${baseUrl}/api/webhooks/upi-bridge`, {
+        method: 'POST',
+        headers: invalidUtr.headers,
+        body: invalidUtr.rawBody,
+      });
+      assert.equal(resInvalid.status, 400);
+      assert.equal(captured.length, 2);
+
+      // 4. Non-string utr returns 400
+      const numericUtr = signUpiBridgeWebhook({
+        rawBody: JSON.stringify({ amount_paise: 97814, utr_number: 123456789012 }),
+        secret,
+      });
+      const resNumeric = await fetch(`${baseUrl}/api/webhooks/upi-bridge`, {
+        method: 'POST',
+        headers: numericUtr.headers,
+        body: numericUtr.rawBody,
+      });
+      assert.equal(resNumeric.status, 400);
+      assert.equal(captured.length, 2);
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
   it('gates simulator (403 when disabled) and protects admin UTR review routes (401/403)', async () => {
     const { createApp } = await import('../server');
     const prevAllow = process.env.ALLOW_UPI_SIMULATOR;
