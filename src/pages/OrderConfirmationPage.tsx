@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Order } from '../types';
 import { orderService } from '../services/orderService';
+import { paymentService } from '../services/paymentService';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
 import {
   CheckCircle2,
   Clock,
-  Package,
   Truck,
   ArrowRight,
   GraduationCap,
@@ -14,11 +14,11 @@ import {
   Printer,
   Calendar,
   MapPin,
-  CreditCard,
   ExternalLink,
-  ShieldCheck,
   Copy,
-  Check
+  Check,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 
 interface OrderConfirmationPageProps {
@@ -30,6 +30,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [payError, setPayError] = useState<string | null>(null);
+  const [initiatingPay, setInitiatingPay] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
 
   useEffect(() => {
@@ -61,12 +63,26 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
     window.print();
   };
 
+  const handleCompleteUpiPayment = async () => {
+    if (!order || initiatingPay) return;
+    try {
+      setPayError(null);
+      setInitiatingPay(true);
+      const session = await paymentService.initiateUpiPayment(order.id);
+      navigate(`/pay/${session.sessionId}`);
+    } catch (err: any) {
+      setPayError(err?.message || 'Unable to start UPI payment session. Please try again from My Orders.');
+    } finally {
+      setInitiatingPay(false);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 space-y-6 animate-pulse">
-        <div className="h-16 w-16 bg-emerald-100 rounded-full mx-auto" />
-        <div className="h-8 w-64 bg-stone-200 rounded-lg mx-auto" />
-        <div className="h-64 bg-stone-100 rounded-xl" />
+      <div className="max-w-4xl mx-auto px-4 py-16 space-y-6">
+        <div className="h-16 w-16 skeleton-shimmer rounded-full mx-auto" />
+        <div className="h-8 w-64 skeleton-shimmer rounded-lg mx-auto" />
+        <div className="h-64 skeleton-shimmer rounded-2xl" />
       </div>
     );
   }
@@ -116,8 +132,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
         <div
           className={`inline-flex items-center justify-center w-16 h-16 rounded-full mb-2 shadow-xs ring-8 ${
             isVerified
-              ? 'bg-emerald-100 text-emerald-700 ring-emerald-50'
-              : 'bg-amber-100 text-amber-700 ring-amber-50'
+              ? 'bg-[#E8F5EC] text-[#0B5D2A] ring-[#E8F5EC]/70 animate-check-scale'
+              : 'bg-[#FEF3C7] text-[#B45309] ring-[#FEF3C7]/70'
           }`}
         >
           {isVerified ? <CheckCircle2 className="w-9 h-9" /> : <Clock className="w-9 h-9" />}
@@ -179,28 +195,44 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
       )}
 
       {/* PENDING PAYMENT CALLOUT */}
-      {primaryKit && !isVerified && (
-        <div className="bg-amber-50 border border-amber-200 text-amber-950 rounded-xl p-6 sm:p-8 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:hidden">
+      {!isVerified && (
+        <div className="bg-[#FEF3C7]/60 border border-[#FDE68A] text-[#78350F] rounded-2xl p-6 sm:p-8 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:hidden">
           <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-extrabold uppercase tracking-widest border border-amber-300">
-              <BookOpen className="w-3.5 h-3.5 text-amber-800" />
-              Digital Lab Locked Until Payment Completes
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-extrabold uppercase tracking-widest border border-[#FDE68A]">
+              <BookOpen className="w-3.5 h-3.5 text-[#B45309]" />
+              {primaryKit ? 'Digital Lab Locked Until Payment Completes' : 'Payment Verification Pending'}
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-amber-950">
-              Complete Razorpay Payment to Unlock Your Lab Guide
+            <h2 className="text-lg sm:text-xl font-bold text-[#78350F]">
+              Complete UPI Payment to Confirm Your Order
             </h2>
-            <p className="text-xs sm:text-sm text-amber-800 leading-relaxed">
-              As soon as your online payment for Order <span className="font-mono font-bold text-amber-950">{order.id}</span> is confirmed by Razorpay, the full interactive assembly guide and Digital Lab for <strong className="text-amber-950">{primaryKit.productName}</strong> will unlock automatically.
+            <p className="text-xs sm:text-sm text-[#92400E] leading-relaxed">
+              As soon as your exact-paise UPI transfer for Order <span className="font-mono font-bold text-[#78350F]">{order.id}</span> is verified, dispatch confirmation and your interactive Digital Lab will unlock automatically.
             </p>
+            {payError && (
+              <p className="text-xs font-semibold text-[#DC2626] flex items-center gap-1.5 pt-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{payError}</span>
+              </p>
+            )}
           </div>
 
           <button
             type="button"
-            onClick={() => navigate(`/payment/${order.id}`)}
-            className="px-5 py-3 bg-[#111111] hover:bg-[#262626] text-white rounded-xl font-bold text-xs transition-colors shrink-0 flex items-center gap-2 cursor-pointer shadow-xs"
+            disabled={initiatingPay}
+            onClick={() => void handleCompleteUpiPayment()}
+            className="px-5 py-3 bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] disabled:opacity-60 text-white rounded-xl font-bold text-xs transition-[background-color,transform] duration-150 shrink-0 flex items-center gap-2 cursor-pointer shadow-xs"
           >
-            <span>Complete Payment</span>
-            <ArrowRight className="w-4 h-4" />
+            {initiatingPay ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Opening UPI...</span>
+              </>
+            ) : (
+              <>
+                <span>Complete UPI Payment</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </div>
       )}
@@ -394,7 +426,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           <button
             type="button"
             onClick={() => navigate('/account/orders')}
-            className="px-5 py-2.5 bg-[#111111] hover:bg-[#262626] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+            className="px-5 py-2.5 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
           >
             View Order History
           </button>

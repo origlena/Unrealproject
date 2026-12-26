@@ -2,6 +2,12 @@ import React, { createContext, useContext, useEffect, useState, useRef, ReactNod
 import { CartItem, Product } from '../types';
 import { useAuth } from './AuthContext';
 import { userService } from '../services/userService';
+import { clampCartQuantity } from '../utils/storefront';
+
+export interface CartToast {
+  id: number;
+  message: string;
+}
 
 interface CartContextType {
   items: CartItem[];
@@ -14,26 +20,87 @@ interface CartContextType {
   isSyncing: boolean;
   isAccountConnected: boolean;
   syncWithAccount: () => Promise<void>;
+  lastAddedAt: number;
+  cartToast: CartToast | null;
+  dismissCartToast: () => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const CART_STORAGE_KEY = 'craftolearn_cart_v1';
 
+const sanitizeCartItems = (raw: unknown): CartItem[] => {
+  if (!Array.isArray(raw)) return [];
+  const dedup = new Map<string, CartItem>();
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as CartItem;
+    if (!item.product || typeof item.product !== 'object' || !item.product.id) continue;
+    const stock = typeof item.product.stock === 'number' ? item.product.stock : 0;
+    const clampedQty = clampCartQuantity(item.quantity, stock);
+    if (clampedQty <= 0) continue;
+    const prev = dedup.get(item.product.id);
+    if (prev) {
+      dedup.set(item.product.id, {
+        product: { ...prev.product, ...item.product },
+        quantity: clampCartQuantity(Math.max(prev.quantity, clampedQty), stock),
+      });
+    } else {
+      dedup.set(item.product.id, {
+        product: item.product,
+        quantity: clampedQty,
+      });
+    }
+  }
+  return Array.from(dedup.values()).filter((item) => item.quantity > 0);
+};
+
 export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { currentUser, userProfile } = useAuth();
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
+      return saved ? sanitizeCartItems(JSON.parse(saved)) : [];
     } catch {
       return [];
     }
   });
 
   const [isSyncing, setIsSyncing] = useState(false);
+  const [lastAddedAt, setLastAddedAt] = useState(0);
+  const [cartToast, setCartToast] = useState<CartToast | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const isInitializedRef = useRef(false);
   const activeUserIdRef = useRef<string | null>(null);
+
+  const dismissCartToast = () => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setCartToast(null);
+  };
+
+  const triggerAddedFeedback = (productName: string) => {
+    const now = Date.now();
+    setLastAddedAt(now);
+    setCartToast({ id: now, message: `Added ${productName} to cart` });
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setCartToast(null);
+      toastTimerRef.current = null;
+    }, 3400);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Helper to persist to localStorage
   const saveToLocal = (newItems: CartItem[]) => {
@@ -44,28 +111,29 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  // Helper to merge local items with cloud items
+  // Helper to merge local items with cloud items while enforcing stock limits
   const mergeCarts = (local: CartItem[], cloud: CartItem[]): CartItem[] => {
     const mergedMap = new Map<string, CartItem>();
 
-    // 1. Add all cloud items
-    for (const cItem of cloud) {
-      if (cItem && cItem.product && cItem.product.id) {
-        mergedMap.set(cItem.product.id, { ...cItem });
-      }
+    for (const cItem of sanitizeCartItems(cloud)) {
+      mergedMap.set(cItem.product.id, { ...cItem });
     }
 
-    // 2. Merge local items
-    for (const lItem of local) {
-      if (!lItem || !lItem.product || !lItem.product.id) continue;
+    for (const lItem of sanitizeCartItems(local)) {
       const existing = mergedMap.get(lItem.product.id);
       if (existing) {
-        // Take the highest quantity, capped at stock (treating 0 as out of stock, not 999)
-        const maxStock = typeof existing.product.stock === 'number' ? existing.product.stock : 999;
+        const mergedProduct = { ...existing.product, ...lItem.product };
+        const maxStock = typeof mergedProduct.stock === 'number' ? mergedProduct.stock : 0;
         const higherQty = Math.max(existing.quantity, lItem.quantity);
-        existing.quantity = Math.min(maxStock, higherQty);
-        // Refresh product info with local if fresher
-        existing.product = { ...existing.product, ...lItem.product };
+        const clampedQty = clampCartQuantity(higherQty, maxStock);
+        if (clampedQty > 0) {
+          mergedMap.set(lItem.product.id, {
+            product: mergedProduct,
+            quantity: clampedQty,
+          });
+        } else {
+          mergedMap.delete(lItem.product.id);
+        }
       } else {
         mergedMap.set(lItem.product.id, { ...lItem });
       }
@@ -85,12 +153,11 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         try {
           setIsSyncing(true);
           const cloudCart = await userService.getUserCart(userId);
-          
-          // Get current local items
+
           let currentLocal: CartItem[] = [];
           try {
             const saved = localStorage.getItem(CART_STORAGE_KEY);
-            currentLocal = saved ? JSON.parse(saved) : items;
+            currentLocal = saved ? sanitizeCartItems(JSON.parse(saved)) : items;
           } catch {
             currentLocal = items;
           }
@@ -99,7 +166,6 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           setItems(merged);
           saveToLocal(merged);
 
-          // Save merged back to Supabase for account persistence
           await userService.saveUserCart(userId, merged);
         } catch (err) {
           console.warn('Error syncing cart with user account:', err);
@@ -111,7 +177,6 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       syncOnLogin();
     } else if (!userId && activeUserIdRef.current !== null) {
-      // Case 2: User logged out
       activeUserIdRef.current = null;
       isInitializedRef.current = true;
     } else if (!isInitializedRef.current) {
@@ -136,8 +201,14 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const addToCart = (product: Product, quantity: number = 1): { success: boolean; message?: string } => {
-    if (product.stock <= 0) {
+    const maxStock = typeof product.stock === 'number' ? Math.max(0, Math.floor(product.stock)) : 0;
+    if (maxStock <= 0) {
       return { success: false, message: 'Sorry, this kit is currently out of stock.' };
+    }
+
+    const safeAddQty = clampCartQuantity(quantity, maxStock);
+    if (safeAddQty <= 0) {
+      return { success: false, message: 'Please select a valid quantity.' };
     }
 
     const existingIndex = items.findIndex((item) => item.product.id === product.id);
@@ -145,34 +216,35 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     if (existingIndex > -1) {
       const currentQty = items[existingIndex].quantity;
-      const requestedQty = currentQty + quantity;
+      const requestedQty = currentQty + Math.floor(quantity);
 
-      if (requestedQty > product.stock) {
+      if (requestedQty > maxStock) {
         return {
           success: false,
-          message: `Only ${product.stock} units available in stock.`,
+          message: `Only ${maxStock} units available in stock.`,
         };
       }
 
       updated = [...items];
       updated[existingIndex] = {
         ...updated[existingIndex],
-        quantity: requestedQty,
-        product, // refresh product data
+        quantity: clampCartQuantity(requestedQty, maxStock),
+        product,
       };
     } else {
-      if (quantity > product.stock) {
+      if (Math.floor(quantity) > maxStock) {
         return {
           success: false,
-          message: `Only ${product.stock} units available in stock.`,
+          message: `Only ${maxStock} units available in stock.`,
         };
       }
 
-      updated = [...items, { product, quantity }];
+      updated = [...items, { product, quantity: safeAddQty }];
     }
 
     setItems(updated);
     void persistToAccount(updated);
+    triggerAddedFeedback(product.name);
     return { success: true, message: 'Added to cart!' };
   };
 
@@ -183,7 +255,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const updateQuantity = (productId: string, quantity: number): { success: boolean; message?: string } => {
-    if (quantity <= 0) {
+    if (!Number.isFinite(quantity) || Math.floor(quantity) <= 0) {
       removeFromCart(productId);
       return { success: true };
     }
@@ -191,15 +263,23 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const existing = items.find((item) => item.product.id === productId);
     if (!existing) return { success: false, message: 'Item not found in cart.' };
 
-    if (quantity > existing.product.stock) {
+    const maxStock = typeof existing.product.stock === 'number' ? Math.max(0, Math.floor(existing.product.stock)) : 0;
+    if (maxStock <= 0) {
+      removeFromCart(productId);
+      return { success: false, message: 'This item is currently out of stock and was removed.' };
+    }
+
+    const requested = Math.floor(quantity);
+    if (requested > maxStock) {
       return {
         success: false,
-        message: `Cannot add more than ${existing.product.stock} available in stock.`,
+        message: `Cannot add more than ${maxStock} available in stock.`,
       };
     }
 
+    const clamped = clampCartQuantity(requested, maxStock);
     const updated = items.map((item) =>
-      item.product.id === productId ? { ...item, quantity } : item
+      item.product.id === productId ? { ...item, quantity: clamped } : item
     );
     setItems(updated);
     void persistToAccount(updated);
@@ -247,6 +327,9 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isSyncing,
         isAccountConnected: Boolean(currentUser || userProfile),
         syncWithAccount,
+        lastAddedAt,
+        cartToast,
+        dismissCartToast,
       }}
     >
       {children}

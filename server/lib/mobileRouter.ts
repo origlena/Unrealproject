@@ -17,7 +17,7 @@ import {
   requireSupabaseAdmin,
   SupabaseConfigError,
 } from './supabaseAdmin.js';
-import { formatPaiseInr, isValidUpiVpa, isValidUtr } from '../payments/upiBridge.js';
+import { formatPaiseInr, getMerchantUpiVpa, isValidUpiVpa, isValidUtr } from '../payments/upiBridge.js';
 import { isValidUuid } from '../payments/webhookProcessor.js';
 
 export interface MobileUser extends VerifiedUser {
@@ -571,11 +571,15 @@ export function createMobileRouter(verifyToken?: TokenVerifier): Router {
       try {
         const { items, shippingAddress, couponCode, notes } = req.body || {};
 
-        const upiVpa = String(process.env.MERCHANT_UPI_VPA || '').trim();
+        const upiVpa = getMerchantUpiVpa();
         if (!upiVpa || !isValidUpiVpa(upiVpa)) {
+          const issue = !upiVpa ? 'missing' : 'invalid_format';
           return res.status(503).json({
             ok: false,
-            error: 'MERCHANT_UPI_VPA is missing or invalid in server environment variables.',
+            error:
+              issue === 'missing'
+                ? 'UPI payments are temporarily unavailable: MERCHANT_UPI_VPA is not configured on the server.'
+                : 'UPI payments are temporarily unavailable: MERCHANT_UPI_VPA has an invalid format.',
           });
         }
 

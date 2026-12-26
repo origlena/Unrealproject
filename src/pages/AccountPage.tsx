@@ -15,7 +15,17 @@ import { WishlistTab } from '../components/account/WishlistTab';
 import { CartTab } from '../components/account/CartTab';
 import { EditProfileTab } from '../components/account/EditProfileTab';
 import { EmptyState } from '../components/common/EmptyState';
-import { User, RefreshCw } from 'lucide-react';
+import {
+  User,
+  RefreshCw,
+  Package,
+  Heart,
+  MapPin,
+  Cpu,
+  Headphones,
+  ChevronRight,
+  LogOut,
+} from 'lucide-react';
 
 interface AccountPageProps {
   navigate: (path: string) => void;
@@ -32,13 +42,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loadingCertificates, setLoadingCertificates] = useState(true);
 
-  // Active tab state
   const parseTabFromSubview = (sub: string): AccountTabKey => {
     if (sub === 'orders') return 'orders';
     if (sub === 'certificates') return 'certificates';
     if (sub === 'wishlist' || sub === 'saved') return 'wishlist';
     if (sub === 'cart') return 'cart';
-    if (sub === 'edit-profile' || sub === 'profile') return 'edit-profile';
+    if (sub === 'edit-profile' || sub === 'profile' || sub === 'addresses') return 'edit-profile';
     return 'dashboard';
   };
 
@@ -50,12 +59,10 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     }
   }, [subview]);
 
-  // Profile Save States
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileSaveSuccess, setProfileSaveSuccess] = useState(false);
   const [profileSaveError, setProfileSaveError] = useState<string | null>(null);
 
-  // Fetch orders and certificates for the logged-in user
   useEffect(() => {
     if (!currentUser) {
       setLoadingOrders(false);
@@ -85,7 +92,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
       }
     };
 
-    loadUserData();
+    void loadUserData();
   }, [currentUser]);
 
   const handleSaveProfile = async (profileData: {
@@ -133,66 +140,136 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     }
   };
 
-  // Wait for Supabase Auth to restore session
   if (authLoading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-24 flex flex-col items-center justify-center gap-3">
-        <RefreshCw className="w-6 h-6 animate-spin text-[#111111]" />
-        <span className="text-xs font-medium text-[#5C5C56]">Loading your account...</span>
+      <div className="bg-[#F5F7F6] min-h-[75vh] flex flex-col items-center justify-center gap-3">
+        <RefreshCw className="w-6 h-6 animate-spin text-[#0B5D2A]" />
+        <span className="text-xs font-semibold text-[#5A655E]">Loading your account...</span>
       </div>
     );
   }
 
-  // If user is not authenticated
   if (!currentUser) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16">
-        <EmptyState
-          icon={User}
-          title="Account Sign In Required"
-          description="Sign in or register a CraftoLearn account to view your student dashboard, track STEM kit orders, save parts to your wishlist, and manage certificates."
-          actionText="Sign In to Account"
-          onAction={() => navigate('/login')}
-        />
+      <div className="bg-[#F5F7F6] min-h-[75vh] py-16 px-4">
+        <div className="max-w-3xl mx-auto">
+          <EmptyState
+            icon={User}
+            title="Account Sign In Required"
+            description="Sign in to track your kit orders, manage saved addresses, and access your Digital Labs."
+            actionText="Sign In to Account"
+            onAction={() => navigate('/login')}
+          />
+        </div>
       </div>
     );
   }
 
+  const QUICK_MENU = [
+    {
+      icon: Package,
+      label: 'My Orders',
+      sub: `${orders.length} total order${orders.length === 1 ? '' : 's'}`,
+      onClick: () => setActiveTab('orders'),
+    },
+    {
+      icon: Heart,
+      label: 'Wishlist',
+      sub: `${wishlistCount} saved item${wishlistCount === 1 ? '' : 's'}`,
+      onClick: () => setActiveTab('wishlist'),
+    },
+    {
+      icon: MapPin,
+      label: 'Saved Addresses',
+      sub: userProfile?.shippingAddress?.city
+        ? `${userProfile.shippingAddress.city}, ${userProfile.shippingAddress.postalCode || ''}`
+        : 'Add a default shipping address',
+      onClick: () => setActiveTab('edit-profile'),
+    },
+    {
+      icon: Cpu,
+      label: 'Digital Lab',
+      sub: 'Step-by-step wiring guides & code',
+      onClick: () => navigate('/learn'),
+    },
+    {
+      icon: Headphones,
+      label: 'Help & Support',
+      sub: 'Contact CraftoLearn team',
+      onClick: () => navigate('/contact'),
+    },
+  ];
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-4">
-      {/* 1. Top Profile Hero Card */}
-      <ProfileHeader
-        currentUser={currentUser}
-        userProfile={userProfile}
-        isAdmin={isAdmin}
-        ordersCount={orders.length}
-        certificatesCount={certificates.length}
-        wishlistCount={wishlistCount}
-        cartCount={itemCount}
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        onLogout={handleLogout}
-        navigate={navigate}
-      />
+    <div className="bg-[#F5F7F6] min-h-screen">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5">
+        <ProfileHeader
+          currentUser={currentUser}
+          userProfile={userProfile}
+          isAdmin={isAdmin}
+          ordersCount={orders.length}
+          certificatesCount={certificates.length}
+          wishlistCount={wishlistCount}
+          cartCount={itemCount}
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          onLogout={handleLogout}
+          navigate={navigate}
+        />
 
-      {/* 2. Navigation Tabs */}
-      <ProfileTabsNav
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        ordersCount={orders.length}
-        certificatesCount={certificates.length}
-        wishlistCount={wishlistCount}
-        cartCount={itemCount}
-      />
+        <ProfileTabsNav
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          ordersCount={orders.length}
+          certificatesCount={certificates.length}
+          wishlistCount={wishlistCount}
+          cartCount={itemCount}
+        />
 
-      {/* 3. Tab Contents based on selected option */}
-      <div className="transition-all">
-        {activeTab === 'dashboard' && userProfile && (
-          <StudentDashboardTab
-            userProfile={userProfile}
-            navigate={navigate}
-            setActiveTab={setActiveTab}
-          />
+        {activeTab === 'dashboard' && (
+          <div className="space-y-5">
+            {/* Clean Icon Menu Rows */}
+            <div className="bg-white rounded-2xl border border-[#E2E8E4] divide-y divide-[#EDF1EE] overflow-hidden">
+              {QUICK_MENU.map(({ icon: Icon, label, sub, onClick }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={onClick}
+                  className="w-full px-4 py-3.5 sm:px-5 flex items-center gap-3.5 text-left hover:bg-[#F5F7F6] transition-colors cursor-pointer"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#E8F5EC] text-[#0B5D2A] flex items-center justify-center shrink-0">
+                    <Icon className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-[#111814]">{label}</p>
+                    <p className="text-[11px] text-[#5A655E] truncate">{sub}</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#8A948E] shrink-0" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full px-4 py-3.5 sm:px-5 flex items-center gap-3.5 text-left hover:bg-[#FEE2E2]/40 transition-colors cursor-pointer"
+              >
+                <div className="w-9 h-9 rounded-xl bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0">
+                  <LogOut className="w-4.5 h-4.5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-[#DC2626]">Logout</p>
+                  <p className="text-[11px] text-[#5A655E]">Sign out from this device</p>
+                </div>
+              </button>
+            </div>
+
+            {userProfile && (
+              <StudentDashboardTab
+                userProfile={userProfile}
+                navigate={navigate}
+                setActiveTab={setActiveTab as (tab: string) => void}
+              />
+            )}
+          </div>
         )}
 
         {activeTab === 'orders' && (

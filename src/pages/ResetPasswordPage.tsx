@@ -93,7 +93,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
             <button
               type="button"
               onClick={() => navigate(currentUser ? '/account' : '/login')}
-              className="w-full py-3 px-4 bg-[#111111] hover:bg-[#262626] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="w-full py-3 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
             >
               <span>{currentUser ? 'Go to My Account' : 'Proceed to Sign In'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -115,7 +115,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
             <button
               type="button"
               onClick={() => navigate('/forgot-password')}
-              className="w-full py-3 px-4 bg-[#111111] hover:bg-[#262626] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="w-full py-3 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
             >
               <span>Request a New Reset Link</span>
               <ArrowRight className="w-4 h-4" />
@@ -225,7 +225,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 px-4 bg-[#111111] hover:bg-[#262626] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-3 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {submitting ? (
                 <>

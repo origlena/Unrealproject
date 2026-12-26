@@ -25,7 +25,6 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
     const loadAddons = async () => {
       try {
         const prods = await productService.getPublishedProducts();
-        // filter small component add-ons priced under ₹400 (e.g. sensors, cables, LEDs, jumper wires)
         const budgetAddons = prods
           .filter((p) => p.price <= 400 && p.stock > 0)
           .slice(0, 3);
@@ -34,7 +33,7 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
         console.error('Error loading smart cart add-ons:', err);
       }
     };
-    loadAddons();
+    void loadAddons();
   }, []);
 
   const handleQuickAdd = (p: Product) => {
@@ -46,72 +45,66 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
   return (
     <div
       id="smart-free-shipping-gauge"
-      className="p-4 bg-gradient-to-br from-amber-50/70 via-orange-50/50 to-stone-50 border border-orange-200/80 rounded-2xl space-y-3 shadow-2xs"
+      className="p-4 bg-white border border-[#E2E8E4] rounded-2xl space-y-3"
     >
-      <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className={`w-7 h-7 rounded-xl flex items-center justify-center ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
               hasFreeShipping
-                ? 'bg-emerald-500 text-white shadow-xs'
-                : 'bg-orange-500 text-white'
+                ? 'bg-[#0B5D2A] text-white'
+                : 'bg-[#E8F5EC] text-[#0B5D2A]'
             }`}
           >
             <Truck className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             {hasFreeShipping ? (
-              <span className="font-extrabold text-emerald-800 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 fill-emerald-600 text-emerald-600" />
-                You unlocked FREE Nationwide Express Shipping!
+              <span className="font-bold text-[#0B5D2A] flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                Free delivery unlocked on this order
               </span>
             ) : (
-              <span className="font-bold text-stone-900">
-                Add <strong className="text-orange-600 font-extrabold font-mono">₹{difference.toLocaleString('en-IN')}</strong> more to unlock <strong className="text-stone-900">FREE Express Delivery</strong>
+              <span className="font-semibold text-[#111814]">
+                Add <strong className="text-[#0B5D2A] font-extrabold tabular-nums">₹{difference.toLocaleString('en-IN')}</strong> more for <strong>FREE Delivery</strong>
               </span>
             )}
-            <p className="text-[10px] text-stone-500">
-              Orders over ₹{threshold.toLocaleString('en-IN')} ship free with verified live tracking.
+            <p className="text-[11px] text-[#5A655E]">
+              Free shipping on orders above ₹{threshold.toLocaleString('en-IN')}.
             </p>
           </div>
         </div>
 
-        <span className="text-xs font-black font-mono text-orange-700 bg-orange-100 px-2 py-0.5 rounded-md">
+        <span className="text-[11px] font-bold text-[#0B5D2A] bg-[#E8F5EC] px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
           {percentage}%
         </span>
       </div>
 
-      {/* Progress Bar */}
-      <div className="w-full bg-stone-200/80 h-2.5 rounded-full overflow-hidden">
+      <div className="w-full bg-[#EDF1EE] h-2 rounded-full overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${
-            hasFreeShipping
-              ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
-              : 'bg-gradient-to-r from-amber-500 via-orange-500 to-orange-600'
-          }`}
+          className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-[#0B5D2A] to-[#4D9A1D]"
           style={{ width: `${percentage}%` }}
         />
       </div>
 
-      {/* Smart Complementary Add-ons if not yet reached */}
       {!hasFreeShipping && quickAddons.length > 0 && (
-        <div className="pt-2 border-t border-orange-200/50 space-y-2">
-          <span className="text-[10px] font-extrabold uppercase font-mono tracking-wider text-orange-800 flex items-center gap-1">
-            <Zap className="w-3 h-3 text-orange-600 fill-orange-600" />
-            Smart Add-ons to Hit Free Shipping:
+        <div className="pt-2.5 border-t border-[#EDF1EE] space-y-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#0B5D2A] flex items-center gap-1">
+            <Zap className="w-3 h-3" />
+            Quick add-ons under ₹400
           </span>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {quickAddons.map((prod) => (
               <div
                 key={prod.id}
-                className="p-2 bg-white/90 rounded-xl border border-stone-200 flex items-center justify-between gap-2 shadow-2xs hover:border-orange-300 transition-colors"
+                className="p-2 bg-[#F5F7F6] rounded-xl border border-[#E2E8E4] flex items-center justify-between gap-2 hover:border-[#0B5D2A]/40 transition-colors"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold text-stone-900 truncate">
+                  <p className="text-[11px] font-bold text-[#111814] truncate">
                     {prod.name}
                   </p>
-                  <p className="text-[10px] font-extrabold text-orange-600 font-mono">
+                  <p className="text-[10px] font-bold text-[#0B5D2A] tabular-nums">
                     ₹{prod.price.toLocaleString('en-IN')}
                   </p>
                 </div>
@@ -119,11 +112,12 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
                 <button
                   type="button"
                   onClick={() => handleQuickAdd(prod)}
-                  className="p-1.5 bg-stone-100 hover:bg-stone-900 hover:text-white text-stone-800 rounded-lg text-xs transition-all cursor-pointer shrink-0"
+                  className="p-1.5 bg-white border border-[#E2E8E4] hover:bg-[#0B5D2A] hover:text-white hover:border-[#0B5D2A] text-[#0B5D2A] rounded-lg transition-colors cursor-pointer shrink-0"
                   title="Add to cart"
+                  aria-label={`Add ${prod.name}`}
                 >
                   {addedId === prod.id ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5" />
                   ) : (
                     <Plus className="w-3.5 h-3.5" />
                   )}

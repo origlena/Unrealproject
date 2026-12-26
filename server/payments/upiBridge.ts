@@ -65,9 +65,34 @@ export function sanitizeOptionalUtr(utr: unknown): string | null {
   return trimmed;
 }
 
+export function getMerchantUpiVpa(raw: unknown = process.env.MERCHANT_UPI_VPA): string {
+  const trimmed = String(raw ?? '').trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 export function isValidUpiVpa(vpa: unknown): boolean {
   if (typeof vpa !== 'string') return false;
-  return /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(vpa.trim());
+  return /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9]{2,64}$/.test(vpa.trim());
+}
+
+export function getUpiHealthInfo(raw: unknown = process.env.MERCHANT_UPI_VPA): {
+  upiConfigured: boolean;
+  upiConfigIssue: 'missing' | 'invalid_format' | null;
+} {
+  const vpa = getMerchantUpiVpa(raw);
+  if (!vpa) {
+    return { upiConfigured: false, upiConfigIssue: 'missing' };
+  }
+  if (!isValidUpiVpa(vpa)) {
+    return { upiConfigured: false, upiConfigIssue: 'invalid_format' };
+  }
+  return { upiConfigured: true, upiConfigIssue: null };
 }
 
 export function buildLockedUpiIntent(params: {

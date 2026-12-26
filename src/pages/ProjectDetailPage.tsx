@@ -298,7 +298,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
       {projectOrderStatus?.isVerified && (
         <div className="bg-emerald-900 text-white rounded-xl p-6 shadow-md border border-emerald-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#111111]/80 flex items-center justify-center text-white shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#0B5D2A]/80 flex items-center justify-center text-white shrink-0">
               <GraduationCap className="w-6 h-6" />
             </div>
             <div>
@@ -325,20 +325,20 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
       )}
 
       {projectOrderStatus?.isVerificationPending && (
-        <div className="bg-white text-[#111111] rounded-xl p-5 border border-[#E4E4DF] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-white text-[#111814] rounded-xl p-5 border border-[#E2E8E4] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#F4F4F1] border border-[#E4E4DF] text-[#111111] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#EDF1EE] border border-[#E2E8E4] text-[#111814] flex items-center justify-center shrink-0">
               <Clock className="w-4 h-4 text-amber-600" />
             </div>
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-[#5C5C56]">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-[#5A655E]">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                 Payment Processing
               </span>
-              <h3 className="text-sm sm:text-base font-bold text-[#111111] mt-0.5">
+              <h3 className="text-sm sm:text-base font-bold text-[#111814] mt-0.5">
                 Confirming payment for {project.title}
               </h3>
-              <p className="text-xs text-[#5C5C56] mt-0.5">
+              <p className="text-xs text-[#5A655E] mt-0.5">
                 Digital Lab access unlocks automatically as soon as Razorpay confirms your payment.
               </p>
             </div>
@@ -346,7 +346,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
           <button
             type="button"
             onClick={() => navigate(projectOrderStatus.orderId ? `/payment/confirmed/${projectOrderStatus.orderId}` : '/account/orders')}
-            className="h-9 px-4 bg-[#111111] hover:bg-[#262626] text-white rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+            className="h-9 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer"
           >
             Check Status
           </button>
@@ -354,7 +354,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
       )}
 
       {projectOrderStatus?.isRejected && (
-        <div className="bg-white text-[#111111] rounded-xl p-5 border border-rose-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-white text-[#111814] rounded-xl p-5 border border-rose-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0">
               <AlertCircle className="w-4 h-4" />
@@ -363,10 +363,10 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
               <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-rose-700">
                 Payment Incomplete
               </span>
-              <h3 className="text-sm sm:text-base font-bold text-[#111111] mt-0.5">
+              <h3 className="text-sm sm:text-base font-bold text-[#111814] mt-0.5">
                 Online Payment Needs Retry
               </h3>
-              <p className="text-xs text-[#5C5C56] mt-0.5">
+              <p className="text-xs text-[#5A655E] mt-0.5">
                 {projectOrderStatus.rejectionReason
                   ? `Reason: ${projectOrderStatus.rejectionReason}`
                   : 'Your previous payment attempt could not be confirmed. Retry securely via Razorpay.'}
@@ -406,7 +406,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
           <button
             type="button"
             onClick={() => navigate(projectOrderStatus.orderId ? `/payment/${projectOrderStatus.orderId}` : '/account/orders')}
-            className="px-6 py-2.5 bg-[#111111] text-white rounded-xl text-xs font-bold hover:bg-[#262626] transition-colors shrink-0 cursor-pointer shadow-sm"
+            className="px-6 py-2.5 bg-[#0B5D2A] text-white rounded-xl text-xs font-bold hover:bg-[#07421D] transition-colors shrink-0 cursor-pointer shadow-sm"
           >
             PAY & UPLOAD PROOF →
           </button>
@@ -619,7 +619,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
                     type="button"
                     onClick={handleBuyNow}
                     disabled={!inStock}
-                    className="w-full py-3 bg-[#111111] text-white hover:bg-[#262626] disabled:opacity-40 disabled:cursor-not-allowed rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+                    className="w-full py-3 bg-[#0B5D2A] text-white hover:bg-[#07421D] disabled:opacity-40 disabled:cursor-not-allowed rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-sm"
                   >
                     Buy Now
                   </button>
@@ -630,7 +630,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
                 <button
                   type="button"
                   onClick={() => navigate(`/order-kit/${project.slug}`)}
-                  className="w-full py-3.5 bg-[#111111] text-white hover:bg-[#262626] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-md"
+                  className="w-full py-3.5 bg-[#0B5D2A] text-white hover:bg-[#07421D] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-md"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   Order Project Hardware Kit
@@ -788,7 +788,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
               <button
                 type="button"
                 onClick={() => navigate(`/learn/${project.slug}`)}
-                className="px-6 py-3 bg-[#111111] text-white rounded-xl text-xs font-bold hover:bg-[#262626] transition-colors shrink-0 cursor-pointer shadow-xs"
+                className="px-6 py-3 bg-[#0B5D2A] text-white rounded-xl text-xs font-bold hover:bg-[#07421D] transition-colors shrink-0 cursor-pointer shadow-xs"
               >
                 OPEN DIGITAL LAB →
               </button>
@@ -806,7 +806,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
                 <button
                   type="button"
                   onClick={() => navigate(`/order-kit/${project.slug}`)}
-                  className="px-6 py-2.5 bg-[#111111] text-white rounded-xl text-xs font-bold hover:bg-[#262626] transition-colors cursor-pointer shadow-xs"
+                  className="px-6 py-2.5 bg-[#0B5D2A] text-white rounded-xl text-xs font-bold hover:bg-[#07421D] transition-colors cursor-pointer shadow-xs"
                 >
                   Order Project Hardware Kit
                 </button>

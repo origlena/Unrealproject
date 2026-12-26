@@ -267,3 +267,51 @@ export function getInitialQueryParam(search: string, key: string): string {
     return '';
   }
 }
+
+export type CheckoutPaymentMode = 'upi_app' | 'qr' | 'utr';
+
+/**
+ * Resolves a safe same-origin relative return path from `?next=` (or legacy `?redirect=`).
+ * Rejects protocol-relative URLs, backslashes, control chars, and auth loop targets.
+ */
+export function getSafeNextPath(search: string): string | null {
+  try {
+    const params = new URLSearchParams(search || '');
+    const raw = params.get('next') || params.get('redirect') || '';
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (!trimmed.startsWith('/')) return null;
+    if (trimmed.startsWith('//') || trimmed.startsWith('/\\')) return null;
+    if (/[\u0000-\u001F\u007F]/.test(trimmed)) return null;
+    const pathOnly = trimmed.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+    if (pathOnly === '/login' || pathOnly === '/signup') return null;
+    return trimmed;
+  } catch {
+    return null;
+  }
+}
+
+export function buildAuthUrl(base: '/login' | '/signup', nextPath?: string | null): string {
+  if (!nextPath) return base;
+  const safe = getSafeNextPath(`?next=${encodeURIComponent(nextPath)}`);
+  return safe ? `${base}?next=${encodeURIComponent(safe)}` : base;
+}
+
+/**
+ * Clamps a cart item quantity strictly to an integer within [0, max(0, floor(stock))].
+ */
+export function clampCartQuantity(quantity: number, stock: number): number {
+  const safeStock = Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : 0;
+  if (safeStock === 0) return 0;
+  const safeQty = Number.isFinite(quantity) ? Math.floor(quantity) : 0;
+  if (safeQty <= 0) return 0;
+  return Math.min(safeStock, safeQty);
+}
+
+export function parseCheckoutPaymentMode(search: string): CheckoutPaymentMode {
+  const raw = getInitialQueryParam(search, 'mode').toLowerCase();
+  if (raw === 'qr') return 'qr';
+  if (raw === 'utr') return 'utr';
+  return 'upi_app';
+}
+

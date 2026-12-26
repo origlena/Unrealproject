@@ -15,19 +15,11 @@ import {
   User,
 } from 'lucide-react';
 import { Logo } from '../components/common/Logo';
+import { buildAuthUrl, getSafeNextPath } from '../utils/storefront';
 
 interface SignupPageProps {
   navigate: (path: string) => void;
 }
-
-const getSafeRedirect = (): string | null => {
-  const params = new URLSearchParams(window.location.search);
-  const redirect = params.get('redirect');
-  if (redirect && redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/\\')) {
-    return redirect;
-  }
-  return null;
-};
 
 const isValidEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -53,8 +45,8 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
   const [formError, setFormError] = useState<string | null>(null);
   const [verificationNotice, setVerificationNotice] = useState<{ email: string; message: string } | null>(null);
 
-  const safeRedirect = getSafeRedirect();
-  const loginPath = safeRedirect ? `/login?redirect=${encodeURIComponent(safeRedirect)}` : '/login';
+  const safeRedirect = getSafeNextPath(window.location.search);
+  const loginPath = buildAuthUrl('/login', safeRedirect);
 
   const clearFieldError = (key: keyof FieldErrors) => {
     setFieldErrors((prev) => {
@@ -121,40 +113,42 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
     }
   };
 
+  const inputBase = (hasErr?: boolean) =>
+    `w-full h-11 pl-10 rounded-xl border bg-[#EDF1EE] text-sm text-[#111814] placeholder:text-[#8A948E] focus:outline-hidden focus:bg-white transition-colors disabled:opacity-60 ${
+      hasErr ? 'border-[#DC2626] focus:border-[#DC2626]' : 'border-[#E2E8E4] focus:border-[#0B5D2A]'
+    }`;
+
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
+    <div className="min-h-[82vh] bg-[#F5F7F6] flex items-center justify-center px-4 py-10 sm:py-12">
       <div className="w-full max-w-md space-y-6">
-        {/* Header */}
-        <div className="flex flex-col items-center text-center space-y-2">
-          <Logo variant="icon" size="lg" onClick={() => navigate('/')} className="mb-2" />
-          <h1 className="text-2xl font-display font-bold text-ori-primary tracking-tight">
-            Create your Maker Account
-          </h1>
-          <p className="text-xs text-ori-muted max-w-xs">
-            Order STEM hardware kits, track deliveries, and save your interactive lab progress.
-          </p>
+        <div className="flex flex-col items-center text-center space-y-3">
+          <Logo variant="full" size="md" onClick={() => navigate('/')} />
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#111814] tracking-tight">
+              Create your Maker Account
+            </h1>
+            <p className="text-xs text-[#5A655E] max-w-xs mx-auto">
+              Order hardware kits, track deliveries, and save your Digital Lab progress.
+            </p>
+          </div>
         </div>
 
-        {/* Form Card / Confirmation Card */}
         {verificationNotice ? (
-          <div className="p-7 sm:p-8 border border-stone-200 bg-white rounded-3xl shadow-xs space-y-5 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
+          <div className="p-6 sm:p-8 border border-[#C6E6D0] bg-white rounded-[20px] shadow-[0_8px_28px_rgba(6,44,21,0.05)] space-y-4 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#E8F5EC] text-[#0B5D2A] flex items-center justify-center mx-auto">
               <MailCheck className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-lg font-bold text-stone-900">Check your inbox</h2>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                {verificationNotice.message}
-              </p>
-              <p className="text-[11px] text-stone-500">
-                Verification sent to <strong className="text-stone-800">{verificationNotice.email}</strong>. Check
-                your spam or promotions folder if it does not arrive within a minute.
+              <h2 className="text-lg font-extrabold text-[#111814]">Check your inbox</h2>
+              <p className="text-xs text-[#5A655E] leading-relaxed">{verificationNotice.message}</p>
+              <p className="text-[11px] text-[#8A948E]">
+                Verification sent to <strong className="text-[#111814]">{verificationNotice.email}</strong>. Check spam if it doesn&apos;t arrive within a minute.
               </p>
             </div>
             <button
               type="button"
               onClick={() => navigate(loginPath)}
-              className="w-full py-3 px-4 bg-[#111111] hover:bg-[#262626] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="w-full h-11 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <span>Proceed to Sign In</span>
               <ArrowRight className="w-4 h-4" />
@@ -164,19 +158,19 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="p-7 sm:p-8 border border-stone-200 bg-white rounded-3xl shadow-xs space-y-4"
+            className="p-6 sm:p-8 border border-[#E2E8E4] bg-white rounded-[20px] shadow-[0_8px_28px_rgba(6,44,21,0.05)] space-y-3.5"
           >
             {!authConfigured && (
-              <div className="p-3.5 border border-amber-200 bg-amber-50 rounded-xl text-xs text-amber-900 flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
+              <div className="p-3 border border-[#FDE68A] bg-[#FEF3C7] rounded-xl text-xs text-[#92400E] flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#B45309] mt-0.5 shrink-0" />
                 <span>
                   Supabase authentication is not configured yet. Add{' '}
-                  <code className="font-mono text-[11px] bg-amber-100 px-1 py-0.5 rounded">VITE_SUPABASE_URL</code>{' '}
+                  <code className="font-mono text-[11px] bg-white/70 px-1 py-0.5 rounded">VITE_SUPABASE_URL</code>{' '}
                   and{' '}
-                  <code className="font-mono text-[11px] bg-amber-100 px-1 py-0.5 rounded">
+                  <code className="font-mono text-[11px] bg-white/70 px-1 py-0.5 rounded">
                     VITE_SUPABASE_PUBLISHABLE_KEY
                   </code>{' '}
-                  to enable account registration.
+                  to enable registration.
                 </span>
               </div>
             )}
@@ -184,20 +178,19 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
             {formError && (
               <div
                 role="alert"
-                className="p-3.5 border border-rose-200 bg-rose-50 rounded-xl text-xs text-rose-800 flex items-start gap-2.5"
+                className="p-3 border border-[#FECACA] bg-[#FEE2E2] rounded-xl text-xs text-[#DC2626] flex items-start gap-2"
               >
-                <AlertCircle className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>{formError}</span>
               </div>
             )}
 
-            {/* Full Name */}
-            <div className="space-y-1.5">
-              <label htmlFor="signup-name" className="block text-xs font-semibold text-stone-800">
+            <div className="space-y-1">
+              <label htmlFor="signup-name" className="block text-xs font-bold text-[#111814]">
                 Full name
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <User className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="signup-name"
                   type="text"
@@ -210,23 +203,18 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
                   placeholder="Aarav Sen"
                   disabled={loading}
                   aria-invalid={Boolean(fieldErrors.fullName)}
-                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-stone-50/60 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white transition-colors disabled:opacity-60 ${
-                    fieldErrors.fullName
-                      ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
-                      : 'border-stone-200 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10'
-                  }`}
+                  className={`${inputBase(Boolean(fieldErrors.fullName))} pr-3.5`}
                 />
               </div>
-              {fieldErrors.fullName && <p className="text-[11px] font-medium text-rose-600">{fieldErrors.fullName}</p>}
+              {fieldErrors.fullName && <p className="text-[11px] font-semibold text-[#DC2626]">{fieldErrors.fullName}</p>}
             </div>
 
-            {/* Email */}
-            <div className="space-y-1.5">
-              <label htmlFor="signup-email" className="block text-xs font-semibold text-stone-800">
+            <div className="space-y-1">
+              <label htmlFor="signup-email" className="block text-xs font-bold text-[#111814]">
                 Email address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="signup-email"
                   type="email"
@@ -239,23 +227,18 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
                   placeholder="you@example.com"
                   disabled={loading}
                   aria-invalid={Boolean(fieldErrors.email)}
-                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-stone-50/60 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white transition-colors disabled:opacity-60 ${
-                    fieldErrors.email
-                      ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
-                      : 'border-stone-200 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10'
-                  }`}
+                  className={`${inputBase(Boolean(fieldErrors.email))} pr-3.5`}
                 />
               </div>
-              {fieldErrors.email && <p className="text-[11px] font-medium text-rose-600">{fieldErrors.email}</p>}
+              {fieldErrors.email && <p className="text-[11px] font-semibold text-[#DC2626]">{fieldErrors.email}</p>}
             </div>
 
-            {/* Mobile Phone (optional) */}
-            <div className="space-y-1.5">
-              <label htmlFor="signup-phone" className="block text-xs font-semibold text-stone-800">
-                Mobile phone <span className="font-normal text-stone-400">(optional)</span>
+            <div className="space-y-1">
+              <label htmlFor="signup-phone" className="block text-xs font-bold text-[#111814]">
+                Mobile phone <span className="font-normal text-[#8A948E]">(optional)</span>
               </label>
               <div className="relative">
-                <Phone className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Phone className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="signup-phone"
                   type="tel"
@@ -268,23 +251,18 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
                   placeholder="+91 98765 43210"
                   disabled={loading}
                   aria-invalid={Boolean(fieldErrors.phone)}
-                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-stone-50/60 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white transition-colors disabled:opacity-60 ${
-                    fieldErrors.phone
-                      ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
-                      : 'border-stone-200 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10'
-                  }`}
+                  className={`${inputBase(Boolean(fieldErrors.phone))} pr-3.5`}
                 />
               </div>
-              {fieldErrors.phone && <p className="text-[11px] font-medium text-rose-600">{fieldErrors.phone}</p>}
+              {fieldErrors.phone && <p className="text-[11px] font-semibold text-[#DC2626]">{fieldErrors.phone}</p>}
             </div>
 
-            {/* Password */}
-            <div className="space-y-1.5">
-              <label htmlFor="signup-password" className="block text-xs font-semibold text-stone-800">
+            <div className="space-y-1">
+              <label htmlFor="signup-password" className="block text-xs font-bold text-[#111814]">
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="signup-password"
                   type={showPassword ? 'text' : 'password'}
@@ -297,35 +275,26 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
                   placeholder="Minimum 8 characters"
                   disabled={loading}
                   aria-invalid={Boolean(fieldErrors.password)}
-                  className={`w-full pl-10 pr-10 py-2.5 rounded-xl border bg-stone-50/60 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white transition-colors disabled:opacity-60 ${
-                    fieldErrors.password
-                      ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
-                      : 'border-stone-200 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10'
-                  }`}
+                  className={`${inputBase(Boolean(fieldErrors.password))} pr-10`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#8A948E] hover:text-[#111814] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {fieldErrors.password ? (
-                <p className="text-[11px] font-medium text-rose-600">{fieldErrors.password}</p>
-              ) : (
-                <p className="text-[11px] text-stone-400">Use at least 8 characters.</p>
-              )}
+              {fieldErrors.password && <p className="text-[11px] font-semibold text-[#DC2626]">{fieldErrors.password}</p>}
             </div>
 
-            {/* Confirm Password */}
-            <div className="space-y-1.5">
-              <label htmlFor="signup-confirm-password" className="block text-xs font-semibold text-stone-800">
+            <div className="space-y-1">
+              <label htmlFor="signup-confirm-password" className="block text-xs font-bold text-[#111814]">
                 Confirm password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="signup-confirm-password"
                   type={showConfirmPassword ? 'text' : 'password'}
@@ -338,30 +307,26 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
                   placeholder="Re-enter your password"
                   disabled={loading}
                   aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                  className={`w-full pl-10 pr-10 py-2.5 rounded-xl border bg-stone-50/60 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white transition-colors disabled:opacity-60 ${
-                    fieldErrors.confirmPassword
-                      ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
-                      : 'border-stone-200 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10'
-                  }`}
+                  className={`${inputBase(Boolean(fieldErrors.confirmPassword))} pr-10`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#8A948E] hover:text-[#111814] cursor-pointer"
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               {fieldErrors.confirmPassword && (
-                <p className="text-[11px] font-medium text-rose-600">{fieldErrors.confirmPassword}</p>
+                <p className="text-[11px] font-semibold text-[#DC2626]">{fieldErrors.confirmPassword}</p>
               )}
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 bg-[#111111] hover:bg-[#262626] active:bg-black text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed mt-1"
+              className="w-full h-11 px-4 bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 cursor-pointer disabled:opacity-60 mt-1"
             >
               {loading ? (
                 <>
@@ -376,12 +341,12 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
               )}
             </button>
 
-            <p className="text-[11px] text-stone-500 text-center leading-relaxed pt-1">
+            <p className="text-[11px] text-[#5A655E] text-center leading-relaxed pt-1">
               By signing up, you agree to our{' '}
               <button
                 type="button"
                 onClick={() => navigate('/terms')}
-                className="underline hover:text-stone-800 cursor-pointer"
+                className="font-semibold text-[#0B5D2A] hover:underline cursor-pointer"
               >
                 Terms
               </button>{' '}
@@ -389,27 +354,26 @@ export const SignupPage: React.FC<SignupPageProps> = ({ navigate }) => {
               <button
                 type="button"
                 onClick={() => navigate('/privacy')}
-                className="underline hover:text-stone-800 cursor-pointer"
+                className="font-semibold text-[#0B5D2A] hover:underline cursor-pointer"
               >
                 Privacy Policy
               </button>
               .
             </p>
 
-            <div className="pt-2 border-t border-stone-100 flex items-center justify-center gap-1.5 text-[11px] text-stone-500">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Passwords are salted and hashed via Supabase Auth</span>
+            <div className="pt-2 border-t border-[#EDF1EE] flex items-center justify-center gap-1.5 text-[11px] text-[#5A655E]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#0B5D2A] shrink-0" />
+              <span>Secured via encrypted Supabase Auth</span>
             </div>
           </form>
         )}
 
-        {/* Footer Link */}
-        <p className="text-center text-xs text-ori-muted">
+        <p className="text-center text-xs text-[#5A655E]">
           Already have an account?{' '}
           <button
             type="button"
             onClick={() => navigate(loginPath)}
-            className="font-bold text-ori-accent hover:underline cursor-pointer"
+            className="font-bold text-[#0B5D2A] hover:underline cursor-pointer"
           >
             Sign in
           </button>

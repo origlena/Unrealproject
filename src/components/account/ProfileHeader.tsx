@@ -40,55 +40,50 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   ];
 
   return (
-    <div className="bg-white rounded-xl border border-[#E4E4DF] overflow-hidden">
-      {/* Compact Profile Strip */}
-      <div className="px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3">
+    <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
+      <div className="px-4 py-4 sm:px-5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-lg bg-[#111111] text-white font-mono font-bold text-sm flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-full bg-[#0B5D2A] text-white font-extrabold text-base flex items-center justify-center shrink-0">
             {initial}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold text-[#111111] truncate">
+              <h1 className="text-base sm:text-lg font-extrabold text-[#111814] truncate">
                 {userProfile?.name || 'Maker'}
               </h1>
               {isAdmin && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F4F4F1] border border-[#E4E4DF] text-[10px] font-mono font-semibold text-[#111111] shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FF4D00]" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F5EC] text-[10px] font-bold text-[#0B5D2A] shrink-0">
                   Admin
                 </span>
               )}
             </div>
-            <p className="text-xs font-mono text-[#5C5C56] truncate">
-              {currentUser.email}
-            </p>
+            <p className="text-xs text-[#5A655E] truncate">{currentUser.email}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {isAdmin && (
             <button
               type="button"
               onClick={() => navigate('/admin')}
-              className="h-8 px-2.5 rounded-lg text-xs font-semibold text-[#111111] bg-[#F4F4F1] border border-[#E4E4DF] hover:border-[#C8C8C0] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-9 px-3 rounded-xl text-xs font-bold text-[#0B5D2A] bg-[#E8F5EC] hover:bg-[#D5EEDD] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#FF4D00]" />
+              <ShieldCheck className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Admin</span>
             </button>
           )}
           <button
             type="button"
             onClick={onLogout}
-            className="h-8 px-2.5 rounded-lg text-xs font-semibold text-[#5C5C56] hover:text-rose-600 bg-white border border-[#E4E4DF] hover:border-rose-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-9 px-3 rounded-xl text-xs font-bold text-[#DC2626] bg-[#FEE2E2]/70 hover:bg-[#FEE2E2] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
+            <span className="hidden sm:inline">Logout</span>
           </button>
         </div>
       </div>
 
-      {/* Single-Row Horizontal Metrics Bar (~56px) */}
-      <div className="grid grid-cols-4 border-t border-[#E4E4DF] divide-x divide-[#E4E4DF] bg-[#F7F7F5]">
+      <div className="grid grid-cols-4 border-t border-[#E2E8E4] divide-x divide-[#E2E8E4] bg-[#F5F7F6]">
         {metrics.map((m) => {
           const isActive = activeTab === m.tab;
           return (
@@ -100,10 +95,14 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 isActive ? 'bg-white' : 'hover:bg-white/70'
               }`}
             >
-              <span className={`text-sm sm:text-base font-mono font-bold tabular-nums leading-none ${isActive ? 'text-[#FF4D00]' : 'text-[#111111]'}`}>
+              <span
+                className={`text-sm sm:text-base font-extrabold tabular-nums leading-none ${
+                  isActive ? 'text-[#0B5D2A]' : 'text-[#111814]'
+                }`}
+              >
                 {m.value}
               </span>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#5C5C56] mt-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5A655E] mt-1">
                 {m.label}
               </span>
             </button>

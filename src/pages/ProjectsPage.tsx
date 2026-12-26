@@ -44,7 +44,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
 
   const getConnectedProduct = (project: Project): Product | null => {
@@ -89,33 +89,36 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
   const hasFilters = Boolean(searchQuery || selectedCategory !== 'all' || selectedDifficulty !== 'all');
 
   return (
-    <div className="bg-[#F8FAFC] min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10 space-y-5">
-        {/* Tight Left-Aligned Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#E2E8F0]">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-              Project Kits
-            </h1>
-            <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+    <div className="bg-[#F5F7F6] min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-9 space-y-5">
+        {/* Header */}
+        <div className="flex items-end justify-between gap-3 pb-4 border-b border-[#E2E8E4]">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="w-1 h-6 rounded-full bg-[#0B5D2A] shrink-0" />
+              <h1 className="text-xl sm:text-3xl font-extrabold text-[#111814] tracking-tight">
+                Project Kits
+              </h1>
+            </div>
+            <p className="text-xs sm:text-sm text-[#5A655E] pl-3.5">
               Complete hardware kits paired with wiring diagrams, firmware, and digital lab guides.
             </p>
           </div>
-          <span className="text-xs font-mono text-[#64748B] tabular-nums shrink-0">
-            {filteredProjects.length} {filteredProjects.length === 1 ? 'KIT' : 'KITS'}
+          <span className="text-xs font-semibold text-[#5A655E] tabular-nums shrink-0">
+            {filteredProjects.length} {filteredProjects.length === 1 ? 'kit' : 'kits'}
           </span>
         </div>
 
-        {/* Single Compact Search + Difficulty Row */}
+        {/* Search + Difficulty */}
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter projects by name or topic..."
-              className="w-full h-10 pl-9 pr-3 bg-white border border-[#E2E8F0] focus:border-[#1D4ED8] rounded-xl text-sm text-[#0F172A] placeholder:text-[#64748B] outline-hidden transition-colors"
+              className="w-full h-10 pl-10 pr-3 bg-white border border-[#E2E8E4] focus:border-[#0B5D2A] rounded-xl text-sm text-[#111814] placeholder:text-[#8A948E] outline-hidden transition-colors"
             />
           </div>
 
@@ -124,7 +127,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
               value={selectedDifficulty}
               onChange={(e) => setSelectedDifficulty(e.target.value)}
               aria-label="Filter by project difficulty"
-              className="h-10 px-3 bg-white border border-[#E2E8F0] focus:border-[#1D4ED8] rounded-xl text-xs font-mono font-semibold text-[#0F172A] outline-hidden cursor-pointer flex-1 sm:flex-none"
+              className="h-10 px-3 bg-white border border-[#E2E8E4] focus:border-[#0B5D2A] rounded-xl text-xs font-semibold text-[#111814] outline-hidden cursor-pointer flex-1 sm:flex-none"
             >
               <option value="all">All Levels</option>
               <option value="Beginner">Beginner</option>
@@ -136,7 +139,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
               type="button"
               onClick={loadData}
               disabled={loading}
-              className="h-10 w-10 bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-xl text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="h-10 w-10 bg-white border border-[#E2E8E4] hover:border-[#0B5D2A]/40 rounded-xl text-[#5A655E] hover:text-[#0B5D2A] flex items-center justify-center transition-colors cursor-pointer shrink-0"
               title="Refresh Projects"
               aria-label="Refresh Projects"
             >
@@ -145,16 +148,16 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
           </div>
         </div>
 
-        {/* Horizontal Scrollable Category Strip */}
+        {/* Category Strip */}
         {availableCategoryNames.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+              className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                 selectedCategory === 'all'
-                  ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
-                  : 'bg-white text-[#334155] border-[#E2E8F0] hover:border-[#CBD5E1] hover:text-[#0F172A]'
+                  ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
+                  : 'bg-white text-[#5A655E] border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
               }`}
             >
               All ({projects.length})
@@ -170,10 +173,10 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
                   key={catName}
                   type="button"
                   onClick={() => setSelectedCategory(catName)}
-                  className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+                  className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                     isActive
-                      ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
-                      : 'bg-white text-[#334155] border-[#E2E8F0] hover:border-[#CBD5E1] hover:text-[#0F172A]'
+                      ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
+                      : 'bg-white text-[#5A655E] border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
                   }`}
                 >
                   {catName}{count > 0 ? ` (${count})` : ''}
@@ -189,7 +192,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
                   setSelectedCategory('all');
                   setSelectedDifficulty('all');
                 }}
-                className="h-8 px-2.5 text-xs font-mono font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap cursor-pointer shrink-0"
+                className="h-8 px-2.5 text-xs font-bold text-[#0B5D2A] hover:underline whitespace-nowrap cursor-pointer shrink-0"
               >
                 Reset
               </button>
@@ -199,37 +202,33 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
 
         {/* Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="bg-white border border-[#E4E4DF] rounded-xl overflow-hidden animate-pulse">
-                <div className="aspect-[4/3] bg-[#F4F4F1] border-b border-[#E4E4DF]" />
-                <div className="p-4 space-y-2.5">
-                  <div className="h-3 w-20 bg-[#F4F4F1] rounded" />
-                  <div className="h-4 w-3/4 bg-[#F4F4F1] rounded" />
-                  <div className="h-3 w-full bg-[#F4F4F1] rounded" />
-                  <div className="pt-3 border-t border-[#E4E4DF] flex justify-between items-center">
-                    <div className="h-5 w-16 bg-[#F4F4F1] rounded" />
-                    <div className="h-9 w-24 bg-[#F4F4F1] rounded-lg" />
-                  </div>
+              <div key={i} className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden animate-pulse">
+                <div className="aspect-[4/3] bg-[#EDF1EE]" />
+                <div className="p-3.5 space-y-2">
+                  <div className="h-3.5 w-3/4 bg-[#EDF1EE] rounded" />
+                  <div className="h-2.5 w-1/2 bg-[#EDF1EE] rounded" />
+                  <div className="h-9 w-full bg-[#EDF1EE] rounded-xl mt-2" />
                 </div>
               </div>
             ))}
           </div>
         ) : error ? (
-          <div className="py-12 text-center bg-white border border-[#E4E4DF] rounded-xl p-6 max-w-md mx-auto space-y-3">
-            <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
-            <h3 className="text-base font-bold text-[#111111]">Unable to load project kits</h3>
-            <p className="text-xs text-[#5C5C56]">{error}</p>
+          <div className="py-12 text-center bg-white border border-[#E2E8E4] rounded-2xl p-6 max-w-md mx-auto space-y-3">
+            <AlertCircle className="w-8 h-8 text-[#DC2626] mx-auto" />
+            <h3 className="text-base font-bold text-[#111814]">Unable to load project kits</h3>
+            <p className="text-xs text-[#5A655E]">{error}</p>
             <button
               type="button"
               onClick={loadData}
-              className="px-5 py-2 bg-[#111111] hover:bg-[#262626] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="px-5 py-2 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
             >
               Retry
             </button>
           </div>
         ) : filteredProjects.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {filteredProjects.map((project) => (
               <ProjectCard
                 key={project.id}
@@ -241,14 +240,14 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
             ))}
           </div>
         ) : (
-          <div className="py-16 text-center bg-white border border-[#E4E4DF] rounded-xl p-6 max-w-md mx-auto space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-[#F4F4F1] border border-[#E4E4DF] flex items-center justify-center mx-auto text-[#5C5C56]">
+          <div className="py-16 text-center bg-white border border-[#E2E8E4] rounded-2xl p-6 max-w-md mx-auto space-y-3">
+            <div className="w-10 h-10 rounded-full bg-[#E8F5EC] flex items-center justify-center mx-auto text-[#0B5D2A]">
               <Layers className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-[#111111]">
+            <h3 className="text-base font-bold text-[#111814]">
               {projects.length === 0 ? 'No project kits available' : 'No matching kits found'}
             </h3>
-            <p className="text-xs text-[#5C5C56]">
+            <p className="text-xs text-[#5A655E]">
               {projects.length === 0
                 ? 'New STEM kits are being prepared. Check back soon.'
                 : 'Try adjusting your search or clearing active filters.'}
@@ -261,7 +260,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
                   setSelectedCategory('all');
                   setSelectedDifficulty('all');
                 }}
-                className="px-5 py-2 bg-[#111111] hover:bg-[#262626] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                className="px-5 py-2 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
               >
                 Clear Filters
               </button>

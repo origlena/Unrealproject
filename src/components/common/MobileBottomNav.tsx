@@ -1,80 +1,108 @@
 import React from 'react';
-import { Home, Layers, BookOpen, ShoppingBag, User } from 'lucide-react';
+import { Home, LayoutGrid, BookOpen, Package, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useCart } from '../../context/CartContext';
-import { shouldHideMobileBottomNav } from '../../utils/storefront';
+import { buildAuthUrl, shouldHideMobileBottomNav } from '../../utils/storefront';
 
 interface MobileBottomNavProps {
   currentPath: string;
+  currentSearch?: string;
   navigate: (path: string) => void;
 }
 
-export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ currentPath, navigate }) => {
+export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
+  currentPath,
+  currentSearch = '',
+  navigate,
+}) => {
   const { currentUser } = useAuth();
-  const { itemCount } = useCart();
 
   if (shouldHideMobileBottomNav(currentPath)) {
     return null;
   }
 
+  const isOrdersRoute =
+    currentPath.startsWith('/account/orders') ||
+    currentPath.startsWith('/orders/') ||
+    currentPath.startsWith('/order/') ||
+    (currentPath === '/account' && new URLSearchParams(currentSearch).get('tab') === 'orders');
+
   const tabs = [
-    { label: 'Home', path: '/', icon: Home },
-    { label: 'Projects', path: '/projects', icon: Layers },
-    { label: 'Learn', path: '/learn', icon: BookOpen },
-    { label: 'Shop', path: '/shop', icon: ShoppingBag, badge: itemCount },
-    { label: 'Account', path: currentUser ? '/account' : '/login', icon: User },
+    { label: 'Home', path: '/', icon: Home, active: currentPath === '/' },
+    {
+      label: 'Categories',
+      path: '/shop',
+      icon: LayoutGrid,
+      active:
+        currentPath.startsWith('/shop') ||
+        currentPath.startsWith('/products') ||
+        currentPath.startsWith('/product/') ||
+        currentPath.startsWith('/projects'),
+    },
+    {
+      label: 'Learn',
+      path: '/learn',
+      icon: BookOpen,
+      active: currentPath.startsWith('/learn') || currentPath.startsWith('/lab/'),
+    },
+    {
+      label: 'Orders',
+      path: currentUser ? '/account?tab=orders' : buildAuthUrl('/login', '/account?tab=orders'),
+      icon: Package,
+      active: isOrdersRoute,
+    },
+    {
+      label: 'Account',
+      path: currentUser ? '/account' : '/login',
+      icon: User,
+      active:
+        !isOrdersRoute &&
+        (currentPath.startsWith('/account') || currentPath === '/login' || currentPath === '/signup'),
+    },
   ];
+
+  const activeIndex = tabs.findIndex((t) => t.active);
 
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] z-40 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.04)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#E2E8E4] z-40 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(17,24,20,0.05)]"
     >
-      <div className="flex justify-around items-center h-[60px] px-1.5">
-        {tabs.map((tab) => {
-          const isActive =
-            tab.path === '/'
-              ? currentPath === '/'
-              : tab.path === '/shop'
-              ? currentPath.startsWith('/shop') || currentPath.startsWith('/products') || currentPath.startsWith('/product/')
-              : tab.path === '/login'
-              ? currentPath === '/login' || currentPath === '/signup'
-              : currentPath.startsWith(tab.path);
+      <div className="relative grid grid-cols-5 items-center h-[60px]">
+        {/* Sliding GPU translateX active indicator */}
+        {activeIndex >= 0 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 w-1/5 flex justify-center transition-transform duration-200 ease-out will-change-transform"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          >
+            <span className="w-8 h-[3px] rounded-b-full bg-[#0B5D2A]" />
+          </div>
+        )}
 
-          return (
-            <button
-              key={tab.label}
-              type="button"
-              onClick={() => navigate(tab.path)}
-              aria-current={isActive ? 'page' : undefined}
-              className="relative flex flex-col items-center justify-center flex-1 h-full gap-0.5 transition-colors cursor-pointer min-w-[56px]"
+        {tabs.map((tab) => (
+          <button
+            key={tab.label}
+            type="button"
+            onClick={() => navigate(tab.path)}
+            aria-current={tab.active ? 'page' : undefined}
+            className="relative flex flex-col items-center justify-center h-full gap-1 active:scale-[0.95] transition-transform duration-150 cursor-pointer min-w-0"
+          >
+            <tab.icon
+              className={`w-[20px] h-[20px] transition-colors ${
+                tab.active
+                  ? 'stroke-[2.2] text-[#0B5D2A] fill-[#E8F5EC]'
+                  : 'stroke-[1.7] text-[#5A655E]'
+              }`}
+            />
+            <span
+              className={`text-[10px] leading-none tracking-tight ${
+                tab.active ? 'font-bold text-[#0B5D2A]' : 'font-medium text-[#5A655E]'
+              }`}
             >
-              <div
-                className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-colors ${
-                  isActive ? 'bg-[#EFF6FF]' : 'bg-transparent'
-                }`}
-              >
-                <tab.icon
-                  className={`w-[18px] h-[18px] transition-colors ${
-                    isActive ? 'stroke-[2.2] text-[#1D4ED8]' : 'stroke-[1.7] text-[#64748B]'
-                  }`}
-                />
-                {Boolean(tab.badge && tab.badge > 0) && (
-                  <span className="absolute -top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-[#EA580C] text-white text-[9px] font-mono font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
-                    {tab.badge}
-                  </span>
-                )}
-              </div>
-              <span
-                className={`text-[10px] leading-none tracking-tight ${
-                  isActive ? 'font-bold text-[#1D4ED8]' : 'font-medium text-[#64748B]'
-                }`}
-              >
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
+              {tab.label}
+            </span>
+          </button>
+        ))}
       </div>
     </nav>
   );

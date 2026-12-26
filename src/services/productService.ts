@@ -6,8 +6,13 @@ import {
   storeUpdate,
 } from '../lib/supabaseStore';
 import { Product, ProductStatus, DifficultyLevel } from '../types';
+import { SwrCache } from '../utils/catalogCache';
 
 const PRODUCTS = 'products';
+const publishedProductsCache = new SwrCache<Product[]>({
+  ttlMs: 60_000,
+  staleMs: 5 * 60_000,
+});
 
 const mapProduct = (data: Record<string, any>): Product => ({
   id: data.id || '',
@@ -38,24 +43,61 @@ const mapProduct = (data: Record<string, any>): Product => ({
   updatedAt: data.updatedAt || new Date().toISOString(),
 });
 
+const filterAndSortPublished = (
+  products: Product[],
+  options?: { categoryId?: string; limitCount?: number }
+): Product[] => {
+  let list = [...products];
+  if (options?.categoryId) {
+    list = list.filter((p) => p.categoryId === options.categoryId);
+  }
+  list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  if (options?.limitCount) {
+    list = list.slice(0, options.limitCount);
+  }
+  return list;
+};
+
 export const productService = {
+  getCachedPublishedProducts(options?: {
+    categoryId?: string;
+    limitCount?: number;
+  }): Product[] | null {
+    const cached = publishedProductsCache.peek();
+    if (!cached) return null;
+    return filterAndSortPublished(cached, options);
+  },
+
+  getCachedProductBySlug(slug: string): Product | null {
+    const cached = publishedProductsCache.peek();
+    if (!cached) return null;
+    return cached.find((p) => p.slug === slug || p.id === slug) || null;
+  },
+
+  invalidateCache(): void {
+    publishedProductsCache.invalidate();
+  },
+
   async getPublishedProducts(options?: {
     categoryId?: string;
     limitCount?: number;
+    forceRefresh?: boolean;
   }): Promise<Product[]> {
     try {
-      let products = (await storeList(PRODUCTS)).map(mapProduct).filter((p) => p.status === 'published');
-      if (options?.categoryId) {
-        products = products.filter((p) => p.categoryId === options.categoryId);
-      }
-      products.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      if (options?.limitCount) {
-        products = products.slice(0, options.limitCount);
-      }
-      return products;
+      const products = await publishedProductsCache.getOrFetch(
+        async () => {
+          const rows = await storeList(PRODUCTS);
+          return rows
+            .map(mapProduct)
+            .filter((p) => p.status === 'published')
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        },
+        { force: options?.forceRefresh }
+      );
+      return filterAndSortPublished(products, options);
     } catch (error) {
       console.error('Error fetching published products:', error);
-      return [];
+      return publishedProductsCache.peek() || [];
     }
   },
 
@@ -71,6 +113,9 @@ export const productService = {
 
   async getProductBySlug(slug: string): Promise<Product | null> {
     try {
+      const published = await this.getPublishedProducts();
+      const hit = published.find((p) => p.slug === slug || p.id === slug);
+      if (hit) return hit;
       const all = (await storeList(PRODUCTS)).map(mapProduct);
       return all.find((p) => p.slug === slug || p.id === slug) || null;
     } catch (error) {
@@ -81,8 +126,10 @@ export const productService = {
 
   async getProductById(id: string): Promise<Product | null> {
     try {
+      const cached = publishedProductsCache.peek()?.find((p) => p.id === id);
+      if (cached && publishedProductsCache.isFresh()) return cached;
       const doc = await storeGet(PRODUCTS, id);
-      return doc ? mapProduct(doc) : null;
+      return doc ? mapProduct(doc) : cached || null;
     } catch (error) {
       console.error('Error getting product by id:', error);
       return null;
@@ -91,18 +138,22 @@ export const productService = {
 
   async createProduct(productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
     const created = await storeCreate(PRODUCTS, productData);
+    publishedProductsCache.invalidate();
     return created.id;
   },
 
   async updateProduct(id: string, productData: Partial<Product>): Promise<void> {
     await storeUpdate(PRODUCTS, id, productData);
+    publishedProductsCache.invalidate();
   },
 
   async updateStock(id: string, stock: number): Promise<void> {
     await storeUpdate(PRODUCTS, id, { stock });
+    publishedProductsCache.invalidate();
   },
 
   async deleteProduct(id: string): Promise<void> {
     await storeDelete(PRODUCTS, id);
+    publishedProductsCache.invalidate();
   },
 };

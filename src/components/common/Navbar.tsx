@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  ShoppingBag,
+  ShoppingCart,
   Search,
   X,
   ShieldCheck,
@@ -15,6 +15,8 @@ import {
   HelpCircle,
   Menu,
   Heart,
+  Layers,
+  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -22,6 +24,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { productService } from '../../services/productService';
 import { projectService } from '../../services/projectService';
 import { Product, Project } from '../../types';
+import { buildAuthUrl, shouldHideMobileBottomNav } from '../../utils/storefront';
 import { Logo } from './Logo';
 import { AnnouncementBar } from './AnnouncementBar';
 
@@ -32,10 +35,10 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
   const { currentUser, userProfile, isAdmin, logout } = useAuth();
-  const { itemCount } = useCart();
+  const { itemCount, lastAddedAt, cartToast, dismissCartToast } = useCart();
   const { totalCount: wishlistCount } = useWishlist();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [searchResults, setSearchResults] = useState<{ products: Product[]; projects: Project[] }>({
@@ -44,36 +47,44 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
   });
   const [searching, setSearching] = useState(false);
 
+  const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const showPillSearchBar = !shouldHideMobileBottomNav(currentPath);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setSearchOpen((prev) => !prev);
+        searchInputRef.current?.focus();
       } else if (e.key === 'Escape') {
-        setSearchOpen(false);
+        setSearchFocused(false);
         setUserDropdownOpen(false);
         setMobileDrawerOpen(false);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setSearchFocused(false);
+      }
+    };
 
-  useEffect(() => {
-    if (searchOpen) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 60);
-    }
-  }, [searchOpen]);
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const handleNav = (path: string) => {
     navigate(path);
     setUserDropdownOpen(false);
-    setSearchOpen(false);
+    setSearchFocused(false);
     setMobileDrawerOpen(false);
   };
 
@@ -116,15 +127,26 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const quickSearchTags = ['ESP32', 'Arduino', 'Robotics', 'Radar', 'Sensors', 'IoT'];
+  const handleSearchSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    if (searchResults.products.length > 0 && searchResults.products[0].name.toLowerCase() === trimmed.toLowerCase()) {
+      handleNav(`/product/${searchResults.products[0].slug}`);
+      setSearchQuery('');
+      return;
+    }
+    handleNav(`/shop?q=${encodeURIComponent(trimmed)}`);
+    setSearchFocused(false);
+  };
 
   const navLinkClass = (active: boolean) =>
     `relative px-3 h-14 inline-flex items-center text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-      active ? 'text-[#1D4ED8]' : 'text-[#334155] hover:text-[#0F172A]'
+      active ? 'text-[#0B5D2A]' : 'text-[#5A655E] hover:text-[#111814]'
     }`;
 
   const activeIndicator = (
-    <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#1D4ED8] rounded-t-full" />
+    <span className="absolute bottom-0 left-3 right-3 h-[2.5px] bg-[#0B5D2A] rounded-t-full" />
   );
 
   const isShopActive =
@@ -132,19 +154,21 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
     currentPath.startsWith('/products') ||
     currentPath.startsWith('/product/');
 
+  const quickTags = ['Arduino', 'ESP32', 'Sensors', 'Robotics', 'Modules'];
+
   return (
     <>
       <AnnouncementBar navigate={handleNav} />
 
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
+      <header className="sticky top-0 z-40 bg-white border-b border-[#E2E8E4]">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 gap-2 sm:gap-6">
-            {/* Left: Menu + Brand + Single-line Nav */}
+            {/* Left: Menu + Brand + Single-line Desktop Nav */}
             <div className="flex items-center gap-2 sm:gap-6 shrink-0 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
-                className="lg:hidden p-2 -ml-1.5 rounded-lg text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                className="lg:hidden p-2 -ml-1.5 rounded-lg text-[#111814] hover:bg-[#EDF1EE] transition-colors cursor-pointer"
                 aria-label="Open Navigation Menu"
               >
                 <Menu className="w-5 h-5" />
@@ -160,6 +184,14 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                 >
                   Home
                   {currentPath === '/' && activeIndicator}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNav('/shop')}
+                  className={navLinkClass(isShopActive)}
+                >
+                  Shop
+                  {isShopActive && activeIndicator}
                 </button>
                 <button
                   type="button"
@@ -179,14 +211,6 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleNav('/shop')}
-                  className={navLinkClass(isShopActive)}
-                >
-                  Shop
-                  {isShopActive && activeIndicator}
-                </button>
-                <button
-                  type="button"
                   onClick={() => handleNav('/track-order')}
                   className={navLinkClass(currentPath.startsWith('/track'))}
                 >
@@ -196,42 +220,18 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
               </nav>
             </div>
 
-            {/* Right: Search Trigger + Wishlist + Cart + Account */}
+            {/* Right: Wishlist + Cart (with #0B5D2A count badge) + Login/Avatar — NO duplicate mobile search icon */}
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setSearchOpen(true)}
-                className="hidden md:inline-flex items-center justify-between gap-4 w-48 lg:w-56 h-9 px-3 bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#64748B] rounded-lg border border-[#E2E8F0] hover:border-[#CBD5E1] text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                aria-label="Search kits and components"
-              >
-                <span className="inline-flex items-center gap-2 truncate">
-                  <Search className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                  <span>Search kits...</span>
-                </span>
-                <kbd className="text-[10px] font-mono text-[#64748B] bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0]">
-                  ⌘K
-                </kbd>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                className="md:hidden p-2 rounded-lg text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
-                aria-label="Search"
-              >
-                <Search className="w-[18px] h-[18px]" />
-              </button>
-
-              <button
-                type="button"
                 onClick={() => handleNav(currentUser ? '/account/wishlist' : '/login')}
-                className="relative p-2 rounded-lg text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                className="relative p-2 rounded-lg text-[#111814] hover:bg-[#EDF1EE] transition-colors cursor-pointer"
                 aria-label="Wishlist"
                 title="Saved Items"
               >
-                <Heart className={`w-[18px] h-[18px] ${wishlistCount > 0 ? 'fill-[#DC2626] text-[#DC2626]' : ''}`} />
+                <Heart className={`w-[19px] h-[19px] ${wishlistCount > 0 ? 'fill-[#DC2626] text-[#DC2626]' : ''}`} />
                 {wishlistCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#0F172A] text-white text-[9px] font-mono font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
+                  <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#0B5D2A] text-white text-[9px] font-mono font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
                     {wishlistCount}
                   </span>
                 )}
@@ -240,13 +240,18 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
               <button
                 type="button"
                 onClick={() => handleNav('/cart')}
-                className="relative p-2 rounded-lg text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                className="relative p-2 rounded-lg text-[#111814] hover:bg-[#EDF1EE] active:scale-[0.97] transition-[background-color,transform] duration-150 cursor-pointer"
                 aria-label="Shopping Cart"
                 title="Cart"
               >
-                <ShoppingBag className="w-[18px] h-[18px]" />
+                <ShoppingCart className="w-[19px] h-[19px]" />
                 {itemCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#EA580C] text-white text-[9px] font-mono font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
+                  <span
+                    key={lastAddedAt}
+                    className={`absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#0B5D2A] text-white text-[9px] font-mono font-bold flex items-center justify-center ring-2 ring-white tabular-nums ${
+                      lastAddedAt > 0 ? 'animate-badge-pop' : ''
+                    }`}
+                  >
                     {itemCount}
                   </span>
                 )}
@@ -256,7 +261,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                 <button
                   type="button"
                   onClick={() => handleNav('/admin')}
-                  className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-mono font-semibold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-full text-xs font-semibold text-[#0B5D2A] bg-[#E8F5EC] border border-[#0B5D2A]/20 hover:bg-[#D5ECDC] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   Admin
@@ -269,7 +274,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                     <button
                       type="button"
                       onClick={() => setUserDropdownOpen((o) => !o)}
-                      className="flex items-center gap-1.5 h-9 px-1.5 rounded-full hover:bg-[#F1F5F9] border border-[#E2E8F0] transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 h-9 px-1.5 rounded-full hover:bg-[#EDF1EE] border border-[#E2E8E4] transition-colors cursor-pointer"
                       aria-label="Account menu"
                     >
                       {currentUser.photoURL ? (
@@ -277,23 +282,23 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                           src={currentUser.photoURL}
                           alt="Avatar"
                           referrerPolicy="no-referrer"
-                          className="w-6 h-6 rounded-full object-cover border border-[#E2E8F0]"
+                          className="w-6 h-6 rounded-full object-cover border border-[#E2E8E4]"
                         />
                       ) : (
-                        <div className="w-6 h-6 rounded-full bg-[#0F172A] text-white font-mono font-bold text-[11px] flex items-center justify-center">
+                        <div className="w-6 h-6 rounded-full bg-[#0B5D2A] text-white font-bold text-[11px] flex items-center justify-center">
                           {userProfile?.name?.charAt(0).toUpperCase() || 'M'}
                         </div>
                       )}
-                      <ChevronDown className="w-3.5 h-3.5 text-[#64748B] hidden sm:block mr-0.5" />
+                      <ChevronDown className="w-3.5 h-3.5 text-[#5A655E] hidden sm:block mr-0.5" />
                     </button>
 
                     {userDropdownOpen && (
-                      <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl border border-[#E2E8F0] shadow-lg py-1.5 z-50">
-                        <div className="px-3.5 py-2.5 border-b border-[#E2E8F0]">
-                          <p className="text-xs font-bold text-[#0F172A] truncate">
+                      <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-[#E2E8E4] shadow-lg py-1.5 z-50">
+                        <div className="px-3.5 py-2.5 border-b border-[#E2E8E4]">
+                          <p className="text-xs font-bold text-[#111814] truncate">
                             {userProfile?.name || 'Maker'}
                           </p>
-                          <p className="text-[11px] font-mono text-[#64748B] truncate">
+                          <p className="text-[11px] font-mono text-[#5A655E] truncate">
                             {currentUser.email}
                           </p>
                         </div>
@@ -302,31 +307,31 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                           <button
                             type="button"
                             onClick={() => handleNav('/account')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
                           >
-                            <LayoutDashboard className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                            Account Hub
+                            <LayoutDashboard className="w-3.5 h-3.5 text-[#0B5D2A]" />
+                            My Account
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleNav('/account/orders')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#334155] hover:text-[#0F172A] hover:bg-[#F8FAFC] text-left cursor-pointer"
+                            onClick={() => handleNav('/account?tab=orders')}
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#5A655E] hover:text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
                           >
                             <Package className="w-3.5 h-3.5" />
-                            Orders &amp; Kits
+                            My Orders
                           </button>
                           <button
                             type="button"
                             onClick={() => handleNav('/account/wishlist')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#334155] hover:text-[#0F172A] hover:bg-[#F8FAFC] text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#5A655E] hover:text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
                           >
                             <Heart className="w-3.5 h-3.5" />
-                            Saved Wishlist
+                            Wishlist
                           </button>
                           <button
                             type="button"
                             onClick={() => handleNav('/track-order')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#334155] hover:text-[#0F172A] hover:bg-[#F8FAFC] text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#5A655E] hover:text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
                           >
                             <Truck className="w-3.5 h-3.5" />
                             Track Order
@@ -334,9 +339,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                           <button
                             type="button"
                             onClick={() => handleNav('/verify-certificate')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#334155] hover:text-[#0F172A] hover:bg-[#F8FAFC] text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#5A655E] hover:text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
                           >
-                            <Award className="w-3.5 h-3.5 text-[#059669]" />
+                            <Award className="w-3.5 h-3.5 text-[#0B5D2A]" />
                             Verify Certificate
                           </button>
 
@@ -344,7 +349,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                             <button
                               type="button"
                               onClick={() => handleNav('/admin')}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-left cursor-pointer"
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#0B5D2A] bg-[#E8F5EC] hover:bg-[#D5ECDC] text-left cursor-pointer"
                             >
                               <ShieldCheck className="w-3.5 h-3.5" />
                               Admin Console
@@ -352,7 +357,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                           )}
                         </div>
 
-                        <div className="border-t border-[#E2E8F0] pt-1">
+                        <div className="border-t border-[#E2E8E4] pt-1">
                           <button
                             type="button"
                             onClick={async () => {
@@ -363,7 +368,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                             className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] text-left cursor-pointer"
                           >
                             <LogOut className="w-3.5 h-3.5" />
-                            Sign Out
+                            Logout
                           </button>
                         </div>
                       </div>
@@ -373,7 +378,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                   <button
                     type="button"
                     onClick={() => handleNav('/login')}
-                    className="h-9 px-4 rounded-full text-xs font-semibold text-white bg-[#0F172A] hover:bg-[#1E293B] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-9 px-4 rounded-full text-xs font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] transition-[background-color,transform] duration-150 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Login
                   </button>
@@ -382,22 +387,196 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
             </div>
           </div>
         </div>
+
+        {/* Dedicated Pill Search Bar directly under header (#EDF1EE fill) */}
+        {showPillSearchBar && (
+          <div className="border-t border-[#E2E8E4]/70 bg-white">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5">
+              <div ref={searchContainerRef} className="relative max-w-3xl mx-auto">
+                <form onSubmit={handleSearchSubmit} className="relative flex items-center">
+                  <Search className="w-4 h-4 text-[#5A655E] absolute left-4 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onFocus={() => setSearchFocused(true)}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      if (!searchFocused) setSearchFocused(true);
+                    }}
+                    placeholder="Search for kits, components, projects..."
+                    aria-label="Search for kits, components, projects"
+                    className="w-full h-10 sm:h-11 pl-11 pr-10 rounded-full bg-[#EDF1EE] border border-transparent focus:border-[#0B5D2A] focus:bg-white text-[13px] sm:text-sm text-[#111814] placeholder:text-[#8A948E] focus:outline-none transition-colors [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        searchInputRef.current?.focus();
+                      }}
+                      aria-label="Clear search"
+                      className="absolute right-3 p-1 rounded-full text-[#5A655E] hover:text-[#111814] hover:bg-[#E2E8E4] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </form>
+
+                {/* Live Search Dropdown Results */}
+                {searchFocused && (
+                  <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl border border-[#E2E8E4] shadow-xl overflow-hidden z-50">
+                    {!searchQuery.trim() ? (
+                      <div className="p-3.5">
+                        <p className="text-[11px] font-semibold text-[#5A655E] mb-2">
+                          Popular searches
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {quickTags.map((tag) => (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => setSearchQuery(tag)}
+                              className="px-3 py-1 rounded-full bg-[#EDF1EE] hover:bg-[#E8F5EC] hover:text-[#0B5D2A] text-[#111814] text-xs font-medium transition-colors cursor-pointer"
+                            >
+                              {tag}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-2.5 max-h-[60vh] overflow-y-auto">
+                        {searching && (
+                          <p className="text-xs text-[#5A655E] py-4 text-center">Searching catalog...</p>
+                        )}
+                        {!searching &&
+                          searchResults.products.length === 0 &&
+                          searchResults.projects.length === 0 && (
+                            <div className="py-6 px-4 text-center space-y-2.5">
+                              <div className="w-10 h-10 rounded-full bg-[#E8F5EC] text-[#0B5D2A] flex items-center justify-center mx-auto">
+                                <Search className="w-4.5 h-4.5" />
+                              </div>
+                              <div>
+                                <p className="text-xs font-bold text-[#111814]">No matches for &ldquo;{searchQuery.trim()}&rdquo;</p>
+                                <p className="text-[11px] text-[#5A655E] mt-0.5">
+                                  Try Arduino, ESP32, or browse all tested kits.
+                                </p>
+                              </div>
+                              <div className="flex items-center justify-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setSearchQuery('')}
+                                  className="px-3 py-1.5 rounded-lg bg-[#EDF1EE] hover:bg-[#E2E8E4] text-[#111814] text-[11px] font-bold active:scale-[0.97] transition-transform duration-150 cursor-pointer"
+                                >
+                                  Clear
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSearchQuery('');
+                                    handleNav('/shop');
+                                  }}
+                                  className="px-3.5 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] text-white text-[11px] font-bold active:scale-[0.97] transition-transform duration-150 cursor-pointer"
+                                >
+                                  Browse All Kits
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                        {searchResults.products.length > 0 && (
+                          <div className="mb-2">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A948E] px-2.5 py-1">
+                              Kits &amp; Components ({searchResults.products.length})
+                            </p>
+                            {searchResults.products.slice(0, 5).map((prod) => (
+                              <button
+                                key={prod.id}
+                                type="button"
+                                onClick={() => {
+                                  handleNav(`/product/${prod.slug}`);
+                                  setSearchQuery('');
+                                }}
+                                className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-[#F5F7F6] text-left cursor-pointer"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  {prod.thumbnail ? (
+                                    <img
+                                      src={prod.thumbnail}
+                                      alt={prod.name}
+                                      referrerPolicy="no-referrer"
+                                      className="w-9 h-9 rounded-lg object-cover border border-[#E2E8E4] shrink-0"
+                                    />
+                                  ) : (
+                                    <div className="w-9 h-9 rounded-lg bg-[#EDF1EE] text-[#5A655E] flex items-center justify-center text-[10px] font-bold shrink-0">
+                                      KIT
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-semibold text-[#111814] truncate">{prod.name}</p>
+                                    <p className="text-[11px] text-[#5A655E] truncate">{prod.shortDescription}</p>
+                                  </div>
+                                </div>
+                                <span className="text-xs font-bold text-[#0B5D2A] tabular-nums shrink-0 ml-2">
+                                  {prod.currency || '₹'}{prod.price.toLocaleString('en-IN')}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {searchResults.projects.length > 0 && (
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A948E] px-2.5 py-1">
+                              Project Guides ({searchResults.projects.length})
+                            </p>
+                            {searchResults.projects.slice(0, 4).map((proj) => (
+                              <button
+                                key={proj.id}
+                                type="button"
+                                onClick={() => {
+                                  handleNav(`/projects/${proj.slug}`);
+                                  setSearchQuery('');
+                                }}
+                                className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-[#F5F7F6] text-left cursor-pointer"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-9 h-9 rounded-lg bg-[#E8F5EC] text-[#0B5D2A] flex items-center justify-center shrink-0">
+                                    <BookOpen className="w-4 h-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-semibold text-[#111814] truncate">{proj.title}</p>
+                                    <p className="text-[11px] text-[#5A655E] truncate">{proj.shortDescription || proj.description}</p>
+                                  </div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Mobile Slide-Out Drawer */}
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-[#0F172A]/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#062C15]/50 backdrop-blur-xs"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white border-r border-[#E2E8F0] shadow-2xl flex flex-col z-10">
-            <div className="px-4 h-14 border-b border-[#E2E8F0] flex items-center justify-between">
+          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white border-r border-[#E2E8E4] shadow-2xl flex flex-col z-10">
+            <div className="px-4 h-16 border-b border-[#E2E8E4] flex items-center justify-between">
               <Logo variant="full" size="sm" onClick={() => handleNav('/')} />
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                className="p-2 rounded-lg text-[#64748B] hover:bg-[#F1F5F9] cursor-pointer"
+                className="p-2 rounded-lg text-[#5A655E] hover:bg-[#EDF1EE] cursor-pointer"
                 aria-label="Close Menu"
               >
                 <X className="w-5 h-5" />
@@ -406,30 +585,35 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
 
             <div className="flex-1 overflow-y-auto p-3 space-y-1">
               {[
-                { label: 'Home', path: '/', active: currentPath === '/' },
-                { label: 'Project Kits', path: '/projects', active: currentPath.startsWith('/projects') },
-                { label: 'Digital Learn Lab', path: '/learn', active: currentPath.startsWith('/learn') || currentPath.startsWith('/lab/') },
-                { label: 'Components Shop', path: '/shop', active: isShopActive },
-                { label: 'Track Order', path: '/track-order', active: currentPath.startsWith('/track') },
+                { label: 'Home', path: '/', icon: Layers, active: currentPath === '/' },
+                { label: 'Shop & Categories', path: '/shop', icon: ShoppingCart, active: isShopActive },
+                { label: 'Project Kits', path: '/projects', icon: Layers, active: currentPath.startsWith('/projects') },
+                { label: 'Digital Learn Lab', path: '/learn', icon: BookOpen, active: currentPath.startsWith('/learn') || currentPath.startsWith('/lab/') },
+                { label: 'My Orders', path: currentUser ? '/account?tab=orders' : buildAuthUrl('/login', '/account?tab=orders'), icon: Package, active: false },
+                { label: 'Track Order', path: '/track-order', icon: Truck, active: currentPath.startsWith('/track') },
                 {
                   label: 'Verify Certificate',
                   path: '/verify-certificate',
+                  icon: Award,
                   active: currentPath.startsWith('/verify-certificate') || currentPath.startsWith('/certificate/verify'),
                 },
-                { label: 'Support & Contact', path: '/contact', active: currentPath.startsWith('/contact') },
+                { label: 'Help & Support', path: '/contact', icon: HelpCircle, active: currentPath.startsWith('/contact') },
               ].map((item) => (
                 <button
-                  key={item.path}
+                  key={item.label}
                   type="button"
                   onClick={() => handleNav(item.path)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-semibold text-left transition-colors cursor-pointer ${
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
                     item.active
-                      ? 'bg-[#EFF6FF] text-[#1D4ED8]'
-                      : 'text-[#0F172A] hover:bg-[#F1F5F9]'
+                      ? 'bg-[#E8F5EC] text-[#0B5D2A]'
+                      : 'text-[#111814] hover:bg-[#F5F7F6]'
                   }`}
                 >
-                  <span>{item.label}</span>
-                  <ArrowRight className={`w-3.5 h-3.5 ${item.active ? 'text-[#1D4ED8]' : 'text-[#64748B]'}`} />
+                  <span className="inline-flex items-center gap-2.5">
+                    <item.icon className={`w-4 h-4 ${item.active ? 'text-[#0B5D2A]' : 'text-[#5A655E]'}`} />
+                    {item.label}
+                  </span>
+                  <ArrowRight className={`w-3.5 h-3.5 ${item.active ? 'text-[#0B5D2A]' : 'text-[#8A948E]'}`} />
                 </button>
               ))}
 
@@ -437,7 +621,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                 <button
                   type="button"
                   onClick={() => handleNav('/admin')}
-                  className="w-full flex items-center gap-2 px-3.5 py-2.5 mt-2 rounded-lg text-sm font-semibold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] cursor-pointer"
+                  className="w-full flex items-center gap-2 px-3.5 py-2.5 mt-2 rounded-xl text-sm font-semibold text-[#0B5D2A] bg-[#E8F5EC] border border-[#0B5D2A]/20 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   Admin Console
@@ -445,11 +629,11 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
               )}
             </div>
 
-            <div className="p-3 border-t border-[#E2E8F0] bg-[#F8FAFC]">
+            <div className="p-3 border-t border-[#E2E8E4] bg-[#F5F7F6]">
               <button
                 type="button"
                 onClick={() => handleNav('/faq')}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] hover:bg-white border border-transparent hover:border-[#E2E8F0] cursor-pointer"
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-[#5A655E] hover:text-[#111814] hover:bg-white border border-transparent hover:border-[#E2E8E4] cursor-pointer"
               >
                 <HelpCircle className="w-4 h-4" />
                 <span>FAQ &amp; Policies</span>
@@ -459,166 +643,38 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
         </div>
       )}
 
-      {/* Global Search Modal (⌘K) */}
-      {searchOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-14 sm:pt-20 px-3 sm:px-4 bg-[#0F172A]/50 backdrop-blur-xs">
-          <div className="fixed inset-0" onClick={() => setSearchOpen(false)} aria-hidden="true" />
-          <div className="relative w-full max-w-xl bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl overflow-hidden z-10">
-            <div className="flex items-center px-4 h-12 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-              <Search className="w-4 h-4 text-[#1D4ED8] mr-2.5 shrink-0" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    if (searchResults.products.length > 0) {
-                      handleNav(`/products/${searchResults.products[0].slug}`);
-                      setSearchQuery('');
-                    } else if (searchResults.projects.length > 0) {
-                      handleNav(`/projects/${searchResults.projects[0].slug}`);
-                      setSearchQuery('');
-                    } else if (searchQuery.trim()) {
-                      handleNav(`/shop?q=${encodeURIComponent(searchQuery.trim())}`);
-                      setSearchQuery('');
-                    }
-                  }
-                }}
-                placeholder="Search Arduino, ESP32, Radar, Sensors..."
-                className="w-full text-sm bg-transparent border-none focus:outline-hidden text-[#0F172A] placeholder:text-[#64748B]"
-              />
+      {/* Non-blocking Add-to-Cart Toast */}
+      {cartToast && (
+        <div
+          key={cartToast.id}
+          role="status"
+          aria-live="polite"
+          className="fixed left-4 right-4 sm:left-auto sm:right-24 bottom-[140px] md:bottom-6 z-50 sm:w-auto sm:min-w-[290px] sm:max-w-sm animate-toast-in pointer-events-auto"
+        >
+          <div className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[#062C15] text-white shadow-[0_12px_32px_rgba(6,44,21,0.28)] border border-[#145C2E]/60">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CheckCircle2 className="w-4.5 h-4.5 text-[#86EFAC] shrink-0" />
+              <span className="text-xs font-semibold truncate">{cartToast.message}</span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setSearchOpen(false)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#E2E8F0]/60 cursor-pointer"
-                aria-label="Close Search"
+                onClick={() => {
+                  dismissCartToast();
+                  navigate('/cart');
+                }}
+                className="px-2.5 py-1 rounded-lg bg-[#4D9A1D] hover:bg-[#3F8216] text-white text-[11px] font-bold active:scale-[0.97] transition-transform duration-150 cursor-pointer whitespace-nowrap"
               >
-                <X className="w-4 h-4" />
+                View Cart
               </button>
-            </div>
-
-            {!searchQuery.trim() && (
-              <div className="p-4 border-b border-[#E2E8F0]">
-                <span className="text-[11px] font-medium text-[#64748B] block mb-2.5">
-                  Popular searches
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {quickSearchTags.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => setSearchQuery(tag)}
-                      className="px-3 py-1 bg-[#F1F5F9] border border-[#E2E8F0] hover:border-[#1D4ED8] hover:text-[#1D4ED8] hover:bg-[#EFF6FF] text-[#334155] text-xs font-medium rounded-lg transition-colors cursor-pointer"
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="p-3 max-h-[60vh] overflow-y-auto">
-              {searching && (
-                <p className="text-xs font-mono text-[#64748B] py-6 text-center">Searching catalog...</p>
-              )}
-
-              {!searching && !searchQuery.trim() && (
-                <p className="text-xs text-[#64748B] py-4 text-center">
-                  Type to search hardware kits, components, and lab guides.
-                </p>
-              )}
-
-              {!searching &&
-                searchQuery.trim() &&
-                searchResults.products.length === 0 &&
-                searchResults.projects.length === 0 && (
-                  <div className="py-8 text-center">
-                    <p className="text-sm font-bold text-[#0F172A]">No results found</p>
-                    <p className="text-xs text-[#64748B] mt-1">
-                      Nothing matched &ldquo;{searchQuery}&rdquo;.
-                    </p>
-                  </div>
-                )}
-
-              {searchResults.projects.length > 0 && (
-                <div className="mb-3">
-                  <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#64748B] block px-2 mb-1.5">
-                    Projects ({searchResults.projects.length})
-                  </span>
-                  <div className="space-y-1">
-                    {searchResults.projects.slice(0, 5).map((proj) => (
-                      <button
-                        key={proj.id}
-                        type="button"
-                        onClick={() => {
-                          handleNav(`/projects/${proj.slug}`);
-                          setSearchQuery('');
-                        }}
-                        className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-[#F8FAFC] text-left transition-colors cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                            <BookOpen className="w-4 h-4" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-[#0F172A] truncate">{proj.title}</p>
-                            <p className="text-[11px] text-[#64748B] truncate">{proj.shortDescription || proj.description}</p>
-                          </div>
-                        </div>
-                        {proj.difficulty && (
-                          <span className="text-[10px] font-mono text-[#64748B] shrink-0 ml-2">
-                            {proj.difficulty}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {searchResults.products.length > 0 && (
-                <div>
-                  <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#64748B] block px-2 mb-1.5">
-                    Shop ({searchResults.products.length})
-                  </span>
-                  <div className="space-y-1">
-                    {searchResults.products.slice(0, 5).map((prod) => (
-                      <button
-                        key={prod.id}
-                        type="button"
-                        onClick={() => {
-                          handleNav(`/products/${prod.slug}`);
-                          setSearchQuery('');
-                        }}
-                        className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-[#F8FAFC] text-left transition-colors cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {prod.thumbnail ? (
-                            <img
-                              src={prod.thumbnail}
-                              alt={prod.name}
-                              referrerPolicy="no-referrer"
-                              className="w-8 h-8 rounded-lg object-cover border border-[#E2E8F0] shrink-0"
-                            />
-                          ) : (
-                            <div className="w-8 h-8 rounded-lg technical-grid border border-[#E2E8F0] text-[#64748B] flex items-center justify-center font-mono text-[9px] font-bold shrink-0">
-                              KIT
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-[#0F172A] truncate">{prod.name}</p>
-                            <p className="text-[11px] text-[#64748B] truncate">{prod.shortDescription}</p>
-                          </div>
-                        </div>
-                        <span className="text-xs font-mono font-bold text-[#0F172A] tabular-nums shrink-0 ml-2">
-                          {prod.currency || '₹'}{prod.price.toLocaleString('en-IN')}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={dismissCartToast}
+                aria-label="Dismiss notification"
+                className="p-1 rounded-md text-[#B8D4C2] hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
         </div>

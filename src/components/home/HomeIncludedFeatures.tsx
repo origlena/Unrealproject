@@ -171,10 +171,10 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
       {/* 2. What's included with every project */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1">
-          <h2 className="text-lg sm:text-xl font-bold text-[#111111] tracking-tight">
+          <h2 className="text-lg sm:text-xl font-bold text-[#111814] tracking-tight">
             Included with every kit
           </h2>
-          <span className="text-[11px] font-mono uppercase tracking-wider text-[#5C5C56]">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-[#5A655E]">
             Hardware + Lab + Credential
           </span>
         </div>
@@ -183,16 +183,16 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
           {includedFeatures.map((feat) => (
             <div
               key={feat.id}
-              className="flex items-start gap-3 p-3.5 sm:p-4 rounded-xl bg-[#F7F7F5] border border-[#E4E4DF] hover:border-[#C8C8C0] transition-colors"
+              className="flex items-start gap-3 p-3.5 sm:p-4 rounded-xl bg-[#F5F7F6] border border-[#E2E8E4] hover:border-[#0B5D2A]/30 transition-colors"
             >
-              <div className="w-8 h-8 rounded-lg bg-white border border-[#E4E4DF] text-[#FF4D00] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#E8F5EC] border border-[#D4E8DA] text-[#0B5D2A] flex items-center justify-center shrink-0">
                 <feat.icon className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-xs sm:text-sm font-bold text-[#111111] leading-snug">
+                <h3 className="text-xs sm:text-sm font-bold text-[#111814] leading-snug">
                   {feat.title}
                 </h3>
-                <p className="text-[11px] text-[#5C5C56] leading-snug mt-0.5">{feat.description}</p>
+                <p className="text-[11px] text-[#5A655E] leading-snug mt-0.5">{feat.description}</p>
               </div>
             </div>
           ))}

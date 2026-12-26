@@ -80,7 +80,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="w-full py-3 px-4 bg-[#111111] hover:bg-[#262626] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="w-full py-3 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
             >
               <span>Return to Sign In</span>
               <ArrowRight className="w-4 h-4" />
@@ -159,7 +159,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 bg-[#111111] hover:bg-[#262626] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-3 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>

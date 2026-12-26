@@ -42,6 +42,8 @@ import {
 import { isValidUuid, processPaymentWebhook } from "./server/payments/webhookProcessor.js";
 import {
   formatPaiseInr,
+  getMerchantUpiVpa,
+  getUpiHealthInfo,
   isValidUpiVpa,
   isValidUtr,
   parseUpiBridgePayload,
@@ -1199,10 +1201,19 @@ export function createApp(deps: AppDependencies = {}) {
         return res.status(400).json({ error: "orderId is required." });
       }
 
-      const upiVpa = String(process.env.MERCHANT_UPI_VPA || "").trim();
+      const upiVpa = getMerchantUpiVpa();
       if (!upiVpa || !isValidUpiVpa(upiVpa)) {
+        const issue = !upiVpa ? "missing" : "invalid_format";
+        console.error(
+          `[UPI initiate] MERCHANT_UPI_VPA is ${issue === "missing" ? "not set" : "not a valid UPI ID format (expected name@handle)"}.`
+        );
         return res.status(503).json({
-          error: "MERCHANT_UPI_VPA is missing or invalid in server environment variables.",
+          code: "UPI_NOT_CONFIGURED",
+          issue,
+          error:
+            issue === "missing"
+              ? "UPI payments are temporarily unavailable: MERCHANT_UPI_VPA is not configured on the server. Add it in your environment secrets (e.g. yourname@okicici) and restart."
+              : "UPI payments are temporarily unavailable: MERCHANT_UPI_VPA has an invalid format. Use a valid UPI ID like yourname@okicici without spaces.",
         });
       }
 
@@ -2394,6 +2405,7 @@ Sitemap: ${baseUrl}/sitemap.xml
 
   app.get("/api/health", (_req, res) => {
     const supabaseHealth = getSupabaseHealthInfo();
+    const upiHealth = getUpiHealthInfo();
     res.status(200).json({
       status: "ok",
       database: "supabase",
@@ -2403,6 +2415,8 @@ Sitemap: ${baseUrl}/sitemap.xml
       hasSecretKey: supabaseHealth.hasSecretKey,
       hasPublishableKey: supabaseHealth.hasPublishableKey,
       missingEnvVars: supabaseHealth.missingEnvVars,
+      upiConfigured: upiHealth.upiConfigured,
+      upiConfigIssue: upiHealth.upiConfigIssue,
       vercel: Boolean(process.env.VERCEL),
     });
   });

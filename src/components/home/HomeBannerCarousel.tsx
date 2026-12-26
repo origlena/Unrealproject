@@ -107,13 +107,13 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = ({
 
   if (loading && activeSlides.length === 0) {
     return (
-      <div className="w-full aspect-16/10 sm:aspect-16/9 md:aspect-21/9 min-h-[200px] sm:min-h-[300px] md:min-h-[360px] bg-[#F4F4F1] rounded-xl animate-pulse border border-[#E4E4DF]" />
+      <div className="w-full aspect-16/10 sm:aspect-16/9 md:aspect-21/9 min-h-[200px] sm:min-h-[300px] md:min-h-[360px] bg-[#EDF1EE] rounded-[20px] animate-pulse border border-[#E2E8E4]" />
     );
   }
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-xl bg-[#111111] border border-[#E4E4DF] select-none group"
+      className="relative w-full overflow-hidden rounded-[20px] bg-[#062C15] border border-[#145C2E] select-none group"
       onMouseEnter={() => setIsAutoPlaying(false)}
       onMouseLeave={() => setIsAutoPlaying(true)}
       onTouchStart={handleTouchStart}

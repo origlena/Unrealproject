@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Product } from '../../types';
-import { ShoppingBag, Check, Package } from 'lucide-react';
+import { ShoppingBag, Check, Package, Sparkles } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { WishlistButton } from '../common/WishlistButton';
-import { computeDiscountPercent, extractPrimaryPlatformTag, getTechPills } from '../../utils/storefront';
+import { computeDiscountPercent } from '../../utils/storefront';
 
 interface ProductCardProps {
   product: Product;
@@ -23,23 +23,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const discountPercent = computeDiscountPercent(product.price, product.compareAtPrice);
   const hasDiscount = discountPercent > 0;
   const isOutOfStock = product.stock <= 0;
-  const isLowStock = product.stock > 0 && product.stock <= 5;
   const isNew = Boolean(
     product.createdAt && Date.now() - new Date(product.createdAt).getTime() <= 30 * 24 * 60 * 60 * 1000
   );
 
-  const topLeftBadge = hasDiscount
-    ? { label: `SAVE ${discountPercent}%`, className: 'bg-[#059669] text-white' }
-    : badgeOverride === 'TRENDING' || product.featured
-    ? { label: 'TRENDING', className: 'bg-[#0F172A] text-white' }
+  const topLeftBadge = product.featured || badgeOverride === 'TRENDING'
+    ? { label: 'Bestseller', className: 'bg-[#0B5D2A] text-white' }
     : badgeOverride === 'NEW' || isNew
-    ? { label: 'NEW', className: 'bg-[#1D4ED8] text-white' }
+    ? { label: 'New', className: 'bg-[#4D9A1D] text-white' }
+    : hasDiscount
+    ? { label: `${discountPercent}% OFF`, className: 'bg-[#FEE2E2] text-[#DC2626]' }
     : null;
-
-  const platformTag = extractPrimaryPlatformTag(
-    `${product.name} ${product.categoryName || ''} ${product.shortDescription || ''}`
-  );
-  const techPills = getTechPills(platformTag, product.difficulty, true);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -55,10 +49,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     <article
       id={`product-card-${product.id}`}
       onClick={() => onView(product.slug)}
-      className="group flex flex-col bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#CBD5E1] hover:shadow-[0_10px_28px_rgba(15,23,42,0.06)] transition-all duration-200 overflow-hidden cursor-pointer h-full"
+      className="group flex flex-col bg-white rounded-2xl border border-[#E2E8E4] hover:border-[#0B5D2A]/35 hover:shadow-[0_10px_28px_rgba(6,44,21,0.08)] active:scale-[0.985] transition-[border-color,box-shadow,transform] duration-150 overflow-hidden cursor-pointer h-full"
     >
-      {/* 4:3 Clean Framed Image */}
-      <div className="relative aspect-[4/3] w-full bg-[#F1F5F9] border-b border-[#E2E8F0] overflow-hidden">
+      {/* Clean 4:3 Product Image */}
+      <div className="relative aspect-[4/3] w-full bg-[#F5F7F6] overflow-hidden">
         {product.thumbnail && !imgError ? (
           <img
             src={product.thumbnail}
@@ -67,89 +61,86 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
             referrerPolicy="no-referrer"
             loading="lazy"
+            decoding="async"
           />
         ) : (
-          <div className="w-full h-full technical-grid flex flex-col items-center justify-center p-4 text-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B]">
+          <div className="w-full h-full technical-grid flex flex-col items-center justify-center p-4 text-center gap-1.5">
+            <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8E4] flex items-center justify-center text-[#0B5D2A]">
               <Package className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#64748B]">
-              {product.categoryName || 'HARDWARE KIT'}
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A948E]">
+              {product.categoryName || 'Hardware Kit'}
             </span>
           </div>
         )}
 
-        {/* Top-Left Compact Badge */}
+        {/* Top-Left Pill Badge */}
         {topLeftBadge && (
           <span
-            className={`absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-wider ${topLeftBadge.className}`}
+            className={`absolute top-2 left-2 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide shadow-2xs ${topLeftBadge.className}`}
           >
             {topLeftBadge.label}
           </span>
         )}
 
-        {/* Top-Right Circular Wishlist Heart */}
-        <div className="absolute top-2.5 right-2.5 z-10">
+        {/* Top-Right Wishlist Heart */}
+        <div className="absolute top-2 right-2 z-10">
           <WishlistButton
             type="product"
             id={product.id}
             itemTitle={product.name}
             size="sm"
-            className="bg-white/95 border border-[#E2E8F0] text-[#334155]"
+            className="bg-white/95 border border-[#E2E8E4] text-[#5A655E]"
           />
         </div>
       </div>
 
       {/* Body */}
-      <div className="flex flex-col flex-1 p-4 gap-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#64748B] truncate">
-            {product.categoryName || 'STEM HARDWARE'}
-          </span>
-          <span
-            className={`text-[10px] font-mono font-semibold shrink-0 ${
-              isOutOfStock
-                ? 'text-[#DC2626]'
-                : isLowStock
-                ? 'text-[#EA580C]'
-                : 'text-[#059669]'
-            }`}
-          >
-            {isOutOfStock ? 'Out of stock' : isLowStock ? `${product.stock} left` : 'In Stock'}
-          </span>
-        </div>
-
-        <h3 className="text-[15px] font-bold text-[#0F172A] leading-snug line-clamp-2 min-h-[2.6em] group-hover:text-[#1D4ED8] transition-colors">
+      <div className="flex flex-col flex-1 p-3 sm:p-3.5 gap-1.5">
+        <h3 className="text-[13px] sm:text-sm font-bold text-[#111814] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#0B5D2A] transition-colors">
           {product.name}
         </h3>
 
-        {/* 2 Crisp Technical Pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {techPills.map((pill) => (
-            <span
-              key={pill}
-              className="px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#334155] text-[10px] font-mono font-medium"
-            >
-              {pill}
-            </span>
-          ))}
+        <p className="text-[11px] text-[#5A655E] line-clamp-1">
+          {product.shortDescription || product.categoryName || 'Tested electronics kit'}
+        </p>
+
+        {/* Honest Status Line (no fake ratings) */}
+        <div className="flex items-center justify-between gap-1.5 pt-0.5">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#5A655E] truncate">
+            {isNew ? (
+              <>
+                <Sparkles className="w-3 h-3 text-[#4D9A1D] shrink-0" />
+                <span className="text-[#0B5D2A]">New Launch</span>
+              </>
+            ) : (
+              <span>{product.difficulty || product.categoryName || 'STEM Kit'}</span>
+            )}
+          </span>
+          <span
+            className={`text-[10px] font-semibold shrink-0 ${
+              isOutOfStock ? 'text-[#DC2626]' : 'text-[#0B5D2A]'
+            }`}
+          >
+            {isOutOfStock ? 'Out of stock' : product.stock <= 5 ? `${product.stock} left` : 'In Stock'}
+          </span>
         </div>
 
-        {/* Price Row */}
-        <div className="pt-2.5 mt-auto border-t border-[#E2E8F0] space-y-2.5">
-          <div className="flex items-baseline flex-wrap gap-2">
-            <span className="text-lg font-mono font-bold text-[#0F172A] tabular-nums leading-none">
+        {/* Price + Stacked Full-Width Add Button */}
+        <div className="pt-2 mt-auto space-y-2 border-t border-[#F0F3F1]">
+          <div className="flex items-baseline gap-1.5 flex-wrap">
+            <span className="text-sm sm:text-base font-extrabold text-[#111814] tabular-nums leading-none">
               {product.currency || '₹'}{product.price.toLocaleString('en-IN')}
             </span>
             {hasDiscount && (
-              <>
-                <span className="text-xs font-mono text-[#64748B] line-through tabular-nums">
-                  {product.currency || '₹'}{product.compareAtPrice!.toLocaleString('en-IN')}
-                </span>
-                <span className="px-1.5 py-0.5 rounded bg-[#ECFDF5] text-[#059669] text-[10px] font-mono font-bold tabular-nums">
-                  {discountPercent}% OFF
-                </span>
-              </>
+              <span className="text-[11px] text-[#8A948E] line-through tabular-nums leading-none">
+                {product.currency || '₹'}{product.compareAtPrice!.toLocaleString('en-IN')}
+              </span>
+            )}
+            {hasDiscount && (
+              <span className="ml-auto px-1.5 py-0.5 rounded bg-[#FEE2E2] text-[#DC2626] text-[9px] font-bold tabular-nums leading-none">
+                -{discountPercent}%
+              </span>
             )}
           </div>
 
@@ -158,18 +149,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             id={`add-to-cart-btn-${product.id}`}
             onClick={handleAddToCart}
             disabled={isOutOfStock}
-            className={`w-full h-10 px-4 rounded-xl text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+            className={`w-full h-9 px-3 rounded-xl text-xs font-bold transition-[background-color,transform] duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
               isOutOfStock
-                ? 'bg-[#F1F5F9] text-[#64748B] border border-[#E2E8F0] cursor-not-allowed'
+                ? 'bg-[#EDF1EE] text-[#8A948E] cursor-not-allowed'
                 : added
-                ? 'bg-[#059669] text-white cursor-pointer'
-                : 'bg-[#0F172A] hover:bg-[#1E293B] text-white cursor-pointer'
+                ? 'bg-[#4D9A1D] text-white cursor-pointer active:scale-[0.97]'
+                : 'bg-[#0B5D2A] hover:bg-[#07421D] text-white cursor-pointer active:scale-[0.97]'
             }`}
           >
             {added ? (
               <>
                 <Check className="w-3.5 h-3.5" />
-                <span>Added to Cart</span>
+                <span>Added</span>
               </>
             ) : isOutOfStock ? (
               <span>Sold Out</span>

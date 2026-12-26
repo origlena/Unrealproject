@@ -1,8 +1,19 @@
 import React, { useState } from 'react';
 import { Order } from '../../types';
+import { paymentService } from '../../services/paymentService';
 import { EmptyState } from '../common/EmptyState';
-import { Badge } from '../common/Badge';
-import { Package, Truck, FileText, BookOpen, Copy, Check, CreditCard } from 'lucide-react';
+import {
+  Package,
+  Truck,
+  FileText,
+  BookOpen,
+  Copy,
+  Check,
+  CreditCard,
+  Loader2,
+  ChevronRight,
+  AlertCircle,
+} from 'lucide-react';
 
 interface OrdersTabProps {
   orders: Order[];
@@ -10,89 +21,134 @@ interface OrdersTabProps {
   navigate: (path: string) => void;
 }
 
+type OrderFilter = 'all' | 'processing' | 'shipped' | 'delivered';
+
 export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate }) => {
-  const [filter, setFilter] = useState<'all' | 'active' | 'delivered'>('all');
+  const [filter, setFilter] = useState<OrderFilter>('all');
   const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const handleCopyOrderId = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(id);
+    void navigator.clipboard.writeText(id);
     setCopiedOrderId(id);
     setTimeout(() => setCopiedOrderId(null), 2000);
   };
 
+  const handleCompletePayment = async (orderId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      setPayError(null);
+      setPayingOrderId(orderId);
+      const session = await paymentService.initiateUpiPayment(orderId);
+      navigate(`/pay/${session.sessionId}`);
+    } catch (err: any) {
+      setPayError(err?.message || 'Unable to start UPI payment session.');
+    } finally {
+      setPayingOrderId(null);
+    }
+  };
+
   const filteredOrders = orders.filter((order) => {
     if (filter === 'delivered') return order.orderStatus === 'delivered';
-    if (filter === 'active') return order.orderStatus !== 'delivered' && order.orderStatus !== 'cancelled';
+    if (filter === 'shipped') return order.orderStatus === 'shipped';
+    if (filter === 'processing') {
+      return order.orderStatus !== 'delivered' && order.orderStatus !== 'shipped' && order.orderStatus !== 'cancelled';
+    }
     return true;
   });
 
-  const getOrderPill = (order: Order) => {
+  const getStatusStyle = (order: Order) => {
     const isPaid = order.paymentStatus === 'paid' || order.paymentStatus === 'verified';
     const isFailed = order.paymentStatus === 'failed' || order.paymentStatus === 'rejected';
-    const isRefunded = order.paymentStatus === 'refunded';
-
     if (order.orderStatus === 'delivered') {
-      return <Badge variant="emerald" size="sm">Delivered</Badge>;
-    }
-    if (order.orderStatus === 'cancelled') {
-      return <Badge variant="rose" size="sm">Cancelled</Badge>;
+      return { label: 'Delivered', className: 'bg-[#E8F5EC] text-[#0B5D2A]' };
     }
     if (order.orderStatus === 'shipped') {
-      return <Badge variant="blue" size="sm">Dispatched</Badge>;
+      return { label: 'Shipped', className: 'bg-[#DBEAFE] text-[#1D4ED8]' };
     }
-    if (isPaid) {
-      return <Badge variant="emerald" size="sm">Paid &amp; Confirmed</Badge>;
-    }
-    if (isRefunded) {
-      return <Badge variant="stone" size="sm">Refunded</Badge>;
+    if (order.orderStatus === 'cancelled') {
+      return { label: 'Cancelled', className: 'bg-[#FEE2E2] text-[#DC2626]' };
     }
     if (isFailed) {
-      return <Badge variant="rose" size="sm">Payment Failed</Badge>;
+      return { label: 'Payment Failed', className: 'bg-[#FEE2E2] text-[#DC2626]' };
     }
-    return <Badge variant="amber" size="sm">Pending Payment</Badge>;
+    if (isPaid) {
+      return { label: 'Processing', className: 'bg-[#FEF3C7] text-[#B45309]' };
+    }
+    return { label: 'Processing', className: 'bg-[#FEF3C7] text-[#B45309]' };
   };
 
-  const activeCount = orders.filter((o) => o.orderStatus !== 'delivered' && o.orderStatus !== 'cancelled').length;
+  const processingCount = orders.filter(
+    (o) => o.orderStatus !== 'delivered' && o.orderStatus !== 'shipped' && o.orderStatus !== 'cancelled'
+  ).length;
+  const shippedCount = orders.filter((o) => o.orderStatus === 'shipped').length;
   const deliveredCount = orders.filter((o) => o.orderStatus === 'delivered').length;
+
+  const FILTER_ITEMS: Array<{ key: OrderFilter; label: string }> = [
+    { key: 'all', label: `All (${orders.length})` },
+    { key: 'processing', label: `Processing (${processingCount})` },
+    { key: 'shipped', label: `Shipped (${shippedCount})` },
+    { key: 'delivered', label: `Delivered (${deliveredCount})` },
+  ];
 
   return (
     <div className="space-y-4">
-      {/* Compact Header & Filter Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-[#111111]">Orders &amp; Kits</h2>
-          <p className="text-xs text-[#5C5C56]">
+          <h2 className="text-base font-extrabold text-[#111814]">My Orders</h2>
+          <p className="text-xs text-[#5A655E]">
             Track dispatches, open digital labs, and download receipts.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 bg-white border border-[#E4E4DF] p-1 rounded-lg self-start sm:self-auto">
-          {[
-            { key: 'all' as const, label: `All (${orders.length})` },
-            { key: 'active' as const, label: `Active (${activeCount})` },
-            { key: 'delivered' as const, label: `Delivered (${deliveredCount})` },
-          ].map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setFilter(item.key)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
-                filter === item.key
-                  ? 'bg-[#111111] text-white'
-                  : 'text-[#5C5C56] hover:text-[#111111]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {FILTER_ITEMS.map((item) => {
+            const active = filter === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setFilter(item.key)}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                  active
+                    ? 'bg-[#0B5D2A] text-white'
+                    : 'bg-white border border-[#E2E8E4] text-[#5A655E] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
+      {payError && (
+        <div className="p-3 rounded-xl bg-[#FEE2E2] text-xs font-semibold text-[#DC2626] flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{payError}</span>
+        </div>
+      )}
+
       {loading ? (
-        <div className="space-y-3 animate-pulse">
+        <div className="space-y-3">
           {[1, 2].map((i) => (
-            <div key={i} className="h-44 bg-white border border-[#E4E4DF] rounded-xl" />
+            <div key={i} className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden">
+              <div className="h-11 skeleton-shimmer border-b border-[#EDF1EE]" />
+              <div className="p-4 flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-xl skeleton-shimmer shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-2/3 rounded skeleton-shimmer" />
+                  <div className="h-3 w-1/3 rounded skeleton-shimmer" />
+                </div>
+                <div className="h-6 w-16 rounded skeleton-shimmer shrink-0" />
+              </div>
+              <div className="px-4 py-2.5 border-t border-[#EDF1EE] flex gap-2">
+                <div className="h-8 w-20 rounded-xl skeleton-shimmer" />
+                <div className="h-8 w-24 rounded-xl skeleton-shimmer" />
+              </div>
+            </div>
           ))}
         </div>
       ) : filteredOrders.length > 0 ? (
@@ -103,122 +159,143 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
             const isPending = !isPaid && !isFailed && order.paymentStatus !== 'refunded';
             const displayRef = (order as Order & { orderNumber?: string }).orderNumber || order.id;
             const currency = order.currency || '₹';
+            const statusStyle = getStatusStyle(order);
+            const firstItem = order.items[0];
+            const firstThumb = (firstItem as { thumbnail?: string; image?: string } | undefined)?.thumbnail ||
+              (firstItem as { thumbnail?: string; image?: string } | undefined)?.image;
 
             return (
               <div
                 key={order.id}
-                className="bg-white border border-[#E4E4DF] hover:border-[#C8C8C0] rounded-xl overflow-hidden transition-colors"
+                onClick={() => navigate(`/orders/${order.id}`)}
+                className="bg-white border border-[#E2E8E4] hover:border-[#0B5D2A]/40 rounded-2xl overflow-hidden transition-colors cursor-pointer"
               >
-                {/* Header: Mono Order ID + Copy + Date + Status Pill */}
-                <div className="px-4 py-3 bg-[#F7F7F5] border-b border-[#E4E4DF] flex flex-wrap items-center justify-between gap-2">
+                {/* Header */}
+                <div className="px-4 py-3 bg-[#F5F7F6] border-b border-[#EDF1EE] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-mono font-bold text-[#111111] select-all truncate">
-                      {displayRef}
+                    <span className="text-xs font-mono font-bold text-[#111814] select-all truncate">
+                      {displayRef.startsWith('#') ? displayRef : `#${displayRef}`}
                     </span>
                     <button
                       type="button"
                       onClick={(e) => handleCopyOrderId(displayRef, e)}
-                      className="p-1 rounded text-[#5C5C56] hover:text-[#111111] hover:bg-white transition-colors cursor-pointer shrink-0"
+                      className="p-1 rounded-md text-[#5A655E] hover:text-[#0B5D2A] hover:bg-white transition-colors cursor-pointer shrink-0"
                       title="Copy Order ID"
                       aria-label="Copy Order ID"
                     >
                       {copiedOrderId === displayRef ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-[#0B5D2A]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
                     </button>
-                    <span className="text-xs font-mono text-[#5C5C56] hidden sm:inline">
+                    <span className="text-[11px] text-[#5A655E] hidden sm:inline">
                       · {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </span>
                   </div>
 
-                  {getOrderPill(order)}
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusStyle.className}`}>
+                    {statusStyle.label}
+                  </span>
                 </div>
 
-                {/* Automated Razorpay Payment Action Strip (only when unpaid/failed) */}
+                {/* Pending / Failed UPI Action Strip */}
                 {(isPending || isFailed) && (
-                  <div className="px-4 py-2.5 border-b border-[#E4E4DF] bg-[#FFF5F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                    <p className="text-[#111111]">
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="px-4 py-2.5 border-b border-[#EDF1EE] bg-[#FEF3C7]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <p className="text-[#92400E] font-medium">
                       {isFailed
-                        ? order.paymentRejectionReason || 'Online payment was not completed. Retry securely via Razorpay.'
-                        : `Payment of ${currency}${order.total.toLocaleString('en-IN')} pending. Complete checkout via Razorpay to confirm dispatch.`}
+                        ? order.paymentRejectionReason || 'Payment was not completed. Retry via UPI.'
+                        : `Payment of ${currency}${order.total.toLocaleString('en-IN')} pending. Complete UPI payment to confirm dispatch.`}
                     </p>
                     <button
                       type="button"
-                      onClick={() => navigate(`/payment/${order.id}`)}
-                      className="h-8 px-3 bg-[#FF4D00] hover:bg-[#E04400] text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-auto transition-colors"
+                      disabled={payingOrderId === order.id}
+                      onClick={(e) => void handleCompletePayment(order.id, e)}
+                      className="h-8 px-3 bg-[#0B5D2A] hover:bg-[#07421D] text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
                     >
-                      <CreditCard className="w-3.5 h-3.5" />
-                      <span>Complete Payment</span>
+                      {payingOrderId === order.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CreditCard className="w-3.5 h-3.5" />
+                      )}
+                      <span>Pay via UPI</span>
                     </button>
                   </div>
                 )}
 
-                {/* Itemized Rows */}
-                <div className="divide-y divide-[#E4E4DF]">
-                  {order.items.map((item, idx) => (
-                    <div key={idx} className="px-4 py-3 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-8 h-8 rounded-lg bg-[#F4F4F1] border border-[#E4E4DF] flex items-center justify-center font-mono text-[11px] font-bold text-[#111111] shrink-0">
-                          ×{item.quantity}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-xs sm:text-sm font-semibold text-[#111111] truncate">
-                            {item.productName}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#5C5C56]">
-                            <span className="font-mono">{currency}{item.price.toLocaleString('en-IN')} ea</span>
-                            {item.productSlug && isPaid && (
-                              <button
-                                type="button"
-                                onClick={() => navigate(`/learn/${item.productSlug}`)}
-                                className="inline-flex items-center gap-1 font-semibold text-[#FF4D00] hover:underline cursor-pointer"
-                              >
-                                <BookOpen className="w-3 h-3" />
-                                Open Lab
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
+                {/* Item Summary */}
+                <div className="px-4 py-3.5 flex items-center gap-3.5">
+                  <div className="w-14 h-14 rounded-xl bg-[#EDF1EE] border border-[#E2E8E4] overflow-hidden shrink-0 flex items-center justify-center">
+                    {firstThumb ? (
+                      <img src={firstThumb} alt={firstItem?.productName || 'Order item'} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                    ) : (
+                      <Package className="w-5 h-5 text-[#0B5D2A]" />
+                    )}
+                  </div>
 
-                      <span className="text-xs sm:text-sm font-mono font-semibold text-[#111111] tabular-nums shrink-0">
-                        {currency}{(item.price * item.quantity).toLocaleString('en-IN')}
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-sm font-bold text-[#111814] truncate">
+                      {firstItem?.productName || 'CraftoLearn Hardware Kit'}
+                      {order.items.length > 1 ? ` + ${order.items.length - 1} more` : ''}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5A655E]">
+                      <span>{order.items.reduce((s, i) => s + i.quantity, 0)} item(s)</span>
+                      <span className="sm:hidden">
+                        · {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                      </span>
+                      {firstItem?.productSlug && isPaid && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/learn/${firstItem.productSlug}`);
+                          }}
+                          className="inline-flex items-center gap-1 font-bold text-[#0B5D2A] hover:underline cursor-pointer"
+                        >
+                          <BookOpen className="w-3 h-3" />
+                          Open Lab
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0 flex items-center gap-2">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-[#8A948E] block leading-none">
+                        Total
+                      </span>
+                      <span className="text-sm sm:text-base font-extrabold text-[#111814] tabular-nums">
+                        {currency}{order.total.toLocaleString('en-IN')}
                       </span>
                     </div>
-                  ))}
+                    <ChevronRight className="w-4 h-4 text-[#8A948E]" />
+                  </div>
                 </div>
 
-                {/* Footer: Actions Left + Bold Mono Total Right */}
-                <div className="px-4 py-3 border-t border-[#E4E4DF] bg-[#F7F7F5] flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/track-order/${displayRef}`)}
-                      className="h-8 px-3 bg-white hover:bg-[#F4F4F1] border border-[#E4E4DF] hover:border-[#C8C8C0] text-[#111111] text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Truck className="w-3.5 h-3.5 text-[#5C5C56]" />
-                      <span>Track</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/orders/${order.id}`)}
-                      className="h-8 px-3 bg-[#111111] hover:bg-[#262626] text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>Receipt</span>
-                    </button>
-                  </div>
-
-                  <div className="text-right">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#5C5C56] block leading-none">
-                      Total
-                    </span>
-                    <span className="text-sm sm:text-base font-mono font-bold text-[#111111] tabular-nums">
-                      {currency}{order.total.toLocaleString('en-IN')}
-                    </span>
-                  </div>
+                {/* Footer Actions */}
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="px-4 py-2.5 border-t border-[#EDF1EE] flex items-center gap-2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/track-order/${displayRef}`)}
+                    className="h-8 px-3 bg-[#E8F5EC] hover:bg-[#D5EEDD] text-[#0B5D2A] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Truck className="w-3.5 h-3.5" />
+                    <span>Track</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/orders/${order.id}`)}
+                    className="h-8 px-3 bg-white hover:bg-[#F5F7F6] border border-[#E2E8E4] text-[#111814] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-[#5A655E]" />
+                    <span>View Details</span>
+                  </button>
                 </div>
               </div>
             );
@@ -234,7 +311,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
               : "You haven't placed any hardware orders yet."
           }
           actionText="Explore Kits"
-          onAction={() => navigate('/projects')}
+          onAction={() => navigate('/shop')}
         />
       )}
     </div>

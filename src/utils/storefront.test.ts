@@ -1,13 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildAuthUrl,
   buildUnifiedCatalog,
+  clampCartQuantity,
   computeDiscountPercent,
   filterUnifiedCatalog,
+  getSafeNextPath,
+  parseCheckoutPaymentMode,
   partitionHomepageSections,
   shouldHideMobileBottomNav,
   shouldShowWhatsAppFab,
 } from './storefront';
+import { SwrCache } from './catalogCache';
 import type { Product, Project } from '../types';
 
 function makeProduct(overrides: Partial<Product>): Product {
@@ -114,3 +119,60 @@ test('route visibility predicates hide bottom nav on checkout, pay, auth, and ad
   assert.equal(shouldShowWhatsAppFab('/pay/abc'), false);
   assert.equal(shouldShowWhatsAppFab('/admin'), false);
 });
+
+test('getSafeNextPath and buildAuthUrl preserve valid return routes and block unsafe/loop targets', () => {
+  assert.equal(getSafeNextPath('?next=%2Fcheckout'), '/checkout');
+  assert.equal(getSafeNextPath('?redirect=%2Faccount%3Ftab%3Dorders'), '/account?tab=orders');
+  assert.equal(getSafeNextPath('?next=%2F%2Fevil.com'), null);
+  assert.equal(getSafeNextPath('?next=%2F%5Cevil.com'), null);
+  assert.equal(getSafeNextPath('?next=https%3A%2F%2Fevil.com'), null);
+  assert.equal(getSafeNextPath('?next=%2Flogin'), null);
+  assert.equal(getSafeNextPath('?next=%2Fsignup%3Ffoo%3D1'), null);
+
+  assert.equal(buildAuthUrl('/login', '/checkout'), '/login?next=%2Fcheckout');
+  assert.equal(buildAuthUrl('/signup', '//evil.com'), '/signup');
+  assert.equal(buildAuthUrl('/login', '/login'), '/login');
+});
+
+test('clampCartQuantity enforces integer bounds against stock', () => {
+  assert.equal(clampCartQuantity(3, 5), 3);
+  assert.equal(clampCartQuantity(10, 4), 4);
+  assert.equal(clampCartQuantity(2.9, 5), 2);
+  assert.equal(clampCartQuantity(1, 0), 0);
+  assert.equal(clampCartQuantity(-3, 5), 0);
+  assert.equal(clampCartQuantity(NaN, 5), 0);
+});
+
+test('parseCheckoutPaymentMode accepts known modes and defaults to upi_app', () => {
+  assert.equal(parseCheckoutPaymentMode('?mode=qr'), 'qr');
+  assert.equal(parseCheckoutPaymentMode('?mode=utr'), 'utr');
+  assert.equal(parseCheckoutPaymentMode('?mode=upi_app'), 'upi_app');
+  assert.equal(parseCheckoutPaymentMode('?mode=unknown'), 'upi_app');
+  assert.equal(parseCheckoutPaymentMode(''), 'upi_app');
+});
+
+test('SwrCache serves fresh hits, deduplicates in-flight fetches, and invalidates cleanly', async () => {
+  const cache = new SwrCache<string[]>({ ttlMs: 1_000, staleMs: 5_000 });
+  let calls = 0;
+  const fetcher = async () => {
+    calls += 1;
+    await new Promise((r) => setTimeout(r, 10));
+    return [`v${calls}`];
+  };
+
+  const [a, b] = await Promise.all([cache.getOrFetch(fetcher), cache.getOrFetch(fetcher)]);
+  assert.deepEqual(a, ['v1']);
+  assert.deepEqual(b, ['v1']);
+  assert.equal(calls, 1);
+
+  const hit = await cache.getOrFetch(fetcher);
+  assert.deepEqual(hit, ['v1']);
+  assert.equal(calls, 1);
+
+  cache.invalidate();
+  assert.equal(cache.peek(), null);
+  const refreshed = await cache.getOrFetch(fetcher);
+  assert.deepEqual(refreshed, ['v2']);
+  assert.equal(calls, 2);
+});
+

@@ -260,17 +260,17 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
   return (
     <div id="student-dashboard" className="space-y-8">
       {/* 1. Welcome & Highlights Banner */}
-      <div className="relative overflow-hidden rounded-xl border border-[#E4E4DF] bg-gradient-to-br from-teal-900 via-teal-800 to-stone-900 text-white p-6 sm:p-8 shadow-sm">
+      <div className="relative overflow-hidden rounded-xl border border-[#E2E8E4] bg-gradient-to-br from-[#062C15] via-[#093A1C] to-[#0E4D24] text-white p-6 sm:p-8 shadow-sm">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4F4F1]0/20 border border-teal-400/30 text-teal-200 text-xs font-bold tracking-wide">
-              <Sparkles className="w-3.5 h-3.5 text-teal-300" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#86EFAC]/30 text-[#E8F5EC] text-xs font-bold tracking-wide">
+              <Sparkles className="w-3.5 h-3.5 text-[#86EFAC]" />
               <span>Student Maker Space</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Welcome back, {userProfile.name || 'Maker'}!
             </h2>
-            <p className="text-teal-100/90 text-xs sm:text-sm leading-relaxed">
+            <p className="text-[#C8E0D1] text-xs sm:text-sm leading-relaxed">
               Track your interactive lab builds, access pre-configured pinout diagnostics, and download verified STEM credentials.
             </p>
           </div>
@@ -281,7 +281,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
               <span className="text-2xl sm:text-3xl font-black text-white block">
                 {enrolledProjects.length}
               </span>
-              <span className="text-[11px] font-semibold text-teal-200 uppercase tracking-wider block mt-0.5">
+              <span className="text-[11px] font-semibold text-[#B8D4C2] uppercase tracking-wider block mt-0.5">
                 Kits Enrolled
               </span>
             </div>
@@ -290,7 +290,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
               <span className="text-2xl sm:text-3xl font-black text-emerald-300 block">
                 {certificates.length}
               </span>
-              <span className="text-[11px] font-semibold text-teal-200 uppercase tracking-wider block mt-0.5">
+              <span className="text-[11px] font-semibold text-[#B8D4C2] uppercase tracking-wider block mt-0.5">
                 Certificates
               </span>
             </div>
@@ -335,7 +335,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F4F4F1] text-[#111111] border border-[#E4E4DF]">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EDF1EE] text-[#111814] border border-[#E2E8E4]">
                         {project.difficulty}
                       </span>
                       <span className="text-xs text-stone-500 font-medium">
@@ -355,11 +355,11 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs font-semibold text-stone-600">
                     <span>Lab Progress</span>
-                    <span className="text-[#111111] font-bold">{percent}%</span>
+                    <span className="text-[#111814] font-bold">{percent}%</span>
                   </div>
                   <div className="h-2 w-full bg-stone-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#111111] rounded-full transition-all duration-500"
+                      className="h-full bg-[#0B5D2A] rounded-full transition-all duration-500"
                       style={{ width: `${percent}%` }}
                     ></div>
                   </div>
@@ -377,7 +377,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                   <button
                     type="button"
                     onClick={() => navigate(`/learn/${project.slug}`)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#111111] hover:bg-[#262626] text-white transition-colors cursor-pointer shadow-2xs"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0B5D2A] hover:bg-[#07421D] text-white transition-colors cursor-pointer shadow-2xs"
                   >
                     <span>Resume Lab</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -391,14 +391,14 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
 
       {/* 3. Ready to Start Projects (If user purchased a kit but hasn't launched it yet) */}
       {readyToStartProjects.length > 0 && inProgressProjects.length === 0 && completedProjects.length === 0 && (
-        <div className="p-6 bg-[#F4F4F1] rounded-xl border border-[#E4E4DF] space-y-4">
+        <div className="p-6 bg-[#EDF1EE] rounded-xl border border-[#E2E8E4] space-y-4">
           <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-[#111111] text-white shrink-0">
+            <div className="p-2.5 rounded-xl bg-[#0B5D2A] text-white shrink-0">
               <Package className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-teal-950 text-base">Your kit is ready to assemble!</h4>
-              <p className="text-xs sm:text-sm text-[#111111] mt-0.5">
+              <h4 className="font-bold text-[#062C15] text-base">Your kit is ready to assemble!</h4>
+              <p className="text-xs sm:text-sm text-[#111814] mt-0.5">
                 You have unlocked verified access for <strong>{readyToStartProjects[0].project.title}</strong>. Launch the step-by-step interactive lab whenever your parts arrive.
               </p>
             </div>
@@ -408,7 +408,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
             <button
               type="button"
               onClick={() => navigate(`/learn/${readyToStartProjects[0].project.slug}`)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#111111] hover:bg-[#262626] text-white shadow-xs cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#0B5D2A] hover:bg-[#07421D] text-white shadow-xs cursor-pointer transition-colors"
             >
               <span>Launch First Interactive Lab</span>
               <ArrowRight className="w-4 h-4" />
@@ -420,7 +420,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
       {/* 4. Empty State (When user has 0 kits enrolled) */}
       {enrolledProjects.length === 0 && (
         <div className="bg-white rounded-xl border border-stone-200/90 p-8 sm:p-12 text-center space-y-6 shadow-xs">
-          <div className="w-16 h-16 rounded-xl bg-[#F4F4F1] border border-teal-100 flex items-center justify-center text-[#111111] mx-auto">
+          <div className="w-16 h-16 rounded-xl bg-[#EDF1EE] border border-[#C6E6D0] flex items-center justify-center text-[#111814] mx-auto">
             <BookOpen className="w-8 h-8" />
           </div>
 
@@ -435,7 +435,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
             <button
               type="button"
               onClick={() => navigate('/projects')}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl text-xs sm:text-sm font-bold bg-[#111111] hover:bg-[#262626] text-white transition-colors cursor-pointer shadow-xs"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl text-xs sm:text-sm font-bold bg-[#0B5D2A] hover:bg-[#07421D] text-white transition-colors cursor-pointer shadow-xs"
             >
               Explore STEM Projects &rarr;
             </button>
@@ -468,7 +468,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                 onClick={() => setFilterState('all')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                   filterState === 'all'
-                    ? 'bg-[#111111] text-white'
+                    ? 'bg-[#0B5D2A] text-white'
                     : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                 }`}
               >
@@ -479,7 +479,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                 onClick={() => setFilterState('in_progress')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                   filterState === 'in_progress'
-                    ? 'bg-[#111111] text-white'
+                    ? 'bg-[#0B5D2A] text-white'
                     : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                 }`}
               >
@@ -490,7 +490,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                 onClick={() => setFilterState('ready_to_start')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                   filterState === 'ready_to_start'
-                    ? 'bg-[#111111] text-white'
+                    ? 'bg-[#0B5D2A] text-white'
                     : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                 }`}
               >
@@ -501,7 +501,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                 onClick={() => setFilterState('completed')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                   filterState === 'completed'
-                    ? 'bg-[#111111] text-white'
+                    ? 'bg-[#0B5D2A] text-white'
                     : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                 }`}
               >
@@ -536,12 +536,12 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                     {/* Status Badge */}
                     <div className="absolute top-2.5 right-2.5">
                       {status === 'completed' ? (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#111111] text-white shadow-xs inline-flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#0B5D2A] text-white shadow-xs inline-flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" />
                           Completed
                         </span>
                       ) : status === 'in_progress' ? (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#111111] text-white shadow-xs">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#0B5D2A] text-white shadow-xs">
                           {percent}% Done
                         </span>
                       ) : (
@@ -554,7 +554,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
 
                   {/* Body */}
                   <div className="p-4 space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#111111]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#111814]">
                       {project.category || 'STEM Kit'}
                     </span>
                     <h4 className="font-bold text-stone-900 text-sm leading-snug line-clamp-1">
@@ -589,7 +589,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                     <button
                       type="button"
                       onClick={() => navigate(`/learn/${project.slug}`)}
-                      className="px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-[#262626] text-white text-xs font-bold transition-colors inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                      className="px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold transition-colors inline-flex items-center gap-1 cursor-pointer shadow-2xs"
                     >
                       <span>{status === 'in_progress' ? 'Continue' : 'Open Lab'}</span>
                       <ArrowRight className="w-3 h-3" />
@@ -621,7 +621,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab && setActiveTab('certificates')}
-              className="text-xs font-bold text-[#111111] hover:text-teal-900 transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-[#111814] hover:text-[#0B5D2A] transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
               <span>View All ({certificates.length})</span>
               <ChevronRight className="w-4 h-4" />
@@ -654,7 +654,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                   <button
                     type="button"
                     onClick={() => navigate(`/verify-certificate/${cert.certificateId}`)}
-                    className="text-stone-600 hover:text-[#111111] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    className="text-stone-600 hover:text-[#111814] font-semibold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>Public Registry</span>
                     <ExternalLink className="w-3 h-3" />
@@ -663,7 +663,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                   <button
                     type="button"
                     onClick={() => navigate(`/certificate/${cert.certificateId}`)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#111111] hover:bg-[#262626] text-white font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] text-white font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
                   >
                     <span>View Certificate</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -724,7 +724,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                   <button
                     type="button"
                     onClick={() => navigate(item.link!)}
-                    className="text-stone-400 hover:text-[#111111] p-1 cursor-pointer shrink-0 transition-colors"
+                    className="text-stone-400 hover:text-[#111814] p-1 cursor-pointer shrink-0 transition-colors"
                     title="View details"
                   >
                     <ChevronRight className="w-4 h-4" />

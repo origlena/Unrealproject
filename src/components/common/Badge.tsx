@@ -16,13 +16,13 @@ export const Badge: React.FC<BadgeProps> = ({
   className = '',
 }) => {
   const dotColors = {
-    orange: 'bg-[#FF4D00]',
-    emerald: 'bg-emerald-500',
+    orange: 'bg-[#4D9A1D]',
+    emerald: 'bg-[#0B5D2A]',
     amber: 'bg-amber-500',
-    blue: 'bg-sky-500',
-    indigo: 'bg-[#111111]',
-    rose: 'bg-rose-500',
-    stone: 'bg-stone-400',
+    blue: 'bg-[#1D4ED8]',
+    indigo: 'bg-[#062C15]',
+    rose: 'bg-[#DC2626]',
+    stone: 'bg-[#8A948E]',
   };
 
   const sizeStyles = {
@@ -32,7 +32,7 @@ export const Badge: React.FC<BadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-lg bg-[#F4F4F1] text-[#111111] border border-[#E4E4DF] whitespace-nowrap ${sizeStyles[size]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-lg bg-[#E8F5EC] text-[#111814] border border-[#D4E8DA] whitespace-nowrap ${sizeStyles[size]} ${className}`}
     >
       {dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColors[variant]}`} />}
       {children}

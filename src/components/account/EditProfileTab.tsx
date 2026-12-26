@@ -30,8 +30,8 @@ interface EditProfileTabProps {
 }
 
 const AVATAR_OPTIONS = [
-  { key: 'teal', label: 'Teal', bg: 'bg-[#0F766E]', border: 'border-[#0F766E]' },
-  { key: 'indigo', label: 'Slate Teal', bg: 'bg-teal-800', border: 'border-teal-800' },
+  { key: 'teal', label: 'Teal', bg: 'bg-[#0B5D2A]', border: 'border-[#0B5D2A]' },
+  { key: 'indigo', label: 'Slate Teal', bg: 'bg-[#0B5D2A]', border: 'border-teal-800' },
   { key: 'emerald', label: 'Emerald', bg: 'bg-emerald-600', border: 'border-emerald-600' },
   { key: 'amber', label: 'Amber', bg: 'bg-amber-500', border: 'border-amber-500' },
   { key: 'rose', label: 'Rose', bg: 'bg-rose-600', border: 'border-rose-600' },
@@ -157,10 +157,10 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
       )}
 
       {/* 1. Profile Avatar & Identity Card */}
-      <div className="bg-white border border-[#E2E8E6] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+      <div className="bg-white border border-[#E2E8E4] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
         <div className="flex items-center gap-2.5 pb-4 border-b border-stone-100">
-          <User className="w-5 h-5 text-[#0F766E]" />
-          <h2 className="text-base font-bold text-[#17201F]">Personal Information & Builder Identity</h2>
+          <User className="w-5 h-5 text-[#0B5D2A]" />
+          <h2 className="text-base font-bold text-[#111814]">Personal Information & Builder Identity</h2>
         </div>
 
         {/* Avatar Color Theme */}
@@ -175,7 +175,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                 type="button"
                 onClick={() => setAvatarColor(opt.key)}
                 className={`w-9 h-9 rounded-full ${opt.bg} transition-all cursor-pointer flex items-center justify-center text-white ${
-                  avatarColor === opt.key ? 'ring-4 ring-teal-200 scale-110' : 'opacity-80 hover:opacity-100'
+                  avatarColor === opt.key ? 'ring-4 ring-[#C6E6D0] scale-110' : 'opacity-80 hover:opacity-100'
                 }`}
                 title={opt.label}
               >
@@ -196,7 +196,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Aditi Sharma"
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-medium"
+              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
             />
           </div>
 
@@ -211,7 +211,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="e.g. 9876543210"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-medium"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
               />
             </div>
           </div>
@@ -223,7 +223,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
             <select
               value={specialization}
               onChange={(e) => setSpecialization(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-medium bg-white"
+              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium bg-white"
             >
               {STEM_SPECIALIZATIONS.map((spec) => (
                 <option key={spec} value={spec}>
@@ -240,7 +240,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
             <select
               value={gradeLevel}
               onChange={(e) => setGradeLevel(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-medium bg-white"
+              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium bg-white"
             >
               {GRADE_LEVELS.map((level) => (
                 <option key={level} value={level}>
@@ -259,20 +259,20 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Tell mentors and other builders about what you love inventing or building..."
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-medium resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium resize-none"
             />
           </div>
         </div>
       </div>
 
       {/* 2. Default Shipping & Delivery Address */}
-      <div className="bg-white border border-[#E2E8E6] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+      <div className="bg-white border border-[#E2E8E4] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-stone-100">
           <div className="flex items-center gap-2.5">
-            <MapPin className="w-5 h-5 text-[#0F766E]" />
+            <MapPin className="w-5 h-5 text-[#0B5D2A]" />
             <div>
-              <h2 className="text-base font-bold text-[#17201F]">Default Shipping Address</h2>
-              <p className="text-xs text-[#64706E]">Auto-filled during kit checkout for express courier delivery.</p>
+              <h2 className="text-base font-bold text-[#111814]">Default Shipping Address</h2>
+              <p className="text-xs text-[#5A655E]">Auto-filled during kit checkout for express courier delivery.</p>
             </div>
           </div>
         </div>
@@ -287,7 +287,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
               value={addressLine1}
               onChange={(e) => setAddressLine1(e.target.value)}
               placeholder="e.g. Flat 402, Sunshine Residency, 12th Main Road"
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-medium"
+              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
             />
           </div>
 
@@ -300,7 +300,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
               value={addressLine2}
               onChange={(e) => setAddressLine2(e.target.value)}
               placeholder="e.g. Near Indiranagar Metro Station"
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-medium"
+              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
             />
           </div>
 
@@ -316,10 +316,10 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                   value={postalCode}
                   onChange={handlePincodeChange}
                   placeholder="700001"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-mono font-bold tracking-wider"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-mono font-bold tracking-wider"
                 />
                 {pincodeLoading && (
-                  <RefreshCw className="w-4 h-4 animate-spin text-[#0F766E] absolute right-3 top-3" />
+                  <RefreshCw className="w-4 h-4 animate-spin text-[#0B5D2A] absolute right-3 top-3" />
                 )}
               </div>
             </div>
@@ -333,7 +333,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="e.g. Kolkata"
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-medium"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
               />
             </div>
 
@@ -346,13 +346,13 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                 value={state}
                 onChange={(e) => setState(e.target.value)}
                 placeholder="e.g. West Bengal"
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E6] focus:outline-hidden focus:ring-2 focus:ring-teal-600 focus:border-[#0F766E] text-sm font-medium"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
               />
             </div>
           </div>
 
           {pincodeFeedback && (
-            <p className="text-xs text-[#0F766E] font-semibold bg-teal-50 p-2.5 rounded-xl border border-teal-100">
+            <p className="text-xs text-[#0B5D2A] font-semibold bg-[#E8F5EC] p-2.5 rounded-xl border border-[#C6E6D0]">
               {pincodeFeedback}
             </p>
           )}
@@ -360,10 +360,10 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
       </div>
 
       {/* 3. Account Security & Provider Card */}
-      <div className="bg-white border border-[#E2E8E6] rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
+      <div className="bg-white border border-[#E2E8E4] rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
         <div className="flex items-center gap-2.5 pb-4 border-b border-stone-100">
           <ShieldCheck className="w-5 h-5 text-emerald-600" />
-          <h2 className="text-base font-bold text-[#17201F]">Account Credentials & Security</h2>
+          <h2 className="text-base font-bold text-[#111814]">Account Credentials & Security</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -390,7 +390,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
         <button
           type="submit"
           disabled={saving}
-          className="h-10 px-6 bg-[#111111] hover:bg-[#262626] disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer"
+          className="h-10 px-6 bg-[#0B5D2A] hover:bg-[#07421D] disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer"
         >
           {saving ? (
             <>

@@ -35,6 +35,8 @@ import {
 import {
   buildLockedUpiIntent,
   formatPaiseInr,
+  getMerchantUpiVpa,
+  getUpiHealthInfo,
   isValidUpiVpa,
   isValidUtr,
   parseAmountToPaise,
@@ -658,7 +660,13 @@ describe('Unique-Paise UPI Bridge Gateway (Integer Paise, UTR, HMAC & Auth Guard
     assert.equal(isValidUtr(''), false);
 
     assert.equal(isValidUpiVpa('craftolearn@okicici'), true);
+    assert.equal(isValidUpiVpa('craftolearn@ybl2'), true);
     assert.equal(isValidUpiVpa('not-a-vpa'), false);
+    assert.equal(getMerchantUpiVpa('  "craftolearn@okicici"  '), 'craftolearn@okicici');
+    assert.equal(getMerchantUpiVpa("'shop@ybl'"), 'shop@ybl');
+    assert.deepEqual(getUpiHealthInfo(''), { upiConfigured: false, upiConfigIssue: 'missing' });
+    assert.deepEqual(getUpiHealthInfo('bad-vpa'), { upiConfigured: false, upiConfigIssue: 'invalid_format' });
+    assert.deepEqual(getUpiHealthInfo('"craftolearn@okicici"'), { upiConfigured: true, upiConfigIssue: null });
 
     const intent = buildLockedUpiIntent({
       vpa: 'craftolearn@okicici',

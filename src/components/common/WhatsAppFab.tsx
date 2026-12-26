@@ -1,7 +1,7 @@
 import React from 'react';
 import { MessageCircle } from 'lucide-react';
 import { getWhatsAppHref } from '../../config/brand';
-import { shouldShowWhatsAppFab } from '../../utils/storefront';
+import { shouldHideMobileBottomNav, shouldShowWhatsAppFab } from '../../utils/storefront';
 
 interface WhatsAppFabProps {
   currentPath: string;
@@ -20,10 +20,15 @@ export const WhatsAppFab: React.FC<WhatsAppFabProps> = ({ currentPath, navigate 
   const normalizedPath = (currentPath || '/').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
   const isProductDetail =
     normalizedPath.startsWith('/products/') || normalizedPath.startsWith('/product/');
-  const mobileBottomClass = isProductDetail ? 'bottom-[132px]' : 'bottom-[76px]';
+  const hasBottomNav = !shouldHideMobileBottomNav(currentPath);
+  const mobileBottomClass = isProductDetail
+    ? 'bottom-[140px]'
+    : hasBottomNav
+    ? 'bottom-[76px]'
+    : 'bottom-5';
 
   const fabClasses =
-    `fixed z-40 ${mobileBottomClass} right-4 md:bottom-6 md:right-6 w-12 h-12 rounded-full bg-[#059669] hover:bg-[#047857] text-white shadow-[0_8px_24px_rgba(5,150,105,0.32)] flex items-center justify-center transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#059669] cursor-pointer`;
+    `fixed z-40 ${mobileBottomClass} right-4 md:bottom-6 md:right-6 w-12 h-12 rounded-full bg-[#0B5D2A] hover:bg-[#07421D] text-white shadow-[0_8px_24px_rgba(11,93,42,0.32)] flex items-center justify-center transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2A] cursor-pointer`;
 
   if (href) {
     return (

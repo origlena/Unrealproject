@@ -6,8 +6,13 @@ import {
   storeUpdate,
 } from '../lib/supabaseStore';
 import { Project } from '../types';
+import { SwrCache } from '../utils/catalogCache';
 
 const PROJECTS = 'projects';
+const publishedProjectsCache = new SwrCache<Project[]>({
+  ttlMs: 60_000,
+  staleMs: 5 * 60_000,
+});
 
 const mapProject = (data: Record<string, any>): Project => ({
   id: data.id || '',
@@ -71,15 +76,34 @@ const mapProject = (data: Record<string, any>): Project => ({
 });
 
 export const projectService = {
-  async getPublishedProjects(): Promise<Project[]> {
+  getCachedPublishedProjects(): Project[] | null {
+    return publishedProjectsCache.peek();
+  },
+
+  getCachedProjectById(id: string): Project | null {
+    const cached = publishedProjectsCache.peek();
+    if (!cached) return null;
+    return cached.find((p) => p.id === id) || null;
+  },
+
+  invalidateCache(): void {
+    publishedProjectsCache.invalidate();
+  },
+
+  async getPublishedProjects(options?: { forceRefresh?: boolean }): Promise<Project[]> {
     try {
-      const list = (await storeList(PROJECTS))
-        .map(mapProject)
-        .filter((p) => p.status === 'published');
-      return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      return await publishedProjectsCache.getOrFetch(
+        async () => {
+          const list = (await storeList(PROJECTS))
+            .map(mapProject)
+            .filter((p) => p.status === 'published');
+          return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        },
+        { force: options?.forceRefresh }
+      );
     } catch (error) {
       console.error('Error fetching published projects:', error);
-      return [];
+      return publishedProjectsCache.peek() || [];
     }
   },
 
@@ -95,6 +119,9 @@ export const projectService = {
 
   async getProjectBySlug(slug: string): Promise<Project | null> {
     try {
+      const published = await this.getPublishedProjects();
+      const hit = published.find((p) => p.slug === slug || p.id === slug);
+      if (hit) return hit;
       const all = (await storeList(PROJECTS)).map(mapProject);
       return all.find((p) => p.slug === slug || p.id === slug) || null;
     } catch (error) {
@@ -105,8 +132,10 @@ export const projectService = {
 
   async getProjectById(id: string): Promise<Project | null> {
     try {
+      const cached = publishedProjectsCache.peek()?.find((p) => p.id === id);
+      if (cached && publishedProjectsCache.isFresh()) return cached;
       const doc = await storeGet(PROJECTS, id);
-      return doc ? mapProject(doc) : null;
+      return doc ? mapProject(doc) : cached || null;
     } catch (error) {
       console.error('Error getting project by id:', error);
       return null;
@@ -115,14 +144,17 @@ export const projectService = {
 
   async createProject(data: Omit<Project, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
     const created = await storeCreate(PROJECTS, data);
+    publishedProjectsCache.invalidate();
     return created.id;
   },
 
   async updateProject(id: string, data: Partial<Project>): Promise<void> {
     await storeUpdate(PROJECTS, id, data);
+    publishedProjectsCache.invalidate();
   },
 
   async deleteProject(id: string): Promise<void> {
     await storeDelete(PROJECTS, id);
+    publishedProjectsCache.invalidate();
   },
 };

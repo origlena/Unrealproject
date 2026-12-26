@@ -29,7 +29,7 @@ export const UsedInProjects: React.FC<UsedInProjectsProps> = ({ product, navigat
       }
     };
 
-    loadProjects();
+    void loadProjects();
     return () => {
       isMounted = false;
     };
@@ -40,38 +40,37 @@ export const UsedInProjects: React.FC<UsedInProjectsProps> = ({ product, navigat
   }
 
   return (
-    <div id="used-in-projects-section" className="bg-white rounded-2xl border border-stone-200/90 p-6 sm:p-8 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-stone-100">
+    <div id="used-in-projects-section" className="bg-white rounded-2xl border border-[#E2E8E4] p-5 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E8E4]">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-teal-50 border border-teal-100 text-teal-800 text-xs font-bold uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8F5EC] text-[#0B5D2A] text-[10px] font-bold uppercase tracking-wider mb-1.5">
+            <Sparkles className="w-3 h-3" />
             Interactive Learning Kits
           </div>
-          <h3 className="text-xl font-bold text-stone-900">Featured in STEM Projects</h3>
-          <p className="text-stone-600 text-xs sm:text-sm mt-1">
-            This component is a core hardware part in {projects.length} guided CraftoLearn build {projects.length === 1 ? 'kit' : 'kits'}.
+          <h3 className="text-lg font-extrabold text-[#111814]">Featured in STEM Projects</h3>
+          <p className="text-[#5A655E] text-xs mt-0.5">
+            Core hardware part inside {projects.length} guided CraftoLearn build {projects.length === 1 ? 'kit' : 'kits'}.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => navigate('/projects')}
-          className="text-teal-700 hover:text-teal-900 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          className="text-[#0B5D2A] hover:text-[#07421D] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
         >
-          <span>All STEM Projects</span>
-          <ArrowRight className="w-4 h-4" />
+          <span>All Projects</span>
+          <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
         {projects.map((project) => (
           <div
             key={project.id}
             onClick={() => navigate(`/projects/${project.slug}`)}
-            className="group rounded-xl border border-stone-200/80 bg-[#FAFAF8] hover:bg-white hover:border-teal-300 hover:shadow-md transition-all cursor-pointer flex flex-col overflow-hidden"
+            className="group rounded-xl border border-[#E2E8E4] bg-[#F5F7F6] hover:bg-white hover:border-[#0B5D2A]/40 transition-all cursor-pointer flex flex-col overflow-hidden"
           >
-            {/* Image */}
-            <div className="relative aspect-16/9 bg-stone-100 overflow-hidden border-b border-stone-200/60">
+            <div className="relative aspect-16/9 bg-[#EDF1EE] overflow-hidden">
               {project.coverImage || project.thumbnail ? (
                 <img
                   src={project.coverImage || project.thumbnail}
@@ -80,36 +79,35 @@ export const UsedInProjects: React.FC<UsedInProjectsProps> = ({ product, navigat
                   loading="lazy"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-stone-400">
-                  <BookOpen className="w-8 h-8" />
+                <div className="w-full h-full flex items-center justify-center text-[#8A948E]">
+                  <BookOpen className="w-7 h-7" />
                 </div>
               )}
 
-              <div className="absolute top-2.5 left-2.5">
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white/90 backdrop-blur-xs text-stone-800 shadow-2xs border border-stone-200/80">
+              <div className="absolute top-2 left-2">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/95 text-[#111814] border border-[#E2E8E4]">
                   {project.difficulty}
                 </span>
               </div>
             </div>
 
-            {/* Content */}
-            <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+            <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
               <div>
-                <h4 className="font-bold text-stone-900 text-sm group-hover:text-teal-800 transition-colors line-clamp-1">
+                <h4 className="font-bold text-[#111814] text-sm group-hover:text-[#0B5D2A] transition-colors line-clamp-1">
                   {project.title}
                 </h4>
-                <p className="text-xs text-stone-600 line-clamp-2 mt-1 leading-relaxed">
+                <p className="text-xs text-[#5A655E] line-clamp-2 mt-0.5 leading-relaxed">
                   {project.shortDescription || project.description}
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-stone-200/60 flex items-center justify-between text-xs text-stone-500">
+              <div className="pt-2 border-t border-[#E2E8E4] flex items-center justify-between text-[11px] text-[#5A655E]">
                 <div className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-stone-400" />
+                  <Clock className="w-3 h-3 text-[#8A948E]" />
                   <span>{project.estimatedBuildTime || project.estimatedTime || '2-3 hrs'}</span>
                 </div>
 
-                <span className="text-teal-700 font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
+                <span className="text-[#0B5D2A] font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
                   View Kit &rarr;
                 </span>
               </div>

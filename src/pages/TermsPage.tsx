@@ -77,7 +77,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="px-6 py-2.5 bg-[#111111] text-white font-bold text-xs rounded-xl hover:bg-[#262626] transition-colors cursor-pointer"
+          className="px-6 py-2.5 bg-[#0B5D2A] text-white font-bold text-xs rounded-xl hover:bg-[#07421D] transition-colors cursor-pointer"
         >
           Return Home
         </button>

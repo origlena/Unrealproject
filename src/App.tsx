@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -7,64 +7,141 @@ import { Header } from './components/common/Header';
 import { Footer } from './components/common/Footer';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { WhatsAppFab } from './components/common/WhatsAppFab';
+import { PageSkeleton } from './components/common/PageSkeleton';
 import { shouldHideMobileBottomNav } from './utils/storefront';
 
-// Pages
+// Core first-paint routes (eagerly loaded for instant navigation)
 import { HomePage } from './pages/HomePage';
 import { ShopPage } from './pages/ShopPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ProjectsPage } from './pages/ProjectsPage';
-import { ProjectDetailPage } from './pages/ProjectDetailPage';
-import { DirectKitOrderPage } from './pages/DirectKitOrderPage';
-import { LearnPage } from './pages/LearnPage';
-import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
-import { OrderDetailsPage } from './pages/OrderDetailsPage';
-import { PaymentSessionPage } from './pages/PaymentSessionPage';
-import { TrackOrderPage } from './pages/TrackOrderPage';
-import { AboutPage } from './pages/AboutPage';
-import { FaqPage } from './pages/FaqPage';
-import { ContactPage } from './pages/ContactPage';
-import { ShippingPage } from './pages/ShippingPage';
-import { ReturnsPage } from './pages/ReturnsPage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { TermsPage } from './pages/TermsPage';
 import { CartPage } from './pages/CartPage';
-import { CheckoutPage } from './pages/CheckoutPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { AccountPage } from './pages/AccountPage';
-import { AdminPage } from './pages/AdminPage';
-import { CertificateVerificationPage } from './pages/CertificateVerificationPage';
-import { CertificateViewPage } from './pages/CertificateViewPage';
-import { DigitalLabPage } from './pages/DigitalLabPage';
+
+// Lazy-loaded heavy secondary & transactional routes
+const ProjectDetailPage = lazy(() =>
+  import('./pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage }))
+);
+const DirectKitOrderPage = lazy(() =>
+  import('./pages/DirectKitOrderPage').then((m) => ({ default: m.DirectKitOrderPage }))
+);
+const LearnPage = lazy(() =>
+  import('./pages/LearnPage').then((m) => ({ default: m.LearnPage }))
+);
+const DigitalLabPage = lazy(() =>
+  import('./pages/DigitalLabPage').then((m) => ({ default: m.DigitalLabPage }))
+);
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const PaymentSessionPage = lazy(() =>
+  import('./pages/PaymentSessionPage').then((m) => ({ default: m.PaymentSessionPage }))
+);
+const OrderConfirmationPage = lazy(() =>
+  import('./pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage }))
+);
+const OrderDetailsPage = lazy(() =>
+  import('./pages/OrderDetailsPage').then((m) => ({ default: m.OrderDetailsPage }))
+);
+const TrackOrderPage = lazy(() =>
+  import('./pages/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage }))
+);
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const CertificateVerificationPage = lazy(() =>
+  import('./pages/CertificateVerificationPage').then((m) => ({
+    default: m.CertificateVerificationPage,
+  }))
+);
+const CertificateViewPage = lazy(() =>
+  import('./pages/CertificateViewPage').then((m) => ({ default: m.CertificateViewPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const FaqPage = lazy(() =>
+  import('./pages/FaqPage').then((m) => ({ default: m.FaqPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const ShippingPage = lazy(() =>
+  import('./pages/ShippingPage').then((m) => ({ default: m.ShippingPage }))
+);
+const ReturnsPage = lazy(() =>
+  import('./pages/ReturnsPage').then((m) => ({ default: m.ReturnsPage }))
+);
+const PrivacyPage = lazy(() =>
+  import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./pages/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const ResetPasswordPage = lazy(() =>
+  import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
+);
 
 function normalizePathname(raw: string): string {
   const withoutQuery = (raw || '/').split('?')[0].split('#')[0];
   return withoutQuery.replace(/\/+$/, '') || '/';
 }
 
+export interface NavigateOptions {
+  replace?: boolean;
+}
+
 export function AppContent() {
   const [currentPath, setCurrentPath] = useState<string>(() => {
     return normalizePathname(window.location.pathname);
   });
+  const [currentSearch, setCurrentSearch] = useState<string>(() => window.location.search || '');
 
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(normalizePathname(window.location.pathname));
+      setCurrentSearch(window.location.search || '');
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const navigate = (path: string) => {
+  const navigate = useCallback((path: string, options?: NavigateOptions) => {
     const nextPathname = normalizePathname(path);
-    if (path === currentPath && nextPathname === currentPath) return;
-    window.history.pushState({}, '', path);
+    const qIdx = path.indexOf('?');
+    const nextSearch = qIdx >= 0 ? path.slice(qIdx).split('#')[0] : '';
+    const sameRoute =
+      nextPathname === normalizePathname(window.location.pathname) &&
+      nextSearch === (window.location.search || '');
+    if (sameRoute && !options?.replace) return;
+    if (options?.replace) {
+      window.history.replaceState({}, '', path);
+    } else {
+      window.history.pushState({}, '', path);
+    }
     setCurrentPath(nextPathname);
+    setCurrentSearch(nextSearch);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const getFallbackVariant = (): 'default' | 'grid' | 'detail' | 'checkout' | 'account' | 'admin' => {
+    if (currentPath.startsWith('/admin')) return 'admin';
+    if (currentPath.startsWith('/account')) return 'account';
+    if (currentPath === '/checkout' || currentPath.startsWith('/pay/') || currentPath.startsWith('/order-kit/')) {
+      return 'checkout';
+    }
+    if (currentPath.startsWith('/projects/') || currentPath.startsWith('/learn/') || currentPath.startsWith('/lab/')) {
+      return 'detail';
+    }
+    return 'default';
   };
 
   // Route matching logic
@@ -266,7 +343,16 @@ export function AppContent() {
     }
 
     if (path === '/account' || path.startsWith('/account/')) {
-      return <AccountPage navigate={navigate} subview="dashboard" />;
+      const tabParam = new URLSearchParams(currentSearch).get('tab');
+      const subview =
+        tabParam === 'orders' ||
+        tabParam === 'certificates' ||
+        tabParam === 'wishlist' ||
+        tabParam === 'cart' ||
+        tabParam === 'edit-profile'
+          ? tabParam
+          : 'dashboard';
+      return <AccountPage navigate={navigate} subview={subview} />;
     }
 
     // 22. Admin Management Portal: /admin or /admin/:tab
@@ -306,17 +392,17 @@ export function AppContent() {
     // Fallback: 404
     return (
       <div className="max-w-4xl mx-auto px-4 py-24 text-center space-y-4">
-        <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#EA580C]">
+        <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#0B5D2A]">
           Error 404
         </span>
-        <h1 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">Page Not Found</h1>
-        <p className="text-[#64748B] text-sm max-w-md mx-auto">
+        <h1 className="text-3xl font-extrabold text-[#111814] tracking-tight">Page Not Found</h1>
+        <p className="text-[#5A655E] text-sm max-w-md mx-auto">
           The requested page or project guide does not exist.
         </p>
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="px-6 py-2.5 rounded-lg text-xs font-bold bg-[#0F172A] text-white hover:bg-[#1E293B] transition-colors cursor-pointer"
+          className="px-6 py-2.5 rounded-full text-xs font-bold bg-[#0B5D2A] text-white hover:bg-[#07421D] active:scale-[0.97] transition-all duration-150 cursor-pointer"
         >
           Return Home
         </button>
@@ -327,12 +413,16 @@ export function AppContent() {
   const hideBottomNav = shouldHideMobileBottomNav(currentPath);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] font-sans antialiased selection:bg-[#1D4ED8]/15 selection:text-[#0F172A]">
+    <div className="min-h-screen flex flex-col bg-[#F5F7F6] text-[#111814] font-sans antialiased selection:bg-[#0B5D2A]/15 selection:text-[#111814]">
       <Header currentPath={currentPath} navigate={navigate} />
-      <main className={`flex-1 md:pb-0 ${hideBottomNav ? 'pb-0' : 'pb-[68px]'}`}>{renderRoute()}</main>
+      <main className={`flex-1 md:pb-0 ${hideBottomNav ? 'pb-0' : 'pb-[68px]'}`}>
+        <Suspense fallback={<PageSkeleton variant={getFallbackVariant()} />}>
+          {renderRoute()}
+        </Suspense>
+      </main>
       <Footer navigate={navigate} />
       <WhatsAppFab currentPath={currentPath} navigate={navigate} />
-      <MobileBottomNav currentPath={currentPath} navigate={navigate} />
+      <MobileBottomNav currentPath={currentPath} currentSearch={currentSearch} navigate={navigate} />
     </div>
   );
 }

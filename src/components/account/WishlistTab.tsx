@@ -15,6 +15,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { projectService } from '../../services/projectService';
 import { productService } from '../../services/productService';
+import { EmptyState } from '../common/EmptyState';
 
 interface WishlistTabProps {
   navigate: (path: string) => void;
@@ -25,16 +26,26 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
   const { addToCart } = useCart();
 
   const [activeSubTab, setActiveSubTab] = useState<'all' | 'projects' | 'products'>('all');
-  const [allProjects, setAllProjects] = useState<Project[]>([]);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [allProjects, setAllProjects] = useState<Project[]>(
+    () => projectService.getCachedPublishedProjects() || []
+  );
+  const [allProducts, setAllProducts] = useState<Product[]>(
+    () => productService.getCachedPublishedProducts() || []
+  );
+  const [isLoading, setIsLoading] = useState(
+    () =>
+      !projectService.getCachedPublishedProjects() ||
+      !productService.getCachedPublishedProducts()
+  );
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
     const loadCatalogData = async () => {
       try {
-        setIsLoading(true);
+        if (!projectService.getCachedPublishedProjects() || !productService.getCachedPublishedProducts()) {
+          setIsLoading(true);
+        }
         const [projects, products] = await Promise.all([
           projectService.getPublishedProjects(),
           productService.getPublishedProducts(),
@@ -50,7 +61,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
       }
     };
 
-    loadCatalogData();
+    void loadCatalogData();
     return () => {
       isMounted = false;
     };
@@ -81,12 +92,18 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
 
   if (isLoading) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="h-8 bg-stone-200 rounded w-1/4"></div>
+      <div className="space-y-4">
+        <div className="h-8 skeleton-shimmer rounded-lg w-1/4" />
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          <div className="h-48 bg-stone-100 rounded-xl"></div>
-          <div className="h-48 bg-stone-100 rounded-xl"></div>
-          <div className="h-48 bg-stone-100 rounded-xl"></div>
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden">
+              <div className="aspect-[4/3] skeleton-shimmer" />
+              <div className="p-4 space-y-2">
+                <div className="h-4 w-3/4 rounded skeleton-shimmer" />
+                <div className="h-3 w-1/2 rounded skeleton-shimmer" />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -94,35 +111,13 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
 
   if (totalCount === 0) {
     return (
-      <div className="bg-white rounded-xl border border-stone-200/90 p-8 sm:p-12 text-center space-y-6 shadow-xs">
-        <div className="w-16 h-16 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mx-auto">
-          <Heart className="w-8 h-8" />
-        </div>
-
-        <div className="max-w-md mx-auto space-y-2">
-          <h3 className="text-xl font-bold text-stone-900">Your Wishlist is Empty</h3>
-          <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            Save interesting STEM project kits and hardware components while browsing so you can easily find and order them later.
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => navigate('/projects')}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#111111] hover:bg-[#262626] text-white transition-colors cursor-pointer shadow-xs"
-          >
-            Explore Projects &rarr;
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/shop')}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 hover:bg-stone-200 text-stone-800 transition-colors cursor-pointer border border-stone-200"
-          >
-            Browse Components Shop
-          </button>
-        </div>
-      </div>
+      <EmptyState
+        icon={Heart}
+        title="Your wishlist is empty"
+        description="Save STEM project kits and electronics components while browsing so you can quickly order them later."
+        actionText="Explore Kits"
+        onAction={() => navigate('/shop')}
+      />
     );
   }
 
@@ -243,7 +238,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                       </div>
                     )}
 
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-800 text-white shadow-xs">
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0B5D2A] text-white shadow-xs">
                       STEM Project Kit
                     </span>
 
@@ -265,7 +260,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                       )}
                     </div>
 
-                    <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#111111] transition-colors">
+                    <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#111814] transition-colors">
                       {project.title}
                     </h4>
 
@@ -279,7 +274,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/projects/${project.slug}`)}
-                    className="text-xs font-bold text-[#111111] hover:text-teal-900 inline-flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-bold text-[#111814] hover:text-[#0B5D2A] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>View Project Kit</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -288,7 +283,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/order-kit/${project.slug}`)}
-                    className="px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-[#262626] text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                    className="px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
                   >
                     Order Kit
                   </button>
@@ -360,7 +355,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                       <span className="font-extrabold text-stone-900 text-sm">₹{product.price}</span>
                     </div>
 
-                    <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#111111] transition-colors">
+                    <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#111814] transition-colors">
                       {product.name}
                     </h4>
 
@@ -384,7 +379,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/products/${product.slug}`)}
-                    className="text-xs font-bold text-[#111111] hover:text-teal-900 inline-flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-bold text-[#111814] hover:text-[#0B5D2A] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>View Component</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -394,7 +389,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                     <button
                       type="button"
                       onClick={() => handleAddToCart(product)}
-                      className="px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-[#262626] text-white text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      className="px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] text-white text-xs font-bold transition-[background-color,transform] duration-150 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       <span>Add to Cart</span>

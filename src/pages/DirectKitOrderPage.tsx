@@ -357,7 +357,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
       {/* INSTANT UNLOCK GUARANTEE BANNER */}
       <div className="bg-emerald-900 text-white rounded-xl p-5 sm:p-6 shadow-md border border-emerald-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-[#111111]/80 flex items-center justify-center text-white shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#0B5D2A]/80 flex items-center justify-center text-white shrink-0">
             <GraduationCap className="w-6 h-6" />
           </div>
           <div>
@@ -398,7 +398,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                   value={address.fullName}
                   onChange={(e) => handleInputChange('fullName', e.target.value)}
                   placeholder="e.g. Aditi Sharma"
-                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#111111] outline-hidden transition-all"
+                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#0B5D2A] outline-hidden transition-all"
                 />
               </div>
 
@@ -412,7 +412,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                   value={address.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
                   placeholder="student@example.com"
-                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#111111] outline-hidden transition-all"
+                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#0B5D2A] outline-hidden transition-all"
                 />
               </div>
 
@@ -426,7 +426,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                   value={address.phone}
                   onChange={(e) => handleInputChange('phone', e.target.value)}
                   placeholder="+91 98765 43210 (For courier dispatch SMS)"
-                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#111111] outline-hidden transition-all"
+                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#0B5D2A] outline-hidden transition-all"
                 />
               </div>
             </div>
@@ -452,7 +452,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                   value={address.addressLine1}
                   onChange={(e) => handleInputChange('addressLine1', e.target.value)}
                   placeholder="Flat 402, Sunshine Apartments, 5th Cross Road"
-                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#111111] outline-hidden transition-all"
+                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#0B5D2A] outline-hidden transition-all"
                 />
               </div>
 
@@ -465,7 +465,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                   value={address.addressLine2 || ''}
                   onChange={(e) => handleInputChange('addressLine2', e.target.value)}
                   placeholder="Near City Tech Park / Metro Station"
-                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#111111] outline-hidden transition-all"
+                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#0B5D2A] outline-hidden transition-all"
                 />
               </div>
 
@@ -480,7 +480,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                     value={address.city}
                     onChange={(e) => handleInputChange('city', e.target.value)}
                     placeholder="Kolkata"
-                    className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#111111] outline-hidden transition-all"
+                    className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#0B5D2A] outline-hidden transition-all"
                   />
                 </div>
 
@@ -494,7 +494,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                     value={address.state}
                     onChange={(e) => handleInputChange('state', e.target.value)}
                     placeholder="West Bengal"
-                    className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#111111] outline-hidden transition-all"
+                    className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#0B5D2A] outline-hidden transition-all"
                   />
                 </div>
 
@@ -510,7 +510,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                       value={address.postalCode}
                       onChange={(e) => handleInputChange('postalCode', e.target.value)}
                       placeholder="700001"
-                      className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-bold font-mono focus:bg-white focus:border-[#111111] outline-hidden transition-all"
+                      className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-bold font-mono focus:bg-white focus:border-[#0B5D2A] outline-hidden transition-all"
                     />
                     {pincodeLoading && (
                       <div className="absolute right-3 top-3">
@@ -547,7 +547,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                   value={orderNotes}
                   onChange={(e) => setOrderNotes(e.target.value)}
                   placeholder="Special instructions for the courier delivery partner..."
-                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#111111] outline-hidden transition-all resize-none"
+                  className="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-medium focus:bg-white focus:border-[#0B5D2A] outline-hidden transition-all resize-none"
                 />
               </div>
             </div>
@@ -565,7 +565,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
             <div className="space-y-4">
               {/* UPI Option */}
               <div className="p-4 rounded-xl border-2 border-emerald-600 bg-emerald-50/60 ring-2 ring-emerald-600/10 text-left flex items-start gap-3.5">
-                <div className="p-2.5 rounded-lg bg-[#111111] text-white shrink-0">
+                <div className="p-2.5 rounded-lg bg-[#0B5D2A] text-white shrink-0">
                   <CreditCard className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
@@ -699,7 +699,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                     placeholder="e.g. WELCOME10"
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                    className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-mono uppercase font-bold focus:bg-white focus:border-[#111111] outline-hidden"
+                    className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-mono uppercase font-bold focus:bg-white focus:border-[#0B5D2A] outline-hidden"
                   />
                   <button
                     type="button"
@@ -763,7 +763,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-4 bg-[#111111] text-white hover:bg-[#262626] disabled:opacity-50 font-bold text-sm rounded-xl transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-4 bg-[#0B5D2A] text-white hover:bg-[#07421D] disabled:opacity-50 font-bold text-sm rounded-xl transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               {submitting ? 'Generating Locked UPI QR...' : `Pay ₹${total.toLocaleString('en-IN')} via UPI →`}
