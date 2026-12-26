@@ -107,22 +107,22 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ navigate }) =>
   return (
     <div
       id="top-announcement-bar"
-      className="relative bg-[#111111] text-zinc-300 border-b border-zinc-800 select-none overflow-hidden z-40"
+      className="relative bg-[#0F172A] text-slate-300 border-b border-slate-800 select-none overflow-hidden z-40"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 px-3 sm:px-6 lg:px-8 h-8">
         <button
           type="button"
           onClick={() => setIsPaused((p) => !p)}
-          className="p-1 rounded text-zinc-400 hover:text-white transition-colors cursor-pointer shrink-0 z-10"
+          className="p-1 rounded text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0 z-10"
           title={isPaused ? 'Resume announcements' : 'Pause announcements'}
           aria-label={isPaused ? 'Resume announcements' : 'Pause announcements'}
         >
-          {isPaused ? <Play className="w-3 h-3 text-[#FF4D00]" /> : <Pause className="w-3 h-3" />}
+          {isPaused ? <Play className="w-3 h-3 text-[#EA580C]" /> : <Pause className="w-3 h-3" />}
         </button>
 
         <div className="relative flex-1 overflow-hidden mx-1">
-          <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-[#111111] to-transparent pointer-events-none z-10" />
-          <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-[#111111] to-transparent pointer-events-none z-10" />
+          <div className="absolute left-0 top-0 bottom-0 w-10 bg-gradient-to-r from-[#0F172A] via-[#0F172A]/80 to-transparent pointer-events-none z-10" />
+          <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#0F172A] via-[#0F172A]/80 to-transparent pointer-events-none z-10" />
 
           <div
             className={`animate-marquee-smooth ${isPaused ? 'marquee-paused' : ''} flex items-center gap-8 whitespace-nowrap font-mono text-xs`}
@@ -140,32 +140,31 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ navigate }) =>
                     item.linkUrl || item.couponCode ? 'cursor-pointer hover:text-white transition-colors' : ''
                   }`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FF4D00] shrink-0" />
                   {showTitle && (
                     <span className="font-semibold text-white uppercase tracking-wide text-[11px]">
                       {title}
                     </span>
                   )}
-                  {showTitle && message && <span className="text-zinc-600">/</span>}
-                  {message && <span className="text-zinc-300 text-[11px]">{message}</span>}
+                  {showTitle && message && <span className="text-slate-600">·</span>}
+                  {message && <span className="text-slate-300 text-[11px]">{message}</span>}
 
                   {item.couponCode && (
                     <button
                       type="button"
                       onClick={(e) => handleCopyCoupon(item.couponCode!, e)}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-white text-[10px] font-mono font-semibold rounded border border-zinc-700 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-mono font-semibold rounded border border-slate-700 transition-colors cursor-pointer"
                     >
                       <span>{item.couponCode}</span>
                       {copiedCoupon === item.couponCode ? (
-                        <Check className="w-2.5 h-2.5 text-emerald-400" />
+                        <Check className="w-2.5 h-2.5 text-[#34D399]" />
                       ) : (
-                        <Copy className="w-2.5 h-2.5 text-zinc-400" />
+                        <Copy className="w-2.5 h-2.5 text-slate-400" />
                       )}
                     </button>
                   )}
 
                   {item.linkUrl && !item.couponCode && (
-                    <ArrowRight className="w-3 h-3 text-[#FF4D00] shrink-0" />
+                    <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
                   )}
                 </div>
               );
@@ -173,18 +172,18 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ navigate }) =>
           </div>
         </div>
 
-        <div className="hidden md:flex items-center gap-4 text-[11px] font-mono text-zinc-400 shrink-0 z-10">
+        <div className="hidden md:flex items-center gap-4 text-[11px] font-mono text-slate-400 shrink-0 z-10">
           <button
             type="button"
             onClick={() => navigate('/track-order')}
-            className="hover:text-white transition-colors cursor-pointer"
+            className="hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
-            Track
+            Track Order
           </button>
           <button
             type="button"
             onClick={() => navigate('/contact')}
-            className="hover:text-white transition-colors cursor-pointer"
+            className="hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
             Support
           </button>

@@ -234,13 +234,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     }
   };
 
+  const discountPercent =
+    product.compareAtPrice && product.compareAtPrice > product.price
+      ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
+      : 0;
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
+    <div className="bg-[#F8FAFC] min-h-screen">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-28 md:pb-16">
       {/* Top Header & Breadcrumb */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <button
+          type="button"
           onClick={() => navigate('/shop')}
-          className="inline-flex items-center gap-2 text-sm font-bold text-stone-500 hover:text-emerald-700 transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#64748B] hover:text-[#1D4ED8] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Store
@@ -255,14 +262,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-x-14 lg:gap-y-12 items-start">
         
-        {/* Left Column: Gallery & Details */}
-        <div className="lg:col-span-7 space-y-16">
+        {/* Left Column Top: Media Gallery */}
+        <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1">
           
           {/* Media Gallery */}
           <div className="space-y-4">
-            <div className="relative aspect-4/3 sm:aspect-square w-full rounded-xl border border-stone-200 bg-stone-100 overflow-hidden shadow-xs">
+            <div className="relative aspect-[4/3] w-full rounded-2xl border border-[#E2E8F0] bg-[#F1F5F9] overflow-hidden">
               {currentImage ? (
                 <img
                   src={currentImage}
@@ -271,18 +278,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-stone-100 text-stone-500">
-                  <span className="text-4xl font-extrabold text-stone-300">CraftoLearn</span>
-                  <span className="text-sm font-bold text-stone-500 mt-2 uppercase tracking-wider">
-                    Parts & Others Package
+                <div className="w-full h-full technical-grid flex flex-col items-center justify-center p-8 text-center text-[#64748B]">
+                  <span className="text-3xl font-extrabold text-[#0F172A]/20">CraftoLearn</span>
+                  <span className="text-xs font-mono font-semibold text-[#64748B] mt-2 uppercase tracking-wider">
+                    STEM Hardware Kit
                   </span>
                 </div>
               )}
 
-              {/* Status Badges */}
-              <div className="absolute top-6 left-6 flex flex-col gap-2 items-start">
+              {/* Compact Top-Left Badge */}
+              <div className="absolute top-4 left-4 flex flex-wrap gap-2 items-start">
+                {discountPercent > 0 && (
+                  <span className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider bg-[#059669] text-white rounded-md">
+                    SAVE {discountPercent}%
+                  </span>
+                )}
                 {product.difficulty && (
-                  <span className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider bg-white/90 backdrop-blur-md text-stone-800 rounded-full border border-stone-200 shadow-xs">
+                  <span className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider bg-[#0F172A]/90 text-white rounded-md">
                     {product.difficulty}
                   </span>
                 )}
@@ -291,15 +303,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
             {/* Thumbnail Strip */}
             {allImages.length > 1 && (
-              <div className="flex items-center gap-3 overflow-x-auto pb-2 custom-scrollbar">
+              <div className="flex items-center gap-3 overflow-x-auto pb-2 no-scrollbar">
                 {allImages.map((img, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => setSelectedImageIndex(idx)}
-                    className={`relative w-20 h-20 rounded-xl overflow-hidden shrink-0 transition-all cursor-pointer ${
+                    className={`relative w-20 h-20 rounded-xl overflow-hidden shrink-0 transition-all cursor-pointer bg-[#F1F5F9] ${
                       selectedImageIndex === idx
-                        ? 'border-2 border-emerald-700 shadow-sm'
-                        : 'border border-stone-200 hover:border-stone-400'
+                        ? 'border-2 border-[#1D4ED8] shadow-xs'
+                        : 'border border-[#E2E8F0] hover:border-[#CBD5E1]'
                     }`}
                   >
                     <img
@@ -313,28 +326,31 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               </div>
             )}
           </div>
+        </div>
 
+        {/* Left Column Bottom (placed below Buy Box on mobile): About & Specs */}
+        <div className="lg:col-span-7 lg:col-start-1 lg:row-start-2 order-3 lg:order-none space-y-10">
           {/* About Section */}
           <div className="space-y-8">
             <div>
-              <h3 className="text-2xl font-display font-bold text-stone-900 mb-4">About this Kit</h3>
-              <div className="text-base text-stone-600 leading-relaxed whitespace-pre-line prose prose-stone max-w-none">
+              <h3 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mb-3">About this Kit</h3>
+              <div className="text-sm sm:text-base text-[#334155] leading-relaxed whitespace-pre-line max-w-none">
                 {product.description || product.shortDescription}
               </div>
             </div>
 
             {/* Learning Outcomes */}
             {product.learningOutcomes && product.learningOutcomes.length > 0 && (
-              <div className="pt-8 border-t border-stone-200">
-                <h4 className="text-lg font-display font-bold text-stone-900 flex items-center gap-2 mb-6">
-                  <BookOpen className="w-5 h-5 text-emerald-700" />
+              <div className="pt-8 border-t border-[#E2E8F0]">
+                <h4 className="text-lg font-extrabold text-[#0F172A] flex items-center gap-2 mb-5">
+                  <BookOpen className="w-5 h-5 text-[#1D4ED8]" />
                   What You Will Learn
                 </h4>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {product.learningOutcomes.map((outcome, idx) => (
-                    <li key={idx} className="flex items-start gap-3 bg-stone-50 p-4 border border-stone-200 rounded-xl">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                      <span className="text-sm text-stone-700 font-bold">{outcome}</span>
+                    <li key={idx} className="flex items-start gap-3 bg-white p-4 border border-[#E2E8F0] rounded-xl">
+                      <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+                      <span className="text-sm text-[#334155] font-semibold">{outcome}</span>
                     </li>
                   ))}
                 </ul>
@@ -342,71 +358,86 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
             )}
 
             {/* What's Included */}
-            <div className="pt-8 border-t border-stone-200">
-              <h4 className="text-lg font-display font-bold text-stone-900 flex items-center gap-2 mb-6">
-                <Layers className="w-5 h-5 text-emerald-700" />
+            <div className="pt-8 border-t border-[#E2E8F0]">
+              <h4 className="text-lg font-extrabold text-[#0F172A] flex items-center gap-2 mb-5">
+                <Layers className="w-5 h-5 text-[#1D4ED8]" />
                 Included in the Box
               </h4>
               
               {product.includedItems && product.includedItems.length > 0 ? (
-                <ul className="space-y-3">
+                <ul className="bg-white border border-[#E2E8F0] rounded-2xl px-4 divide-y divide-[#F1F5F9]">
                   {product.includedItems.map((item, idx) => (
-                    <li key={idx} className="flex items-center gap-3 text-sm text-stone-700 py-3 border-b border-stone-100 last:border-0">
-                      <div className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
+                    <li key={idx} className="flex items-center gap-3 text-sm text-[#334155] font-medium py-3">
+                      <div className="w-2 h-2 rounded-full bg-[#059669] shrink-0" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <div className="bg-stone-50 p-6 border border-stone-200 rounded-xl text-sm text-stone-600 leading-relaxed">
+                <div className="bg-white p-5 border border-[#E2E8F0] rounded-2xl text-sm text-[#334155] leading-relaxed">
                   Package contains a tested microcontroller board, assorted sensors, a breadboard, connecting wires, and physical assembly mounts ready for your lab project.
                 </div>
               )}
             </div>
 
             {/* Compatible STEM Projects where this component is used */}
-            <div className="pt-8 border-t border-stone-200">
+            <div className="pt-8 border-t border-[#E2E8F0]">
               <UsedInProjects product={product} navigate={navigate} />
             </div>
           </div>
         </div>
 
         {/* Right Column: Sticky Purchase Panel */}
-        <div className="lg:col-span-5">
-          <div className="sticky top-24 space-y-6">
+        <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 order-2 lg:order-none">
+          <div className="lg:sticky lg:top-24 space-y-6">
             
-            {/* Title & Price */}
-            <div>
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">
-                <span>{product.categoryName || 'STEM Hardware'}</span>
+            {/* Title & Spec Pills */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs font-mono font-semibold uppercase tracking-wider text-[#64748B]">
+                <span className="text-[#1D4ED8]">{product.categoryName || 'STEM Hardware'}</span>
                 {product.sku && <span>SKU: {product.sku}</span>}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight leading-tight mb-3">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
                 {product.name}
               </h1>
-              <p className="text-sm text-stone-600 leading-relaxed">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {product.difficulty && (
+                  <span className="px-2.5 py-1 rounded-md bg-[#F1F5F9] text-[#334155] text-[11px] font-mono font-semibold">
+                    {product.difficulty}
+                  </span>
+                )}
+                <span className="px-2.5 py-1 rounded-md bg-[#EFF6FF] text-[#1D4ED8] text-[11px] font-mono font-semibold">
+                  Code + Wiring Guide
+                </span>
+                {!isOutOfStock && (
+                  <span className="px-2.5 py-1 rounded-md bg-[#ECFDF5] text-[#059669] text-[11px] font-mono font-semibold">
+                    In Stock
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-[#334155] leading-relaxed">
                 {product.shortDescription}
               </p>
             </div>
 
-            <div className="p-4 bg-emerald-50/70 border border-emerald-200/80 rounded-xl space-y-1">
-              <div className="flex items-baseline gap-3">
-                <span className="text-3xl sm:text-4xl font-black text-emerald-700">
-                  {product.currency}{product.price.toLocaleString()}
+            <div className="p-4 sm:p-5 bg-white border border-[#E2E8F0] rounded-2xl space-y-1.5">
+              <div className="flex items-baseline flex-wrap gap-3">
+                <span className="text-3xl sm:text-4xl font-mono font-extrabold text-[#0F172A] tabular-nums">
+                  {product.currency || '₹'}{product.price.toLocaleString('en-IN')}
                 </span>
                 {hasDiscount && (
-                  <span className="text-base font-bold text-stone-400 line-through">
-                    {product.currency}{product.compareAtPrice!.toLocaleString()}
+                  <span className="text-base font-mono font-semibold text-[#64748B] line-through tabular-nums">
+                    {product.currency || '₹'}{product.compareAtPrice!.toLocaleString('en-IN')}
                   </span>
                 )}
                 {hasDiscount && (
-                  <span className="px-2 py-0.5 bg-emerald-200 text-emerald-900 text-[10px] font-extrabold rounded-md uppercase">
-                    Special Price
+                  <span className="px-2 py-0.5 bg-[#ECFDF5] text-[#059669] text-[11px] font-mono font-bold rounded-md tabular-nums">
+                    {discountPercent}% OFF
                   </span>
                 )}
               </div>
-              <div className="text-xs text-stone-600">
-                Inclusive of all taxes & hardware components. Free express shipping available.
+              <div className="text-xs text-[#64748B]">
+                Inclusive of all components. <span className="text-[#059669] font-semibold">Extra Instant UPI Discount</span> applied at checkout.
               </div>
             </div>
 
@@ -492,7 +523,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     <button
                       type="button"
                       onClick={handleAddToCart}
-                      className="flex-1 py-3.5 px-6 rounded-xl font-bold text-sm bg-[#111111] text-white hover:bg-[#262626] transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                      className="flex-1 py-3.5 px-6 rounded-xl font-bold text-sm bg-[#0F172A] text-white hover:bg-[#1E293B] transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <ShoppingBag className="w-4 h-4" />
                       Add to Cart
@@ -502,9 +533,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                   <button
                     type="button"
                     onClick={handleBuyNow}
-                    className="w-full py-3.5 px-6 rounded-xl font-bold text-sm bg-emerald-800 hover:bg-emerald-900 text-white transition-colors text-center cursor-pointer shadow-md"
+                    className="w-full py-3.5 px-6 rounded-xl font-bold text-sm bg-[#EA580C] hover:bg-[#C2410C] text-white transition-colors text-center cursor-pointer shadow-[0_8px_20px_rgba(234,88,12,0.24)]"
                   >
-                    Buy Now
+                    Buy Now →
                   </button>
                 </>
               )}
@@ -553,12 +584,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                   value={pincode}
                   onChange={(e) => setPincode(e.target.value)}
                   maxLength={6}
-                  className="flex-1 px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-none focus:border-[#111111] focus:bg-white"
+                  className="flex-1 px-3.5 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-mono font-medium text-[#0F172A] focus:outline-none focus:border-[#1D4ED8] focus:bg-white"
                 />
                 <button
                   type="submit"
                   disabled={pincodeLoading}
-                  className="px-4 py-2 bg-[#111111] hover:bg-[#111111] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-4 py-2 bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {pincodeLoading ? (
                     <>
@@ -598,22 +629,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
             {/* Related Project Lab Box */}
             {relatedProject && (
-              <div className="mt-8 p-6 rounded-xl border border-emerald-200 bg-emerald-50/40 relative overflow-hidden shadow-xs">
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                  <QrCode className="w-24 h-24" />
+              <div className="mt-6 p-5 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-4 opacity-10 text-[#1D4ED8]">
+                  <QrCode className="w-20 h-20" />
                 </div>
                 <div className="relative z-10 space-y-2">
-                  <h4 className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                  <h4 className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#1D4ED8]">
                     Interactive Lab Included
                   </h4>
-                  <p className="text-base font-display font-bold text-stone-900 pr-8">
+                  <p className="text-base font-extrabold text-[#0F172A] pr-8">
                     {relatedProject.title}
                   </p>
                   <div className="pt-2">
                     <button
                       type="button"
                       onClick={() => navigate(`/projects/${relatedProject.slug}`)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111111] text-white hover:bg-[#262626] transition-colors shadow-xs cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#0F172A] text-white hover:bg-[#1E293B] transition-colors cursor-pointer"
                     >
                       <BookOpen className="w-4 h-4" />
                       Preview Lab Guide
@@ -623,13 +654,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-4 mt-8 pt-8 border-t border-stone-200 text-xs font-bold text-stone-500">
-              <div className="flex items-center gap-2.5">
-                <Truck className="w-4 h-4 text-emerald-600" />
+            <div className="grid grid-cols-2 gap-4 pt-5 border-t border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+              <div className="flex items-center gap-2">
+                <Truck className="w-4 h-4 text-[#059669]" />
                 Ships in 24 hours
               </div>
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#059669]" />
                 Tested components
               </div>
             </div>
@@ -637,6 +668,35 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
           </div>
         </div>
       </div>
+    </div>
+
+    {/* Sticky Mobile Buy Bar (positioned cleanly above 60px mobile bottom nav) */}
+    <div className="md:hidden fixed bottom-[60px] left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] px-4 h-[60px] flex items-center justify-between gap-4 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+      <div className="min-w-0">
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-lg font-mono font-extrabold text-[#0F172A] tabular-nums leading-none">
+            {product.currency || '₹'}{product.price.toLocaleString('en-IN')}
+          </span>
+          {hasDiscount && (
+            <span className="text-[11px] font-mono text-[#64748B] line-through tabular-nums">
+              {product.currency || '₹'}{product.compareAtPrice!.toLocaleString('en-IN')}
+            </span>
+          )}
+        </div>
+        <span className="text-[10px] font-medium text-[#059669] block leading-tight mt-0.5">
+          {isOutOfStock ? 'Out of stock' : 'Instant UPI Discount at checkout'}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleBuyNow}
+        disabled={isOutOfStock}
+        className="h-10 px-5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] disabled:bg-[#CBD5E1] text-white text-xs font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
+      >
+        {isOutOfStock ? 'Sold Out' : 'Buy Now →'}
+      </button>
+    </div>
     </div>
   );
 };

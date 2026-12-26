@@ -6,6 +6,8 @@ import { ThemeProvider } from './context/ThemeContext';
 import { Header } from './components/common/Header';
 import { Footer } from './components/common/Footer';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
+import { WhatsAppFab } from './components/common/WhatsAppFab';
+import { shouldHideMobileBottomNav } from './utils/storefront';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -79,9 +81,13 @@ export function AppContent() {
       return <ShopPage navigate={navigate} />;
     }
 
-    // 3. Product Detail: /products/:slug
+    // 3. Product Detail: /products/:slug or /product/:slug
     if (path.startsWith('/products/')) {
       const slug = path.replace('/products/', '');
+      return <ProductDetailPage slug={slug} navigate={navigate} />;
+    }
+    if (path.startsWith('/product/')) {
+      const slug = path.replace('/product/', '');
       return <ProductDetailPage slug={slug} navigate={navigate} />;
     }
 
@@ -300,17 +306,17 @@ export function AppContent() {
     // Fallback: 404
     return (
       <div className="max-w-4xl mx-auto px-4 py-24 text-center space-y-4">
-        <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#FF4D00]">
+        <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#EA580C]">
           Error 404
         </span>
-        <h1 className="text-3xl font-extrabold text-[#111111] tracking-tight">Page Not Found</h1>
-        <p className="text-[#5C5C56] text-sm max-w-md mx-auto">
+        <h1 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">Page Not Found</h1>
+        <p className="text-[#64748B] text-sm max-w-md mx-auto">
           The requested page or project guide does not exist.
         </p>
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="px-6 py-2.5 rounded-lg text-xs font-bold bg-[#111111] text-white hover:bg-[#262626] transition-colors cursor-pointer"
+          className="px-6 py-2.5 rounded-lg text-xs font-bold bg-[#0F172A] text-white hover:bg-[#1E293B] transition-colors cursor-pointer"
         >
           Return Home
         </button>
@@ -318,11 +324,14 @@ export function AppContent() {
     );
   };
 
+  const hideBottomNav = shouldHideMobileBottomNav(currentPath);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F7F5] text-[#111111] font-sans antialiased selection:bg-[#FF4D00]/15 selection:text-[#111111]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] font-sans antialiased selection:bg-[#1D4ED8]/15 selection:text-[#0F172A]">
       <Header currentPath={currentPath} navigate={navigate} />
-      <main className="flex-1 md:pb-0 pb-[76px]">{renderRoute()}</main>
+      <main className={`flex-1 md:pb-0 ${hideBottomNav ? 'pb-0' : 'pb-[68px]'}`}>{renderRoute()}</main>
       <Footer navigate={navigate} />
+      <WhatsAppFab currentPath={currentPath} navigate={navigate} />
       <MobileBottomNav currentPath={currentPath} navigate={navigate} />
     </div>
   );

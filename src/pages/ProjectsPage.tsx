@@ -4,6 +4,7 @@ import { projectService } from '../services/projectService';
 import { productService } from '../services/productService';
 import { categoryService } from '../services/categoryService';
 import { ProjectCard } from '../components/projects/ProjectCard';
+import { getInitialQueryParam } from '../utils/storefront';
 import { Search, RefreshCw, Layers, AlertCircle } from 'lucide-react';
 
 interface ProjectsPageProps {
@@ -16,8 +17,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState(() => getInitialQueryParam(window.location.search, 'q'));
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => getInitialQueryParam(window.location.search, 'category') || 'all');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
 
   const loadData = async () => {
@@ -88,19 +89,19 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
   const hasFilters = Boolean(searchQuery || selectedCategory !== 'all' || selectedDifficulty !== 'all');
 
   return (
-    <div className="bg-[#F7F7F5] min-h-screen">
+    <div className="bg-[#F8FAFC] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10 space-y-5">
         {/* Tight Left-Aligned Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#E4E4DF]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#E2E8F0]">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111111] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
               Project Kits
             </h1>
-            <p className="text-xs sm:text-sm text-[#5C5C56] mt-1">
+            <p className="text-xs sm:text-sm text-[#64748B] mt-1">
               Complete hardware kits paired with wiring diagrams, firmware, and digital lab guides.
             </p>
           </div>
-          <span className="text-xs font-mono text-[#5C5C56] shrink-0">
+          <span className="text-xs font-mono text-[#64748B] tabular-nums shrink-0">
             {filteredProjects.length} {filteredProjects.length === 1 ? 'KIT' : 'KITS'}
           </span>
         </div>
@@ -108,13 +109,13 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
         {/* Single Compact Search + Difficulty Row */}
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#5C5C56] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter projects by name or topic..."
-              className="w-full h-10 pl-9 pr-3 bg-white border border-[#E4E4DF] focus:border-[#111111] rounded-lg text-sm text-[#111111] placeholder:text-[#5C5C56] outline-hidden transition-colors"
+              className="w-full h-10 pl-9 pr-3 bg-white border border-[#E2E8F0] focus:border-[#1D4ED8] rounded-xl text-sm text-[#0F172A] placeholder:text-[#64748B] outline-hidden transition-colors"
             />
           </div>
 
@@ -123,7 +124,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
               value={selectedDifficulty}
               onChange={(e) => setSelectedDifficulty(e.target.value)}
               aria-label="Filter by project difficulty"
-              className="h-10 px-3 bg-white border border-[#E4E4DF] focus:border-[#111111] rounded-lg text-xs font-mono font-semibold text-[#111111] outline-hidden cursor-pointer flex-1 sm:flex-none"
+              className="h-10 px-3 bg-white border border-[#E2E8F0] focus:border-[#1D4ED8] rounded-xl text-xs font-mono font-semibold text-[#0F172A] outline-hidden cursor-pointer flex-1 sm:flex-none"
             >
               <option value="all">All Levels</option>
               <option value="Beginner">Beginner</option>
@@ -135,7 +136,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
               type="button"
               onClick={loadData}
               disabled={loading}
-              className="h-10 w-10 bg-white border border-[#E4E4DF] hover:border-[#C8C8C0] rounded-lg text-[#5C5C56] hover:text-[#111111] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="h-10 w-10 bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-xl text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors cursor-pointer shrink-0"
               title="Refresh Projects"
               aria-label="Refresh Projects"
             >
@@ -152,8 +153,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
               onClick={() => setSelectedCategory('all')}
               className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                 selectedCategory === 'all'
-                  ? 'bg-[#111111] text-white border-[#111111]'
-                  : 'bg-white text-[#5C5C56] border-[#E4E4DF] hover:border-[#C8C8C0] hover:text-[#111111]'
+                  ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
+                  : 'bg-white text-[#334155] border-[#E2E8F0] hover:border-[#CBD5E1] hover:text-[#0F172A]'
               }`}
             >
               All ({projects.length})
@@ -171,8 +172,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
                   onClick={() => setSelectedCategory(catName)}
                   className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                     isActive
-                      ? 'bg-[#111111] text-white border-[#111111]'
-                      : 'bg-white text-[#5C5C56] border-[#E4E4DF] hover:border-[#C8C8C0] hover:text-[#111111]'
+                      ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
+                      : 'bg-white text-[#334155] border-[#E2E8F0] hover:border-[#CBD5E1] hover:text-[#0F172A]'
                   }`}
                 >
                   {catName}{count > 0 ? ` (${count})` : ''}
@@ -188,7 +189,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
                   setSelectedCategory('all');
                   setSelectedDifficulty('all');
                 }}
-                className="h-8 px-2.5 text-xs font-mono font-semibold text-[#FF4D00] hover:underline whitespace-nowrap cursor-pointer shrink-0"
+                className="h-8 px-2.5 text-xs font-mono font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap cursor-pointer shrink-0"
               >
                 Reset
               </button>

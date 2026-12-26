@@ -266,33 +266,34 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-12">
+    <div className="bg-[#F8FAFC] min-h-screen">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-ori-border">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[#E2E8F0]">
         <div>
           <button
             onClick={() => navigate('/cart')}
-            className="inline-flex items-center gap-1 text-sm font-bold text-ori-muted/50 hover:text-ori-primary transition-colors mb-4 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#64748B] hover:text-[#0F172A] transition-colors mb-4 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Cart
           </button>
-          <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-ori-primary tracking-tight">
-            Checkout & Order Review
+          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#0F172A] tracking-tight">
+            Checkout &amp; Order Review
           </h1>
-          <p className="text-sm text-stone-600 mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             Complete your delivery details to reserve and dispatch your physical hardware kits.
           </p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Shipping Form */}
-        <div className="lg:col-span-7 space-y-8">
+        <div className="lg:col-span-7 space-y-6">
           {/* Contact Information */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 sm:p-8 shadow-xs space-y-6">
-            <h3 className="text-lg font-display font-bold text-stone-900 pb-3 border-b border-stone-100 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black flex items-center justify-center">1</span>
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
+            <h3 className="text-lg font-display font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0] flex items-center gap-2.5">
+              <span className="w-6 h-6 rounded-full bg-[#EFF6FF] text-[#1D4ED8] text-xs font-mono font-bold flex items-center justify-center">1</span>
               Contact Information
             </h3>
 
@@ -342,9 +343,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
           </div>
 
           {/* Delivery Address */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 sm:p-8 shadow-xs space-y-6">
-            <h3 className="text-lg font-display font-bold text-stone-900 pb-3 border-b border-stone-100 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black flex items-center justify-center">2</span>
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
+            <h3 className="text-lg font-display font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0] flex items-center gap-2.5">
+              <span className="w-6 h-6 rounded-full bg-[#EFF6FF] text-[#1D4ED8] text-xs font-mono font-bold flex items-center justify-center">2</span>
               Shipping Destination ({BRAND.shippingScope === 'WB_ONLY' ? 'West Bengal' : 'India'})
             </h3>
 
@@ -596,25 +597,26 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-4 text-sm font-bold text-white bg-[#111111] hover:bg-[#262626] disabled:opacity-50 transition-colors shadow-sm rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-4 text-sm font-bold text-white bg-[#EA580C] hover:bg-[#C2410C] disabled:opacity-50 transition-colors shadow-[0_8px_20px_rgba(234,88,12,0.25)] rounded-xl flex items-center justify-center gap-2 cursor-pointer"
             >
               {submitting ? 'Generating Locked UPI QR...' : `Pay ₹${total.toLocaleString('en-IN')} via UPI →`}
             </button>
 
             {/* Security & Payment Notice */}
-            <div className="p-4 bg-stone-50 border border-stone-200 rounded-xl space-y-2 text-xs text-stone-600 font-medium">
+            <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl space-y-2 text-xs text-[#334155] font-medium">
               <div className="flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
                 <p>Final prices, coupons, and stock are verified server-side by {BRAND.name} before locking your UPI amount.</p>
               </div>
               <div className="flex items-start gap-2">
-                <CreditCard className="w-4 h-4 text-stone-700 shrink-0 mt-0.5" />
+                <CreditCard className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
                 <p>Pay directly via <strong>any UPI app</strong> (GPay, PhonePe, Paytm, BHIM) with instant automated verification and 0% gateway surcharge.</p>
               </div>
             </div>
           </div>
         </div>
       </form>
+    </div>
     </div>
   );
 };

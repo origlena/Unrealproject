@@ -441,21 +441,21 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
   const redirectTarget = `/order-confirmation/${orderId}`;
 
   return (
-    <div className="min-h-[82vh] bg-[#F7F7F5] py-10 px-4 sm:px-6">
+    <div className="min-h-[82vh] bg-[#F8FAFC] py-8 sm:py-10 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Top bar */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => navigate('/account/orders')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5C5C56] hover:text-[#111111] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Orders</span>
           </button>
 
-          <div className="inline-flex items-center gap-2 text-xs font-mono text-[#111111] bg-white border border-[#E4E4DF] px-3 py-1.5 rounded-lg">
-            <Lock className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="inline-flex items-center gap-2 text-xs font-mono text-[#0F172A] bg-white border border-[#E2E8F0] px-3 py-1.5 rounded-lg">
+            <Lock className="w-3.5 h-3.5 text-[#059669]" />
             <span>SESSION {sessionId.slice(0, 8).toUpperCase()}</span>
           </div>
         </div>
@@ -496,29 +496,29 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Primary UPI Payment Workspace */}
             <div className="lg:col-span-7 space-y-5">
-              <div className="bg-white border border-[#E4E4DF] rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs">
+              <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
                 {/* Header */}
-                <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#E4E4DF]">
+                <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
                   <div className="space-y-1">
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#FF4D00]">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#1D4ED8]">
                       Order {orderId}
                     </span>
-                    <h1 className="text-2xl font-extrabold text-[#111111] tracking-tight">
+                    <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">
                       Pay Exact Amount via UPI
                     </h1>
-                    <p className="text-xs text-[#5C5C56]">
-                      0% surcharge · Instant automatic verification
+                    <p className="text-xs text-[#64748B]">
+                      0% gateway surcharge · Instant automatic verification
                     </p>
                   </div>
                   {isPending && (
-                    <div className="shrink-0 text-right bg-[#F7F7F5] border border-[#E4E4DF] px-3 py-2 rounded-xl">
-                      <div className="flex items-center justify-end gap-1 text-[10px] font-mono uppercase tracking-wider text-[#5C5C56]">
-                        <Clock className="w-3 h-3 text-[#FF4D00]" />
+                    <div className="shrink-0 text-right bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 rounded-xl">
+                      <div className="flex items-center justify-end gap-1 text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+                        <Clock className="w-3 h-3 text-[#EA580C]" />
                         <span>Expires</span>
                       </div>
                       <span
-                        className={`font-mono text-base font-extrabold ${
-                          remainingMs < 120000 ? 'text-rose-600' : 'text-[#111111]'
+                        className={`font-mono text-base font-extrabold tabular-nums ${
+                          remainingMs < 120000 ? 'text-[#DC2626]' : 'text-[#0F172A]'
                         }`}
                       >
                         {formatCountdown(remainingMs)}
@@ -535,45 +535,45 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                   const baseFormatted = (upiSession.baseAmountPaise / 100).toFixed(2);
 
                   return (
-                    <div className="p-4 sm:p-5 rounded-xl bg-[#111111] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="p-4 sm:p-5 rounded-2xl bg-[#0F172A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="space-y-2">
-                        <p className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
-                          Exact Locked Amount
+                        <p className="text-[10px] font-mono uppercase tracking-widest text-slate-400">
+                          Exact Payable Amount
                         </p>
                         <div className="flex flex-wrap items-baseline gap-2.5">
                           {isDiscount && (
-                            <span className="font-mono text-lg sm:text-xl font-semibold text-neutral-400 line-through">
+                            <span className="font-mono text-lg sm:text-xl font-semibold text-slate-400 line-through tabular-nums">
                               ₹{baseFormatted}
                             </span>
                           )}
-                          <span className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                          <span className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums">
                             {formattedTotal}
                           </span>
                           {!isDiscount && diffPaise > 0 && (
-                            <span className="text-[11px] font-mono text-[#FF4D00] font-bold">
+                            <span className="text-[11px] font-mono text-[#FB923C] font-bold">
                               (+{diffPaise}p lock)
                             </span>
                           )}
                         </div>
                         {isDiscount && (
-                          <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-medium">
-                            Instant UPI Discount: -₹{absDiffFormatted} applied for auto-verification
+                          <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#059669]/20 border border-[#34D399]/30 text-[#6EE7B7] text-[11px] font-semibold">
+                            Instant UPI Discount: -₹{absDiffFormatted} applied
                           </div>
                         )}
                         <p className="text-[11px] text-amber-200 font-medium leading-snug">
                           Important: Pay the exact amount{' '}
-                          <span className="font-mono font-bold text-white">{formattedTotal}</span>{' '}
+                          <span className="font-mono font-bold text-white tabular-nums">{formattedTotal}</span>{' '}
                           (including paise) so automated verification succeeds instantly.
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => void handleCopy(exactAmountText, 'amount')}
-                        className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-mono font-bold text-white transition-colors cursor-pointer"
+                        className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-mono font-bold text-white transition-colors cursor-pointer whitespace-nowrap"
                       >
                         {copiedAmount ? (
                           <>
-                            <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            <Check className="w-3.5 h-3.5 text-[#34D399]" />
                             <span>Copied</span>
                           </>
                         ) : (
@@ -665,14 +665,14 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
 
                 {/* QR Code + Deep Link + Copy UPI ID */}
                 {isPending && activeUpiIntent && (
-                  <div className="p-5 rounded-xl border border-[#E4E4DF] bg-[#F7F7F5]/70 flex flex-col items-center text-center space-y-4">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#111111]">
-                      <QrCode className="w-4 h-4 text-[#FF4D00]" />
+                  <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col items-center text-center space-y-4">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                      <QrCode className="w-4 h-4 text-[#1D4ED8]" />
                       <span>Scan with GPay, PhonePe, Paytm or BHIM</span>
                     </div>
 
                     {qrDataUrl ? (
-                      <div className="p-3 bg-white border-2 border-[#111111] rounded-xl shadow-2xs">
+                      <div className="p-3 bg-white border-2 border-[#0F172A] rounded-2xl shadow-xs">
                         <img
                           src={qrDataUrl}
                           alt={`UPI QR code for ${formattedTotal}`}
@@ -680,29 +680,29 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                         />
                       </div>
                     ) : (
-                      <div className="w-56 h-56 bg-white border border-[#E4E4DF] rounded-xl flex items-center justify-center">
-                        <Loader2 className="w-5 h-5 animate-spin text-[#5C5C56]" />
+                      <div className="w-56 h-56 bg-white border border-[#E2E8F0] rounded-2xl flex items-center justify-center">
+                        <Loader2 className="w-5 h-5 animate-spin text-[#64748B]" />
                       </div>
                     )}
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 w-full">
                       <a
                         href={activeUpiIntent}
-                        className="w-full sm:w-auto px-6 py-3 bg-[#111111] hover:bg-[#262626] text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors"
+                        className="w-full sm:w-auto px-6 py-3.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-[0_6px_18px_rgba(234,88,12,0.25)] whitespace-nowrap"
                       >
                         <Smartphone className="w-4 h-4" />
-                        <span>Open UPI App</span>
+                        <span>Pay via UPI App</span>
                       </a>
 
                       {mode === 'upi' && upiSession && (
                         <button
                           type="button"
                           onClick={() => void handleCopy(upiSession.upiVpa, 'vpa')}
-                          className="w-full sm:w-auto px-4 py-3 bg-white border border-[#E4E4DF] hover:border-[#111111] text-[#111111] rounded-xl text-xs font-mono font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          className="w-full sm:w-auto px-4 py-3.5 bg-white border border-[#E2E8F0] hover:border-[#0F172A] text-[#0F172A] rounded-xl text-xs font-mono font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                         >
                           {copiedVpa ? (
                             <>
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <Check className="w-3.5 h-3.5 text-[#059669]" />
                               <span>UPI ID Copied</span>
                             </>
                           ) : (
@@ -719,25 +719,25 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
 
                 {/* Collapsible Hybrid Fallback: Strictly 12-Digit UTR (NO screenshot upload) */}
                 {mode === 'upi' && upiSession && !isPaid && (
-                  <div className="border border-[#E4E4DF] rounded-xl overflow-hidden bg-white">
+                  <div className="border border-[#E2E8F0] rounded-xl overflow-hidden bg-white">
                     <button
                       type="button"
                       onClick={() => setUtrOpen((prev) => !prev)}
-                      className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[#F7F7F5] transition-colors cursor-pointer"
+                      className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer"
                     >
-                      <span className="text-xs font-bold text-[#111111]">
+                      <span className="text-xs font-bold text-[#0F172A]">
                         Already Paid? Enter 12-Digit UTR
                       </span>
                       {utrOpen ? (
-                        <ChevronUp className="w-4 h-4 text-[#5C5C56]" />
+                        <ChevronUp className="w-4 h-4 text-[#64748B]" />
                       ) : (
-                        <ChevronDown className="w-4 h-4 text-[#5C5C56]" />
+                        <ChevronDown className="w-4 h-4 text-[#64748B]" />
                       )}
                     </button>
 
                     {utrOpen && (
-                      <form onSubmit={handleSubmitUtr} className="px-4 pb-4 pt-2 border-t border-[#E4E4DF] space-y-3 bg-[#F7F7F5]/40">
-                        <p className="text-[11px] text-[#5C5C56] leading-relaxed">
+                      <form onSubmit={handleSubmitUtr} className="px-4 pb-4 pt-2 border-t border-[#E2E8F0] space-y-3 bg-[#F8FAFC]">
+                        <p className="text-[11px] text-[#64748B] leading-relaxed">
                           If your UPI app deducted <strong>{formattedTotal}</strong> and this page hasn&apos;t updated within 30 seconds, enter the 12-digit UTR / UPI Ref ID from your receipt.
                         </p>
 
@@ -752,12 +752,12 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                               setUtrError(null);
                             }}
                             placeholder="e.g. 435812345678"
-                            className="flex-1 px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider bg-white border border-[#E4E4DF] focus:border-[#111111] rounded-xl focus:outline-hidden text-[#111111]"
+                            className="flex-1 px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider bg-white border border-[#E2E8F0] focus:border-[#1D4ED8] rounded-xl focus:outline-hidden text-[#0F172A]"
                           />
                           <button
                             type="submit"
                             disabled={utrSubmitting || utrInput.length !== 12}
-                            className="px-5 py-2.5 bg-[#FF4D00] hover:bg-[#E04400] disabled:opacity-50 text-white rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0"
+                            className="px-5 py-2.5 bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-50 text-white rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0"
                           >
                             {utrSubmitting ? (
                               <>
@@ -771,10 +771,10 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                         </div>
 
                         {utrError && (
-                          <p className="text-[11px] font-semibold text-rose-700">{utrError}</p>
+                          <p className="text-[11px] font-semibold text-[#DC2626]">{utrError}</p>
                         )}
                         {utrFeedback && (
-                          <p className="text-[11px] font-semibold text-emerald-700">{utrFeedback}</p>
+                          <p className="text-[11px] font-semibold text-[#059669]">{utrFeedback}</p>
                         )}
                       </form>
                     )}
@@ -835,10 +835,10 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
             </div>
 
             {/* Order Summary Sidebar */}
-            <div className="lg:col-span-5 bg-white border border-[#E4E4DF] rounded-2xl p-6 space-y-5 shadow-xs">
-              <div className="flex items-center justify-between pb-3 border-b border-[#E4E4DF]">
-                <h2 className="text-sm font-bold text-[#111111]">Order Summary</h2>
-                <span className="text-[11px] font-mono text-[#5C5C56]">
+            <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-5 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+                <h2 className="text-sm font-bold text-[#0F172A]">Order Summary</h2>
+                <span className="text-[11px] font-mono text-[#64748B]">
                   {orderId}
                 </span>
               </div>
@@ -854,21 +854,21 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                         className="flex items-start justify-between gap-3 text-xs"
                       >
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#111111] truncate">
+                          <p className="font-semibold text-[#0F172A] truncate">
                             {item.title || item.name || 'STEM Kit Item'}
                           </p>
-                          <p className="font-mono text-[11px] text-[#5C5C56]">
+                          <p className="font-mono text-[11px] text-[#64748B] tabular-nums">
                             Qty {qty} × ₹{price.toLocaleString('en-IN')}
                           </p>
                         </div>
-                        <span className="font-mono font-bold text-[#111111] shrink-0">
+                        <span className="font-mono font-bold text-[#0F172A] tabular-nums shrink-0">
                           ₹{(price * qty).toLocaleString('en-IN')}
                         </span>
                       </div>
                     );
                   })
                 ) : (
-                  <p className="text-xs text-[#5C5C56]">
+                  <p className="text-xs text-[#64748B]">
                     Hardware kit order verified server-side.
                   </p>
                 )}
@@ -879,17 +879,17 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                 const isDiscount = diffPaise < 0;
                 const absDiffFormatted = (Math.abs(diffPaise) / 100).toFixed(2);
                 return (
-                  <div className="pt-3 border-t border-[#E4E4DF] space-y-1.5 text-xs">
-                    <div className="flex justify-between text-[#5C5C56]">
+                  <div className="pt-3 border-t border-[#E2E8F0] space-y-1.5 text-xs">
+                    <div className="flex justify-between text-[#64748B]">
                       <span>Order Subtotal</span>
-                      <span className="font-mono">₹{(upiSession.baseAmountPaise / 100).toFixed(2)}</span>
+                      <span className="font-mono tabular-nums">₹{(upiSession.baseAmountPaise / 100).toFixed(2)}</span>
                     </div>
                     {diffPaise !== 0 && (
-                      <div className="flex justify-between text-[#5C5C56]">
+                      <div className="flex justify-between text-[#64748B]">
                         <span>{isDiscount ? 'Instant UPI Discount' : 'Unique Paise Lock'}</span>
                         <span
-                          className={`font-mono font-semibold ${
-                            isDiscount ? 'text-emerald-700' : 'text-[#FF4D00]'
+                          className={`font-mono font-semibold tabular-nums ${
+                            isDiscount ? 'text-[#059669]' : 'text-[#EA580C]'
                           }`}
                         >
                           {isDiscount ? `-₹${absDiffFormatted}` : `+₹${absDiffFormatted}`}
@@ -900,15 +900,15 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                 );
               })()}
 
-              <div className="pt-4 border-t border-[#E4E4DF] flex items-center justify-between">
-                <span className="text-xs font-bold text-[#111111]">Exact Payable</span>
-                <span className="font-mono text-lg font-extrabold text-[#111111]">
+              <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-between">
+                <span className="text-xs font-bold text-[#0F172A]">Exact Payable</span>
+                <span className="font-mono text-lg font-extrabold text-[#0F172A] tabular-nums">
                   {formattedTotal}
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#F7F7F5] border border-[#E4E4DF] text-[11px] text-[#5C5C56] flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+              <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] text-[#065F46] flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#059669] mt-0.5 shrink-0" />
                 <span>
                   Stock deduction and Digital Lab access unlock atomically once the exact-paise UPI transfer is verified by our server.
                 </span>

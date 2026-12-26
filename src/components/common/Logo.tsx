@@ -3,6 +3,7 @@ import React from 'react';
 interface LogoProps {
   variant?: 'full' | 'horizontal' | 'icon';
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  inverted?: boolean;
   className?: string;
   onClick?: () => void;
 }
@@ -10,21 +11,22 @@ interface LogoProps {
 export const Logo: React.FC<LogoProps> = ({
   variant = 'horizontal',
   size = 'md',
+  inverted = false,
   className = '',
   onClick,
 }) => {
   const sizeClasses = {
-    sm: 'scale-75 origin-left',
+    sm: 'scale-90 origin-left',
     md: 'scale-100',
-    lg: 'scale-125 origin-left',
-    xl: 'scale-150 origin-left',
+    lg: 'scale-115 origin-left',
+    xl: 'scale-135 origin-left',
   };
 
   const iconSizes = {
-    sm: 30,
-    md: 38,
-    lg: 46,
-    xl: 56,
+    sm: 28,
+    md: 34,
+    lg: 42,
+    xl: 52,
   };
 
   const currentIconSize = iconSizes[size];
@@ -32,36 +34,56 @@ export const Logo: React.FC<LogoProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`flex items-center gap-3 group select-none ${onClick ? 'cursor-pointer' : ''} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center gap-2.5 group select-none whitespace-nowrap shrink-0 ${
+        onClick ? 'cursor-pointer' : ''
+      } ${sizeClasses[size]} ${className}`}
     >
-      {/* CL Monogram Icon */}
+      {/* CL Precision Monogram */}
       <svg
         width={currentIconSize}
         height={currentIconSize}
         viewBox="0 0 100 100"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0 transition-transform group-hover:scale-105"
+        className="shrink-0 transition-transform duration-200 group-hover:scale-105"
+        aria-hidden="true"
       >
-        <rect width="100" height="100" rx="18" fill="#FF4D00"/>
-        <text x="50" y="68" fontFamily="Inter, system-ui, -apple-system, sans-serif" fontSize="50" fontWeight="800" textAnchor="middle" fill="white">CL</text>
+        <rect width="100" height="100" rx="20" fill="#EA580C" />
+        <text
+          x="50"
+          y="67"
+          fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
+          fontSize="48"
+          fontWeight="800"
+          textAnchor="middle"
+          fill="#FFFFFF"
+        >
+          CL
+        </text>
       </svg>
 
-      {/* Typography */}
       {(variant === 'full' || variant === 'horizontal') && (
-        <div className="flex flex-col text-left">
+        <div className="flex flex-col text-left leading-none">
           <div className="flex items-center">
-            <span className="text-lg sm:text-xl font-display font-black tracking-tight text-[#111111] leading-none">
+            <span
+              className={`text-lg sm:text-[19px] font-display font-extrabold tracking-tight leading-none ${
+                inverted ? 'text-white' : 'text-[#0F172A]'
+              }`}
+            >
               Crafto
             </span>
-            <span className="text-lg sm:text-xl font-display font-black tracking-tight text-[#FF4D00] leading-none">
+            <span className="text-lg sm:text-[19px] font-display font-extrabold tracking-tight text-[#EA580C] leading-none">
               Learn
             </span>
           </div>
 
           {variant === 'full' && (
-            <span className="hidden sm:block text-[9px] font-mono font-semibold uppercase tracking-[0.16em] text-[#666660] whitespace-nowrap mt-0.5">
-              HARDWARE &bull; LABS
+            <span
+              className={`hidden sm:block text-[9px] font-mono font-semibold uppercase tracking-[0.16em] whitespace-nowrap mt-0.5 ${
+                inverted ? 'text-slate-400' : 'text-[#64748B]'
+              }`}
+            >
+              Precision STEM Labs
             </span>
           )}
         </div>

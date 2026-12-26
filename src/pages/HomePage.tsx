@@ -1,51 +1,98 @@
-import React, { useEffect, useState } from 'react';
-import { Category, Product, Project } from '../types';
-import { productService } from '../services/productService';
-import { projectService } from '../services/projectService';
-import { categoryService } from '../services/categoryService';
-import { ProjectCard } from '../components/projects/ProjectCard';
-import { ProductCard } from '../components/shop/ProductCard';
-import { HomeBannerCarousel } from '../components/home/HomeBannerCarousel';
-import { HomeIncludedFeatures } from '../components/home/HomeIncludedFeatures';
-import { HomeReviewsSection } from '../components/home/HomeReviewsSection';
-import { BRAND, getWhatsAppHref } from '../config/brand';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  ShoppingBag,
-  BookOpen,
-  ShieldCheck,
   Award,
+  BookOpen,
+  Compass,
   Cpu,
-  MessageCircle,
+  Flame,
+  Play,
+  QrCode,
+  Search,
+  ShieldCheck,
+  Tag,
+  X,
   Zap,
 } from 'lucide-react';
+import { Product, Project } from '../types';
+import { productService } from '../services/productService';
+import { projectService } from '../services/projectService';
+import { ProductCard } from '../components/shop/ProductCard';
+import { ProjectCard } from '../components/projects/ProjectCard';
+import { SectionHeader } from '../components/home/SectionHeader';
+import { HomeReviewsSection } from '../components/home/HomeReviewsSection';
+import {
+  DISCOVERY_CHIPS,
+  DiscoveryChipId,
+  UnifiedKitItem,
+  buildUnifiedCatalog,
+  filterUnifiedCatalog,
+  partitionHomepageSections,
+} from '../utils/storefront';
+
+import heroLabImage from '../assets/images/hero_stem_lab_kit_1798299938041.jpg';
+import trackSchoolImg from '../assets/images/track_school_atl_1798299938048.jpg';
+import trackEsp32Img from '../assets/images/track_esp32_iot_1798299938293.jpg';
+import trackRoboticsImg from '../assets/images/track_robotics_1798299938623.jpg';
+import trackExhibitionImg from '../assets/images/track_science_fair_1798299938984.jpg';
 
 interface HomePageProps {
   navigate: (path: string) => void;
 }
 
+const BUILD_TRACKS = [
+  {
+    id: 'school-atl',
+    title: 'School & ATL Projects',
+    subtitle: 'Beginner-friendly Arduino & breadboard kits for classrooms.',
+    meta: 'Class 6–12',
+    image: trackSchoolImg,
+    href: '/projects?q=Arduino',
+  },
+  {
+    id: 'esp32-iot',
+    title: 'ESP32 & Smart IoT',
+    subtitle: 'Wi-Fi sensors, relays, and live cloud dashboards.',
+    meta: 'Wi-Fi · BLE',
+    image: trackEsp32Img,
+    href: '/projects?q=ESP32',
+  },
+  {
+    id: 'robotics',
+    title: 'Autonomous Robotics',
+    subtitle: 'Ultrasonic rovers, line followers, and servo chassis.',
+    meta: 'Motors · PWM',
+    image: trackRoboticsImg,
+    href: '/projects?q=Robotics',
+  },
+  {
+    id: 'science-fair',
+    title: 'Science Fair / NCSC',
+    subtitle: 'Standout exhibition prototypes with full viva docs.',
+    meta: 'Ready to Demo',
+    image: trackExhibitionImg,
+    href: '/projects?q=Exhibition',
+  },
+];
+
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
-  const [featuredProjects, setFeaturedProjects] = useState<Project[]>([]);
-  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeChip, setActiveChip] = useState<DiscoveryChipId>('all');
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   useEffect(() => {
     const loadHomeData = async () => {
       try {
         setLoading(true);
-        const [projs, prods, cats] = await Promise.all([
+        const [projs, prods] = await Promise.all([
           projectService.getPublishedProjects(),
           productService.getPublishedProducts(),
-          categoryService.getCategories(),
         ]);
-
-        setFeaturedProjects(projs);
-        setAllProducts(prods);
-        setFeaturedProducts(prods.slice(0, 4));
-        setCategories(cats);
+        setProjects(projs || []);
+        setProducts(prods || []);
       } catch (err) {
         console.error('Error loading homepage data:', err);
       } finally {
@@ -53,308 +100,425 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
       }
     };
 
-    loadHomeData();
+    void loadHomeData();
   }, []);
 
-  const getConnectedProduct = (project: Project): Product | null => {
-    if (project.productId) {
-      const found = allProducts.find((p) => p.id === project.productId);
-      if (found) return found;
+  const unifiedCatalog = useMemo(
+    () => buildUnifiedCatalog(products, projects),
+    [products, projects]
+  );
+
+  const isFiltering = Boolean(searchQuery.trim() || activeChip !== 'all');
+
+  const filteredItems = useMemo(
+    () => filterUnifiedCatalog(unifiedCatalog, searchQuery, activeChip),
+    [unifiedCatalog, searchQuery, activeChip]
+  );
+
+  const { trending, deals } = useMemo(
+    () => partitionHomepageSections(unifiedCatalog, 8),
+    [unifiedCatalog]
+  );
+
+  const visibleTrending = isFiltering ? filteredItems : trending;
+
+  const renderUnifiedCard = (item: UnifiedKitItem) => {
+    if (item.kind === 'product' && item.rawProduct) {
+      return (
+        <ProductCard
+          key={item.key}
+          product={item.rawProduct}
+          badgeOverride={item.isTrending ? 'TRENDING' : item.isNew ? 'NEW' : null}
+          onView={(slug) => navigate(`/products/${slug}`)}
+        />
+      );
     }
-    const foundByProjId = allProducts.find((p) => p.projectId === project.id);
-    return foundByProjId || null;
+    if (item.rawProject) {
+      return (
+        <ProjectCard
+          key={item.key}
+          project={item.rawProject}
+          connectedProduct={item.rawProduct || null}
+          onView={(slug) => navigate(`/projects/${slug}`)}
+          onOrderKit={(slug) => navigate(`/order-kit/${slug}`)}
+        />
+      );
+    }
+    return null;
   };
 
-  const filteredProjects =
-    selectedCategory === 'all'
-      ? featuredProjects
-      : featuredProjects.filter((p) => p.category === selectedCategory || p.tags?.includes(selectedCategory));
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetSection = document.getElementById('trending-kits-section');
+    if (targetSection) {
+      targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F7F5] text-[#111111] font-sans">
-      {/* 1. HERO BANNER + INCLUDED STRIP */}
-      <section className="bg-white border-b border-[#E4E4DF] pt-4 pb-8 md:py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 md:space-y-8">
-          <HomeBannerCarousel navigate={navigate} />
-          <HomeIncludedFeatures navigate={navigate} />
+    <div className="flex flex-col min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans">
+      {/* 1. EDITORIAL DARK-SLATE HARDWARE HERO */}
+      <section className="relative hero-blueprint-grid text-white overflow-hidden border-b border-slate-800">
+        {/* Soft radial cobalt & warm amber atmospheric glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 w-[480px] h-[480px] rounded-full bg-[#1D4ED8]/20 blur-[110px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 right-1/4 w-[380px] h-[380px] rounded-full bg-[#EA580C]/16 blur-[110px]"
+        />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Left Copy */}
+            <div className="lg:col-span-6 space-y-5 text-left">
+              <div className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.14em] text-blue-200">
+                Indian DIY STEM &amp; IoT Labs
+              </div>
+
+              <h1 className="text-[2rem] sm:text-[2.75rem] lg:text-[3.25rem] font-extrabold text-white tracking-tight leading-[1.08] text-balance">
+                Build Real Electronics. Master Engineering.
+              </h1>
+
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
+                Pre-tested hardware kits with step-by-step wiring guides, working code, and QR-verified certificates.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('/projects')}
+                  className="h-12 px-6 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-[0_8px_24px_rgba(234,88,12,0.28)] cursor-pointer whitespace-nowrap"
+                >
+                  <span>Explore Kits</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/learn')}
+                  className="h-12 px-5 rounded-xl bg-white/5 hover:bg-white/12 text-white border border-white/25 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Play className="w-3.5 h-3.5 fill-white" />
+                  <span>Preview Digital Lab</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Right Clean Hardware Visual Frame (No baked-in text/watermarks) */}
+            <div className="lg:col-span-6">
+              <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#0B1220] shadow-[0_24px_60px_rgba(2,6,23,0.6)] aspect-[4/3]">
+                {!heroImgFailed ? (
+                  <img
+                    src={heroLabImage}
+                    alt="CraftoLearn ESP32 microcontroller, OLED module, ultrasonic sensor, and jumper wires on dark lab bench"
+                    onError={() => setHeroImgFailed(true)}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-slate-400">
+                    <Cpu className="w-12 h-12" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 2. FEATURED PROJECTS */}
-      <section className="py-8 md:py-12 px-4 sm:px-6 lg:px-8 border-b border-[#E4E4DF] bg-[#F7F7F5]">
-        <div className="max-w-7xl mx-auto space-y-5">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#FF4D00]">
-                Hardware Kits
-              </span>
-              <h2 className="text-xl sm:text-3xl font-extrabold text-[#111111] tracking-tight mt-0.5">
-                Projects Worth Building
-              </h2>
-            </div>
-
-            {featuredProjects.length > 0 && (
+      {/* 2. INSTANT DISCOVERY BAR (Right Below Hero) */}
+      <section className="bg-white border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-3.5">
+          <form onSubmit={handleSearchSubmit} className="relative w-full">
+            <Search className="w-4 h-4 text-[#64748B] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search Arduino, ESP32, Radar, Sensors..."
+              aria-label="Search Arduino, ESP32, Radar, Sensors"
+              className="w-full h-12 pl-11 pr-24 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#1D4ED8] focus:bg-white focus:outline-hidden text-sm text-[#0F172A] placeholder:text-[#64748B] transition-colors"
+            />
+            {searchQuery && (
               <button
                 type="button"
-                onClick={() => navigate('/projects')}
-                className="text-xs font-mono font-semibold text-[#111111] hover:text-[#FF4D00] inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] inline-flex items-center gap-1 cursor-pointer"
+                aria-label="Clear search"
               >
-                <span>View all</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" />
+                <span>Clear</span>
               </button>
             )}
-          </div>
+          </form>
 
-          {categories.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('all')}
-                className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  selectedCategory === 'all'
-                    ? 'bg-[#111111] text-white border-[#111111]'
-                    : 'bg-white text-[#5C5C56] border-[#E4E4DF] hover:border-[#C8C8C0] hover:text-[#111111]'
-                }`}
-              >
-                All
-              </button>
-              {categories.map((cat) => (
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            {DISCOVERY_CHIPS.map((chip) => {
+              const isActive = activeChip === chip.id;
+              return (
                 <button
-                  key={cat.id}
+                  key={chip.id}
                   type="button"
-                  onClick={() => setSelectedCategory(cat.name)}
-                  className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    selectedCategory === cat.name
-                      ? 'bg-[#111111] text-white border-[#111111]'
-                      : 'bg-white text-[#5C5C56] border-[#E4E4DF] hover:border-[#C8C8C0] hover:text-[#111111]'
+                  onClick={() => setActiveChip(chip.id)}
+                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                    isActive
+                      ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
+                      : 'bg-white text-[#334155] border-[#E2E8F0] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'
                   }`}
                 >
-                  {cat.name}
+                  {chip.label}
                 </button>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. TRENDING DIY KITS (Mobile ~1.3 peek snap carousel / Desktop 4-col grid) */}
+      <section
+        id="trending-kits-section"
+        className="py-10 md:py-14 px-4 sm:px-6 lg:px-8"
+      >
+        <div className="max-w-7xl mx-auto space-y-6">
+          <SectionHeader
+            icon={Flame}
+            eyebrow={isFiltering ? 'Filtered Results' : 'Trending Kits'}
+            title={isFiltering ? 'Matching Hardware Kits' : 'Trending DIY Kits'}
+            subtitle={
+              isFiltering
+                ? `Showing ${visibleTrending.length} ${visibleTrending.length === 1 ? 'kit' : 'kits'} matching your current filter.`
+                : 'Ready-to-build electronics kits shipped with verified parts, wiring diagrams, and firmware.'
+            }
+            actionLabel={isFiltering ? 'Reset Filters' : 'View All'}
+            onAction={
+              isFiltering
+                ? () => {
+                    setSearchQuery('');
+                    setActiveChip('all');
+                  }
+                : () => navigate('/shop')
+            }
+          />
 
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="bg-white border border-[#E4E4DF] rounded-xl overflow-hidden animate-pulse">
-                  <div className="aspect-[4/3] bg-[#F4F4F1] border-b border-[#E4E4DF]" />
+            <div className="flex overflow-x-auto gap-4 -mx-4 px-4 pb-2 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-4 lg:gap-5 no-scrollbar">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="w-[74vw] sm:w-[300px] lg:w-auto shrink-0 bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden animate-pulse"
+                >
+                  <div className="aspect-[4/3] bg-[#F1F5F9]" />
                   <div className="p-4 space-y-2.5">
-                    <div className="h-3 w-20 bg-[#F4F4F1] rounded" />
-                    <div className="h-4 w-3/4 bg-[#F4F4F1] rounded" />
-                    <div className="h-3 w-full bg-[#F4F4F1] rounded" />
+                    <div className="h-3 w-20 bg-[#F1F5F9] rounded" />
+                    <div className="h-4 w-4/5 bg-[#F1F5F9] rounded" />
+                    <div className="h-5 w-24 bg-[#F1F5F9] rounded mt-2" />
+                    <div className="h-10 w-full bg-[#F1F5F9] rounded-xl" />
                   </div>
                 </div>
               ))}
             </div>
-          ) : filteredProjects.length > 0 ? (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                {filteredProjects.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    connectedProduct={getConnectedProduct(project)}
-                    onView={(slug) => navigate(`/projects/${slug}`)}
-                    onOrderKit={(slug) => navigate(`/order-kit/${slug}`)}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/projects')}
-                className="w-full h-10 bg-white hover:bg-[#F4F4F1] border border-[#E4E4DF] hover:border-[#C8C8C0] rounded-lg text-xs font-mono font-semibold text-[#111111] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <span>Browse All Kits</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </>
+          ) : visibleTrending.length > 0 ? (
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 lg:mx-0 lg:px-0 lg:pb-0 lg:overflow-visible lg:grid lg:grid-cols-4 lg:gap-5 no-scrollbar">
+              {visibleTrending.map((item) => (
+                <div
+                  key={item.key}
+                  className="w-[74vw] sm:w-[290px] lg:w-auto shrink-0 snap-start"
+                >
+                  {renderUnifiedCard(item)}
+                </div>
+              ))}
+            </div>
           ) : (
-            <div className="py-12 text-center border border-[#E4E4DF] bg-white rounded-xl p-6 space-y-3">
-              <h3 className="text-sm font-bold text-[#111111]">No projects found in this category</h3>
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('all')}
-                className="px-4 py-2 bg-[#111111] hover:bg-[#262626] text-white rounded-lg text-xs font-semibold cursor-pointer"
-              >
-                Show All Projects
-              </button>
+            <div className="p-10 text-center bg-white border border-[#E2E8F0] rounded-2xl space-y-3">
+              <p className="text-sm font-bold text-[#0F172A]">
+                No kits matched your search
+              </p>
+              <p className="text-xs text-[#64748B]">
+                Try clearing your filter or explore our complete catalog.
+              </p>
+              <div className="flex items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setActiveChip('all');
+                  }}
+                  className="h-9 px-4 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Reset Filters
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/shop')}
+                  className="h-9 px-4 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] text-xs font-semibold cursor-pointer"
+                >
+                  Browse Full Shop
+                </button>
+              </div>
             </div>
           )}
         </div>
       </section>
 
-      {/* 3. HOW IT WORKS */}
-      <section className="py-8 md:py-12 px-4 sm:px-6 lg:px-8 border-b border-[#E4E4DF] bg-white">
+      {/* 4. BUILD BY TRACK (2×2 Bento Grid — rich even with 3–5 kits) */}
+      <section className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 bg-white border-y border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto space-y-6">
-          <div>
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#FF4D00]">
-              Workflow
-            </span>
-            <h2 className="text-xl sm:text-3xl font-extrabold text-[#111111] tracking-tight mt-0.5">
-              How CraftoLearn Works
-            </h2>
-          </div>
+          <SectionHeader
+            icon={Compass}
+            eyebrow="Build by Track"
+            title="Pick Your Engineering Track"
+            subtitle="Explore curated kits organized by platform, classroom goal, and competition level."
+            actionLabel="View All"
+            onAction={() => navigate('/projects')}
+          />
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            {BUILD_TRACKS.map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                onClick={() => navigate(track.href)}
+                className="group text-left bg-[#F8FAFC] hover:bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#CBD5E1] hover:shadow-[0_10px_28px_rgba(15,23,42,0.06)] transition-all duration-200 overflow-hidden cursor-pointer flex flex-col sm:flex-row items-stretch"
+              >
+                <div className="sm:w-2/5 aspect-[4/3] sm:aspect-auto bg-[#F1F5F9] overflow-hidden shrink-0 border-b sm:border-b-0 sm:border-r border-[#E2E8F0]">
+                  <img
+                    src={track.image}
+                    alt={track.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="flex-1 p-5 flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-mono font-semibold text-[#1D4ED8]">
+                      {track.meta}
+                    </span>
+                    <h3 className="text-base sm:text-lg font-extrabold text-[#0F172A] tracking-tight group-hover:text-[#1D4ED8] transition-colors">
+                      {track.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
+                      {track.subtitle}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F172A] group-hover:text-[#1D4ED8] transition-colors">
+                    <span>Explore Track</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. LAB-VERIFIED DEALS CONTAINER (Soft tinted #EFF6FF / #FFF7ED) */}
+      <section className="py-10 md:py-14 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="rounded-3xl border border-[#E2E8F0] bg-gradient-to-br from-[#EFF6FF] via-white to-[#FFF7ED] p-5 sm:p-8 lg:p-10 space-y-6">
+            <SectionHeader
+              icon={Tag}
+              eyebrow="Lab-Verified Deals"
+              title="Value Bundles & Direct Savings"
+              subtitle="Direct-from-lab pricing with extra savings automatically applied when you pay via UPI."
+              actionLabel="View All"
+              onAction={() => navigate('/shop')}
+            />
+
+            {/* Emerald UPI Callout */}
+            <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-xs font-semibold">
+              <Zap className="w-3.5 h-3.5 shrink-0" />
+              <span>0% Gateway Fee · Extra Instant UPI Discount at Checkout</span>
+            </div>
+
+            {deals.length > 0 ? (
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 ${
+                  deals.length >= 4
+                    ? 'lg:grid-cols-4'
+                    : deals.length === 3
+                    ? 'lg:grid-cols-3'
+                    : 'lg:grid-cols-2'
+                } gap-4 sm:gap-5`}
+              >
+                {deals.map((item) => renderUnifiedCard(item))}
+              </div>
+            ) : (
+              <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-[#0F172A]">
+                    Direct-from-Lab Pricing on Every Kit
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#64748B]">
+                    Zero middleman markups, free shipping over ₹999, and instant minus-paise UPI savings on every order.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/shop')}
+                  className="h-10 px-5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>Shop All Kits</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. INSIDE EVERY CRAFTOLEARN KIT (3-Card Trust Strip) */}
+      <section className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 bg-white border-t border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <SectionHeader
+            icon={ShieldCheck}
+            eyebrow="Why CraftoLearn"
+            title="Inside Every CraftoLearn Kit"
+            subtitle="Everything a student or maker needs to go from unboxing to a working, certified prototype."
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
             {[
-              { step: '01', icon: ShoppingBag, title: 'Choose a Kit', desc: 'Pick a hardware kit matched to your track and skill level.' },
-              { step: '02', icon: Cpu, title: 'Build Hardware', desc: 'Assemble tested boards, sensors, and custom enclosures.' },
-              { step: '03', icon: BookOpen, title: 'Digital Lab', desc: 'Follow interactive pinouts, wiring checks, and code guides.' },
-              { step: '04', icon: Award, title: 'Get Certified', desc: 'Submit build evidence to earn a verifiable certificate.' },
+              {
+                icon: ShieldCheck,
+                title: 'Lab-Tested Hardware',
+                desc: 'Every microcontroller, sensor, and jumper pack is bench-checked before dispatch so circuits power up right out of the box.',
+                accent: 'bg-[#EFF6FF] text-[#1D4ED8]',
+              },
+              {
+                icon: BookOpen,
+                title: 'Step-by-Step Code & Wiring',
+                desc: 'Clear pinout maps, annotated Arduino/ESP32 sketches, and troubleshooting notes inside your unlocked Digital Lab.',
+                accent: 'bg-[#FFF7ED] text-[#EA580C]',
+              },
+              {
+                icon: QrCode,
+                title: 'QR-Verified Certificate',
+                desc: 'Complete your project build to earn a shareable certificate with instant public QR verification for schools and resumes.',
+                accent: 'bg-[#ECFDF5] text-[#059669]',
+              },
             ].map((item) => (
               <div
-                key={item.step}
-                className="p-4 sm:p-5 rounded-xl border border-[#E4E4DF] bg-[#F7F7F5] space-y-2.5"
+                key={item.title}
+                className="p-6 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-3"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-[#5C5C56]">{item.step}</span>
-                  <item.icon className="w-4 h-4 text-[#FF4D00]" />
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.accent}`}>
+                  <item.icon className="w-5 h-5" />
                 </div>
-                <h3 className="text-sm font-bold text-[#111111]">{item.title}</h3>
-                <p className="text-xs text-[#5C5C56] leading-relaxed">{item.desc}</p>
+                <h3 className="text-base font-bold text-[#0F172A]">{item.title}</h3>
+                <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 4. FEATURED SHOP PARTS */}
-      <section className="py-8 md:py-12 px-4 sm:px-6 lg:px-8 border-b border-[#E4E4DF] bg-[#F7F7F5]">
-        <div className="max-w-7xl mx-auto space-y-5">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#FF4D00]">
-                Components
-              </span>
-              <h2 className="text-xl sm:text-3xl font-extrabold text-[#111111] tracking-tight mt-0.5">
-                Parts &amp; Spares
-              </h2>
-            </div>
-
-            {featuredProducts.length > 0 && (
-              <button
-                type="button"
-                onClick={() => navigate('/shop')}
-                className="text-xs font-mono font-semibold text-[#111111] hover:text-[#FF4D00] inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
-              >
-                <span>View all</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="bg-white border border-[#E4E4DF] rounded-xl overflow-hidden animate-pulse">
-                  <div className="aspect-[4/3] bg-[#F4F4F1] border-b border-[#E4E4DF]" />
-                  <div className="p-4 space-y-2.5">
-                    <div className="h-3 w-16 bg-[#F4F4F1] rounded" />
-                    <div className="h-4 w-3/4 bg-[#F4F4F1] rounded" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : featuredProducts.length > 0 ? (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-                {featuredProducts.map((prod) => (
-                  <ProductCard
-                    key={prod.id}
-                    product={prod}
-                    onView={(slug) => navigate(`/products/${slug}`)}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/shop')}
-                className="w-full h-10 bg-white hover:bg-[#F4F4F1] border border-[#E4E4DF] hover:border-[#C8C8C0] rounded-lg text-xs font-mono font-semibold text-[#111111] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <span>Browse All Components</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </>
-          ) : (
-            <div className="py-12 text-center border border-[#E4E4DF] bg-white rounded-xl p-6 space-y-3">
-              <h3 className="text-sm font-bold text-[#111111]">Components catalog coming soon</h3>
-              <button
-                type="button"
-                onClick={() => navigate('/projects')}
-                className="px-4 py-2 bg-[#111111] hover:bg-[#262626] text-white font-semibold text-xs rounded-lg cursor-pointer"
-              >
-                Explore Projects
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 5. VALUE PILLARS */}
-      <section className="py-8 md:py-12 px-4 sm:px-6 lg:px-8 border-b border-[#E4E4DF] bg-white">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-          {[
-            { icon: Zap, title: 'Pre-Tested Hardware', desc: 'Every sensor, board, and enclosure is checked before dispatch so builds work out of the box.' },
-            { icon: BookOpen, title: 'Interactive Documentation', desc: 'Pinout maps, wiring steps, and annotated firmware inside your unlocked digital lab.' },
-            { icon: ShieldCheck, title: 'Direct Support', desc: 'Reach our team directly for wiring checks, replacement parts, or school inquiries.' },
-          ].map((pillar) => (
-            <div key={pillar.title} className="p-5 rounded-xl border border-[#E4E4DF] bg-[#F7F7F5] space-y-2">
-              <pillar.icon className="w-4 h-4 text-[#FF4D00]" />
-              <h3 className="text-sm font-bold text-[#111111]">{pillar.title}</h3>
-              <p className="text-xs text-[#5C5C56] leading-relaxed">{pillar.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 6. REVIEWS */}
-      <section className="px-4 sm:px-6 lg:px-8 bg-[#F7F7F5]">
+      {/* 7. VERIFIED BUILDER REVIEWS */}
+      <section className="px-4 sm:px-6 lg:px-8 bg-[#F8FAFC] border-t border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto">
           <HomeReviewsSection navigate={navigate} />
-        </div>
-      </section>
-
-      {/* 7. FINAL CTA */}
-      <section className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 bg-[#111111] text-white border-t border-zinc-800">
-        <div className="max-w-3xl mx-auto text-center space-y-4">
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Ready to build something real?
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">
-            Order a complete hardware kit, unlock its digital lab, and earn a verified project credential.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => navigate('/projects')}
-              className="h-10 px-6 bg-[#FF4D00] hover:bg-[#E04400] text-white font-semibold text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <span>Explore Kits</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            {getWhatsAppHref() ? (
-              <a
-                href={getWhatsAppHref()!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-10 px-5 bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 font-semibold text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <MessageCircle className="w-3.5 h-3.5 text-[#FF4D00]" />
-                <span>WhatsApp Support</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => navigate('/contact')}
-                className="h-10 px-5 bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 font-semibold text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <MessageCircle className="w-3.5 h-3.5 text-[#FF4D00]" />
-                <span>Contact {BRAND.name}</span>
-              </button>
-            )}
-          </div>
         </div>
       </section>
     </div>
