@@ -909,6 +909,120 @@ describe('Unique-Paise UPI Bridge Gateway (Integer Paise, UTR, HMAC & Auth Guard
   });
 });
 
+describe('Mobile App API Layer (/api/mobile/*)', () => {
+  it('enforces X-App-Key (missing/invalid -> 401), supports comma-separated key rotation, and validates X-App-Version-Code', async () => {
+    const { createApp } = await import('../server');
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    const prevSite = process.env.SITE_URL;
+    process.env.MOBILE_APP_API_KEY = 'primary-mobile-key-2026, rotated-backup-key-2027';
+    process.env.SITE_URL = 'https://unrealproject.vercel.app';
+
+    const app = createApp({
+      verifyToken: async (token: string) => {
+        if (token === 'valid-mobile-user') {
+          return { uid: 'm-user-1', email: 'android@example.com', admin: false } as any;
+        }
+        throw new Error('Invalid token');
+      },
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. Missing X-App-Key -> 401
+      const resMissing = await fetch(`${baseUrl}/api/mobile/bootstrap`);
+      assert.equal(resMissing.status, 401);
+      const bodyMissing = (await resMissing.json()) as any;
+      assert.equal(bodyMissing.ok, false);
+      assert.equal(bodyMissing.error, 'Invalid or missing app API key');
+
+      // 2. Invalid X-App-Key -> 401
+      const resInvalid = await fetch(`${baseUrl}/api/mobile/bootstrap`, {
+        headers: { 'X-App-Key': 'wrong-key' },
+      });
+      assert.equal(resInvalid.status, 401);
+      const bodyInvalid = (await resInvalid.json()) as any;
+      assert.equal(bodyInvalid.ok, false);
+      assert.equal(bodyInvalid.error, 'Invalid or missing app API key');
+
+      // 3. Valid primary key -> 200
+      const resPrimary = await fetch(`${baseUrl}/api/mobile/bootstrap`, {
+        headers: {
+          'X-App-Key': 'primary-mobile-key-2026',
+          'X-App-Version-Code': '2',
+        },
+      });
+      assert.equal(resPrimary.status, 200);
+      const bodyPrimary = (await resPrimary.json()) as any;
+      assert.equal(bodyPrimary.ok, true);
+      assert.equal(bodyPrimary.data.activeBaseUrl, 'https://unrealproject.vercel.app');
+      assert.equal(bodyPrimary.data.minVersionCode, 2);
+      assert.equal(bodyPrimary.data.maintenanceMode, false);
+      assert.ok(Array.isArray(bodyPrimary.data.categories));
+
+      // 4. Valid rotated secondary key -> 200
+      const resRotated = await fetch(`${baseUrl}/api/mobile/bootstrap`, {
+        headers: { 'X-App-Key': 'rotated-backup-key-2027' },
+      });
+      assert.equal(resRotated.status, 200);
+
+      // 5. Invalid X-App-Version-Code -> 400
+      const resBadVer = await fetch(`${baseUrl}/api/mobile/bootstrap`, {
+        headers: {
+          'X-App-Key': 'primary-mobile-key-2026',
+          'X-App-Version-Code': 'v2-beta',
+        },
+      });
+      assert.equal(resBadVer.status, 400);
+
+      // 6. Protected /api/mobile/orders without Bearer token -> 401
+      const resOrdersNoBearer = await fetch(`${baseUrl}/api/mobile/orders`, {
+        headers: { 'X-App-Key': 'primary-mobile-key-2026' },
+      });
+      assert.equal(resOrdersNoBearer.status, 401);
+      const bodyOrdersNoBearer = (await resOrdersNoBearer.json()) as any;
+      assert.equal(bodyOrdersNoBearer.ok, false);
+
+      // 7. Protected /api/mobile/orders with invalid Bearer token -> 401
+      const resOrdersBadBearer = await fetch(`${baseUrl}/api/mobile/orders`, {
+        headers: {
+          'X-App-Key': 'primary-mobile-key-2026',
+          Authorization: 'Bearer expired-token',
+        },
+      });
+      assert.equal(resOrdersBadBearer.status, 401);
+
+      // 8. Protected /api/mobile/upi/status/:sessionId without Bearer -> 401, invalid UUID -> 400
+      const resUpiNoAuth = await fetch(
+        `${baseUrl}/api/mobile/upi/status/11111111-1111-4111-8111-111111111111`,
+        { headers: { 'X-App-Key': 'primary-mobile-key-2026' } }
+      );
+      assert.equal(resUpiNoAuth.status, 401);
+
+      const resUpiBadUuid = await fetch(`${baseUrl}/api/mobile/upi/status/not-a-uuid`, {
+        headers: {
+          'X-App-Key': 'primary-mobile-key-2026',
+          Authorization: 'Bearer valid-mobile-user',
+        },
+      });
+      assert.equal(resUpiBadUuid.status, 400);
+    } finally {
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+      if (prevSite === undefined) delete process.env.SITE_URL;
+      else process.env.SITE_URL = prevSite;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
+
 
 
 

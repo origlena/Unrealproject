@@ -31,6 +31,7 @@ import {
   SupabaseConfigError,
 } from "./server/lib/supabaseAdmin.js";
 import { createStoreRouter } from "./server/lib/storeRouter.js";
+import { createMobileRouter } from "./server/lib/mobileRouter.js";
 import {
   buildSignedMockWebhook,
   getPaymentAdapter,
@@ -831,6 +832,9 @@ export function createApp(deps: AppDependencies = {}) {
 
   // --- Supabase PostgreSQL Data Store Gateway (strict per-collection auth & RLS-aligned) ---
   app.use("/api/store", createStoreRouter(deps.verifyToken));
+
+  // --- Dedicated Native Android Mobile App API Layer (/api/mobile/*) ---
+  app.use("/api/mobile", createMobileRouter(deps.verifyToken));
 
   // --- Server-Side Admin Role Sync (bridges ADMIN_EMAILS allowlist to Supabase public.profiles & public.users) ---
   app.post("/api/auth/sync-role", requireAuth, async (req: AuthenticatedRequest, res) => {

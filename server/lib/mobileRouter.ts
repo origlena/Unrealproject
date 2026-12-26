@@ -1,0 +1,764 @@
+import crypto from 'node:crypto';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { Router, Request, Response, NextFunction } from 'express';
+import {
+  AuthenticatedRequest,
+  defaultVerifyToken,
+  TokenVerifier,
+  VerifiedUser,
+} from './authMiddleware.js';
+import { createServerOrder } from './orders.js';
+import { rowToDocument } from './storePolicy.js';
+import {
+  getSupabasePublicKey,
+  getSupabaseServerKey,
+  getSupabaseUrl,
+  isValidSupabaseUrl,
+  requireSupabaseAdmin,
+  SupabaseConfigError,
+} from './supabaseAdmin.js';
+import { formatPaiseInr, isValidUpiVpa, isValidUtr } from '../payments/upiBridge.js';
+import { isValidUuid } from '../payments/webhookProcessor.js';
+
+export interface MobileUser extends VerifiedUser {
+  id: string;
+}
+
+export interface MobileRequest extends AuthenticatedRequest {
+  user?: MobileUser;
+  appVersionCode?: number;
+}
+
+function getConfiguredMobileApiKeys(): string[] {
+  return String(process.env.MOBILE_APP_API_KEY || '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
+}
+
+function constantTimeKeyMatch(provided: string, allowedKeys: string[]): boolean {
+  const providedDigest = crypto.createHash('sha256').update(provided, 'utf8').digest();
+  let matched = false;
+  for (const key of allowedKeys) {
+    const keyDigest = crypto.createHash('sha256').update(key, 'utf8').digest();
+    if (crypto.timingSafeEqual(providedDigest, keyDigest)) {
+      matched = true;
+    }
+  }
+  return matched;
+}
+
+function getHeaderString(req: Request, name: string): string {
+  const raw = req.headers[name.toLowerCase()];
+  if (Array.isArray(raw)) return String(raw[0] || '').trim();
+  return String(raw || '').trim();
+}
+
+export function requireMobileAppKey(req: MobileRequest, res: Response, next: NextFunction) {
+  const allowedKeys = getConfiguredMobileApiKeys();
+  const providedKey = getHeaderString(req, 'x-app-key');
+
+  if (allowedKeys.length === 0) {
+    return res.status(401).json({
+      ok: false,
+      error: 'Invalid or missing app API key',
+    });
+  }
+
+  if (!providedKey || !constantTimeKeyMatch(providedKey, allowedKeys)) {
+    return res.status(401).json({
+      ok: false,
+      error: 'Invalid or missing app API key',
+    });
+  }
+
+  const versionHeader = getHeaderString(req, 'x-app-version-code');
+  if (versionHeader) {
+    if (!/^\d+$/.test(versionHeader)) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Invalid X-App-Version-Code header. Expected a positive integer.',
+      });
+    }
+    const parsedVersion = Number.parseInt(versionHeader, 10);
+    if (!Number.isSafeInteger(parsedVersion) || parsedVersion < 0) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Invalid X-App-Version-Code header.',
+      });
+    }
+    req.appVersionCode = parsedVersion;
+  }
+
+  return next();
+}
+
+function createMobileIpRateLimiter(options: {
+  windowMs: number;
+  maxRequests: number;
+  message: string;
+}) {
+  const hits = new Map<string, { count: number; resetAt: number }>();
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const now = Date.now();
+    if (hits.size > 500) {
+      for (const [k, entry] of hits.entries()) {
+        if (now > entry.resetAt) hits.delete(k);
+      }
+    }
+
+    const forwarded = getHeaderString(req, 'x-forwarded-for').split(',')[0]?.trim();
+    const key = forwarded || req.ip || req.socket.remoteAddress || 'unknown';
+    const current = hits.get(key);
+
+    if (!current || now > current.resetAt) {
+      hits.set(key, { count: 1, resetAt: now + options.windowMs });
+      return next();
+    }
+
+    if (current.count >= options.maxRequests) {
+      const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      return res.status(429).json({ ok: false, error: options.message });
+    }
+
+    current.count += 1;
+    hits.set(key, current);
+    return next();
+  };
+}
+
+export function createRequireMobileUser(verifier: TokenVerifier = defaultVerifyToken) {
+  return async (req: MobileRequest, res: Response, next: NextFunction) => {
+    const header = req.headers.authorization || '';
+    const match = header.match(/^Bearer\s+(.+)$/i);
+    if (!match || !match[1]) {
+      return res.status(401).json({
+        ok: false,
+        error: 'Authentication required. Missing Bearer token.',
+      });
+    }
+    try {
+      const verified = await verifier(match[1].trim());
+      if (!verified || !verified.uid) {
+        return res.status(401).json({
+          ok: false,
+          error: 'Invalid authentication token.',
+        });
+      }
+      req.user = { ...verified, id: verified.uid };
+      return next();
+    } catch {
+      return res.status(401).json({
+        ok: false,
+        error: 'Invalid or expired authentication token.',
+      });
+    }
+  };
+}
+
+/**
+ * Creates a fresh ephemeral non-persisting Supabase client so auth operations
+ * (signInWithPassword, signUp, refreshSession) never mutate the shared admin singleton.
+ */
+function createEphemeralAuthClient(): SupabaseClient {
+  const url = getSupabaseUrl();
+  const key = getSupabasePublicKey() || getSupabaseServerKey();
+  if (!isValidSupabaseUrl(url) || !key) {
+    throw new SupabaseConfigError(
+      'Supabase Auth is not configured on the server. Add SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_PUBLISHABLE_KEY).'
+    );
+  }
+  return createClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
+function formatMobileUser(user: any, profile?: Record<string, any> | null) {
+  const meta = user?.user_metadata && typeof user.user_metadata === 'object' ? user.user_metadata : {};
+  return {
+    id: String(user?.id || ''),
+    email: String(user?.email || profile?.email || ''),
+    name: String(profile?.full_name || profile?.name || meta.full_name || meta.name || ''),
+    phone: String(profile?.phone || meta.phone || ''),
+    role: String(profile?.role || 'student'),
+    created_at: user?.created_at || profile?.created_at || null,
+  };
+}
+
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function sendError(res: Response, err: any, fallback: string) {
+  const status = err instanceof SupabaseConfigError ? 503 : Number(err?.status) || 500;
+  if (status >= 500) {
+    console.error(`[Mobile API] ${fallback}:`, err?.message || err);
+  }
+  return res.status(status).json({
+    ok: false,
+    error: err?.message || fallback,
+  });
+}
+
+export function createMobileRouter(verifyToken?: TokenVerifier): Router {
+  const router = Router();
+  const requireMobileUser = createRequireMobileUser(verifyToken);
+
+  const authRateLimit = createMobileIpRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 20,
+    message: 'Too many authentication attempts. Please wait a minute and try again.',
+  });
+
+  const checkoutRateLimit = createMobileIpRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 20,
+    message: 'Too many checkout attempts. Please wait a moment and try again.',
+  });
+
+  const utrRateLimit = createMobileIpRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 15,
+    message: 'Too many UTR submissions. Please wait a moment and try again.',
+  });
+
+  // 1. Bootstrap configuration & public storefront metadata
+  router.get('/bootstrap', requireMobileAppKey, async (_req: MobileRequest, res: Response) => {
+    const activeBaseUrl = String(
+      process.env.SITE_URL || process.env.APP_URL || 'https://unrealproject.vercel.app'
+    )
+      .trim()
+      .replace(/\/+$/, '');
+    const supportEmail = String(
+      process.env.SUPPORT_EMAIL || process.env.VITE_SUPPORT_EMAIL || ''
+    ).trim();
+    const whatsappNumber = String(
+      process.env.WHATSAPP_NUMBER || process.env.VITE_WHATSAPP_NUMBER || ''
+    ).trim();
+
+    let announcements: any[] = [];
+    let heroBanners: any[] = [];
+    let categories: any[] = [];
+
+    try {
+      const supabase = requireSupabaseAdmin();
+      const [categoriesRes, contentRes] = await Promise.all([
+        supabase.from('categories').select('*').order('created_at', { ascending: true }).limit(100),
+        supabase
+          .from('site_content')
+          .select('id, data')
+          .in('id', ['announcements', 'hero_banners', 'mobile_bootstrap', 'homepage']),
+      ]);
+
+      if (!categoriesRes.error && Array.isArray(categoriesRes.data)) {
+        categories = categoriesRes.data.map((row: any) => rowToDocument(row));
+      }
+
+      if (!contentRes.error && Array.isArray(contentRes.data)) {
+        for (const row of contentRes.data) {
+          const data = row?.data && typeof row.data === 'object' ? row.data : {};
+          if (row.id === 'announcements' && Array.isArray(data.items)) {
+            announcements = data.items;
+          } else if (row.id === 'hero_banners' && Array.isArray(data.items)) {
+            heroBanners = data.items;
+          } else if (row.id === 'mobile_bootstrap') {
+            if (Array.isArray(data.announcements) && announcements.length === 0) {
+              announcements = data.announcements;
+            }
+            if (Array.isArray(data.heroBanners) && heroBanners.length === 0) {
+              heroBanners = data.heroBanners;
+            }
+          }
+        }
+      }
+    } catch {
+      // Non-fatal: bootstrap still responds cleanly even before DB content is seeded or configured
+    }
+
+    return res.status(200).json({
+      ok: true,
+      data: {
+        activeBaseUrl,
+        minVersionCode: Number.parseInt(String(process.env.MOBILE_MIN_VERSION_CODE || '2'), 10) || 2,
+        maintenanceMode: String(process.env.MOBILE_MAINTENANCE_MODE || '').toLowerCase() === 'true',
+        supportEmail,
+        whatsappNumber,
+        announcements,
+        heroBanners,
+        categories,
+      },
+    });
+  });
+
+  // 2. Auth: Login
+  router.post(
+    '/auth/login',
+    requireMobileAppKey,
+    authRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+        if (!email || !isValidEmail(email) || !password) {
+          return res.status(400).json({
+            ok: false,
+            error: 'Valid email and password are required.',
+          });
+        }
+
+        const authClient = createEphemeralAuthClient();
+        const { data, error } = await authClient.auth.signInWithPassword({ email, password });
+
+        if (error || !data?.session || !data?.user) {
+          return res.status(401).json({
+            ok: false,
+            error: error?.message || 'Invalid email or password.',
+          });
+        }
+
+        let profile: Record<string, any> | null = null;
+        try {
+          const supabase = requireSupabaseAdmin();
+          const { data: profileRow } = await supabase
+            .from('profiles')
+            .select('id, email, full_name, phone, role, created_at')
+            .eq('id', data.user.id)
+            .maybeSingle();
+          profile = profileRow || null;
+        } catch {
+          // Non-fatal profile fetch
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: {
+            access_token: data.session.access_token,
+            refresh_token: data.session.refresh_token,
+            expires_at: data.session.expires_at,
+            user: formatMobileUser(data.user, profile),
+          },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to sign in right now.');
+      }
+    }
+  );
+
+  // 3. Auth: Signup
+  router.post(
+    '/auth/signup',
+    requireMobileAppKey,
+    authRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+        const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+        if (!name || name.length < 2 || name.length > 100) {
+          return res.status(400).json({ ok: false, error: 'Please enter a valid full name.' });
+        }
+        if (!email || !isValidEmail(email)) {
+          return res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+        }
+        if (password.length < 8) {
+          return res.status(400).json({
+            ok: false,
+            error: 'Password must be at least 8 characters long.',
+          });
+        }
+
+        const authClient = createEphemeralAuthClient();
+        const { data, error } = await authClient.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: name, name },
+          },
+        });
+
+        if (error || !data?.user) {
+          return res.status(400).json({
+            ok: false,
+            error: error?.message || 'Unable to create account.',
+          });
+        }
+
+        // Ensure public.users and public.profiles rows exist with least-privilege student role
+        try {
+          const supabase = requireSupabaseAdmin();
+          const nowIso = new Date().toISOString();
+          await Promise.all([
+            supabase.from('users').upsert({
+              id: data.user.id,
+              email,
+              name,
+              role: 'student',
+              data: {
+                uid: data.user.id,
+                email,
+                name,
+                role: 'student',
+                createdAt: nowIso,
+                updatedAt: nowIso,
+              },
+            }),
+            supabase.from('profiles').upsert({
+              id: data.user.id,
+              email,
+              full_name: name,
+              role: 'student',
+              updated_at: nowIso,
+            }),
+          ]);
+        } catch (dbErr) {
+          console.error('[Mobile Signup] Failed to sync user profile row:', dbErr);
+        }
+
+        return res.status(201).json({
+          ok: true,
+          data: {
+            access_token: data.session?.access_token ?? null,
+            refresh_token: data.session?.refresh_token ?? null,
+            expires_at: data.session?.expires_at ?? null,
+            emailConfirmationRequired: !data.session,
+            user: formatMobileUser(data.user, { full_name: name, role: 'student', email }),
+          },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to create account right now.');
+      }
+    }
+  );
+
+  // 4. Auth: Refresh token
+  router.post(
+    '/auth/refresh',
+    requireMobileAppKey,
+    authRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const refreshToken =
+          typeof req.body?.refresh_token === 'string' ? req.body.refresh_token.trim() : '';
+
+        if (!refreshToken) {
+          return res.status(400).json({
+            ok: false,
+            error: 'refresh_token is required.',
+          });
+        }
+
+        const authClient = createEphemeralAuthClient();
+        const { data, error } = await authClient.auth.refreshSession({
+          refresh_token: refreshToken,
+        });
+
+        if (error || !data?.session) {
+          return res.status(401).json({
+            ok: false,
+            error: error?.message || 'Invalid or expired refresh token.',
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: {
+            access_token: data.session.access_token,
+            refresh_token: data.session.refresh_token,
+            expires_at: data.session.expires_at,
+          },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to refresh session.');
+      }
+    }
+  );
+
+  // 5. Public Published Catalog
+  router.get('/catalog', requireMobileAppKey, async (_req: MobileRequest, res: Response) => {
+    try {
+      const supabase = requireSupabaseAdmin();
+      const [productsRes, projectsRes, categoriesRes] = await Promise.all([
+        supabase
+          .from('products')
+          .select('*')
+          .eq('status', 'published')
+          .order('created_at', { ascending: false })
+          .limit(200),
+        supabase
+          .from('projects')
+          .select('*')
+          .eq('status', 'published')
+          .order('created_at', { ascending: false })
+          .limit(200),
+        supabase
+          .from('categories')
+          .select('*')
+          .order('created_at', { ascending: true })
+          .limit(100),
+      ]);
+
+      if (productsRes.error) throw productsRes.error;
+      if (projectsRes.error) throw projectsRes.error;
+      if (categoriesRes.error) throw categoriesRes.error;
+
+      return res.status(200).json({
+        ok: true,
+        data: {
+          products: (productsRes.data || []).map((row: any) => rowToDocument(row)),
+          projects: (projectsRes.data || []).map((row: any) => rowToDocument(row)),
+          categories: (categoriesRes.data || []).map((row: any) => rowToDocument(row)),
+        },
+      });
+    } catch (err: any) {
+      return sendError(res, err, 'Unable to load catalog.');
+    }
+  });
+
+  // 6. Authenticated User Orders + Unlocked Digital Lab Entitlements
+  router.get(
+    '/orders',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const userId = req.user!.id;
+        const supabase = requireSupabaseAdmin();
+
+        const [ordersRes, entitlementsRes] = await Promise.all([
+          supabase
+            .from('orders')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(100),
+          supabase.from('user_entitlements').select('*').eq('id', userId).maybeSingle(),
+        ]);
+
+        if (ordersRes.error) throw ordersRes.error;
+        if (entitlementsRes.error) throw entitlementsRes.error;
+
+        const orders = (ordersRes.data || []).map((row: any) => rowToDocument(row));
+        const entitlements = entitlementsRes.data ? rowToDocument(entitlementsRes.data) : null;
+
+        return res.status(200).json({
+          ok: true,
+          data: {
+            orders,
+            entitlements,
+          },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to load orders.');
+      }
+    }
+  );
+
+  // 7. Single Round-Trip Checkout + Unique-Paise Locked UPI Session
+  router.post(
+    '/checkout',
+    requireMobileAppKey,
+    requireMobileUser,
+    checkoutRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const { items, shippingAddress, couponCode, notes } = req.body || {};
+
+        const upiVpa = String(process.env.MERCHANT_UPI_VPA || '').trim();
+        if (!upiVpa || !isValidUpiVpa(upiVpa)) {
+          return res.status(503).json({
+            ok: false,
+            error: 'MERCHANT_UPI_VPA is missing or invalid in server environment variables.',
+          });
+        }
+
+        const merchantName =
+          String(process.env.MERCHANT_NAME || 'CraftoLearn').trim() || 'CraftoLearn';
+
+        const created = await createServerOrder({
+          uid: req.user!.id,
+          userEmail: req.user!.email,
+          items,
+          shippingAddress,
+          couponCode,
+          notes,
+        });
+
+        const orderId = String(created.order?.id || created.order?.orderNumber || '');
+        if (!orderId) {
+          throw new Error('Order creation did not return a valid order ID.');
+        }
+
+        const supabase = requireSupabaseAdmin();
+        const { data: upiData, error: upiErr } = await supabase.rpc('create_locked_upi_session', {
+          p_order_id: orderId,
+          p_user_id: req.user!.id,
+          p_upi_vpa: upiVpa,
+          p_merchant_name: merchantName,
+          p_ttl_minutes: 10,
+        });
+
+        if (upiErr) {
+          const msg = String(upiErr.message || 'Unable to lock UPI payment session.');
+          const status = /not found/i.test(msg)
+            ? 404
+            : /forbidden/i.test(msg)
+              ? 403
+              : /already been paid|invalid order|busy/i.test(msg)
+                ? 400
+                : 500;
+          return res.status(status).json({ ok: false, error: msg });
+        }
+
+        const row = (upiData || {}) as Record<string, any>;
+        const baseAmountPaise = Number(row.base_amount_paise || 0);
+        const lockedAmountPaise = Number(row.locked_amount_paise || 0);
+        const discountPaise = Math.max(0, baseAmountPaise - lockedAmountPaise);
+
+        return res.status(201).json({
+          ok: true,
+          data: {
+            order: created.order,
+            upiSession: {
+              session_id: row.session_id,
+              order_id: row.order_id,
+              base_amount_paise: baseAmountPaise,
+              paise_offset: Number(row.paise_offset || 0),
+              discount_paise: discountPaise,
+              locked_amount_paise: lockedAmountPaise,
+              formatted_amount: String(row.formatted_amount || formatPaiseInr(lockedAmountPaise)),
+              upi_intent: String(row.upi_intent || ''),
+              upi_vpa: String(row.upi_vpa || upiVpa),
+              merchant_name: String(row.merchant_name || merchantName),
+              status: String(row.status || 'pending'),
+              expires_at: row.expires_at,
+              reused: Boolean(row.reused),
+            },
+          },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to complete mobile checkout.');
+      }
+    }
+  );
+
+  // 8. UPI Session Status (strictly owner-verified)
+  router.get(
+    '/upi/status/:sessionId',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const sessionId = String(req.params.sessionId || '').trim();
+        if (!isValidUuid(sessionId)) {
+          return res.status(400).json({ ok: false, error: 'Invalid UPI session ID.' });
+        }
+
+        const supabase = requireSupabaseAdmin();
+        const { data: sessionRow, error } = await supabase
+          .from('upi_sessions')
+          .select('id, order_id, user_id, status, locked_amount_paise, utr_number, paid_at, expires_at')
+          .eq('id', sessionId)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (!sessionRow) {
+          return res.status(404).json({ ok: false, error: 'UPI session not found.' });
+        }
+        if (sessionRow.user_id !== req.user!.id) {
+          return res.status(403).json({ ok: false, error: 'Forbidden.' });
+        }
+
+        let currentStatus = String(sessionRow.status);
+        if (
+          currentStatus === 'pending' &&
+          sessionRow.expires_at &&
+          new Date(sessionRow.expires_at).getTime() <= Date.now()
+        ) {
+          currentStatus = 'expired';
+          await supabase
+            .from('upi_sessions')
+            .update({ status: 'expired' })
+            .eq('id', sessionId)
+            .eq('status', 'pending');
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: {
+            session_id: sessionRow.id,
+            order_id: sessionRow.order_id,
+            status: currentStatus,
+            locked_amount_paise: Number(sessionRow.locked_amount_paise || 0),
+            utr_number: sessionRow.utr_number || null,
+            paid_at: sessionRow.paid_at || null,
+            expires_at: sessionRow.expires_at,
+          },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to fetch UPI session status.');
+      }
+    }
+  );
+
+  // 9. Hybrid 12-Digit UTR Submission
+  router.post(
+    '/upi/utr',
+    requireMobileAppKey,
+    requireMobileUser,
+    utrRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const cleanSessionId =
+          typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : '';
+        const cleanUtr =
+          typeof req.body?.utrNumber === 'string' ? req.body.utrNumber.trim() : '';
+
+        if (!isValidUuid(cleanSessionId)) {
+          return res.status(400).json({ ok: false, error: 'Valid sessionId is required.' });
+        }
+        if (!isValidUtr(cleanUtr)) {
+          return res.status(400).json({
+            ok: false,
+            error: 'UTR must be a valid 12-digit numeric string.',
+          });
+        }
+
+        const supabase = requireSupabaseAdmin();
+        const { data, error } = await supabase.rpc('submit_manual_utr', {
+          p_session_id: cleanSessionId,
+          p_user_id: req.user!.id,
+          p_utr_number: cleanUtr,
+        });
+
+        if (error) {
+          const msg = String(error.message || 'Unable to submit UTR reference.');
+          const status = /not found/i.test(msg)
+            ? 404
+            : /forbidden/i.test(msg)
+              ? 403
+              : /already been submitted|12-digit/i.test(msg)
+                ? 400
+                : 500;
+          return res.status(status).json({ ok: false, error: msg });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: data && typeof data === 'object' ? data : { result: data },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to submit UTR reference.');
+      }
+    }
+  );
+
+  return router;
+}
