@@ -16,6 +16,11 @@ import {
   verifyTrackingOwnership,
 } from "./server/lib/orders.js";
 import {
+  CouponLookupFn,
+  lookupCouponRuleByCode,
+  validateCouponForSubtotal,
+} from "./server/lib/coupons.js";
+import {
   issueCertificateServer,
   revokeCertificateServer,
   verifyCertificateServer,
@@ -715,6 +720,7 @@ export interface AppDependencies {
   }) => Promise<Record<string, unknown>>;
   upiBridgeSecret?: string;
   onVerifyUpiWebhook?: (payload: ParsedUpiBridgePayload) => Promise<Record<string, unknown>>;
+  lookupCouponByCode?: CouponLookupFn;
 }
 
 export function createApp(deps: AppDependencies = {}) {
@@ -731,6 +737,11 @@ export function createApp(deps: AppDependencies = {}) {
     windowMs: 60 * 1000,
     maxRequests: 30,
     message: "Too many tracking requests. Please wait a moment and try again.",
+  });
+  const couponRateLimit = createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 25,
+    message: "Too many coupon checks. Please wait a moment and try again.",
   });
   const seenUnifiedWebhookEvents = new Set<string>();
 
@@ -895,6 +906,83 @@ export function createApp(deps: AppDependencies = {}) {
     } catch (err: any) {
       logDbRouteError("Auth sync-role error", err);
       return res.status(500).json({ error: "Unable to synchronize account role." });
+    }
+  });
+
+  // --- Public Shared Coupon Validator (works for both guests in /cart and logged-in users in /checkout) ---
+  app.post("/api/coupons/validate", couponRateLimit, async (req, res) => {
+    try {
+      const { code, subtotal, items } = req.body || {};
+
+      let effectiveSubtotal: unknown = subtotal;
+      if (
+        (effectiveSubtotal === undefined || effectiveSubtotal === null || effectiveSubtotal === "") &&
+        Array.isArray(items) &&
+        items.length > 0 &&
+        items.length <= 100
+      ) {
+        const supabase = requireSupabaseAdmin();
+        let computed = 0;
+        for (const raw of items) {
+          if (!raw || typeof raw !== "object") continue;
+          const qty = Math.floor(Number(raw.quantity));
+          if (!Number.isFinite(qty) || qty <= 0 || qty > 100) continue;
+          const productId = typeof raw.productId === "string" ? raw.productId.trim() : "";
+          const projectSlug = typeof raw.projectSlug === "string" ? raw.projectSlug.trim() : "";
+          if (productId) {
+            const { data: prod } = await supabase
+              .from("products")
+              .select("price, data")
+              .eq("id", productId)
+              .maybeSingle();
+            const unitPrice = Number(prod?.data?.price ?? prod?.price ?? 0);
+            if (Number.isFinite(unitPrice) && unitPrice > 0) computed += unitPrice * qty;
+          } else if (projectSlug) {
+            const { data: proj } = await supabase
+              .from("projects")
+              .select("price, data")
+              .eq("slug", projectSlug)
+              .maybeSingle();
+            const unitPrice = Number(proj?.data?.kitPrice ?? proj?.data?.price ?? proj?.price ?? 0);
+            if (Number.isFinite(unitPrice) && unitPrice > 0) computed += unitPrice * qty;
+          }
+        }
+        effectiveSubtotal = computed;
+      }
+
+      const lookupCoupon: CouponLookupFn = deps.lookupCouponByCode
+        ? deps.lookupCouponByCode
+        : async (cleanCode) => {
+            const supabase = requireSupabaseAdmin();
+            return lookupCouponRuleByCode(supabase, cleanCode);
+          };
+
+      const result = await validateCouponForSubtotal({
+        code,
+        subtotal: effectiveSubtotal,
+        lookupCoupon,
+      });
+
+      if (result.ok === false) {
+        return res.status(result.status).json({
+          ok: false,
+          error: result.error,
+          ...(result.code ? { code: result.code } : {}),
+          ...(result.minOrderAmount !== undefined ? { minOrderAmount: result.minOrderAmount } : {}),
+        });
+      }
+
+      return res.json({
+        ok: true,
+        data: result.data,
+      });
+    } catch (err: any) {
+      logDbRouteError("Validate coupon error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({
+        ok: false,
+        error: status === 503 ? err.message : "Unable to validate coupon right now. Please try again.",
+      });
     }
   });
 

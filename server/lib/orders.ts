@@ -7,6 +7,7 @@ import {
   validateShippingAddress,
 } from './pricing.js';
 import { getPaymentProviderName } from '../payments/index.js';
+import { lookupCouponRuleByCode, normalizeCouponCode } from './coupons.js';
 
 export interface RequestedOrderItem {
   itemId?: string;
@@ -305,31 +306,14 @@ export async function createServerOrder(params: {
 
   const trustedItems = Array.from(trustedItemsMap.values());
 
-  // Validate optional coupon server-side
+  // Validate optional coupon server-side using the shared coupon helper
   let couponRule: CouponRule | null = null;
-  const cleanCode = String(params.couponCode || '').trim().toUpperCase();
+  const cleanCode = normalizeCouponCode(params.couponCode);
   if (cleanCode) {
-    const { data: couponRow, error: couponErr } = await supabase
-      .from('coupons')
-      .select('id, code, is_active, used_count, data')
-      .eq('code', cleanCode)
-      .maybeSingle();
-    if (couponErr) throw couponErr;
-    if (!couponRow) {
+    couponRule = await lookupCouponRuleByCode(supabase, cleanCode);
+    if (!couponRule) {
       throw Object.assign(new Error(`Invalid coupon code: ${cleanCode}`), { status: 400 });
     }
-    const cData = couponRow.data && typeof couponRow.data === 'object' ? couponRow.data : {};
-    couponRule = {
-      code: String(couponRow.code || cleanCode).toUpperCase(),
-      discountType: cData.discountType === 'fixed' ? 'fixed' : 'percentage',
-      discountValue: Number(cData.discountValue ?? cData.discount ?? 0),
-      minOrderAmount: cData.minOrderAmount ?? cData.minOrderValue,
-      maxDiscount: cData.maxDiscount,
-      isActive: couponRow.is_active !== false && cData.isActive !== false,
-      expiryDate: cData.expiryDate,
-      usageLimit: cData.usageLimit,
-      usedCount: Number(couponRow.used_count ?? cData.usedCount ?? 0),
-    };
   }
 
   let pricing;

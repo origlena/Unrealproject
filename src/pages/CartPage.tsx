@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { couponService } from '../services/couponService';
-import { Coupon } from '../types';
 import { FREE_SHIPPING_THRESHOLD, computeShippingFee } from '../utils/shipping';
 import { EmptyState } from '../components/common/EmptyState';
+import { CouponBox } from '../components/common/CouponBox';
 import { SmartFreeShippingGauge } from '../components/cart/SmartFreeShippingGauge';
 import { buildAuthUrl } from '../utils/storefront';
 import {
@@ -16,9 +15,7 @@ import {
   ShieldCheck,
   Truck,
   ArrowLeft,
-  Ticket,
   Check,
-  X,
   Cloud,
   RefreshCw,
   LogIn,
@@ -29,14 +26,20 @@ interface CartPageProps {
 }
 
 export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
-  const { items, subtotal, removeFromCart, updateQuantity, clearCart, isSyncing, isAccountConnected, syncWithAccount } = useCart();
+  const {
+    items,
+    subtotal,
+    appliedCoupon,
+    removeFromCart,
+    updateQuantity,
+    clearCart,
+    isSyncing,
+    isAccountConnected,
+    syncWithAccount,
+  } = useCart();
   const { currentUser } = useAuth();
 
   const [deselectedIds, setDeselectedIds] = useState<string[]>([]);
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<{ coupon: Coupon; discountAmount: number } | null>(null);
-  const [couponError, setCouponError] = useState<string | null>(null);
-  const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
 
   const selectedItems = useMemo(
     () => items.filter((entry) => !deselectedIds.includes(entry.product.id)),
@@ -66,31 +69,16 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
     );
   };
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    setCouponError(null);
-    setCouponSuccess(null);
-
-    const result = couponService.validateCoupon(couponCode, selectedSubtotal);
-    if (result.isValid && result.coupon && result.discountAmount) {
-      setAppliedCoupon({
-        coupon: result.coupon,
-        discountAmount: result.discountAmount,
-      });
-      setCouponSuccess(`Coupon ${result.coupon.code} applied! Saved ₹${result.discountAmount}`);
-    } else {
-      setCouponError(result.message);
-    }
-  };
-
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode('');
-    setCouponSuccess(null);
-    setCouponError(null);
-  };
-
-  const couponDiscount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+  const couponDiscount =
+    appliedCoupon && selectedItems.length > 0
+      ? selectedSubtotal >= (appliedCoupon.minOrderAmount || 0)
+        ? Math.min(appliedCoupon.discountAmount, selectedSubtotal)
+        : 0
+      : 0;
+  const couponSelectionHint =
+    appliedCoupon && selectedItems.length > 0 && selectedSubtotal < (appliedCoupon.minOrderAmount || 0)
+      ? `Select items worth ₹${appliedCoupon.minOrderAmount} to apply ${appliedCoupon.code} at checkout.`
+      : null;
   const totalDiscount = selectedMrpSavings + couponDiscount;
   const standardShipping = selectedItems.length > 0 ? computeShippingFee(selectedSubtotal) : 0;
   const total = Math.max(0, selectedSubtotal - couponDiscount + standardShipping);
@@ -323,52 +311,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
               </h3>
 
               {/* Coupon */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#111814]">
-                  <Ticket className="w-4 h-4 text-[#0B5D2A]" />
-                  Apply Promo Code
-                </div>
-
-                {appliedCoupon ? (
-                  <div className="p-3 bg-[#E8F5EC] border border-[#C6E6D0] rounded-xl flex items-center justify-between text-xs">
-                    <div>
-                      <span className="font-mono font-bold text-[#062C15] block">{appliedCoupon.coupon.code}</span>
-                      <span className="text-[11px] text-[#0B5D2A] font-medium">Saved ₹{appliedCoupon.discountAmount}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleRemoveCoupon}
-                      className="p-1 text-[#0B5D2A] hover:text-[#DC2626] rounded-lg cursor-pointer"
-                      title="Remove Coupon"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="e.g. WELCOME10"
-                      value={couponCode}
-                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                      className="flex-1 h-9 px-3 bg-[#EDF1EE] border border-[#E2E8E4] rounded-xl text-xs font-mono uppercase font-bold text-[#111814] placeholder:text-[#8A948E] focus:outline-hidden focus:border-[#0B5D2A] focus:bg-white"
-                    />
-                    <button
-                      type="submit"
-                      className="h-9 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white font-bold text-xs rounded-xl cursor-pointer transition-colors"
-                    >
-                      Apply
-                    </button>
-                  </form>
-                )}
-
-                {couponSuccess && (
-                  <p className="text-[11px] font-bold text-[#0B5D2A]">{couponSuccess}</p>
-                )}
-                {couponError && (
-                  <p className="text-[11px] font-bold text-[#DC2626]">{couponError}</p>
-                )}
-              </div>
+              <CouponBox label="Apply Promo Code" hint={couponSelectionHint} />
 
               <div className="space-y-2.5 text-xs text-[#5A655E] pt-3 border-t border-[#E2E8E4]">
                 <div className="flex justify-between">
@@ -378,10 +321,10 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                   </span>
                 </div>
 
-                {totalDiscount > 0 && (
+                {couponDiscount > 0 && appliedCoupon && (
                   <div className="flex justify-between text-[#0B5D2A] font-semibold">
-                    <span>Discount</span>
-                    <span className="tabular-nums">-₹{totalDiscount.toLocaleString('en-IN')}</span>
+                    <span>Coupon ({appliedCoupon.code})</span>
+                    <span className="tabular-nums">-₹{couponDiscount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
 
@@ -406,6 +349,15 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                     ₹{total.toLocaleString('en-IN')}
                   </span>
                 </div>
+
+                {totalDiscount > 0 && (
+                  <p className="text-[11px] font-semibold text-[#0B5D2A] bg-[#E8F5EC] border border-[#C6E6D0] rounded-xl px-3 py-1.5 text-center tabular-nums">
+                    You save ₹{totalDiscount.toLocaleString('en-IN')} on this order
+                    {selectedMrpSavings > 0 && couponDiscount > 0
+                      ? ` (₹${selectedMrpSavings.toLocaleString('en-IN')} MRP + ₹${couponDiscount.toLocaleString('en-IN')} coupon)`
+                      : ''}
+                  </p>
+                )}
               </div>
 
               {hasStockIssue && (

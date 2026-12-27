@@ -7,6 +7,10 @@ import {
   validateShippingAddress,
 } from '../server/lib/pricing';
 import {
+  rowToCouponRule,
+  validateCouponForSubtotal,
+} from '../server/lib/coupons';
+import {
   formatPublicTrackingResponse,
   sanitizeHttpUrl,
   shouldFulfillPayment,
@@ -1029,6 +1033,219 @@ describe('Mobile App API Layer (/api/mobile/*)', () => {
     }
   });
 });
+
+describe('Shared Coupon Validator (POST /api/coupons/validate & server/lib/coupons)', () => {
+  const sampleRows: Record<string, any> = {
+    SAVE20: {
+      id: 'coupon-row-secret-id-1',
+      code: 'SAVE20',
+      is_active: true,
+      used_count: 12,
+      data: {
+        code: 'SAVE20',
+        discountType: 'percentage',
+        discountValue: 20,
+        maxDiscount: 250,
+        minOrderAmount: 500,
+        usageLimit: 100,
+        expiryDate: '2099-12-31T23:59:59Z',
+        description: '20% off up to ₹250 on kits above ₹500',
+      },
+    },
+    FLAT150: {
+      id: 'coupon-row-secret-id-2',
+      code: 'FLAT150',
+      is_active: true,
+      used_count: 0,
+      data: {
+        code: 'FLAT150',
+        discountType: 'fixed',
+        discountValue: 150,
+        minSpend: 400,
+        description: 'Flat ₹150 off',
+      },
+    },
+    EXPIRED10: {
+      id: 'coupon-row-secret-id-3',
+      code: 'EXPIRED10',
+      is_active: true,
+      used_count: 0,
+      data: {
+        code: 'EXPIRED10',
+        discountType: 'percentage',
+        discountValue: 10,
+        expiryDate: '2020-01-01T00:00:00Z',
+      },
+    },
+    INACTIVE50: {
+      id: 'coupon-row-secret-id-4',
+      code: 'INACTIVE50',
+      is_active: false,
+      used_count: 0,
+      data: {
+        code: 'INACTIVE50',
+        discountType: 'fixed',
+        discountValue: 50,
+      },
+    },
+    MAXEDOUT: {
+      id: 'coupon-row-secret-id-5',
+      code: 'MAXEDOUT',
+      is_active: true,
+      used_count: 10,
+      data: {
+        code: 'MAXEDOUT',
+        discountType: 'fixed',
+        discountValue: 100,
+        usageLimit: 10,
+      },
+    },
+  };
+
+  const lookupFake = async (code: string) => {
+    const row = sampleRows[code];
+    return row ? rowToCouponRule(row, code) : null;
+  };
+
+  it('computes identical discount via validateCouponForSubtotal and calculateOrderPricing', async () => {
+    const subtotal = 2000;
+    const preview = await validateCouponForSubtotal({
+      code: '  save20  ',
+      subtotal,
+      lookupCoupon: lookupFake,
+    });
+    assert.equal(preview.ok, true);
+    if (!preview.ok) return;
+
+    const rule = await lookupFake('SAVE20');
+    const orderPricing = calculateOrderPricing(
+      [
+        {
+          itemId: 'kit-1',
+          itemType: 'product',
+          title: 'ESP32 Starter Kit',
+          unitPrice: 1000,
+          quantity: 2,
+        },
+      ],
+      rule
+    );
+
+    assert.equal(preview.data.code, 'SAVE20');
+    assert.equal(preview.data.discountAmount, 250);
+    assert.equal(preview.data.discountAmount, orderPricing.discountAmount);
+    assert.equal(preview.data.code, orderPricing.appliedCouponCode);
+  });
+
+  it('allows guest POST /api/coupons/validate without auth and does not leak raw coupons metadata', async () => {
+    const { createApp } = await import('../server');
+    const app = createApp({ lookupCouponByCode: lookupFake });
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. Valid guest request (no Authorization header)
+      const resOk = await fetch(`${baseUrl}/api/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: '  flat150 ', subtotal: 800 }),
+      });
+      assert.equal(resOk.status, 200);
+      const bodyOk = (await resOk.json()) as any;
+      assert.equal(bodyOk.ok, true);
+      assert.deepEqual(bodyOk.data, {
+        code: 'FLAT150',
+        discountType: 'fixed',
+        discountValue: 150,
+        discountAmount: 150,
+        minOrderAmount: 400,
+        description: 'Flat ₹150 off',
+      });
+      // Must never leak DB IDs or internal usage counters
+      assert.equal(bodyOk.data.id, undefined);
+      assert.equal(bodyOk.data.usedCount, undefined);
+      assert.equal(bodyOk.data.used_count, undefined);
+      assert.equal(bodyOk.data.usageLimit, undefined);
+
+      // 2. Below minimum order -> 400 MIN_ORDER
+      const resMin = await fetch(`${baseUrl}/api/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'SAVE20', subtotal: 300 }),
+      });
+      assert.equal(resMin.status, 400);
+      const bodyMin = (await resMin.json()) as any;
+      assert.equal(bodyMin.ok, false);
+      assert.equal(bodyMin.code, 'MIN_ORDER');
+      assert.equal(bodyMin.minOrderAmount, 500);
+
+      // 3. Expired -> 400 EXPIRED
+      const resExp = await fetch(`${baseUrl}/api/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'EXPIRED10', subtotal: 1000 }),
+      });
+      assert.equal(resExp.status, 400);
+      assert.equal(((await resExp.json()) as any).code, 'EXPIRED');
+
+      // 4. Inactive -> 400 INACTIVE
+      const resInact = await fetch(`${baseUrl}/api/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'INACTIVE50', subtotal: 1000 }),
+      });
+      assert.equal(resInact.status, 400);
+      assert.equal(((await resInact.json()) as any).code, 'INACTIVE');
+
+      // 5. Usage limit reached -> 400 USAGE_LIMIT
+      const resMax = await fetch(`${baseUrl}/api/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'MAXEDOUT', subtotal: 1000 }),
+      });
+      assert.equal(resMax.status, 400);
+      assert.equal(((await resMax.json()) as any).code, 'USAGE_LIMIT');
+
+      // 6. Unknown code -> 400 NOT_FOUND
+      const resUnknown = await fetch(`${baseUrl}/api/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'NOPE999', subtotal: 1000 }),
+      });
+      assert.equal(resUnknown.status, 400);
+      assert.equal(((await resUnknown.json()) as any).code, 'NOT_FOUND');
+
+      // 7. Invalid payload / characters -> 400 INVALID_INPUT
+      const resBadChars = await fetch(`${baseUrl}/api/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'BAD CODE; DROP TABLE', subtotal: 1000 }),
+      });
+      assert.equal(resBadChars.status, 400);
+      assert.equal(((await resBadChars.json()) as any).code, 'INVALID_INPUT');
+
+      const resNegSub = await fetch(`${baseUrl}/api/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'FLAT150', subtotal: -50 }),
+      });
+      assert.equal(resNegSub.status, 400);
+      assert.equal(((await resNegSub.json()) as any).code, 'INVALID_INPUT');
+
+      // 8. Raw /api/store/coupons stays blocked for guests (401)
+      const resRawStore = await fetch(`${baseUrl}/api/store/coupons`);
+      assert.equal(resRawStore.status, 401);
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
 
 
 

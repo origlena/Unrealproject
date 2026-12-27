@@ -4,10 +4,138 @@ import {
   storeSet,
   storeUpdate,
 } from '../lib/supabaseStore';
-import { Coupon } from '../types';
+import { AppliedCoupon, Coupon } from '../types';
 
 const COUPONS = 'coupons';
 const LOCAL_STORAGE_KEY = 'craftolearn_coupons_cache';
+export const APPLIED_COUPON_STORAGE_KEY = 'craftolearn_applied_coupon';
+
+export interface ValidateCouponRemoteItem {
+  productId?: string;
+  projectSlug?: string;
+  quantity: number;
+}
+
+export type ValidateCouponRemoteResult =
+  | {
+      ok: true;
+      data: AppliedCoupon;
+    }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      code?: string;
+      minOrderAmount?: number;
+    };
+
+export function loadSavedAppliedCoupon(): AppliedCoupon | null {
+  try {
+    const raw = localStorage.getItem(APPLIED_COUPON_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.code !== 'string' || !parsed.code.trim()) {
+      return null;
+    }
+    const discountAmount = Number(parsed.discountAmount);
+    const discountValue = Number(parsed.discountValue);
+    const minOrderAmount = Number(parsed.minOrderAmount || 0);
+    return {
+      code: parsed.code.trim().toUpperCase(),
+      discountType: parsed.discountType === 'fixed' ? 'fixed' : 'percentage',
+      discountValue: Number.isFinite(discountValue) ? Math.max(0, discountValue) : 0,
+      discountAmount: Number.isFinite(discountAmount) ? Math.max(0, discountAmount) : 0,
+      minOrderAmount: Number.isFinite(minOrderAmount) ? Math.max(0, minOrderAmount) : 0,
+      description: typeof parsed.description === 'string' ? parsed.description : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveAppliedCoupon(coupon: AppliedCoupon | null): void {
+  try {
+    if (!coupon) {
+      localStorage.removeItem(APPLIED_COUPON_STORAGE_KEY);
+    } else {
+      localStorage.setItem(APPLIED_COUPON_STORAGE_KEY, JSON.stringify(coupon));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function validateCouponRemote(params: {
+  code: string;
+  subtotal: number;
+  items?: ValidateCouponRemoteItem[];
+  signal?: AbortSignal;
+}): Promise<ValidateCouponRemoteResult> {
+  const cleanCode = String(params.code || '').trim().toUpperCase();
+  if (!cleanCode) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'INVALID_INPUT',
+      error: 'Please enter a coupon code.',
+    };
+  }
+
+  try {
+    const response = await fetch('/api/coupons/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: cleanCode,
+        subtotal: Math.max(0, Math.round(Number(params.subtotal) || 0)),
+        ...(params.items && params.items.length > 0 ? { items: params.items } : {}),
+      }),
+      signal: params.signal,
+    });
+
+    const payload = await response.json().catch(() => null);
+
+    if (!response.ok || !payload || payload.ok !== true || !payload.data) {
+      return {
+        ok: false,
+        status: response.status,
+        error:
+          (payload && (payload.error || payload.message)) ||
+          `Unable to apply coupon ${cleanCode}.`,
+        code: payload?.code,
+        minOrderAmount: typeof payload?.minOrderAmount === 'number' ? payload.minOrderAmount : undefined,
+      };
+    }
+
+    const d = payload.data;
+    return {
+      ok: true,
+      data: {
+        code: String(d.code || cleanCode).trim().toUpperCase(),
+        discountType: d.discountType === 'fixed' ? 'fixed' : 'percentage',
+        discountValue: Number(d.discountValue) || 0,
+        discountAmount: Math.max(0, Math.round(Number(d.discountAmount) || 0)),
+        minOrderAmount: Math.max(0, Number(d.minOrderAmount) || 0),
+        description: typeof d.description === 'string' ? d.description : null,
+      },
+    };
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      return {
+        ok: false,
+        status: 0,
+        code: 'ABORTED',
+        error: '',
+      };
+    }
+    return {
+      ok: false,
+      status: 0,
+      code: 'NETWORK_ERROR',
+      error: 'Network error while verifying coupon. Please try again.',
+    };
+  }
+}
 
 const normalizeCoupon = (c: any): Coupon => {
   const minSpendVal = c.minSpend !== undefined ? Number(c.minSpend) : Number(c.minOrderAmount || 0);

@@ -17,6 +17,7 @@ import {
   Heart,
   Layers,
   CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -643,7 +644,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
         </div>
       )}
 
-      {/* Non-blocking Add-to-Cart Toast */}
+      {/* Non-blocking Cart & Coupon Toast */}
       {cartToast && (
         <div
           key={cartToast.id}
@@ -651,22 +652,34 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
           aria-live="polite"
           className="fixed left-4 right-4 sm:left-auto sm:right-24 bottom-[140px] md:bottom-6 z-50 sm:w-auto sm:min-w-[290px] sm:max-w-sm animate-toast-in pointer-events-auto"
         >
-          <div className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[#062C15] text-white shadow-[0_12px_32px_rgba(6,44,21,0.28)] border border-[#145C2E]/60">
+          <div
+            className={`flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl text-white shadow-[0_12px_32px_rgba(6,44,21,0.28)] border ${
+              cartToast.tone === 'warning'
+                ? 'bg-[#1F2421] border-[#B45309]/70'
+                : 'bg-[#062C15] border-[#145C2E]/60'
+            }`}
+          >
             <div className="flex items-center gap-2.5 min-w-0">
-              <CheckCircle2 className="w-4.5 h-4.5 text-[#86EFAC] shrink-0" />
-              <span className="text-xs font-semibold truncate">{cartToast.message}</span>
+              {cartToast.tone === 'warning' ? (
+                <AlertCircle className="w-4.5 h-4.5 text-[#FCD34D] shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4.5 h-4.5 text-[#86EFAC] shrink-0" />
+              )}
+              <span className="text-xs font-semibold leading-snug">{cartToast.message}</span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  dismissCartToast();
-                  navigate('/cart');
-                }}
-                className="px-2.5 py-1 rounded-lg bg-[#4D9A1D] hover:bg-[#3F8216] text-white text-[11px] font-bold active:scale-[0.97] transition-transform duration-150 cursor-pointer whitespace-nowrap"
-              >
-                View Cart
-              </button>
+              {(cartToast.showCartAction ?? cartToast.tone !== 'warning') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissCartToast();
+                    navigate('/cart');
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-[#4D9A1D] hover:bg-[#3F8216] text-white text-[11px] font-bold active:scale-[0.97] transition-transform duration-150 cursor-pointer whitespace-nowrap"
+                >
+                  View Cart
+                </button>
+              )}
               <button
                 type="button"
                 onClick={dismissCartToast}

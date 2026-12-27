@@ -451,6 +451,15 @@ export interface Coupon {
   createdAt: string;
 }
 
+export interface AppliedCoupon {
+  code: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  discountAmount: number;
+  minOrderAmount: number;
+  description?: string | null;
+}
+
 export interface FeedbackItem {
   id: string;
   message: string;

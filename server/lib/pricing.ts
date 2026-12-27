@@ -30,6 +30,7 @@ export interface CouponRule {
   expiryDate?: string;
   usageLimit?: number;
   usedCount?: number;
+  description?: string;
 }
 
 export interface OrderPricingResult {

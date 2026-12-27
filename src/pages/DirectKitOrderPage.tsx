@@ -1,15 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { Project, Product, ShippingAddress } from '../types';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { AppliedCoupon, Project, Product, ShippingAddress } from '../types';
 import { projectService } from '../services/projectService';
 import { productService } from '../services/productService';
 import { orderService } from '../services/orderService';
 import { paymentService } from '../services/paymentService';
-import { couponService } from '../services/couponService';
+import {
+  loadSavedAppliedCoupon,
+  saveAppliedCoupon,
+  validateCouponRemote,
+} from '../services/couponService';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import { BRAND } from '../config/brand';
 import { checkShippingServiceability, computeShippingFee } from '../utils/shipping';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
+import { CouponBox } from '../components/common/CouponBox';
 import {
   ArrowLeft,
   ShoppingBag,
@@ -19,12 +25,7 @@ import {
   Clock,
   Cpu,
   Lock,
-  Ticket,
-  X,
   CreditCard,
-  QrCode,
-  Building2,
-  Banknote,
   GraduationCap,
   Plus,
   Minus,
@@ -40,6 +41,7 @@ type PaymentMethodType = 'upi' | 'card' | 'netbanking' | 'cod';
 
 export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, navigate }) => {
   const { currentUser, userProfile } = useAuth();
+  const { showToast } = useCart();
 
   const [project, setProject] = useState<Project | null>(null);
   const [product, setProduct] = useState<Product | null>(null);
@@ -64,11 +66,13 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
   const [orderNotes, setOrderNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('upi');
 
-  // Coupon State
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number } | null>(null);
+  // Coupon State (hydrated from saved coupon and verified via shared POST /api/coupons/validate)
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(() => loadSavedAppliedCoupon());
+  const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
-  const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
+  const couponApplyLockRef = useRef(false);
+  const lastCouponKeyRef = useRef<string | null>(null);
+  const couponAbortRef = useRef<AbortController | null>(null);
 
   // Load project & product
   useEffect(() => {
@@ -204,29 +208,129 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
     }
   };
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    setCouponError(null);
-    setCouponSuccess(null);
+  // Silently re-validate saved coupon whenever kit subtotal/quantity changes (debounced 300ms).
+  // Never resets when editing address, PIN code, or quantity.
+  useEffect(() => {
+    if (loading || !project || !appliedCoupon) return;
+    const key = `${appliedCoupon.code}:${subtotal}:${quantity}:${product?.id || project.slug}`;
+    if (lastCouponKeyRef.current === key) return;
 
-    const result = couponService.validateCoupon(couponCode, subtotal);
-    if (result.isValid && result.coupon && result.discountAmount) {
-      setAppliedCoupon({
-        code: result.coupon.code,
-        discountAmount: result.discountAmount,
+    const timer = window.setTimeout(async () => {
+      if (couponAbortRef.current) {
+        couponAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      couponAbortRef.current = controller;
+
+      const result = await validateCouponRemote({
+        code: appliedCoupon.code,
+        subtotal,
+        items: [
+          product
+            ? { productId: product.id, quantity }
+            : { projectSlug: project.slug, quantity },
+        ],
+        signal: controller.signal,
       });
-      setCouponSuccess(`Coupon ${result.coupon.code} applied! Saved ₹${result.discountAmount}`);
-    } else {
-      setCouponError(result.message);
-    }
-  };
 
-  const handleRemoveCoupon = () => {
+      if (controller.signal.aborted) return;
+
+      if (result.ok === true) {
+        lastCouponKeyRef.current = key;
+        setCouponError(null);
+        setAppliedCoupon(result.data);
+        saveAppliedCoupon(result.data);
+      } else if (result.status >= 400 && result.status < 500) {
+        const removedCode = appliedCoupon.code;
+        lastCouponKeyRef.current = null;
+        setAppliedCoupon(null);
+        if (result.code !== 'MIN_ORDER') {
+          saveAppliedCoupon(null);
+        }
+        setCouponError(null);
+        showToast(
+          result.code === 'MIN_ORDER'
+            ? `${result.error} (Kept saved for eligible cart orders.)`
+            : result.error || `Coupon ${removedCode} was removed because this order no longer qualifies.`,
+          'warning',
+          false
+        );
+      }
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [loading, project, product, appliedCoupon?.code, subtotal, quantity, showToast]);
+
+  useEffect(() => {
+    return () => {
+      if (couponAbortRef.current) {
+        couponAbortRef.current.abort();
+      }
+    };
+  }, []);
+
+  const handleApplyCoupon = useCallback(
+    async (rawCode: string): Promise<boolean> => {
+      if (couponApplyLockRef.current) return false;
+      const cleanCode = String(rawCode || '').trim().toUpperCase();
+      if (!cleanCode) {
+        setCouponError('Please enter a coupon code.');
+        return false;
+      }
+
+      couponApplyLockRef.current = true;
+      setCouponLoading(true);
+      setCouponError(null);
+
+      try {
+        const result = await validateCouponRemote({
+          code: cleanCode,
+          subtotal,
+          items: [
+            product
+              ? { productId: product.id, quantity }
+              : project
+              ? { projectSlug: project.slug, quantity }
+              : { quantity },
+          ],
+        });
+
+        if (result.ok === true) {
+          lastCouponKeyRef.current = `${result.data.code}:${subtotal}:${quantity}:${product?.id || project?.slug || ''}`;
+          setAppliedCoupon(result.data);
+          saveAppliedCoupon(result.data);
+          setCouponError(null);
+          return true;
+        }
+
+        if (result.code !== 'ABORTED') {
+          setCouponError(result.error || `Invalid coupon code: ${cleanCode}`);
+        }
+        return false;
+      } finally {
+        couponApplyLockRef.current = false;
+        setCouponLoading(false);
+      }
+    },
+    [subtotal, product, project, quantity]
+  );
+
+  const handleRemoveCoupon = useCallback(() => {
+    if (couponAbortRef.current) {
+      couponAbortRef.current.abort();
+      couponAbortRef.current = null;
+    }
+    lastCouponKeyRef.current = null;
     setAppliedCoupon(null);
-    setCouponCode('');
-    setCouponSuccess(null);
+    saveAppliedCoupon(null);
     setCouponError(null);
-  };
+  }, []);
+
+  const handleClearCouponError = useCallback(() => {
+    setCouponError(null);
+  }, []);
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -670,53 +774,16 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
             )}
 
             {/* Promo / Coupon Code */}
-            <div className="pt-2 pb-2 border-y border-stone-100 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold text-stone-700">
-                <span className="flex items-center gap-1.5">
-                  <Ticket className="w-4 h-4 text-emerald-600" />
-                  Promo / Discount Code
-                </span>
-              </div>
-
-              {appliedCoupon ? (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-mono font-black text-emerald-900 block">{appliedCoupon.code}</span>
-                    <span className="text-[11px] text-emerald-700 font-medium">Discount: ₹{appliedCoupon.discountAmount}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleRemoveCoupon}
-                    className="p-1 text-emerald-700 hover:text-rose-600 rounded-lg cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="e.g. WELCOME10"
-                    value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                    className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-mono uppercase font-bold focus:bg-white focus:border-[#0B5D2A] outline-hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyCoupon}
-                    className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs rounded-xl cursor-pointer transition-colors"
-                  >
-                    Apply
-                  </button>
-                </div>
-              )}
-
-              {couponSuccess && (
-                <p className="text-[11px] font-bold text-emerald-700">{couponSuccess}</p>
-              )}
-              {couponError && (
-                <p className="text-[11px] font-bold text-rose-600">{couponError}</p>
-              )}
+            <div className="pt-3 pb-3 border-y border-[#E2E8E4]">
+              <CouponBox
+                label="Promo / Discount Code"
+                appliedCoupon={appliedCoupon}
+                loading={couponLoading}
+                error={couponError}
+                onApply={handleApplyCoupon}
+                onRemove={handleRemoveCoupon}
+                onClearError={handleClearCouponError}
+              />
             </div>
 
             {/* Totals */}

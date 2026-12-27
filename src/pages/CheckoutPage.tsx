@@ -3,19 +3,17 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { orderService } from '../services/orderService';
 import { paymentService } from '../services/paymentService';
-import { couponService } from '../services/couponService';
 import { BRAND } from '../config/brand';
 import { checkShippingServiceability, computeShippingFee } from '../utils/shipping';
 import { buildAuthUrl, CheckoutPaymentMode } from '../utils/storefront';
-import { ShippingAddress, Coupon } from '../types';
+import { ShippingAddress } from '../types';
 import { EmptyState } from '../components/common/EmptyState';
+import { CouponBox } from '../components/common/CouponBox';
 import {
   ShieldCheck,
   ShoppingBag,
   AlertCircle,
   ArrowLeft,
-  Ticket,
-  X,
   RefreshCw,
   MapPin,
   Check,
@@ -30,7 +28,7 @@ interface CheckoutPageProps {
 }
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
-  const { items, subtotal } = useCart();
+  const { items, subtotal, appliedCoupon } = useCart();
   const { currentUser, userProfile, loading: authLoading } = useAuth();
   const addressSectionRef = useRef<HTMLDivElement | null>(null);
   const submitLockRef = useRef(false);
@@ -86,11 +84,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
 
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [pincodeStatus, setPincodeStatus] = useState<{ success: boolean; message: string } | null>(null);
-
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<{ coupon: Coupon; discountAmount: number } | null>(null);
-  const [couponError, setCouponError] = useState<string | null>(null);
-  const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
 
   const [orderNotes, setOrderNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -207,30 +200,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
     }
   };
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    setCouponError(null);
-    setCouponSuccess(null);
-
-    const result = couponService.validateCoupon(couponCode, subtotal);
-    if (result.isValid && result.coupon && result.discountAmount) {
-      setAppliedCoupon({
-        coupon: result.coupon,
-        discountAmount: result.discountAmount,
-      });
-      setCouponSuccess(`Coupon ${result.coupon.code} applied! Saved ₹${result.discountAmount}`);
-    } else {
-      setCouponError(result.message);
-    }
-  };
-
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode('');
-    setCouponSuccess(null);
-    setCouponError(null);
-  };
-
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitLockRef.current) return;
@@ -310,7 +279,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
           state: address.state.trim(),
           pincode: address.postalCode.trim(),
         },
-        couponCode: appliedCoupon?.coupon.code,
+        couponCode: appliedCoupon?.code,
         notes: orderNotes,
       });
 
@@ -674,47 +643,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               </div>
 
               {/* Coupon */}
-              <div className="pt-3 border-t border-[#EDF1EE] space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#111814]">
-                  <Ticket className="w-4 h-4 text-[#0B5D2A]" />
-                  Promo Code
-                </div>
-
-                {appliedCoupon ? (
-                  <div className="p-2.5 bg-[#E8F5EC] border border-[#C6E6D0] rounded-xl flex items-center justify-between text-xs">
-                    <div>
-                      <span className="font-mono font-bold text-[#062C15] block">{appliedCoupon.coupon.code}</span>
-                      <span className="text-[11px] text-[#0B5D2A] font-medium">Saved ₹{appliedCoupon.discountAmount}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleRemoveCoupon}
-                      className="p-1 text-[#0B5D2A] hover:text-[#DC2626] rounded-lg cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="e.g. WELCOME10"
-                      value={couponCode}
-                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                      className="flex-1 h-9 px-3 bg-[#EDF1EE] border border-[#E2E8E4] rounded-xl text-xs font-mono uppercase font-bold text-[#111814] placeholder:text-[#8A948E] focus:outline-hidden focus:border-[#0B5D2A] focus:bg-white"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleApplyCoupon}
-                      className="h-9 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white font-bold text-xs rounded-xl cursor-pointer transition-colors"
-                    >
-                      Apply
-                    </button>
-                  </div>
-                )}
-
-                {couponSuccess && <p className="text-[11px] font-bold text-[#0B5D2A]">{couponSuccess}</p>}
-                {couponError && <p className="text-[11px] font-bold text-[#DC2626]">{couponError}</p>}
+              <div className="pt-3 border-t border-[#EDF1EE]">
+                <CouponBox label="Promo Code" />
               </div>
 
               {/* Totals */}
@@ -725,7 +655,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                 </div>
                 {appliedCoupon && (
                   <div className="flex justify-between text-[#0B5D2A] font-semibold">
-                    <span>Coupon ({appliedCoupon.coupon.code})</span>
+                    <span>Coupon ({appliedCoupon.code})</span>
                     <span className="tabular-nums">-₹{discount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
