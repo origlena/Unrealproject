@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  Bell,
   ChevronRight,
   Cpu,
   CreditCard,
@@ -24,6 +25,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
+import { useNotifications } from '../context/NotificationContext';
 import { orderService } from '../services/orderService';
 import { userService } from '../services/userService';
 import { certificateService } from '../services/certificateService';
@@ -38,6 +40,7 @@ import { WishlistTab } from '../components/account/WishlistTab';
 import { CartTab } from '../components/account/CartTab';
 import { EditProfileTab } from '../components/account/EditProfileTab';
 import { SavedAddressesTab } from '../components/account/SavedAddressesTab';
+import { NotificationsTab } from '../components/account/NotificationsTab';
 import { EmptyState } from '../components/common/EmptyState';
 
 interface AccountPageProps {
@@ -51,6 +54,7 @@ const SUBVIEW_TITLES: Record<AccountTabKey, string> = {
   labs: 'My Digital Labs',
   addresses: 'Saved Addresses',
   wishlist: 'Wishlist',
+  notifications: 'Notifications',
   certificates: 'Certificates & Credentials',
   cart: 'Shopping Cart',
   'edit-profile': 'Profile & Security',
@@ -60,6 +64,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
   const { currentUser, userProfile, logout, isAdmin, loading: authLoading, refreshProfile } = useAuth();
   const { items: cartItems, itemCount, subtotal: cartSubtotal, isSyncing, syncWithAccount } = useCart();
   const { totalCount: wishlistCount } = useWishlist();
+  const { unreadCount } = useNotifications();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -77,6 +82,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     if (sub === 'addresses') return 'addresses';
     if (sub === 'certificates') return 'certificates';
     if (sub === 'wishlist' || sub === 'saved') return 'wishlist';
+    if (sub === 'notifications') return 'notifications';
     if (sub === 'cart') return 'cart';
     if (sub === 'edit-profile' || sub === 'profile') return 'edit-profile';
     return 'dashboard';
@@ -287,6 +293,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
 
   const GROUPED_MENU = [
     {
+      icon: Bell,
+      label: 'Notifications',
+      sub: unreadCount > 0 ? `${unreadCount} unread alert${unreadCount === 1 ? '' : 's'}` : 'Order & dispatch updates',
+      onClick: () => handleSelectTab('notifications'),
+    },
+    {
       icon: Award,
       label: 'Certificates & Credentials',
       sub: `${certificates.length} earned certificate${certificates.length === 1 ? '' : 's'}`,
@@ -326,6 +338,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
   }> = [
     { tab: 'dashboard', label: 'Account Overview', icon: LayoutDashboard },
     { tab: 'orders', label: 'My Orders', icon: Package, badge: orders.length },
+    { tab: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
     { tab: 'labs', label: 'My Digital Labs', icon: Cpu },
     { tab: 'addresses', label: 'Saved Addresses', icon: MapPin, badge: savedAddresses.length },
     { tab: 'wishlist', label: 'Wishlist', icon: Heart, badge: wishlistCount },
@@ -577,6 +590,10 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
 
     if (activeTab === 'wishlist') {
       return <WishlistTab navigate={navigate} />;
+    }
+
+    if (activeTab === 'notifications') {
+      return <NotificationsTab />;
     }
 
     if (activeTab === 'cart') {

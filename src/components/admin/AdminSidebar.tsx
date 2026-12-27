@@ -1,34 +1,25 @@
 import React from 'react';
 import {
   LayoutDashboard,
-  Package,
-  Layers,
-  BookOpen,
   ShoppingBag,
-  Boxes,
-  HelpCircle,
-  ArrowLeft,
-  ShieldCheck,
+  Package,
+  BookOpen,
   Ticket,
+  Bell,
   MessageSquare,
-  Award,
-  Sparkles,
+  ExternalLink,
+  X,
 } from 'lucide-react';
 import { Logo } from '../common/Logo';
 
 export type AdminTab =
   | 'dashboard'
-  | 'projects'
-  | 'learning'
-  | 'products'
   | 'orders'
-  | 'inventory'
-  | 'categories'
-  | 'coupons'
-  | 'certificates'
-  | 'feedback'
-  | 'content'
-  | 'seo';
+  | 'catalog'
+  | 'learning'
+  | 'storefront'
+  | 'notifications'
+  | 'community-ops';
 
 interface AdminSidebarProps {
   currentTab: AdminTab;
@@ -36,17 +27,8 @@ interface AdminSidebarProps {
   navigate: (path: string) => void;
   pendingOrdersCount?: number;
   lowStockCount?: number;
-}
-
-interface NavSection {
-  title: string;
-  items: {
-    id: AdminTab;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: number;
-    badgeColor?: 'rose' | 'amber' | 'emerald';
-  }[];
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
@@ -55,122 +37,135 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   navigate,
   pendingOrdersCount = 0,
   lowStockCount = 0,
+  mobileOpen = false,
+  onCloseMobile,
 }) => {
-  const sections: NavSection[] = [
+  const navItems: Array<{
+    id: AdminTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+    badgeTone?: 'amber' | 'green';
+  }> = [
+    { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
     {
-      title: 'Commerce & Catalog',
-      items: [
-        { id: 'dashboard', label: 'Analytics & Overview', icon: LayoutDashboard },
-        { id: 'projects', label: 'Projects (Full Kits)', icon: Boxes },
-        { id: 'products', label: 'Shop (Parts & Kits)', icon: Package },
-        {
-          id: 'orders',
-          label: 'Orders & Shipments',
-          icon: ShoppingBag,
-          badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
-          badgeColor: 'rose',
-        },
-        {
-          id: 'inventory',
-          label: 'Inventory Control',
-          icon: Layers,
-          badge: lowStockCount > 0 ? lowStockCount : undefined,
-          badgeColor: 'amber',
-        },
-      ],
+      id: 'orders',
+      label: 'Orders',
+      icon: ShoppingBag,
+      badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
+      badgeTone: 'amber',
     },
     {
-      title: 'Lab & Education',
-      items: [
-        { id: 'learning', label: 'Learn Hub & Guides', icon: BookOpen },
-        { id: 'certificates', label: 'Certificate Settings', icon: Award },
-        { id: 'feedback', label: 'Submissions & Feedback', icon: MessageSquare },
-      ],
+      id: 'catalog',
+      label: 'Catalog',
+      icon: Package,
+      badge: lowStockCount > 0 ? lowStockCount : undefined,
+      badgeTone: 'amber',
     },
-    {
-      title: 'Store Settings',
-      items: [
-        { id: 'categories', label: 'Categories & Tags', icon: Layers },
-        { id: 'coupons', label: 'Discount Coupons', icon: Ticket },
-        { id: 'content', label: 'Hero Banners & FAQs', icon: HelpCircle },
-        { id: 'seo', label: 'SEO & Master Tags', icon: Sparkles },
-      ],
-    },
+    { id: 'learning', label: 'Digital Labs', icon: BookOpen },
+    { id: 'storefront', label: 'Storefront & Coupons', icon: Ticket },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'community-ops', label: 'Feedback & Certificates', icon: MessageSquare },
   ];
 
-  return (
-    <aside className="w-full md:w-68 bg-white p-4 sm:p-5 flex flex-col justify-between border border-stone-200/90 rounded-2xl shadow-xs shrink-0">
-      <div className="space-y-6">
-        {/* Brand & Portal Header */}
-        <div className="space-y-2 pb-4 border-b border-stone-100">
-          <Logo variant="horizontal" size="sm" onClick={() => navigate('/')} />
-          <div className="flex items-center gap-1.5 px-2.5 py-1 bg-stone-100 rounded-lg text-stone-700 text-[11px] font-bold tracking-tight w-fit">
-            <ShieldCheck className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-            <span>Administrator Console</span>
+  const handleSelect = (id: AdminTab) => {
+    setTab(id);
+    if (onCloseMobile) onCloseMobile();
+  };
+
+  const sidebarContent = (
+    <div className="h-full flex flex-col justify-between bg-white border border-[#EAECEB] rounded-2xl p-4">
+      <div className="space-y-5">
+        {/* Brand Header */}
+        <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#EAECEB]">
+          <div className="space-y-1">
+            <Logo variant="horizontal" size="sm" onClick={() => navigate('/')} />
+            <span className="inline-block px-2 py-0.5 rounded bg-[#EEF6F1] text-[#0B5D2A] text-[10px] font-bold uppercase tracking-wider">
+              CraftoLearn Admin
+            </span>
           </div>
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              className="md:hidden p-1.5 rounded-lg text-[#5A655E] hover:bg-[#F6F7F6] cursor-pointer"
+              aria-label="Close admin menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        {/* Grouped Navigation */}
-        <nav className="space-y-5">
-          {sections.map((section, sIdx) => (
-            <div key={sIdx} className="space-y-1">
-              <span className="block px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                {section.title}
-              </span>
-              <div className="space-y-0.5 pt-1">
-                {section.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = currentTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => setTab(item.id)}
-                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
-                        isActive
-                          ? 'bg-stone-900 text-white shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Icon
-                          className={`w-4 h-4 shrink-0 transition-colors ${
-                            isActive ? 'text-orange-400' : 'text-stone-400 group-hover:text-stone-600'
-                          }`}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </div>
-                      {item.badge !== undefined && (
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
-                            isActive
-                              ? 'bg-orange-500 text-white'
-                              : item.badgeColor === 'rose'
-                              ? 'bg-rose-100 text-rose-700'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+        {/* 7 Clean Merchant Ops Tabs */}
+        <nav className="space-y-1" aria-label="Admin sections">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelect(item.id)}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-colors text-left cursor-pointer ${
+                  isActive
+                    ? 'bg-[#0B5D2A] text-white'
+                    : 'text-[#5A655E] hover:text-[#111613] hover:bg-[#F6F7F6]'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.badge !== undefined && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold shrink-0 ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : item.badgeTone === 'amber'
+                        ? 'bg-[#FEF3C7] text-[#B45309]'
+                        : 'bg-[#EEF6F1] text-[#0B5D2A]'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </nav>
       </div>
 
-      {/* Footer Return Action */}
-      <div className="pt-6 mt-6 border-t border-stone-100">
+      <div className="pt-4 mt-6 border-t border-[#EAECEB]">
         <button
-          onClick={() => navigate('/shop')}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-bold rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-700 hover:text-stone-900 transition-colors border border-stone-200/80 cursor-pointer shadow-2xs"
+          type="button"
+          onClick={() => navigate('/')}
+          className="w-full h-9 flex items-center justify-center gap-1.5 rounded-xl border border-[#EAECEB] bg-[#F6F7F6] hover:bg-[#EEF6F1] text-xs font-bold text-[#111613] hover:text-[#0B5D2A] transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 text-stone-400" />
-          <span>Exit to Marketplace</span>
+          <span>View Store</span>
+          <ExternalLink className="w-3.5 h-3.5" />
         </button>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden md:block w-64 shrink-0 sticky top-20">{sidebarContent}</aside>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileOpen && (
+        <div className="md:hidden fixed inset-0 z-[70] flex">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 w-72 max-w-[85vw] h-full p-3 bg-[#F6F7F6]">
+            {sidebarContent}
+          </div>
+        </div>
+      )}
+    </>
   );
 };

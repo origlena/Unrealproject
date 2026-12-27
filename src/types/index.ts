@@ -342,7 +342,15 @@ export interface CartItem {
 }
 
 export type PaymentStatus = 'pending' | 'verification_pending' | 'verified' | 'paid' | 'rejected' | 'failed' | 'refunded';
-export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'processing'
+  | 'packed'
+  | 'shipped'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'cancelled';
 
 export type AddressLabel = 'Home' | 'Work' | 'Hostel' | 'Other';
 
@@ -441,10 +449,17 @@ export interface OrderItem {
   thumbnail?: string;
   projectId?: string | null;
   linkedProjectSlug?: string | null;
+  itemType?: 'product' | 'project' | 'part';
+  productType?: 'kit' | 'part';
+  projectSlug?: string | null;
+  item_type?: 'product' | 'project' | 'part';
+  product_type?: 'kit' | 'part';
+  project_slug?: string | null;
 }
 
 export interface Order {
   id: string;
+  orderNumber?: string;
   userId: string;
   userEmail: string;
   items: OrderItem[];
@@ -460,8 +475,13 @@ export interface Order {
   paymentRejectedAt?: string;
   paymentRejectedBy?: string;
   paymentRejectionReason?: string;
+  utrNumber?: string;
   orderStatus: OrderStatus;
   trackingNumber?: string;
+  courierName?: string;
+  trackingUrl?: string;
+  hasDigitalLab?: boolean;
+  unlockedLabSlugs?: string[];
   shippingAddress: ShippingAddress;
   notes?: string;
   createdAt: string;

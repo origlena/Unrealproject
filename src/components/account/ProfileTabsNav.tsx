@@ -8,6 +8,7 @@ import {
   Award,
   ShoppingCart,
   UserCog,
+  Bell,
 } from 'lucide-react';
 
 export type AccountTabKey =
@@ -17,6 +18,7 @@ export type AccountTabKey =
   | 'addresses'
   | 'certificates'
   | 'wishlist'
+  | 'notifications'
   | 'cart'
   | 'edit-profile';
 
@@ -43,6 +45,7 @@ export const ProfileTabsNav: React.FC<ProfileTabsNavProps> = ({
     { key: 'labs' as AccountTabKey, label: 'Digital Labs', icon: Cpu, badge: null },
     { key: 'addresses' as AccountTabKey, label: 'Addresses', icon: MapPin, badge: null },
     { key: 'wishlist' as AccountTabKey, label: 'Wishlist', icon: Heart, badge: wishlistCount },
+    { key: 'notifications' as AccountTabKey, label: 'Notifications', icon: Bell, badge: null },
     { key: 'certificates' as AccountTabKey, label: 'Certificates', icon: Award, badge: certificatesCount },
     { key: 'cart' as AccountTabKey, label: 'Cart', icon: ShoppingCart, badge: cartCount },
     { key: 'edit-profile' as AccountTabKey, label: 'Profile & Security', icon: UserCog, badge: null },

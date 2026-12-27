@@ -4,6 +4,7 @@ import { productService } from '../../services/productService';
 import { storageService } from '../../services/storageService';
 import { apiRequest } from '../../lib/api';
 import { Modal } from '../common/Modal';
+import { ImageUploader } from './ImageUploader';
 import {
   Plus,
   Trash2,
@@ -370,8 +371,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         images: formData.images && formData.images.length > 0 ? formData.images : [primaryImage],
         includedItems: formData.includedItems || [],
         learningOutcomes: formData.learningOutcomes || [],
-        projectId: formData.projectId || undefined,
-        linkedProjectSlug: formData.linkedProjectSlug?.trim() || undefined,
+        projectId: formData.productType === 'kit' ? formData.projectId || undefined : undefined,
+        linkedProjectSlug:
+          formData.productType === 'kit' ? formData.linkedProjectSlug?.trim() || undefined : undefined,
         productType: formData.productType || 'part',
         product_type: formData.productType || 'part',
         specs: formData.specs || [],
@@ -467,7 +469,14 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() => setFormData((prev) => ({ ...prev, productType: 'part' }))}
+              onClick={() =>
+                setFormData((prev) => ({
+                  ...prev,
+                  productType: 'part',
+                  projectId: '',
+                  linkedProjectSlug: '',
+                }))
+              }
               className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 (formData.productType || 'part') === 'part'
                   ? 'bg-[#0B5D2A] text-white border-[#0B5D2A] shadow-xs'
@@ -504,50 +513,51 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
             </button>
           </div>
 
-          {/* Linked Digital Lab & Project Binding */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div>
-              <label className="block text-[11px] font-bold text-[#111814] mb-1">
-                Linked Project (Optional)
-              </label>
-              <select
-                value={formData.projectId || ''}
-                onChange={(e) => {
-                  const pid = e.target.value;
-                  const proj = projects.find((p) => p.id === pid);
-                  setFormData((prev) => ({
-                    ...prev,
-                    projectId: pid,
-                    linkedProjectSlug: proj?.slug || prev.linkedProjectSlug || '',
-                    productType: pid ? 'kit' : prev.productType,
-                  }));
-                }}
-                className="w-full px-3 py-2 text-xs border border-[#E2E8E4] rounded-xl bg-white text-[#111814] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] cursor-pointer"
-              >
-                <option value="">None (Standalone item)</option>
-                {projects.map((proj) => (
-                  <option key={proj.id} value={proj.id}>
-                    {proj.title} ({proj.slug})
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* Linked Digital Lab & Project Binding (ONLY shown for Full Project Kits) */}
+          {formData.productType === 'kit' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label className="block text-[11px] font-bold text-[#111814] mb-1">
+                  Linked Project (Optional)
+                </label>
+                <select
+                  value={formData.projectId || ''}
+                  onChange={(e) => {
+                    const pid = e.target.value;
+                    const proj = projects.find((p) => p.id === pid);
+                    setFormData((prev) => ({
+                      ...prev,
+                      projectId: pid,
+                      linkedProjectSlug: proj?.slug || prev.linkedProjectSlug || '',
+                    }));
+                  }}
+                  className="w-full px-3 py-2 text-xs border border-[#E2E8E4] rounded-xl bg-white text-[#111814] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] cursor-pointer"
+                >
+                  <option value="">None (Standalone kit)</option>
+                  {projects.map((proj) => (
+                    <option key={proj.id} value={proj.id}>
+                      {proj.title} ({proj.slug})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div>
-              <label className="block text-[11px] font-bold text-[#111814] mb-1">
-                Linked Digital Lab Slug
-              </label>
-              <input
-                type="text"
-                value={formData.linkedProjectSlug || ''}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, linkedProjectSlug: e.target.value }))
-                }
-                placeholder="e.g. esp32-smart-irrigation-kit"
-                className="w-full px-3 py-2 text-xs font-mono border border-[#E2E8E4] rounded-xl bg-white text-[#111814] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A]"
-              />
+              <div>
+                <label className="block text-[11px] font-bold text-[#111814] mb-1">
+                  Linked Digital Lab Slug
+                </label>
+                <input
+                  type="text"
+                  value={formData.linkedProjectSlug || ''}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, linkedProjectSlug: e.target.value }))
+                  }
+                  placeholder="e.g. esp32-smart-irrigation-kit"
+                  className="w-full px-3 py-2 text-xs font-mono border border-[#E2E8E4] rounded-xl bg-white text-[#111814] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A]"
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Section 1: Title, Slug, SKU & Category */}
@@ -742,100 +752,21 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
           </div>
         </div>
 
-        {/* Section 3: Direct File Upload & Media Gallery */}
-        <div className="p-4 bg-stone-50 border border-stone-200/80 rounded-2xl space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <label className="block text-xs font-bold text-stone-900">
-                Product Photos & Media Gallery
-              </label>
-              <p className="text-[11px] text-stone-500">
-                Upload image files directly or paste web URLs. The first image is the primary cover.
-              </p>
-            </div>
-
-            {/* Direct File Picker */}
-            <div className="flex items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold rounded-xl cursor-pointer shadow-2xs transition-colors">
-                {uploadingImage ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Upload className="w-3.5 h-3.5 text-orange-400" />
-                )}
-                <span>{uploadingImage ? 'Uploading...' : 'Upload Photos'}</span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-              </label>
-            </div>
-          </div>
-
-          {/* URL Input fallback */}
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={newImageUrl}
-              onChange={(e) => setNewImageUrl(e.target.value)}
-              placeholder="Or paste image URL (https://images.unsplash.com/...)"
-              className="flex-1 px-3 py-2 text-xs border border-stone-200 rounded-xl bg-white text-stone-900"
-            />
-            <button
-              type="button"
-              onClick={addImageUrl}
-              className="px-3 py-2 text-xs font-bold bg-stone-200 hover:bg-stone-300 text-stone-800 rounded-xl cursor-pointer"
-            >
-              Add URL
-            </button>
-          </div>
-
-          {/* Image Previews */}
-          {formData.images && formData.images.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-              {formData.images.map((img, idx) => (
-                <div
-                  key={idx}
-                  className="relative aspect-video rounded-xl overflow-hidden border border-stone-200 bg-white group shadow-2xs"
-                >
-                  <img
-                    src={img}
-                    alt={`Product ${idx + 1}`}
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                    {idx !== 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setAsPrimary(idx)}
-                        className="p-1.5 bg-white text-stone-900 rounded-lg hover:bg-orange-50 text-[10px] font-bold shadow-xs cursor-pointer"
-                        title="Set as Primary Cover"
-                      >
-                        <Star className="w-3.5 h-3.5 text-orange-600" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => removeImage(idx)}
-                      className="p-1.5 bg-rose-600 text-white rounded-lg hover:bg-rose-700 shadow-xs cursor-pointer"
-                      title="Delete Image"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  {idx === 0 && (
-                    <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-md text-[9px] font-black bg-orange-600 text-white shadow-xs">
-                      Primary Cover
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+        {/* Section 3: Direct File Upload & Media Gallery (catalog-media pipeline) */}
+        <div className="p-4 bg-white border border-[#EAECEB] rounded-2xl">
+          <ImageUploader
+            folder={formData.productType === 'kit' ? 'kits' : 'products'}
+            images={formData.images || []}
+            onChange={(nextImages) =>
+              setFormData((prev) => ({
+                ...prev,
+                images: nextImages,
+                thumbnail: nextImages[0] || '',
+              }))
+            }
+            multiple
+            label="Product Photos & Media Gallery"
+          />
         </div>
 
         {/* Section 4: Descriptions & Specifications */}

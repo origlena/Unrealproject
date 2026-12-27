@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Order } from '../types';
 import { orderService } from '../services/orderService';
 import { paymentService } from '../services/paymentService';
+import { getOrderItemDigitalLabSlug, getOrderDigitalLabSlugs, orderHasDigitalLab } from '../utils/orderLab';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
 import {
@@ -117,12 +118,11 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
     }
   );
 
-  // Find if there are project kits in this order
-  const getLabTarget = (item: Order['items'][number]) =>
-    item.linkedProjectSlug || item.projectId || item.productSlug || item.productId;
-  const primaryKit = order.items.find(
-    (item) => item.linkedProjectSlug || item.projectId || item.productSlug || item.productName.toLowerCase().includes('kit')
-  );
+  // Strict kit-only Digital Lab unlock check
+  const unlockedLabSlugs = getOrderDigitalLabSlugs(order);
+  const hasDigitalLab = orderHasDigitalLab(order) && unlockedLabSlugs.length > 0;
+  const primaryKitItem = order.items.find((item) => Boolean(getOrderItemDigitalLabSlug(item))) || null;
+  const primaryLabSlug = primaryKitItem ? getOrderItemDigitalLabSlug(primaryKitItem) : null;
   const isVerified = order.paymentStatus === 'verified' || order.paymentStatus === 'paid';
 
   return (
@@ -166,31 +166,66 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
         </div>
       </div>
 
-      {/* DIGITAL LAB UNLOCK CALLOUT (ONLY WHEN VERIFIED) */}
-      {primaryKit && isVerified && (
-        <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-stone-900 text-white rounded-xl p-6 sm:p-8 shadow-lg border border-emerald-700 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:hidden">
+      {/* DIGITAL LAB UNLOCK CALLOUT (ONLY FOR PAID KIT ORDERS WITH VALID LAB SLUG) */}
+      {hasDigitalLab && primaryLabSlug && primaryKitItem && isVerified && (
+        <div className="bg-[#0B5D2A] text-white rounded-xl p-6 sm:p-8 shadow-sm border border-[#07421D] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:hidden">
           <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase tracking-widest border border-emerald-400/30">
-              <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-extrabold uppercase tracking-widest border border-white/25">
+              <BookOpen className="w-3.5 h-3.5" />
               Digital Lab Unlocked
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-white">
               Start Building Now with Interactive Guide
             </h2>
-            <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
-              Your hardware kit purchase has unlocked the complete step-by-step assembly lab, circuit schematics, source code, and troubleshooting viva for <strong className="text-white">{primaryKit.productName}</strong>.
+            <p className="text-xs sm:text-sm text-emerald-50 leading-relaxed">
+              Your hardware kit purchase has unlocked the complete step-by-step assembly lab, circuit schematics, source code, and troubleshooting viva for <strong className="text-white">{primaryKitItem.productName}</strong>.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => navigate(`/learn/${getLabTarget(primaryKit)}`)}
-            className="px-6 py-3.5 bg-white text-emerald-950 hover:bg-emerald-50 rounded-xl font-extrabold text-xs sm:text-sm transition-all shadow-md flex items-center gap-2 shrink-0 cursor-pointer group"
+            onClick={() => navigate(`/learn/${primaryLabSlug}`)}
+            className="px-6 py-3.5 bg-white text-[#0B5D2A] hover:bg-emerald-50 rounded-xl font-extrabold text-xs sm:text-sm transition-all shadow-sm flex items-center gap-2 shrink-0 cursor-pointer group"
           >
-            <GraduationCap className="w-4 h-4 text-emerald-700 group-hover:scale-110 transition-transform" />
-            <span>OPEN INTERACTIVE LAB GUIDE</span>
+            <GraduationCap className="w-4 h-4 text-[#0B5D2A] group-hover:scale-110 transition-transform" />
+            <span>Open Digital Lab</span>
             <ArrowRight className="w-4 h-4" />
           </button>
+        </div>
+      )}
+
+      {/* SPARE PARTS ONLY CONFIRMED CARD */}
+      {!hasDigitalLab && isVerified && (
+        <div className="bg-white border border-[#EAECEB] rounded-xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:hidden">
+          <div className="space-y-1.5 max-w-xl">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8F5EC] text-[#0B5D2A] text-[10px] font-extrabold uppercase tracking-widest">
+              <Truck className="w-3.5 h-3.5" />
+              Spare Parts Order
+            </div>
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#111814]">
+              Components Confirmed · Bench-Testing &amp; Packing
+            </h2>
+            <p className="text-xs sm:text-sm text-[#5A655E] leading-relaxed">
+              Your components are verified and queued for bench-testing, ESD-safe packing, and dispatch. We&apos;ll notify you the moment tracking details are ready.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate(`/track-order/${order.id}`)}
+              className="px-5 py-2.5 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl font-bold text-xs transition-colors cursor-pointer"
+            >
+              Track Order
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/parts')}
+              className="px-5 py-2.5 border border-[#EAECEB] hover:bg-[#F6F7F6] text-[#111814] rounded-xl font-bold text-xs transition-colors cursor-pointer"
+            >
+              Continue Shopping
+            </button>
+          </div>
         </div>
       )}
 
@@ -200,13 +235,15 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           <div className="space-y-2 max-w-xl">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-extrabold uppercase tracking-widest border border-[#FDE68A]">
               <BookOpen className="w-3.5 h-3.5 text-[#B45309]" />
-              {primaryKit ? 'Digital Lab Locked Until Payment Completes' : 'Payment Verification Pending'}
+              {hasDigitalLab ? 'Digital Lab Locked Until Payment Completes' : 'Payment Verification Pending'}
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-[#78350F]">
               Complete UPI Payment to Confirm Your Order
             </h2>
             <p className="text-xs sm:text-sm text-[#92400E] leading-relaxed">
-              As soon as your exact-paise UPI transfer for Order <span className="font-mono font-bold text-[#78350F]">{order.id}</span> is verified, dispatch confirmation and your interactive Digital Lab will unlock automatically.
+              {hasDigitalLab
+                ? <>As soon as your exact-paise UPI transfer for Order <span className="font-mono font-bold text-[#78350F]">{order.id}</span> is verified, dispatch confirmation and your interactive Digital Lab will unlock automatically.</>
+                : <>As soon as your exact-paise UPI transfer for Order <span className="font-mono font-bold text-[#78350F]">{order.id}</span> is verified, your components will move directly to bench-testing &amp; dispatch.</>}
             </p>
             {payError && (
               <p className="text-xs font-semibold text-[#DC2626] flex items-center gap-1.5 pt-1">
@@ -350,16 +387,33 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                     <p className="text-xs text-stone-500">
                       Qty: <span className="font-bold text-stone-700">{item.quantity}</span> × ₹{item.price.toLocaleString('en-IN')}
                     </p>
-                    {(item.linkedProjectSlug || item.projectId || item.productSlug) && (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/learn/${getLabTarget(item)}`)}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 mt-1 cursor-pointer"
-                      >
-                        <span>Open Lab Guide</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </button>
-                    )}
+                    {(() => {
+                      const labSlug = getOrderItemDigitalLabSlug(item);
+                      if (labSlug && isVerified) {
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/learn/${labSlug}`)}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B5D2A] hover:underline mt-1 cursor-pointer"
+                          >
+                            <span>Open Lab Guide</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </button>
+                        );
+                      }
+                      if (labSlug) {
+                        return (
+                          <span className="inline-flex items-center text-[11px] font-medium text-[#8A948E] mt-1">
+                            Kit · Lab unlocks after payment
+                          </span>
+                        );
+                      }
+                      return (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F6F7F6] border border-[#EAECEB] text-[10px] font-bold text-[#5A655E] mt-1">
+                          Spare Part
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
 

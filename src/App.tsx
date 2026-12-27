@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { AuthProvider } from './context/AuthContext';
+import { NotificationProvider } from './context/NotificationContext';
 import { CartProvider, useCart } from './context/CartContext';
 import { CatalogProvider } from './context/CatalogContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -382,6 +383,10 @@ export function AppContent() {
       return <AccountPage navigate={navigate} subview="cart" />;
     }
 
+    if (path === '/account/notifications') {
+      return <AccountPage navigate={navigate} subview="notifications" />;
+    }
+
     if (path === '/account/edit-profile' || path === '/account/profile') {
       return <AccountPage navigate={navigate} subview="edit-profile" />;
     }
@@ -394,6 +399,7 @@ export function AppContent() {
         tabParam === 'addresses' ||
         tabParam === 'certificates' ||
         tabParam === 'wishlist' ||
+        tabParam === 'notifications' ||
         tabParam === 'cart' ||
         tabParam === 'edit-profile'
           ? tabParam
@@ -485,15 +491,17 @@ export function AppContent() {
 export default function App() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <CatalogProvider>
-          <WishlistProvider>
-            <ThemeProvider>
-              <AppContent />
-            </ThemeProvider>
-          </WishlistProvider>
-        </CatalogProvider>
-      </CartProvider>
+      <NotificationProvider>
+        <CartProvider>
+          <CatalogProvider>
+            <WishlistProvider>
+              <ThemeProvider>
+                <AppContent />
+              </ThemeProvider>
+            </WishlistProvider>
+          </CatalogProvider>
+        </CartProvider>
+      </NotificationProvider>
     </AuthProvider>
   );
 }

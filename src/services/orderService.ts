@@ -36,6 +36,7 @@ const mapOrder = (data: Record<string, any>): Order => {
   const addr = data.shippingAddress || {};
   return {
     id: data.id || '',
+    orderNumber: data.orderNumber || data.order_number || '',
     userId: data.userId || '',
     userEmail: data.userEmail || data.customerEmail || '',
     items: Array.isArray(data.items)
@@ -52,8 +53,14 @@ const mapOrder = (data: Record<string, any>): Order => {
           ),
           thumbnail: item.thumbnail || '',
           sku: item.sku || '',
-          projectId: item.projectId || null,
-          linkedProjectSlug: item.linkedProjectSlug || null,
+          projectId: item.projectId || item.project_id || null,
+          linkedProjectSlug: item.linkedProjectSlug || item.project_slug || item.projectSlug || null,
+          itemType: item.itemType || item.item_type || undefined,
+          productType: item.productType || item.product_type || undefined,
+          projectSlug: item.projectSlug || item.project_slug || null,
+          item_type: item.item_type || item.itemType || undefined,
+          product_type: item.product_type || item.productType || undefined,
+          project_slug: item.project_slug || item.projectSlug || null,
         }))
       : [],
     subtotal: Number(data.subtotal) || 0,
@@ -71,8 +78,13 @@ const mapOrder = (data: Record<string, any>): Order => {
     paymentRejectedAt: data.paymentRejectedAt || '',
     paymentRejectedBy: data.paymentRejectedBy || '',
     paymentRejectionReason: data.paymentRejectionReason || data.paymentFailureReason || '',
+    utrNumber: data.utrNumber || data.utr_number || data.gatewayPaymentId || '',
     orderStatus: (data.orderStatus as OrderStatus) || 'pending',
     trackingNumber: data.trackingNumber || data.trackingId || '',
+    courierName: data.courierName || data.courier_name || '',
+    trackingUrl: data.trackingUrl || data.tracking_url || '',
+    hasDigitalLab: typeof data.hasDigitalLab === 'boolean' ? data.hasDigitalLab : undefined,
+    unlockedLabSlugs: Array.isArray(data.unlockedLabSlugs) ? data.unlockedLabSlugs : undefined,
     shippingAddress: {
       savedAddressId: addr.savedAddressId || null,
       label: addr.label || null,
@@ -201,9 +213,12 @@ export const orderService = {
           orderStatus?: OrderStatus;
           paymentStatus?: PaymentStatus;
           trackingNumber?: string;
+          trackingId?: string;
+          courierName?: string;
+          trackingUrl?: string;
         }
   ): Promise<void> {
-    const payload: any = {};
+    const payload: Record<string, unknown> = {};
     if (typeof updates === 'string') {
       payload.orderStatus = updates;
       payload.fulfillmentStatus = updates;
@@ -213,9 +228,16 @@ export const orderService = {
         payload.fulfillmentStatus = updates.orderStatus;
       }
       if (updates.paymentStatus) payload.paymentStatus = updates.paymentStatus;
-      if (updates.trackingNumber !== undefined) {
-        payload.trackingNumber = updates.trackingNumber;
-        payload.trackingId = updates.trackingNumber;
+      const awb = updates.trackingId ?? updates.trackingNumber;
+      if (awb !== undefined) {
+        payload.trackingNumber = awb;
+        payload.trackingId = awb;
+      }
+      if (updates.courierName !== undefined) {
+        payload.courierName = updates.courierName;
+      }
+      if (updates.trackingUrl !== undefined) {
+        payload.trackingUrl = updates.trackingUrl;
       }
     }
     await storeUpdate(ORDERS, id, payload);

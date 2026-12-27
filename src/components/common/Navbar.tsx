@@ -20,11 +20,14 @@ import {
   CheckCircle2,
   AlertCircle,
   MessageCircle,
+  Bell,
+  CheckCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCatalog } from '../../context/CatalogContext';
+import { navigateToActionUrl, useNotifications } from '../../context/NotificationContext';
 import { Product, Project } from '../../types';
 import { buildAuthUrl, shouldShowMiniCart, shouldShowNavbarSearch } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
@@ -44,8 +47,10 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
   const { currentUser, userProfile, isAdmin, logout } = useAuth();
   const { itemCount, lastAddedAt, cartToast, dismissCartToast } = useCart();
   const { totalCount: wishlistCount } = useWishlist();
+  const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   const { products: catalogProducts, projects: catalogProjects } = useCatalog();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -62,6 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
 
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const notifContainerRef = useRef<HTMLDivElement>(null);
 
   const showPillSearchBar = shouldShowNavbarSearch(currentPath);
 
@@ -73,6 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
       } else if (e.key === 'Escape') {
         setSearchFocused(false);
         setUserDropdownOpen(false);
+        setNotifDropdownOpen(false);
         setMobileDrawerOpen(false);
       }
     };
@@ -83,6 +90,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
         !searchContainerRef.current.contains(e.target as Node)
       ) {
         setSearchFocused(false);
+      }
+      if (
+        notifContainerRef.current &&
+        !notifContainerRef.current.contains(e.target as Node)
+      ) {
+        setNotifDropdownOpen(false);
       }
     };
 
@@ -97,6 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
   useEffect(() => {
     setMobileDrawerOpen(false);
     setUserDropdownOpen(false);
+    setNotifDropdownOpen(false);
     setSearchFocused(false);
     if (typeof document !== 'undefined') {
       document.body.style.overflow = '';
@@ -293,8 +307,94 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               </nav>
             </div>
 
-            {/* Right: Wishlist + Cart (with #0B5D2A count badge) + Login/Avatar — NO duplicate mobile search icon */}
+            {/* Right: Notifications (logged in) + Wishlist + Cart (with #0B5D2A count badge) + Login/Avatar */}
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              {currentUser && (
+                <div className="relative" ref={notifContainerRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.innerWidth < 640) {
+                        handleNav('/account?tab=notifications');
+                        return;
+                      }
+                      setNotifDropdownOpen((o) => !o);
+                      setUserDropdownOpen(false);
+                    }}
+                    className="relative p-2 rounded-lg text-[#111613] hover:bg-[#F3F5F4] transition-colors cursor-pointer"
+                    aria-label="Notifications"
+                    title="Notifications"
+                  >
+                    <Bell className="w-[19px] h-[19px]" />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#4D9A1D] text-white text-[9px] font-mono font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifDropdownOpen && (
+                    <div className="hidden sm:block absolute right-0 mt-2 w-80 bg-white rounded-xl border border-[#EAECEB] shadow-lg overflow-hidden z-50">
+                      <div className="px-3.5 py-2.5 border-b border-[#EAECEB] flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#111613]">
+                          Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
+                        </span>
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void markAllRead()}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B5D2A] hover:underline cursor-pointer"
+                          >
+                            <CheckCheck className="w-3 h-3" />
+                            <span>Mark all read</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="max-h-80 overflow-y-auto divide-y divide-[#F2F4F3]">
+                        {notifications.length === 0 ? (
+                          <div className="p-6 text-center text-xs text-[#647068]">
+                            No notifications yet.
+                          </div>
+                        ) : (
+                          notifications.slice(0, 6).map((n) => (
+                            <button
+                              key={n.id}
+                              type="button"
+                              onClick={() => {
+                                if (!n.isRead) void markRead(n.id);
+                                setNotifDropdownOpen(false);
+                                if (n.actionUrl) navigateToActionUrl(n.actionUrl);
+                              }}
+                              className={`w-full text-left px-3.5 py-2.5 hover:bg-[#F6F7F6] transition-colors cursor-pointer ${
+                                n.isRead ? 'bg-white' : 'bg-[#EEF6F1]/50'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="text-xs font-bold text-[#111613] line-clamp-1">{n.title}</p>
+                                {!n.isRead && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#4D9A1D] shrink-0 mt-1.5" />
+                                )}
+                              </div>
+                              <p className="text-[11px] text-[#5A655E] line-clamp-2 mt-0.5">{n.body}</p>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifDropdownOpen(false);
+                          handleNav('/account?tab=notifications');
+                        }}
+                        className="w-full py-2.5 text-center text-xs font-bold text-[#0B5D2A] bg-[#F6F7F6] hover:bg-[#EEF6F1] border-t border-[#EAECEB] cursor-pointer"
+                      >
+                        View all notifications
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => handleNav(currentUser ? '/account/wishlist' : '/login')}

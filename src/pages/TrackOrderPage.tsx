@@ -279,7 +279,7 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ orderId, navigat
                       )}
                     </div>
                     <p className="text-[#5A655E] leading-relaxed">
-                      Dispatch and Digital Lab access unlock automatically once Razorpay confirms your payment.
+                      Dispatch begins automatically once your UPI payment is confirmed. Any included kit guides unlock right after verification.
                     </p>
                   </div>
 

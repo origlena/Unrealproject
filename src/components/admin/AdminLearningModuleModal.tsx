@@ -205,7 +205,7 @@ export const AdminLearningModuleModal: React.FC<AdminLearningModuleModalProps> =
     try {
       setIsUploading(true);
       setError(null);
-      const url = await storageService.uploadImage(file, 'learning');
+      const url = await storageService.uploadImage(file, 'labs');
       setFormData((prev) => ({ ...prev, image: url }));
     } catch (err: any) {
       console.error('Upload error:', err);
@@ -221,7 +221,7 @@ export const AdminLearningModuleModal: React.FC<AdminLearningModuleModalProps> =
     try {
       setUploadingStepIdx(stepIdx);
       setError(null);
-      const url = await storageService.uploadImage(file, 'learning/steps');
+      const url = await storageService.uploadImage(file, 'labs');
       handleUpdateStep(stepIdx, 'image', url);
     } catch (err: any) {
       console.error('Step image upload error:', err);

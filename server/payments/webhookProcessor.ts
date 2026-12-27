@@ -1,4 +1,5 @@
 import { requireSupabaseAdmin, getSupabaseAdmin } from '../lib/supabaseAdmin.js';
+import { notifyOrderPaymentConfirmed } from '../lib/notifications.js';
 import { getPaymentAdapter, PaymentAdapter, PaymentProviderName, WebhookVerificationResult } from './index.js';
 
 export interface UnifiedWebhookResult {
@@ -131,6 +132,7 @@ export async function processPaymentWebhook(
       });
       if (rpcErr) throw rpcErr;
       seenSet?.add(eventId);
+      void notifyOrderPaymentConfirmed(orderId);
       return {
         status: 200,
         body: {

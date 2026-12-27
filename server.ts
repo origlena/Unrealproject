@@ -70,6 +70,18 @@ import {
   signUpiBridgeWebhook,
   verifyUpiBridgeWebhook,
 } from "./server/payments/upiBridge.js";
+import {
+  createNotification,
+  normalizeNotificationRow,
+  notifyAdmins,
+  notifyOrderPaymentConfirmed,
+  NotificationType,
+} from "./server/lib/notifications.js";
+import {
+  deleteCatalogMediaObject,
+  MAX_CATALOG_UPLOAD_BYTES,
+  uploadCatalogMediaBuffer,
+} from "./server/lib/storage.js";
 
 function logDbRouteError(context: string, err: any) {
   if (err instanceof SupabaseConfigError || err?.status === 503) {
@@ -837,7 +849,11 @@ export function createApp(deps: AppDependencies = {}) {
     });
 
     if (error) throw error;
-    return { status: 200, body: { ok: true, ...(data && typeof data === "object" ? data : { result: data }) } };
+    const resultObj = data && typeof data === "object" ? (data as Record<string, any>) : null;
+    if (resultObj?.matched && !resultObj?.already_processed && resultObj?.order_id) {
+      void notifyOrderPaymentConfirmed(String(resultObj.order_id));
+    }
+    return { status: 200, body: { ok: true, ...(resultObj ? resultObj : { result: data }) } };
   };
 
   // IMPORTANT: Android Notification Bridge webhook MUST receive raw body BEFORE express.json().
@@ -1597,6 +1613,21 @@ export function createApp(deps: AppDependencies = {}) {
       }
 
       const result = (data || {}) as Record<string, any>;
+      if (result.auto_matched && !result.already_paid && result.order_id) {
+        void notifyOrderPaymentConfirmed(String(result.order_id));
+      } else if (!result.auto_matched && !result.already_paid) {
+        void notifyAdmins({
+          type: "payment",
+          title: `Manual UTR Submitted for Order #${result.order_id || ""}`,
+          body: `UTR ${result.utr_number || cleanUtr} needs review in your Admin Orders queue.`,
+          actionUrl: "/admin/orders",
+          metadata: {
+            sessionId: result.session_id || cleanSessionId,
+            orderId: result.order_id || null,
+            utrNumber: result.utr_number || cleanUtr,
+          },
+        });
+      }
       return res.status(200).json({
         ok: true,
         status: result.status,
@@ -1752,6 +1783,31 @@ export function createApp(deps: AppDependencies = {}) {
         }
 
         const result = (data || {}) as Record<string, any>;
+        if (!result.already_processed && result.order_id) {
+          if (action === "approve") {
+            void notifyOrderPaymentConfirmed(String(result.order_id));
+          } else if (action === "reject") {
+            void (async () => {
+              const { data: sessionRow } = await supabase
+                .from("upi_sessions")
+                .select("user_id")
+                .eq("id", cleanSessionId)
+                .maybeSingle();
+              if (sessionRow?.user_id) {
+                await createNotification({
+                  userId: String(sessionRow.user_id),
+                  type: "payment",
+                  title: `Payment Review Update for Order #${result.order_id}`,
+                  body: note
+                    ? `Your submitted UTR could not be verified: ${note}`
+                    : "Your submitted UTR could not be verified. Please re-check your 12-digit UTR or contact support.",
+                  actionUrl: `/pay/${cleanSessionId}`,
+                  metadata: { sessionId: cleanSessionId, orderId: result.order_id, action: "reject" },
+                });
+              }
+            })();
+          }
+        }
         return res.status(200).json({
           ok: true,
           status: result.status,
@@ -1958,6 +2014,277 @@ export function createApp(deps: AppDependencies = {}) {
       });
     }
   });
+
+  // --- Real-Time User Notifications REST API (Web) ---
+  app.get("/api/notifications", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const supabase = requireSupabaseAdmin();
+      const userId = req.user!.uid;
+      const limitParam = Math.min(Math.max(Number(req.query.limit) || 40, 1), 100);
+
+      const { data: rows, error } = await supabase
+        .from("user_notifications")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(limitParam);
+
+      if (error) throw error;
+      const notifications = (rows || []).map(normalizeNotificationRow);
+      const unreadCount = notifications.reduce((acc, n) => acc + (n.isRead ? 0 : 1), 0);
+
+      return res.json({ notifications, unreadCount });
+    } catch (err: any) {
+      logDbRouteError("GET /api/notifications error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({ error: err?.message || "Unable to load notifications." });
+    }
+  });
+
+  app.post("/api/notifications/read-all", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const supabase = requireSupabaseAdmin();
+      const { error } = await supabase
+        .from("user_notifications")
+        .update({ is_read: true })
+        .eq("user_id", req.user!.uid)
+        .eq("is_read", false);
+      if (error) throw error;
+      return res.json({ ok: true });
+    } catch (err: any) {
+      logDbRouteError("POST /api/notifications/read-all error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({ error: err?.message || "Unable to update notifications." });
+    }
+  });
+
+  app.post("/api/notifications/:id/read", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const notifId = String(req.params.id || "").trim();
+      if (!isValidUuid(notifId)) {
+        return res.status(400).json({ error: "Invalid notification ID." });
+      }
+      const supabase = requireSupabaseAdmin();
+      const { error } = await supabase
+        .from("user_notifications")
+        .update({ is_read: true })
+        .eq("id", notifId)
+        .eq("user_id", req.user!.uid);
+      if (error) throw error;
+      return res.json({ ok: true });
+    } catch (err: any) {
+      logDbRouteError("POST /api/notifications/:id/read error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({ error: err?.message || "Unable to mark notification as read." });
+    }
+  });
+
+  app.delete("/api/notifications/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const notifId = String(req.params.id || "").trim();
+      if (!isValidUuid(notifId)) {
+        return res.status(400).json({ error: "Invalid notification ID." });
+      }
+      const supabase = requireSupabaseAdmin();
+      const { error } = await supabase
+        .from("user_notifications")
+        .delete()
+        .eq("id", notifId)
+        .eq("user_id", req.user!.uid);
+      if (error) throw error;
+      return res.json({ ok: true });
+    } catch (err: any) {
+      logDbRouteError("DELETE /api/notifications/:id error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({ error: err?.message || "Unable to delete notification." });
+    }
+  });
+
+  // --- Admin Storage Pipeline (catalog-media, public images only, max 5 MB) ---
+  app.post(
+    "/api/admin/upload",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { fileBase64, fileName, contentType, folder } = req.body || {};
+        if (typeof fileBase64 !== "string" || !fileBase64.trim()) {
+          return res.status(400).json({ error: "fileBase64 is required." });
+        }
+
+        const cleanedBase64 = fileBase64.includes(",")
+          ? fileBase64.slice(fileBase64.indexOf(",") + 1)
+          : fileBase64.trim();
+
+        const estimatedBytes = Math.floor((cleanedBase64.length * 3) / 4);
+        if (estimatedBytes > MAX_CATALOG_UPLOAD_BYTES + 1024) {
+          return res.status(400).json({ error: "Image file exceeds the 5 MB upload limit." });
+        }
+
+        const buffer = Buffer.from(cleanedBase64, "base64");
+        const uploaded = await uploadCatalogMediaBuffer({
+          buffer,
+          fileName: typeof fileName === "string" ? fileName : "upload.webp",
+          contentType: typeof contentType === "string" ? contentType : "",
+          folder: typeof folder === "string" ? folder : "products",
+        });
+
+        return res.status(201).json({
+          ok: true,
+          url: uploaded.url,
+          path: uploaded.path,
+          bucket: uploaded.bucket,
+        });
+      } catch (err: any) {
+        const status = Number(err?.status) || 500;
+        if (status >= 500) logDbRouteError("POST /api/admin/upload error", err);
+        return res.status(status).json({ error: err?.message || "Image upload failed." });
+      }
+    }
+  );
+
+  app.delete(
+    "/api/admin/upload",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const target = String(req.body?.url || req.body?.path || "").trim();
+        if (!target) {
+          return res.status(400).json({ error: "url or path is required." });
+        }
+        const result = await deleteCatalogMediaObject(target);
+        return res.json({ ok: true, ...result });
+      } catch (err: any) {
+        const status = Number(err?.status) || 500;
+        if (status >= 500) logDbRouteError("DELETE /api/admin/upload error", err);
+        return res.status(status).json({ error: err?.message || "Unable to delete image." });
+      }
+    }
+  );
+
+  // --- Admin Notification Broadcast & History ---
+  app.get(
+    "/api/admin/notifications/recent",
+    requireAuth,
+    requireAdmin,
+    async (_req: AuthenticatedRequest, res) => {
+      try {
+        const supabase = requireSupabaseAdmin();
+        const { data: rows, error } = await supabase
+          .from("user_notifications")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(50);
+        if (error) throw error;
+        return res.json({
+          notifications: (rows || []).map(normalizeNotificationRow),
+        });
+      } catch (err: any) {
+        logDbRouteError("GET /api/admin/notifications/recent error", err);
+        return res.status(500).json({ error: err?.message || "Unable to load notification log." });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/notifications/broadcast",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const target = String(req.body?.target || "all").trim().toLowerCase();
+        const title = String(req.body?.title || "").trim().slice(0, 180);
+        const body = String(req.body?.body || "").trim().slice(0, 600);
+        const actionUrl = typeof req.body?.actionUrl === "string" ? req.body.actionUrl.trim() : "";
+        const allowedTypes = new Set<NotificationType>([
+          "order",
+          "payment",
+          "shipping",
+          "lab",
+          "stock",
+          "promo",
+          "system",
+        ]);
+        const rawType = String(req.body?.type || "promo").trim().toLowerCase() as NotificationType;
+        const type: NotificationType = allowedTypes.has(rawType) ? rawType : "system";
+
+        if (!title || !body) {
+          return res.status(400).json({ error: "Both title and body are required." });
+        }
+
+        const supabase = requireSupabaseAdmin();
+        let targetUserIds: string[] = [];
+
+        if (target === "user") {
+          const explicitUid = String(req.body?.userId || "").trim();
+          const email = String(req.body?.email || "").trim().toLowerCase();
+          if (explicitUid) {
+            targetUserIds = [explicitUid];
+          } else if (email) {
+            const { data: prof } = await supabase
+              .from("profiles")
+              .select("id")
+              .eq("email", email)
+              .maybeSingle();
+            if (prof?.id) {
+              targetUserIds = [String(prof.id)];
+            } else {
+              const { data: usr } = await supabase
+                .from("users")
+                .select("id")
+                .ilike("email", email)
+                .maybeSingle();
+              if (usr?.id) targetUserIds = [String(usr.id)];
+            }
+          }
+          if (targetUserIds.length === 0) {
+            return res.status(404).json({ error: "Target user not found." });
+          }
+        } else {
+          const [profRes, usrRes] = await Promise.all([
+            supabase.from("profiles").select("id"),
+            supabase.from("users").select("id"),
+          ]);
+          const unique = new Set<string>();
+          for (const r of profRes.data || []) if (r?.id) unique.add(String(r.id));
+          for (const r of usrRes.data || []) if (r?.id) unique.add(String(r.id));
+          targetUserIds = Array.from(unique);
+        }
+
+        if (targetUserIds.length === 0) {
+          return res.json({ ok: true, sentCount: 0 });
+        }
+
+        const safeAction =
+          actionUrl && actionUrl.startsWith("/") && !actionUrl.startsWith("//")
+            ? actionUrl.slice(0, 300)
+            : /^https?:\/\//i.test(actionUrl)
+            ? actionUrl.slice(0, 500)
+            : null;
+
+        const batchRows = targetUserIds.map((uid) => ({
+          user_id: uid,
+          type,
+          title,
+          body,
+          action_url: safeAction,
+          metadata: {
+            broadcast: target !== "user",
+            sentBy: req.user!.email || req.user!.uid,
+          },
+        }));
+
+        const { error } = await supabase.from("user_notifications").insert(batchRows);
+        if (error) throw error;
+
+        return res.status(201).json({ ok: true, sentCount: batchRows.length });
+      } catch (err: any) {
+        logDbRouteError("POST /api/admin/notifications/broadcast error", err);
+        return res.status(500).json({ error: err?.message || "Unable to broadcast notification." });
+      }
+    }
+  );
 
   // Protect ALL /api/admin/* routes with requireAuth + requireAdmin + rate limiting
   app.use("/api/admin", requireAuth, requireAdmin, aiRateLimit);

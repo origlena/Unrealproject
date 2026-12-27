@@ -46,6 +46,16 @@ import {
   parseAmountToPaise,
   signUpiBridgeWebhook,
 } from '../server/payments/upiBridge';
+import {
+  getOrderDigitalLabSlugs,
+  getOrderItemDigitalLabSlug,
+  orderHasDigitalLab,
+} from '../server/lib/orderLab';
+import {
+  extractCatalogObjectPath,
+  sanitizeUploadFolder,
+  validateImageUploadInput,
+} from '../server/lib/storage';
 
 describe('Pricing & Shipping Serviceability', () => {
   it('computes subtotal, ₹79 shipping under ₹999, and ignores tampered fields', () => {
@@ -1756,4 +1766,221 @@ describe('V4 Dual Storefront Catalog & Mobile API Parity', () => {
     }
   });
 });
+
+describe('V7: Strict Kit-Only Digital Lab Unlock, Storage Validation & Notification/Upload Auth Guards', () => {
+  it('strictly unlocks Digital Lab only for valid kit items and never for spare parts', () => {
+    const sparePartOrder = {
+      items: [
+        {
+          productId: 'p-1',
+          productName: 'HC-SR04 Ultrasonic Sensor',
+          productSlug: 'hc-sr04-sensor',
+          productType: 'part',
+          itemType: 'part',
+          projectSlug: null,
+          linkedProjectSlug: null,
+          projectId: null,
+        },
+        {
+          productId: 'p-2',
+          productName: 'ESP32 DevKit Board',
+          productSlug: 'esp32-devkit',
+          product_type: 'part',
+          // Accidental self-slug copy on a spare part must NOT unlock a Digital Lab
+          linkedProjectSlug: 'esp32-devkit',
+          projectId: null,
+        },
+      ],
+    };
+
+    assert.equal(orderHasDigitalLab(sparePartOrder), false);
+    assert.deepEqual(getOrderDigitalLabSlugs(sparePartOrder), []);
+    assert.equal(getOrderItemDigitalLabSlug(sparePartOrder.items[0]), null);
+    assert.equal(getOrderItemDigitalLabSlug(sparePartOrder.items[1]), null);
+
+    const mixedOrder = {
+      items: [
+        sparePartOrder.items[0],
+        {
+          productId: 'k-1',
+          productName: 'Smart Irrigation Kit',
+          productSlug: 'smart-irrigation-kit',
+          productType: 'kit',
+          itemType: 'project',
+          linkedProjectSlug: 'esp32-smart-irrigation',
+        },
+        {
+          productId: 'k-dup',
+          productName: 'Smart Irrigation Kit Copy',
+          productSlug: 'smart-irrigation-kit',
+          productType: 'kit',
+          project_slug: 'esp32-smart-irrigation',
+        },
+        {
+          productId: 'k-invalid',
+          productName: 'Bad Slug Kit',
+          productSlug: 'bad',
+          linkedProjectSlug: 'n/a',
+        },
+      ],
+    };
+
+    assert.equal(orderHasDigitalLab(mixedOrder), true);
+    assert.deepEqual(getOrderDigitalLabSlugs(mixedOrder), ['esp32-smart-irrigation']);
+  });
+
+  it('validates image MIME types, size limits, folder allowlist, and blocks path traversal', () => {
+    const ok = validateImageUploadInput({
+      contentType: 'image/webp',
+      bufferLength: 1024,
+      fileName: 'sensor.webp',
+    });
+    assert.equal(ok.ok, true);
+
+    const badMime = validateImageUploadInput({
+      contentType: 'application/pdf',
+      bufferLength: 1024,
+      fileName: 'invoice.pdf',
+    });
+    assert.equal(badMime.ok, false);
+
+    const tooBig = validateImageUploadInput({
+      contentType: 'image/png',
+      bufferLength: 6 * 1024 * 1024,
+      fileName: 'huge.png',
+    });
+    assert.equal(tooBig.ok, false);
+
+    assert.equal(sanitizeUploadFolder('kits'), 'kits');
+    assert.equal(sanitizeUploadFolder('../evil'), 'misc');
+
+    assert.equal(extractCatalogObjectPath('../secret/key.txt'), null);
+    assert.equal(
+      extractCatalogObjectPath('https://xyz.supabase.co/storage/v1/object/public/catalog-media/products/abc.webp'),
+      'products/abc.webp'
+    );
+    assert.equal(
+      extractCatalogObjectPath('https://xyz.supabase.co/storage/v1/object/public/catalog-media/../../etc/passwd'),
+      null
+    );
+  });
+
+  it('enforces auth guards on /api/notifications, /api/mobile/notifications, /api/admin/upload, and broadcast', async () => {
+    const { createApp } = await import('../server');
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    process.env.MOBILE_APP_API_KEY = 'v7-notif-test-key';
+
+    const app = createApp({
+      verifyToken: async (token: string) => {
+        if (token === 'student-token') {
+          return { uid: 'uid-student', email: 'student@example.com', admin: false } as any;
+        }
+        if (token === 'admin-token') {
+          return { uid: 'uid-admin', email: 'admin@example.com', admin: true } as any;
+        }
+        throw new Error('Unauthorized');
+      },
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. Web notifications require Bearer auth
+      assert.equal((await fetch(`${baseUrl}/api/notifications`)).status, 401);
+      assert.equal(
+        (await fetch(`${baseUrl}/api/notifications/read-all`, { method: 'POST' })).status,
+        401
+      );
+      assert.equal(
+        (
+          await fetch(`${baseUrl}/api/notifications/not-a-uuid/read`, {
+            method: 'POST',
+            headers: { Authorization: 'Bearer student-token' },
+          })
+        ).status,
+        400
+      );
+
+      // 2. Mobile notifications require X-App-Key + Bearer
+      assert.equal(
+        (
+          await fetch(`${baseUrl}/api/mobile/notifications`, {
+            headers: { 'X-App-Key': 'v7-notif-test-key' },
+          })
+        ).status,
+        401
+      );
+      assert.equal(
+        (
+          await fetch(`${baseUrl}/api/mobile/notifications`, {
+            headers: { Authorization: 'Bearer student-token' },
+          })
+        ).status,
+        401
+      );
+
+      // 3. Admin upload requires admin role (401 unauth, 403 student, 400 invalid MIME)
+      assert.equal(
+        (await fetch(`${baseUrl}/api/admin/upload`, { method: 'POST' })).status,
+        401
+      );
+      assert.equal(
+        (
+          await fetch(`${baseUrl}/api/admin/upload`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer student-token',
+            },
+            body: JSON.stringify({ fileBase64: 'YWJj', contentType: 'image/png', fileName: 'a.png' }),
+          })
+        ).status,
+        403
+      );
+      assert.equal(
+        (
+          await fetch(`${baseUrl}/api/admin/upload`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer admin-token',
+            },
+            body: JSON.stringify({
+              fileBase64: 'YWJj',
+              contentType: 'application/x-sh',
+              fileName: 'evil.sh',
+            }),
+          })
+        ).status,
+        400
+      );
+
+      // 4. Admin broadcast requires admin role
+      assert.equal(
+        (
+          await fetch(`${baseUrl}/api/admin/notifications/broadcast`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer student-token',
+            },
+            body: JSON.stringify({ target: 'all', title: 'Hi', body: 'World' }),
+          })
+        ).status,
+        403
+      );
+    } finally {
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
 

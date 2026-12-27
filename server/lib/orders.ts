@@ -9,6 +9,7 @@ import {
 import { getPaymentProviderName } from '../payments/index.js';
 import { lookupCouponRuleByCode, normalizeCouponCode } from './coupons.js';
 import { normalizeAddressLabel, sanitizeCoordinates } from './addresses.js';
+import { attachOrderLabMeta, normalizeLabSlug } from './orderLab.js';
 
 export interface RequestedOrderItem {
   itemId?: string;
@@ -209,6 +210,7 @@ export async function createServerOrder(params: {
       stock: number | null;
       projectId?: string;
       linkedProjectSlug?: string;
+      productType: 'kit' | 'part';
     }
   >();
 
@@ -294,23 +296,36 @@ export async function createServerOrder(params: {
       );
     }
 
+    const explicitLinkedSlug =
+      resolvedType === 'project'
+        ? normalizeLabSlug(data.slug || row.slug)
+        : normalizeLabSlug(data.linkedProjectSlug || data.project_slug);
+    const declaredType = String(data.product_type || data.productType || '').trim().toLowerCase();
+    const isKit =
+      resolvedType === 'project' ||
+      declaredType === 'kit' ||
+      Boolean(explicitLinkedSlug);
+
+    // Spare parts MUST NOT carry project_slug or projectId
+    const safeProjectId = isKit
+      ? resolvedType === 'project'
+        ? row.id
+        : data.linkedProjectId || data.projectId || undefined
+      : undefined;
+    const safeProjectSlug = isKit ? explicitLinkedSlug || undefined : undefined;
+
     trustedItemsMap.set(itemKey, {
       itemId: row.id,
       itemType: resolvedType,
+      productType: isKit ? 'kit' : 'part',
       title: String(data.name || data.title || 'STEM Item'),
       slug: data.slug || row.slug || undefined,
       thumbnail: data.thumbnail || data.coverImage || data.image || undefined,
       unitPrice,
       quantity: combinedQty,
       stock,
-      projectId:
-        resolvedType === 'project'
-          ? row.id
-          : data.linkedProjectId || data.projectId || undefined,
-      linkedProjectSlug:
-        resolvedType === 'project'
-          ? data.slug || row.slug || undefined
-          : data.linkedProjectSlug || undefined,
+      projectId: safeProjectId,
+      linkedProjectSlug: safeProjectSlug,
     });
   }
 
@@ -380,26 +395,34 @@ export async function createServerOrder(params: {
       longitude: safeCoords.longitude,
       formattedMapAddress: (params.shippingAddress.formattedMapAddress || '').trim().slice(0, 320),
     },
-    items: pricing.items.map((item) => ({
-      // Standardized fields consumed atomically by public.finalize_paid_order RPC
-      item_type: item.itemType,
-      product_id: item.itemId,
-      project_slug: item.linkedProjectSlug || (item.itemType === 'project' ? item.slug || null : null),
-      title: item.title,
-      unit_price_inr: item.unitPrice,
-      quantity: item.quantity,
-      // Backward-compatible UI fields
-      productId: item.itemId,
-      itemType: item.itemType,
-      name: item.title,
-      slug: item.slug || '',
-      thumbnail: item.thumbnail || '',
-      price: item.unitPrice,
-      unitPrice: item.unitPrice,
-      lineTotal: item.lineTotal,
-      projectId: item.projectId || null,
-      linkedProjectSlug: item.linkedProjectSlug || null,
-    })),
+    items: pricing.items.map((item) => {
+      const isKit = item.productType === 'kit';
+      const safeProjectSlug = isKit
+        ? item.linkedProjectSlug || (item.itemType === 'project' ? normalizeLabSlug(item.slug) : null)
+        : null;
+      return {
+        // Standardized fields consumed atomically by public.finalize_paid_order RPC
+        item_type: item.itemType === 'project' ? 'project' : isKit ? 'product' : 'part',
+        product_type: isKit ? 'kit' : 'part',
+        product_id: item.itemId,
+        project_slug: safeProjectSlug,
+        title: item.title,
+        unit_price_inr: item.unitPrice,
+        quantity: item.quantity,
+        // Backward-compatible UI fields
+        productId: item.itemId,
+        itemType: item.itemType === 'project' ? 'project' : isKit ? 'product' : 'part',
+        productType: isKit ? 'kit' : 'part',
+        name: item.title,
+        slug: item.slug || '',
+        thumbnail: item.thumbnail || '',
+        price: item.unitPrice,
+        unitPrice: item.unitPrice,
+        lineTotal: item.lineTotal,
+        projectId: isKit ? item.projectId || null : null,
+        linkedProjectSlug: safeProjectSlug,
+      };
+    }),
     subtotal: pricing.subtotal,
     discountAmount: pricing.discountAmount,
     couponCode: pricing.appliedCouponCode,
@@ -419,14 +442,23 @@ export async function createServerOrder(params: {
     updatedAt: nowIso,
   };
 
-  const standardizedItems = pricing.items.map((item) => ({
-    item_type: item.itemType,
-    product_id: item.itemId,
-    project_slug: item.linkedProjectSlug || (item.itemType === 'project' ? item.slug || null : null),
-    title: item.title,
-    unit_price_inr: item.unitPrice,
-    quantity: item.quantity,
-  }));
+  const orderWithLabMeta = attachOrderLabMeta(orderDoc);
+
+  const standardizedItems = pricing.items.map((item) => {
+    const isKit = item.productType === 'kit';
+    const safeProjectSlug = isKit
+      ? item.linkedProjectSlug || (item.itemType === 'project' ? normalizeLabSlug(item.slug) : null)
+      : null;
+    return {
+      item_type: item.itemType === 'project' ? 'project' : isKit ? 'product' : 'part',
+      product_type: isKit ? 'kit' : 'part',
+      product_id: item.itemId,
+      project_slug: safeProjectSlug,
+      title: item.title,
+      unit_price_inr: item.unitPrice,
+      quantity: item.quantity,
+    };
+  });
 
   const { error: insertErr } = await supabase.from('orders').insert({
     id: orderNumber,
@@ -441,13 +473,13 @@ export async function createServerOrder(params: {
     inventory_deducted: false,
     entitlements_granted: false,
     items: standardizedItems,
-    data: orderDoc,
+    data: orderWithLabMeta,
   });
 
   if (insertErr) throw insertErr;
 
   return {
-    order: orderDoc,
+    order: orderWithLabMeta,
   };
 }
 

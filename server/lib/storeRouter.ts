@@ -22,6 +22,8 @@ import {
   STORE_POLICIES,
   StoreCollection,
 } from './storePolicy.js';
+import { attachOrderLabMeta } from './orderLab.js';
+import { checkAndNotifyLowStockForItems, notifyOrderStatusUpdated } from './notifications.js';
 
 const DEFAULT_VERIFY: TokenVerifier = defaultVerifyToken;
 
@@ -125,13 +127,18 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
       if (error) throw error;
       const list = Array.isArray(rows) ? rows : [];
 
+      const decorate = (row: any, strip?: readonly string[]) => {
+        const doc = rowToDocument(row, strip ? [...strip] : undefined);
+        return collection === 'orders' ? attachOrderLabMeta(doc) : doc;
+      };
+
       if (admin) {
-        return res.json({ items: list.map((r) => rowToDocument(r)) });
+        return res.json({ items: list.map((r) => decorate(r)) });
       }
 
       if (collection === 'users') {
         const selfRows = list.filter((r) => r.id === user?.uid);
-        return res.json({ items: selfRows.map((r) => rowToDocument(r)) });
+        return res.json({ items: selfRows.map((r) => decorate(r)) });
       }
 
       if (policy.publicRead) {
@@ -141,7 +148,7 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         return res.json({
           items: visible.map((r) => {
             const owned = user && isDocOwnedByUser(policy, r, user as any);
-            return rowToDocument(r, owned ? undefined : policy.publicStripFields);
+            return decorate(r, owned ? undefined : policy.publicStripFields);
           }),
         });
       }
@@ -152,17 +159,17 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         collection === 'submissions' &&
         (await isEducatorOrAdmin(user))
       ) {
-        return res.json({ items: list.map((r) => rowToDocument(r)) });
+        return res.json({ items: list.map((r) => decorate(r)) });
       }
 
       if (policy.authListAll && user) {
         return res.json({
-          items: list.map((r) => rowToDocument(r, policy.publicStripFields)),
+          items: list.map((r) => decorate(r, policy.publicStripFields)),
         });
       }
 
       const ownRows = list.filter((r) => isDocOwnedByUser(policy, r, user as any));
-      return res.json({ items: ownRows.map((r) => rowToDocument(r)) });
+      return res.json({ items: ownRows.map((r) => decorate(r)) });
     } catch (err: any) {
       return handleStoreError(res, `GET /api/store/${collection}`, err);
     }
@@ -193,13 +200,18 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         return res.status(404).json({ error: 'Document not found.' });
       }
 
+      const decorateOne = (docRow: any, strip?: readonly string[]) => {
+        const doc = rowToDocument(docRow, strip ? [...strip] : undefined);
+        return collection === 'orders' ? attachOrderLabMeta(doc) : doc;
+      };
+
       if (admin) {
-        return res.json({ item: rowToDocument(row) });
+        return res.json({ item: decorateOne(row) });
       }
 
       if (policy.publicRead && isPublicRowVisible(collection, row)) {
         const owned = user && isDocOwnedByUser(policy, row, user as any);
-        return res.json({ item: rowToDocument(row, owned ? undefined : policy.publicStripFields) });
+        return res.json({ item: decorateOne(row, owned ? undefined : policy.publicStripFields) });
       }
 
       if (!user) {
@@ -211,7 +223,7 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         isDocOwnedByUser(policy, row, user as any) ||
         (collection === 'submissions' && (await isEducatorOrAdmin(user)))
       ) {
-        return res.json({ item: rowToDocument(row, policy.publicStripFields) });
+        return res.json({ item: decorateOne(row, policy.publicStripFields) });
       }
 
       return res.status(403).json({ error: 'Forbidden.' });
@@ -416,7 +428,35 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         .single();
 
       if (error) throw error;
-      return res.json({ item: rowToDocument(row) });
+      const resultDoc = rowToDocument(row);
+
+      if (collection === 'orders') {
+        const prevStatus = String(existingData.orderStatus || existingRow.order_status || '').toLowerCase();
+        const nextStatus = String(resultDoc.orderStatus || resultDoc.fulfillmentStatus || '').toLowerCase();
+        const orderOwnerId = String(existingRow.user_id || existingData.userId || '').trim();
+        if (orderOwnerId && nextStatus && nextStatus !== prevStatus) {
+          void notifyOrderStatusUpdated({
+            orderId: id,
+            userId: orderOwnerId,
+            status: nextStatus,
+            courierName: resultDoc.courierName || null,
+            trackingId: resultDoc.trackingId || resultDoc.trackingNumber || null,
+          });
+        }
+        return res.json({ item: attachOrderLabMeta(resultDoc) });
+      }
+
+      if ((collection === 'products' || collection === 'projects') && patch.stock !== undefined) {
+        void checkAndNotifyLowStockForItems([
+          {
+            product_id: id,
+            item_type: collection === 'projects' ? 'project' : 'product',
+            title: resultDoc.name || resultDoc.title || id,
+          },
+        ]);
+      }
+
+      return res.json({ item: resultDoc });
     } catch (err: any) {
       return handleStoreError(res, `PATCH /api/store/${collection}/${id}`, err);
     }

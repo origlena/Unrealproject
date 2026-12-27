@@ -196,7 +196,7 @@ export const AdminProjectKitModal: React.FC<AdminProjectKitModalProps> = ({
     try {
       setIsUploading(true);
       setError(null);
-      const url = await storageService.uploadImage(file, 'projects');
+      const url = await storageService.uploadImage(file, 'kits');
       setFormData((prev) => ({ ...prev, coverImage: url }));
     } catch (err: any) {
       console.error('Error uploading cover image:', err);
@@ -216,7 +216,7 @@ export const AdminProjectKitModal: React.FC<AdminProjectKitModalProps> = ({
       setError(null);
       const urls: string[] = [];
       for (let i = 0; i < files.length; i++) {
-        const u = await storageService.uploadImage(files[i], 'projects');
+        const u = await storageService.uploadImage(files[i], 'kits');
         if (u) urls.push(u);
       }
       setFormData((prev) => ({

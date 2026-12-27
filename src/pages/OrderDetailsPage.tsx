@@ -3,6 +3,7 @@ import { Order } from '../types';
 import { orderService } from '../services/orderService';
 import { paymentService } from '../services/paymentService';
 import { BRAND, getWhatsAppHref, hasActiveGstInvoice } from '../config/brand';
+import { getOrderItemDigitalLabSlug } from '../utils/orderLab';
 import { EmptyState } from '../components/common/EmptyState';
 import { Logo } from '../components/common/Logo';
 import {
@@ -264,16 +265,20 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                   By Origlena Labs
                 </span>
               </div>
-              <p className="text-xs text-[#5A655E]">{BRAND.legalName}</p>
-              <p className="text-[11px] text-[#8A948E]">
+              <p className="text-xs font-semibold text-[#111814]">{BRAND.legalName}</p>
+              <p className="text-[11px] text-[#5A655E]">
                 {BRAND.address}
                 {hasActiveGstInvoice() ? ` · GSTIN: ${BRAND.gstin}` : ''}
+              </p>
+              <p className="text-[11px] text-[#8A948E]">
+                www.craftolearn.in · {BRAND.supportEmail}
+                {BRAND.whatsappNumber ? ` · ${BRAND.whatsappNumber}` : ''}
               </p>
             </div>
 
             <div className="sm:text-right space-y-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A655E] block">
-                {hasActiveGstInvoice() ? 'Tax Invoice' : 'Order Receipt'}
+                {hasActiveGstInvoice() ? 'Tax Invoice' : 'Bill of Supply'}
               </span>
               <div className="flex items-center sm:justify-end gap-1.5">
                 <span className="font-mono text-xs sm:text-sm font-bold text-[#111814] select-all">
@@ -387,24 +392,34 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                   <tr key={idx}>
                     <td className="py-3 px-2">
                       <div className="font-bold text-[#111814] text-sm">{item.productName}</div>
-                      {item.productSlug && (
-                        <div className="mt-1 print:hidden">
-                          {isPaid ? (
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/learn/${item.productSlug}`)}
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B5D2A] hover:underline cursor-pointer"
-                            >
-                              <GraduationCap className="w-3.5 h-3.5" />
-                              <span>Open Digital Lab</span>
-                            </button>
-                          ) : (
-                            <span className="text-[11px] text-[#8A948E]">
-                              Digital Lab unlocks upon payment verification
-                            </span>
-                          )}
-                        </div>
-                      )}
+                      {(() => {
+                        const labSlug = getOrderItemDigitalLabSlug(item);
+                        if (labSlug) {
+                          return (
+                            <div className="mt-1 print:hidden">
+                              {isPaid ? (
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/learn/${labSlug}`)}
+                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B5D2A] hover:underline cursor-pointer"
+                                >
+                                  <GraduationCap className="w-3.5 h-3.5" />
+                                  <span>Open Digital Lab</span>
+                                </button>
+                              ) : (
+                                <span className="text-[11px] text-[#8A948E]">
+                                  Digital Lab unlocks upon payment verification
+                                </span>
+                              )}
+                            </div>
+                          );
+                        }
+                        return (
+                          <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded-full bg-[#F6F7F6] border border-[#EAECEB] text-[10px] font-bold text-[#5A655E] print:hidden">
+                            Spare Part
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-2 text-center font-bold text-[#111814]">{item.quantity}</td>
                     <td className="py-3 px-2 text-right text-[#5A655E] tabular-nums">₹{item.price.toLocaleString('en-IN')}</td>

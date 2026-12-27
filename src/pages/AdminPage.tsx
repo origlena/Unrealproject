@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { userService } from '../services/userService';
 import { categoryService } from '../services/categoryService';
 import { productService } from '../services/productService';
 import { projectService } from '../services/projectService';
@@ -22,62 +21,109 @@ import { AdminCouponsView } from '../components/admin/AdminCouponsView';
 import { AdminFeedbackView } from '../components/admin/AdminFeedbackView';
 import { AdminCertificateSettingsView } from '../components/admin/AdminCertificateSettingsView';
 import { AdminSeoSettingsView } from '../components/admin/AdminSeoSettingsView';
-import { EmptyState } from '../components/common/EmptyState';
-import { ShieldAlert, ShieldCheck, Lock, User, RefreshCw } from 'lucide-react';
+import { AdminNotificationsView } from '../components/admin/AdminNotificationsView';
+import {
+  ShieldAlert,
+  ShieldCheck,
+  Lock,
+  RefreshCw,
+  Menu,
+  ExternalLink,
+  Package,
+  Boxes,
+  Layers,
+  Ticket,
+  Image as ImageIcon,
+  MessageSquare,
+  Award,
+  Sparkles,
+} from 'lucide-react';
 
 interface AdminPageProps {
   navigate: (path: string) => void;
   initialTab?: string;
 }
 
+type CatalogSubTab = 'products' | 'projects' | 'inventory';
+type StorefrontSubTab = 'coupons' | 'content' | 'categories' | 'seo';
+type CommunitySubTab = 'feedback' | 'certificates';
+
+function resolveTabAlias(raw?: string): {
+  tab: AdminTab;
+  catalogSub?: CatalogSubTab;
+  storefrontSub?: StorefrontSubTab;
+  communitySub?: CommunitySubTab;
+} {
+  switch ((raw || '').toLowerCase()) {
+    case 'orders':
+      return { tab: 'orders' };
+    case 'catalog':
+    case 'products':
+      return { tab: 'catalog', catalogSub: 'products' };
+    case 'projects':
+      return { tab: 'catalog', catalogSub: 'projects' };
+    case 'inventory':
+      return { tab: 'catalog', catalogSub: 'inventory' };
+    case 'learning':
+      return { tab: 'learning' };
+    case 'storefront':
+    case 'coupons':
+      return { tab: 'storefront', storefrontSub: 'coupons' };
+    case 'content':
+      return { tab: 'storefront', storefrontSub: 'content' };
+    case 'categories':
+      return { tab: 'storefront', storefrontSub: 'categories' };
+    case 'seo':
+      return { tab: 'storefront', storefrontSub: 'seo' };
+    case 'notifications':
+      return { tab: 'notifications' };
+    case 'community-ops':
+    case 'feedback':
+      return { tab: 'community-ops', communitySub: 'feedback' };
+    case 'certificates':
+      return { tab: 'community-ops', communitySub: 'certificates' };
+    default:
+      return { tab: 'dashboard' };
+  }
+}
+
 export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) => {
   const { currentUser, userProfile, isAdmin, loading: authLoading } = useAuth();
-  
-  const validTabs: AdminTab[] = [
-    'dashboard',
-    'projects',
-    'products',
-    'learning',
-    'certificates',
-    'orders',
-    'inventory',
-    'categories',
-    'coupons',
-    'feedback',
-    'content',
-    'seo'
-  ];
 
-  const getInitialTab = (): AdminTab => {
-    if (initialTab && validTabs.includes(initialTab as AdminTab)) {
-      return initialTab as AdminTab;
-    }
-    return 'dashboard';
-  };
-
-  const [currentTab, setCurrentTab] = useState<AdminTab>(getInitialTab);
+  const initialResolved = resolveTabAlias(initialTab);
+  const [currentTab, setCurrentTab] = useState<AdminTab>(initialResolved.tab);
+  const [catalogSubTab, setCatalogSubTab] = useState<CatalogSubTab>(
+    initialResolved.catalogSub || 'products'
+  );
+  const [storefrontSubTab, setStorefrontSubTab] = useState<StorefrontSubTab>(
+    initialResolved.storefrontSub || 'coupons'
+  );
+  const [communitySubTab, setCommunitySubTab] = useState<CommunitySubTab>(
+    initialResolved.communitySub || 'feedback'
+  );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [focusedProjectId, setFocusedProjectId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
-    if (initialTab && validTabs.includes(initialTab as AdminTab)) {
-      setCurrentTab(initialTab as AdminTab);
-    }
+    if (!initialTab) return;
+    const resolved = resolveTabAlias(initialTab);
+    setCurrentTab(resolved.tab);
+    if (resolved.catalogSub) setCatalogSubTab(resolved.catalogSub);
+    if (resolved.storefrontSub) setStorefrontSubTab(resolved.storefrontSub);
+    if (resolved.communitySub) setCommunitySubTab(resolved.communitySub);
   }, [initialTab]);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loadingInitial, setLoadingInitial] = useState(true);
 
-  // Quick modals
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
 
   const loadAllAdminResources = async () => {
     try {
-      setLoadingInitial(true);
       const [cats, prods, projs, ords] = await Promise.all([
         categoryService.getCategories(),
         productService.getAllProducts(),
@@ -90,184 +136,302 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
       setOrders(ords);
     } catch (err) {
       console.warn('Error fetching initial admin resources:', err);
-    } finally {
-      setLoadingInitial(false);
     }
   };
 
   useEffect(() => {
     if (isAdmin) {
-      loadAllAdminResources();
+      void loadAllAdminResources();
     }
   }, [isAdmin]);
 
-  // 0. Wait for Supabase Auth to restore session
+  const handleTabChange = (next: string) => {
+    const resolved = resolveTabAlias(next);
+    setCurrentTab(resolved.tab);
+    if (resolved.catalogSub) setCatalogSubTab(resolved.catalogSub);
+    if (resolved.storefrontSub) setStorefrontSubTab(resolved.storefrontSub);
+    if (resolved.communitySub) setCommunitySubTab(resolved.communitySub);
+  };
+
   if (authLoading) {
     return (
       <div className="max-w-md mx-auto px-4 py-24 flex flex-col items-center justify-center gap-3">
-        <RefreshCw className="w-6 h-6 animate-spin text-[#111111]" />
-        <span className="text-xs font-medium text-[#5C5C56]">Verifying administrator session...</span>
+        <RefreshCw className="w-6 h-6 animate-spin text-[#0B5D2A]" />
+        <span className="text-xs font-medium text-[#5A655E]">Verifying administrator session...</span>
       </div>
     );
   }
 
-  // 1. Not Authenticated
   if (!currentUser && !userProfile) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 border border-stone-200 bg-stone-100 text-stone-800 flex items-center justify-center mx-auto rounded-2xl shadow-2xs">
+          <div className="w-12 h-12 border border-[#EAECEB] bg-[#F6F7F6] text-[#111613] flex items-center justify-center mx-auto rounded-2xl">
             <Lock className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-extrabold text-stone-900 tracking-tight">
+          <h1 className="text-2xl font-extrabold text-[#111613] tracking-tight">
             Administrator Portal Access
           </h1>
-          <p className="text-xs text-stone-500">
-            Sign in with administrator credentials to manage STEM project kits, learning lab content, and store orders.
+          <p className="text-xs text-[#5A655E]">
+            Sign in with administrator credentials to manage project kits, spare parts, orders, and notifications.
           </p>
         </div>
 
-        <div className="p-6 border border-stone-200 bg-white rounded-2xl shadow-sm space-y-4">
-          <div className="p-4 border border-amber-200 bg-amber-50 rounded-xl text-left space-y-2">
+        <div className="p-6 border border-[#EAECEB] bg-white rounded-2xl space-y-4">
+          <div className="p-4 border border-[#DCE9E1] bg-[#EEF6F1] rounded-xl text-left space-y-2">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-amber-800" />
-              <h4 className="text-xs font-bold text-amber-950">Authorized Admin Sign In</h4>
+              <ShieldCheck className="w-4 h-4 text-[#0B5D2A]" />
+              <h4 className="text-xs font-bold text-[#111613]">Authorized Admin Sign In</h4>
             </div>
-            <p className="text-[11px] text-stone-700">
+            <p className="text-[11px] text-[#5A655E]">
               Sign in with your authorized administrator email and password to access the management suite.
             </p>
             <button
               type="button"
               onClick={() => navigate('/login?redirect=/admin')}
-              className="w-full py-2.5 px-4 bg-stone-900 hover:bg-stone-800 active:bg-black text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer rounded-xl shadow-xs"
+              className="w-full py-2.5 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer rounded-xl"
             >
               Sign in with Email &amp; Password
             </button>
           </div>
-
-          <div className="pt-2 flex gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/login?redirect=/admin')}
-              className="flex-1 py-2.5 px-4 border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-50 rounded-xl cursor-pointer"
-            >
-              Go to Login Page
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              className="py-2.5 px-4 text-xs font-bold text-stone-500 hover:text-stone-900 cursor-pointer"
-            >
-              Return Home
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="w-full py-2.5 px-4 text-xs font-bold text-[#5A655E] hover:text-[#111613] cursor-pointer"
+          >
+            Return Home
+          </button>
         </div>
       </div>
     );
   }
 
-  // 2. Authenticated but NOT Admin
   if (!isAdmin) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 space-y-6">
-        <div className="p-8 border border-stone-200 bg-white rounded-2xl shadow-sm text-center space-y-4">
-          <div className="w-12 h-12 border border-stone-200 bg-stone-50 text-amber-800 flex items-center justify-center mx-auto rounded-2xl">
+        <div className="p-8 border border-[#EAECEB] bg-white rounded-2xl text-center space-y-4">
+          <div className="w-12 h-12 border border-[#EAECEB] bg-[#F6F7F6] text-[#B45309] flex items-center justify-center mx-auto rounded-2xl">
             <ShieldAlert className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-extrabold text-stone-900 tracking-tight">
+          <h1 className="text-2xl font-extrabold text-[#111613] tracking-tight">
             Administrator Privileges Required
           </h1>
-          <p className="text-xs text-stone-500 max-w-md mx-auto leading-relaxed">
-            Your account (<strong>{currentUser.email}</strong>) is currently registered as a standard customer member. The CraftoLearn admin management suite is restricted to authorized instructors.
+          <p className="text-xs text-[#5A655E] max-w-md mx-auto leading-relaxed">
+            Your account (<strong>{currentUser.email}</strong>) is registered as a standard customer member. The CraftoLearn admin console is restricted to authorized team members.
           </p>
-
-          <div className="pt-4">
-            <button
-              type="button"
-              onClick={() => navigate('/projects')}
-              className="text-xs font-bold text-stone-600 hover:text-stone-900 cursor-pointer"
-            >
-              Explore STEM Project Kits →
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/kits')}
+            className="text-xs font-bold text-[#0B5D2A] hover:underline cursor-pointer"
+          >
+            Explore Project Kits →
+          </button>
         </div>
       </div>
     );
   }
 
-  // 3. Authenticated and IS Admin
-  const lowStockCount = products.filter((p) => p.stock <= (p.lowStockThreshold || 5)).length;
-  const pendingOrdersCount = orders.filter((o) => o.orderStatus === 'pending').length;
+  const lowStockCount = products.filter((p) => p.stock <= 3).length;
+  const pendingOrdersCount = orders.filter(
+    (o) =>
+      o.orderStatus === 'pending' ||
+      o.paymentStatus === 'verification_pending'
+  ).length;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
-      <div className="flex flex-col md:flex-row gap-8 items-start">
-        {/* Left Sidebar */}
-        <AdminSidebar
-          currentTab={currentTab}
-          setTab={setCurrentTab}
-          navigate={navigate}
-          pendingOrdersCount={pendingOrdersCount}
-          lowStockCount={lowStockCount}
-        />
+    <div className="bg-[#F6F7F6] min-h-screen">
+      {/* Compact Sticky Top Admin Bar */}
+      <div className="sticky top-0 z-40 bg-white border-b border-[#EAECEB] px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="md:hidden p-2 rounded-lg border border-[#EAECEB] text-[#111613] hover:bg-[#F6F7F6] cursor-pointer"
+            aria-label="Open admin navigation"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+          <span className="text-sm font-extrabold text-[#111613] truncate">
+            CraftoLearn Admin
+          </span>
+        </div>
 
-        {/* Right Tab Content */}
-        <main className="flex-1 w-full min-w-0">
-          {currentTab === 'dashboard' && (
-            <AdminDashboardView
-              onNavigateTab={(tab) => setCurrentTab(tab)}
-              onNewProduct={() => setIsProductModalOpen(true)}
-              onNewProject={() => setIsProjectModalOpen(true)}
-            />
-          )}
-
-          {currentTab === 'projects' && (
-            <AdminProjectsView
-              products={products}
-              navigate={navigate}
-              onOpenLearnHub={(projectId) => {
-                setFocusedProjectId(projectId);
-                setCurrentTab('learning');
-              }}
-              onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
-            />
-          )}
-
-          {currentTab === 'learning' && (
-            <AdminLearningView
-              initialProjectId={focusedProjectId}
-              navigate={navigate}
-              onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
-            />
-          )}
-
-          {currentTab === 'certificates' && <AdminCertificateSettingsView />}
-
-          {currentTab === 'products' && (
-            <AdminProductsView
-              categories={categories}
-              projects={projects}
-              navigate={navigate}
-            />
-          )}
-
-          {currentTab === 'orders' && <AdminOrdersView />}
-
-          {currentTab === 'inventory' && <AdminInventoryView />}
-
-          {currentTab === 'categories' && <AdminCategoriesView />}
-
-          {currentTab === 'coupons' && <AdminCouponsView />}
-
-          {currentTab === 'feedback' && <AdminFeedbackView />}
-
-          {currentTab === 'content' && <AdminContentFaqView />}
-
-          {currentTab === 'seo' && <AdminSeoSettingsView />}
-        </main>
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="h-8 px-3 rounded-lg border border-[#EAECEB] bg-[#F6F7F6] hover:bg-[#EEF6F1] text-xs font-bold text-[#111613] hover:text-[#0B5D2A] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <span>View Store</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </button>
       </div>
 
-      {/* Direct modals from dashboard quick actions */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+        <div className="flex flex-col md:flex-row gap-6 items-start">
+          <AdminSidebar
+            currentTab={currentTab}
+            setTab={setCurrentTab}
+            navigate={navigate}
+            pendingOrdersCount={pendingOrdersCount}
+            lowStockCount={lowStockCount}
+            mobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+          />
+
+          <main className="flex-1 w-full min-w-0 space-y-5">
+            {currentTab === 'dashboard' && (
+              <AdminDashboardView
+                onNavigateTab={handleTabChange}
+                onNewProduct={() => setIsProductModalOpen(true)}
+                onNewProject={() => setIsProjectModalOpen(true)}
+              />
+            )}
+
+            {currentTab === 'orders' && <AdminOrdersView />}
+
+            {currentTab === 'catalog' && (
+              <div className="space-y-4">
+                <div className="bg-white border border-[#EAECEB] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
+                  {([
+                    { id: 'products', label: 'All Kits & Parts', icon: Package },
+                    { id: 'projects', label: 'Project Kits', icon: Boxes },
+                    { id: 'inventory', label: 'Stock Control', icon: Layers },
+                  ] as Array<{
+                    id: CatalogSubTab;
+                    label: string;
+                    icon: React.ComponentType<{ className?: string }>;
+                  }>).map((sub) => {
+                    const Icon = sub.icon;
+                    const active = catalogSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => setCatalogSubTab(sub.id)}
+                        className={`h-9 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#0B5D2A] text-white'
+                            : 'text-[#5A655E] hover:text-[#111613] hover:bg-[#F6F7F6]'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {catalogSubTab === 'products' && (
+                  <AdminProductsView
+                    categories={categories}
+                    projects={projects}
+                    navigate={navigate}
+                  />
+                )}
+                {catalogSubTab === 'projects' && (
+                  <AdminProjectsView
+                    products={products}
+                    navigate={navigate}
+                    onOpenLearnHub={(projectId) => {
+                      setFocusedProjectId(projectId);
+                      setCurrentTab('learning');
+                    }}
+                    onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+                  />
+                )}
+                {catalogSubTab === 'inventory' && <AdminInventoryView />}
+              </div>
+            )}
+
+            {currentTab === 'learning' && (
+              <AdminLearningView
+                initialProjectId={focusedProjectId}
+                navigate={navigate}
+                onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+              />
+            )}
+
+            {currentTab === 'storefront' && (
+              <div className="space-y-4">
+                <div className="bg-white border border-[#EAECEB] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
+                  {([
+                    { id: 'coupons', label: 'Discount Coupons', icon: Ticket },
+                    { id: 'content', label: 'Banners & FAQs', icon: ImageIcon },
+                    { id: 'categories', label: 'Categories', icon: Layers },
+                    { id: 'seo', label: 'SEO Settings', icon: Sparkles },
+                  ] as Array<{
+                    id: StorefrontSubTab;
+                    label: string;
+                    icon: React.ComponentType<{ className?: string }>;
+                  }>).map((sub) => {
+                    const Icon = sub.icon;
+                    const active = storefrontSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => setStorefrontSubTab(sub.id)}
+                        className={`h-9 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#0B5D2A] text-white'
+                            : 'text-[#5A655E] hover:text-[#111613] hover:bg-[#F6F7F6]'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {storefrontSubTab === 'coupons' && <AdminCouponsView />}
+                {storefrontSubTab === 'content' && <AdminContentFaqView />}
+                {storefrontSubTab === 'categories' && <AdminCategoriesView />}
+                {storefrontSubTab === 'seo' && <AdminSeoSettingsView />}
+              </div>
+            )}
+
+            {currentTab === 'notifications' && <AdminNotificationsView />}
+
+            {currentTab === 'community-ops' && (
+              <div className="space-y-4">
+                <div className="bg-white border border-[#EAECEB] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
+                  {([
+                    { id: 'feedback', label: 'Feedback & Inquiries', icon: MessageSquare },
+                    { id: 'certificates', label: 'Certificates', icon: Award },
+                  ] as Array<{
+                    id: CommunitySubTab;
+                    label: string;
+                    icon: React.ComponentType<{ className?: string }>;
+                  }>).map((sub) => {
+                    const Icon = sub.icon;
+                    const active = communitySubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => setCommunitySubTab(sub.id)}
+                        className={`h-9 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#0B5D2A] text-white'
+                            : 'text-[#5A655E] hover:text-[#111613] hover:bg-[#F6F7F6]'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {communitySubTab === 'feedback' && <AdminFeedbackView />}
+                {communitySubTab === 'certificates' && <AdminCertificateSettingsView />}
+              </div>
+            )}
+          </main>
+        </div>
+      </div>
+
       {isProductModalOpen && (
         <AdminProductModal
           isOpen={isProductModalOpen}
@@ -290,7 +454,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
         />
       )}
 
-      {/* Advanced AI Project Assistant Modal */}
       {isAiAssistantOpen && (
         <AdminAiProjectModal
           isOpen={isAiAssistantOpen}

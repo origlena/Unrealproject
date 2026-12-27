@@ -28,6 +28,8 @@ import {
 } from './supabaseAdmin.js';
 import { formatPaiseInr, getMerchantUpiVpa, isValidUpiVpa, isValidUtr } from '../payments/upiBridge.js';
 import { isValidUuid } from '../payments/webhookProcessor.js';
+import { attachOrderLabMeta } from './orderLab.js';
+import { normalizeNotificationRow, notifyAdmins } from './notifications.js';
 
 export interface MobileUser extends VerifiedUser {
   id: string;
@@ -591,7 +593,9 @@ export function createMobileRouter(
         if (ordersRes.error) throw ordersRes.error;
         if (entitlementsRes.error) throw entitlementsRes.error;
 
-        const orders = (ordersRes.data || []).map((row: any) => rowToDocument(row));
+        const orders = (ordersRes.data || []).map((row: any) =>
+          attachOrderLabMeta(rowToDocument(row))
+        );
         const entitlements = entitlementsRes.data ? rowToDocument(entitlementsRes.data) : null;
 
         return res.status(200).json({
@@ -800,6 +804,21 @@ export function createMobileRouter(
           return res.status(status).json({ ok: false, error: msg });
         }
 
+        const result = data && typeof data === 'object' ? (data as Record<string, any>) : {};
+        if (!result.auto_matched && !result.already_paid && result.order_id) {
+          void notifyAdmins({
+            type: 'payment',
+            title: `Manual UTR Pending Review — #${result.order_id}`,
+            body: `Customer submitted 12-digit UTR ${cleanUtr}. Please verify in Orders.`,
+            actionUrl: '/admin/orders',
+            metadata: {
+              orderId: result.order_id,
+              sessionId: cleanSessionId,
+              utrNumber: cleanUtr,
+            },
+          });
+        }
+
         return res.status(200).json({
           ok: true,
           data: data && typeof data === 'object' ? data : { result: data },
@@ -890,6 +909,77 @@ export function createMobileRouter(
         return res.status(200).json({ ok: true, data: result });
       } catch (err: any) {
         return sendError(res, err, 'Unable to delete address.');
+      }
+    }
+  );
+
+  // 11. Mobile Notifications Center (user-scoped)
+  router.get(
+    '/notifications',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const supabase = requireSupabaseAdmin();
+        const { data: rows, error } = await supabase
+          .from('user_notifications')
+          .select('*')
+          .eq('user_id', req.user!.id)
+          .order('created_at', { ascending: false })
+          .limit(40);
+        if (error) throw error;
+        const notifications = (rows || []).map((r: any) => normalizeNotificationRow(r));
+        const unreadCount = notifications.filter((n) => !n.isRead).length;
+        return res.status(200).json({
+          ok: true,
+          data: { notifications, unreadCount },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to load notifications.');
+      }
+    }
+  );
+
+  router.post(
+    '/notifications/read-all',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const supabase = requireSupabaseAdmin();
+        const { error } = await supabase
+          .from('user_notifications')
+          .update({ is_read: true })
+          .eq('user_id', req.user!.id)
+          .eq('is_read', false);
+        if (error) throw error;
+        return res.status(200).json({ ok: true, data: { updated: true } });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to mark notifications as read.');
+      }
+    }
+  );
+
+  router.post(
+    '/notifications/:id/read',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const id = String(req.params.id || '').trim();
+        if (!isValidUuid(id)) {
+          return res.status(400).json({ ok: false, error: 'Invalid notification ID.' });
+        }
+        const supabase = requireSupabaseAdmin();
+        const { error } = await supabase
+          .from('user_notifications')
+          .update({ is_read: true })
+          .eq('id', id)
+          .eq('user_id', req.user!.id);
+        if (error) throw error;
+        return res.status(200).json({ ok: true, data: { id, isRead: true } });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to mark notification as read.');
       }
     }
   );
