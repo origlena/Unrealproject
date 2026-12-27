@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { UserProfile, ShippingAddress } from '../../types';
+import { UserProfile } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import {
   User,
@@ -26,8 +26,8 @@ interface EditProfileTabProps {
     specialization: string;
     gradeLevel: string;
     avatarColor: string;
-    shippingAddress?: ShippingAddress;
   }) => Promise<void>;
+  onOpenSavedAddresses?: () => void;
   saving: boolean;
   saveSuccess: boolean;
   saveError: string | null;
@@ -65,6 +65,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
   userProfile,
   isAdmin,
   onSaveProfile,
+  onOpenSavedAddresses,
   saving,
   saveSuccess,
   saveError,
@@ -76,15 +77,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
   const [gradeLevel, setGradeLevel] = useState(userProfile?.gradeLevel || 'High School (Grades 9-12)');
   const [avatarColor, setAvatarColor] = useState(userProfile?.avatarColor || 'teal');
 
-  // Address fields
-  const [addressLine1, setAddressLine1] = useState(userProfile?.shippingAddress?.addressLine1 || '');
-  const [addressLine2, setAddressLine2] = useState(userProfile?.shippingAddress?.addressLine2 || '');
-  const [city, setCity] = useState(userProfile?.shippingAddress?.city || '');
-  const [state, setState] = useState(userProfile?.shippingAddress?.state || '');
-  const [postalCode, setPostalCode] = useState(userProfile?.shippingAddress?.postalCode || '');
   const { updatePassword } = useAuth();
-  const [pincodeLoading, setPincodeLoading] = useState(false);
-  const [pincodeFeedback, setPincodeFeedback] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -117,52 +110,8 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
     }
   };
 
-  // Auto-fill city/state on 6-digit Indian PIN code lookup
-  const handlePincodeChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, '').slice(0, 6);
-    setPostalCode(val);
-    setPincodeFeedback(null);
-
-    if (val.length === 6) {
-      setPincodeLoading(true);
-      try {
-        const res = await fetch(`https://api.postalpincode.in/pincode/${val}`);
-        const data = await res.json();
-        if (data && data[0] && data[0].Status === 'Success' && data[0].PostOffice && data[0].PostOffice.length > 0) {
-          const po = data[0].PostOffice[0];
-          const fetchedDistrict = po.District || po.Block || po.Circle;
-          const fetchedState = po.State;
-          if (fetchedDistrict) setCity(fetchedDistrict);
-          if (fetchedState) setState(fetchedState);
-          setPincodeFeedback(`Auto-detected: ${fetchedDistrict}, ${fetchedState}`);
-        } else {
-          setPincodeFeedback('PIN code not found in postal database. You can manually enter city & state.');
-        }
-      } catch (err) {
-        console.warn('Pincode lookup error:', err);
-      } finally {
-        setPincodeLoading(false);
-      }
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    let shippingAddress: ShippingAddress | undefined = undefined;
-    if (addressLine1.trim() || city.trim() || postalCode.trim()) {
-      shippingAddress = {
-        fullName: name.trim() || 'Maker',
-        email: currentUser.email || '',
-        phone: phone.trim(),
-        addressLine1: addressLine1.trim(),
-        addressLine2: addressLine2.trim() || undefined,
-        city: city.trim(),
-        state: state.trim(),
-        postalCode: postalCode.trim(),
-        country: 'India',
-      };
-    }
 
     onSaveProfile({
       name: name.trim(),
@@ -171,7 +120,6 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
       specialization,
       gradeLevel,
       avatarColor,
-      shippingAddress,
     });
   };
 
@@ -181,7 +129,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
       {saveSuccess && (
         <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl flex items-center gap-3 text-xs font-bold shadow-xs animate-in fade-in">
           <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Profile and default shipping address updated successfully!</span>
+          <span>Profile updated successfully!</span>
         </div>
       )}
 
@@ -299,100 +247,19 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
             />
           </div>
         </div>
-      </div>
 
-      {/* 2. Default Shipping & Delivery Address */}
-      <div className="bg-white border border-[#E2E8E4] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
-        <div className="flex items-center justify-between gap-4 pb-4 border-b border-stone-100">
-          <div className="flex items-center gap-2.5">
-            <MapPin className="w-5 h-5 text-[#0B5D2A]" />
-            <div>
-              <h2 className="text-base font-bold text-[#111814]">Default Shipping Address</h2>
-              <p className="text-xs text-[#5A655E]">Auto-filled during kit checkout for express courier delivery.</p>
-            </div>
+        {onOpenSavedAddresses && (
+          <div className="pt-3 border-t border-stone-100">
+            <button
+              type="button"
+              onClick={onOpenSavedAddresses}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5A655E] hover:text-[#0B5D2A] transition-colors cursor-pointer"
+            >
+              <MapPin className="w-3.5 h-3.5 shrink-0 text-[#0B5D2A]/80" />
+              <span>Manage your delivery addresses &amp; GPS pins in Saved Addresses →</span>
+            </button>
           </div>
-        </div>
-
-        <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1.5">
-              House / Flat No., Building & Street Address
-            </label>
-            <input
-              type="text"
-              value={addressLine1}
-              onChange={(e) => setAddressLine1(e.target.value)}
-              placeholder="e.g. Flat 402, Sunshine Residency, 12th Main Road"
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1.5">
-              Area / Locality / Landmark
-            </label>
-            <input
-              type="text"
-              value={addressLine2}
-              onChange={(e) => setAddressLine2(e.target.value)}
-              placeholder="e.g. Near Indiranagar Metro Station"
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                PIN Code (6 digits)
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={postalCode}
-                  onChange={handlePincodeChange}
-                  placeholder="700001"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-mono font-bold tracking-wider"
-                />
-                {pincodeLoading && (
-                  <RefreshCw className="w-4 h-4 animate-spin text-[#0B5D2A] absolute right-3 top-3" />
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                City / District
-              </label>
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="e.g. Kolkata"
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                State
-              </label>
-              <input
-                type="text"
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-                placeholder="e.g. West Bengal"
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] focus:border-[#0B5D2A] text-sm font-medium"
-              />
-            </div>
-          </div>
-
-          {pincodeFeedback && (
-            <p className="text-xs text-[#0B5D2A] font-semibold bg-[#E8F5EC] p-2.5 rounded-xl border border-[#C6E6D0]">
-              {pincodeFeedback}
-            </p>
-          )}
-        </div>
+        )}
       </div>
 
       {/* 3. Account Security & Change Password Card */}
@@ -499,7 +366,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
           ) : (
             <>
               <Save className="w-4 h-4" />
-              <span>Save Profile & Address</span>
+              <span>Save Profile</span>
             </>
           )}
         </button>

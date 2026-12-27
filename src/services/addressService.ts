@@ -6,70 +6,12 @@ import {
   SavedAddress,
 } from '../types';
 
-export function hasValidGpsCoords(
-  addr?: { latitude?: number | null; longitude?: number | null } | null
-): addr is { latitude: number; longitude: number } {
-  return (
-    Boolean(addr) &&
-    typeof addr!.latitude === 'number' &&
-    typeof addr!.longitude === 'number' &&
-    Number.isFinite(addr!.latitude) &&
-    Number.isFinite(addr!.longitude) &&
-    addr!.latitude >= -90 &&
-    addr!.latitude <= 90 &&
-    addr!.longitude >= -180 &&
-    addr!.longitude <= 180
-  );
-}
-
-export function buildSafeGoogleMapsUrl(
-  lat?: number | null,
-  lng?: number | null
-): string | null {
-  if (
-    typeof lat !== 'number' ||
-    typeof lng !== 'number' ||
-    !Number.isFinite(lat) ||
-    !Number.isFinite(lng) ||
-    lat < -90 ||
-    lat > 90 ||
-    lng < -180 ||
-    lng > 180
-  ) {
-    return null;
-  }
-  return `https://www.google.com/maps?q=${encodeURIComponent(`${lat.toFixed(6)},${lng.toFixed(6)}`)}`;
-}
-
-export function formatAddressDisplayLabel(addr: {
-  label?: string | null;
-  customLabel?: string;
-}): string {
-  if (addr.label === 'Other' && addr.customLabel?.trim()) {
-    return addr.customLabel.trim();
-  }
-  return addr.label || 'Home';
-}
-
-export function formatAddressOneLine(addr: {
-  addressLine1: string;
-  addressLine2?: string;
-  landmark?: string;
-  city: string;
-  state: string;
-  pincode: string;
-}): string {
-  return [
-    addr.addressLine1,
-    addr.addressLine2,
-    addr.landmark ? `Near ${addr.landmark}` : '',
-    [addr.city, addr.state].filter(Boolean).join(', '),
-    addr.pincode ? `- ${addr.pincode}` : '',
-  ]
-    .filter(Boolean)
-    .join(', ')
-    .replace(', - ', ' - ');
-}
+export {
+  hasValidGpsCoords,
+  buildSafeGoogleMapsUrl,
+  formatAddressDisplayLabel,
+  formatAddressOneLine,
+} from '../utils/addressFormat';
 
 export interface BrowserGpsResult {
   latitude: number;

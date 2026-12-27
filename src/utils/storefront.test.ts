@@ -10,6 +10,7 @@ import {
   parseCheckoutPaymentMode,
   partitionHomepageSections,
   shouldHideMobileBottomNav,
+  shouldShowFooter,
   shouldShowWhatsAppFab,
 } from './storefront';
 import { SwrCache } from './catalogCache';
@@ -118,6 +119,58 @@ test('route visibility predicates hide bottom nav on checkout, pay, auth, and ad
   assert.equal(shouldShowWhatsAppFab('/checkout'), false);
   assert.equal(shouldShowWhatsAppFab('/pay/abc'), false);
   assert.equal(shouldShowWhatsAppFab('/admin'), false);
+});
+
+test('shouldShowFooter renders footer only on homepage and static informational/legal pages', () => {
+  const allowed = [
+    '/',
+    '/?ref=nav',
+    '/contact',
+    '/privacy',
+    '/terms',
+    '/shipping',
+    '/returns',
+    '/faq',
+    '/verify-certificate',
+    '/verify-certificate/CL-2026-001',
+  ];
+  for (const path of allowed) {
+    assert.equal(shouldShowFooter(path), true, `Expected footer to show on ${path}`);
+  }
+
+  const hidden = [
+    '/kits',
+    '/parts',
+    '/shop',
+    '/projects',
+    '/projects/radar-kit',
+    '/product/uno-r3',
+    '/products/esp32-kit',
+    '/learn',
+    '/learn/esp32-kit',
+    '/lab/esp32-kit',
+    '/cart',
+    '/checkout',
+    '/order-kit/esp32-kit',
+    '/direct-order/esp32-kit',
+    '/pay/session-123',
+    '/order-confirmation/ord-123',
+    '/orders/ord-123',
+    '/track-order',
+    '/track-order/ord-123',
+    '/account',
+    '/account/edit-profile',
+    '/account/addresses',
+    '/login',
+    '/signup',
+    '/forgot-password',
+    '/reset-password',
+    '/admin',
+    '/admin/orders',
+  ];
+  for (const path of hidden) {
+    assert.equal(shouldShowFooter(path), false, `Expected footer to hide on ${path}`);
+  }
 });
 
 test('getSafeNextPath and buildAuthUrl preserve valid return routes and block unsafe/loop targets', () => {

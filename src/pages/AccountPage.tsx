@@ -29,7 +29,7 @@ import { userService } from '../services/userService';
 import { certificateService } from '../services/certificateService';
 import { addressService } from '../services/addressService';
 import { paymentService } from '../services/paymentService';
-import { Certificate, Order, SavedAddress, ShippingAddress } from '../types';
+import { Certificate, Order, SavedAddress } from '../types';
 import { AccountTabKey } from '../components/account/ProfileTabsNav';
 import { StudentDashboardTab } from '../components/account/StudentDashboardTab';
 import { OrdersTab, getOrderMilestoneIndex } from '../components/account/OrdersTab';
@@ -155,7 +155,6 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     specialization: string;
     gradeLevel: string;
     avatarColor: string;
-    shippingAddress?: ShippingAddress;
   }) => {
     if (!currentUser) return;
     setSavingProfile(true);
@@ -170,7 +169,6 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
         specialization: profileData.specialization,
         gradeLevel: profileData.gradeLevel,
         avatarColor: profileData.avatarColor,
-        shippingAddress: profileData.shippingAddress,
       });
 
       await refreshProfile();
@@ -601,6 +599,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
           userProfile={userProfile}
           isAdmin={isAdmin}
           onSaveProfile={handleSaveProfile}
+          onOpenSavedAddresses={() => handleSelectTab('addresses')}
           saving={savingProfile}
           saveSuccess={profileSaveSuccess}
           saveError={profileSaveError}

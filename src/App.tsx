@@ -11,7 +11,7 @@ import { MobileMiniCartBar } from './components/common/MobileMiniCartBar';
 import { WhatsAppFab } from './components/common/WhatsAppFab';
 import { PageSkeleton } from './components/common/PageSkeleton';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { shouldHideMobileBottomNav, shouldShowMiniCart } from './utils/storefront';
+import { shouldHideMobileBottomNav, shouldShowFooter, shouldShowMiniCart } from './utils/storefront';
 
 // Core first-paint route (eagerly loaded for instant /)
 import { HomePage } from './pages/HomePage';
@@ -474,7 +474,7 @@ export function AppContent() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      <Footer navigate={navigate} />
+      {shouldShowFooter(currentPath) && <Footer navigate={navigate} />}
       <WhatsAppFab currentPath={currentPath} navigate={navigate} />
       <MobileMiniCartBar currentPath={currentPath} navigate={navigate} />
       <MobileBottomNav currentPath={currentPath} currentSearch={currentSearch} navigate={navigate} />

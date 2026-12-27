@@ -262,6 +262,28 @@ export function shouldShowMiniCart(pathname: string): boolean {
   );
 }
 
+const FOOTER_ALLOWED_EXACT_PATHS = new Set([
+  '/',
+  '/contact',
+  '/privacy',
+  '/terms',
+  '/shipping',
+  '/returns',
+  '/faq',
+  '/verify-certificate',
+]);
+
+export function shouldShowFooter(pathname: string): boolean {
+  const path = (pathname || '/').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+  if (FOOTER_ALLOWED_EXACT_PATHS.has(path)) {
+    return true;
+  }
+  if (path.startsWith('/verify-certificate/')) {
+    return true;
+  }
+  return false;
+}
+
 export function getTechPills(specLabel: string, difficulty?: string, hasGuide = true): string[] {
   const pills: string[] = [];
   if (specLabel) pills.push(specLabel);
