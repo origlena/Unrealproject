@@ -75,10 +75,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
   };
 
   return (
-    <div className="min-h-[82vh] bg-[#F5F7F6] flex items-center justify-center px-4 py-10 sm:py-14">
+    <div className="min-h-[82vh] bg-white flex items-center justify-center px-4 py-10 sm:py-14">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center space-y-3">
-          <Logo variant="full" size="md" onClick={() => navigate('/')} />
+          <Logo variant="full" size="lg" onClick={() => navigate('/')} />
           <div className="space-y-1">
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#111814] tracking-tight">
               Welcome Back

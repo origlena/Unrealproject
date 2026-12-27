@@ -67,8 +67,8 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
     <article
       id={`kit-card-${kit.id}`}
       onClick={() => navigate(detailPath)}
-      {...getPrefetchHandlers(detailPath)}
-      className="group flex flex-col bg-white rounded-xl border border-[#EAECEB] hover:border-[#0B5D2A]/35 transition-colors duration-150 overflow-hidden cursor-pointer h-full"
+      {...getPrefetchHandlers(detailPath, kit.image)}
+      className="group flex flex-col bg-white rounded-xl border border-[#EAECEB] hover:border-[#0B5D2A]/35 hover:-translate-y-0.5 transition-[border-color,transform] duration-150 overflow-hidden cursor-pointer h-full will-change-transform"
     >
       {/* Clean 4:3 Image */}
       <div className="relative aspect-[4/3] w-full bg-[#F6F7F6] overflow-hidden">

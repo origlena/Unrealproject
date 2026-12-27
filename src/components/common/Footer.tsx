@@ -33,7 +33,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Brand + 1-line tagline + WhatsApp/Contact */}
           <div className="lg:col-span-4 space-y-3">
-            <Logo variant="full" size="sm" onClick={() => navigate('/')} />
+            <Logo variant="horizontal" size="md" onClick={() => navigate('/')} />
             <p className="text-xs text-[#647068] leading-relaxed max-w-xs">
               Pre-tested STEM kits, genuine components &amp; interactive labs by Origlena Labs.
             </p>

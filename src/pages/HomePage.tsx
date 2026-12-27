@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpen,
+  Compass,
   Cpu,
   Layers,
   ShieldCheck,
@@ -13,6 +14,7 @@ import { KitCard } from '../components/shop/KitCard';
 import { PartCard } from '../components/shop/PartCard';
 import { SectionHeader } from '../components/home/SectionHeader';
 import { HomeReviewsSection } from '../components/home/HomeReviewsSection';
+import { FindMyKitModal } from '../components/home/FindMyKitModal';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 
@@ -56,6 +58,7 @@ const TRUST_STRIP = [
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   const { kits, parts, kitCategories, partCategories, loading } = useCatalog();
   const [activeSlide, setActiveSlide] = useState(0);
+  const [kitFinderOpen, setKitFinderOpen] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -249,6 +252,25 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </button>
         </section>
 
+        {/* 2B. FIND MY KIT IN 3 TAPS TRIGGER STRIP */}
+        <button
+          type="button"
+          id="find-my-kit-trigger"
+          onClick={() => setKitFinderOpen(true)}
+          className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl bg-[#F6F7F6] hover:bg-[#EEF6F1] border border-[#EAECEB] hover:border-[#0B5D2A]/35 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer group"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-white border border-[#EAECEB] text-[#0B5D2A] flex items-center justify-center shrink-0">
+              <Compass className="w-3.5 h-3.5" />
+            </div>
+            <p className="text-xs sm:text-[13px] font-semibold text-[#111613] truncate">
+              Not sure where to start?{' '}
+              <span className="text-[#0B5D2A] font-bold">Find My Kit in 3 Taps</span>
+            </p>
+          </div>
+          <ArrowRight className="w-3.5 h-3.5 text-[#0B5D2A] group-hover:translate-x-0.5 transition-transform shrink-0" />
+        </button>
+
         {/* 3A. PROJECT KITS IMMEDIATELY NEXT */}
         {(loading || featuredKits.length > 0) && (
           <section id="featured-kits-section" className="space-y-3.5">
@@ -363,6 +385,12 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         {/* 6. COMPACT BUILDER REVIEWS */}
         <HomeReviewsSection navigate={navigate} />
       </div>
+
+      <FindMyKitModal
+        isOpen={kitFinderOpen}
+        onClose={() => setKitFinderOpen(false)}
+        navigate={navigate}
+      />
     </div>
   );
 };

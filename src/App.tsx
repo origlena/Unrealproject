@@ -8,6 +8,7 @@ import { Header } from './components/common/Header';
 import { Footer } from './components/common/Footer';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { MobileMiniCartBar } from './components/common/MobileMiniCartBar';
+import { NetworkStatusPill } from './components/common/NetworkStatusPill';
 import { PageSkeleton } from './components/common/PageSkeleton';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { shouldHideMobileBottomNav, shouldShowFooter, shouldShowMiniCart } from './utils/storefront';
@@ -462,6 +463,7 @@ export function AppContent() {
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#111613] font-sans antialiased selection:bg-[#0B5D2A]/12 selection:text-[#111613]">
       <Header currentPath={currentPath} currentSearch={currentSearch} navigate={navigate} />
+      <NetworkStatusPill />
       <main
         className={`flex-1 md:pb-0 ${
           hideBottomNav ? 'pb-0' : miniCartVisible ? 'pb-[136px]' : 'pb-[68px]'

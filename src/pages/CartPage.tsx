@@ -6,6 +6,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { CouponBox } from '../components/common/CouponBox';
 import { SmartFreeShippingGauge } from '../components/cart/SmartFreeShippingGauge';
 import { buildAuthUrl } from '../utils/storefront';
+import { buildParentShareMessage, triggerShareWithParent } from '../utils/shareParent';
 import {
   ShoppingBag,
   Trash2,
@@ -19,6 +20,7 @@ import {
   Cloud,
   RefreshCw,
   LogIn,
+  MessageCircle,
 } from 'lucide-react';
 
 interface CartPageProps {
@@ -378,6 +380,33 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                 <span>Proceed to Checkout</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+
+              {selectedItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = typeof window !== 'undefined' ? window.location.href : '';
+                    const text = buildParentShareMessage({
+                      items: selectedItems.map((entry) => ({
+                        name: entry.product.name,
+                        quantity: entry.quantity,
+                        price: entry.product.price,
+                      })),
+                      totalInr: total,
+                      storeUrl: url,
+                    });
+                    void triggerShareWithParent({
+                      title: 'CraftoLearn Hardware Cart',
+                      text,
+                      url,
+                    });
+                  }}
+                  className="w-full h-9 px-4 rounded-lg bg-white hover:bg-[#EEF6F1] border border-[#EAECEB] hover:border-[#0B5D2A]/30 text-[#111613] hover:text-[#0B5D2A] text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-[#0B5D2A]" />
+                  <span>Share with Parent</span>
+                </button>
+              )}
 
               <div className="pt-2 border-t border-[#EAECEB] space-y-1.5 text-[11px] font-medium text-[#647068]">
                 <div className="flex items-center gap-2">

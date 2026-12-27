@@ -28,7 +28,8 @@ import { useCatalog } from '../../context/CatalogContext';
 import { Product, Project } from '../../types';
 import { buildAuthUrl, shouldShowMiniCart, shouldShowNavbarSearch } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
-import { safeNumber, safeString } from '../../utils/catalog';
+import { isProductKit, safeNumber, safeString } from '../../utils/catalog';
+import { fuzzyFieldScore } from '../../utils/search';
 import { getWhatsAppHref } from '../../config/brand';
 import { Logo } from './Logo';
 import { AnnouncementBar } from './AnnouncementBar';
@@ -48,8 +49,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [searchResults, setSearchResults] = useState<{ products: Product[]; projects: Project[] }>({
-    products: [],
+  const [searchResults, setSearchResults] = useState<{
+    kits: Product[];
+    parts: Product[];
+    projects: Project[];
+  }>({
+    kits: [],
+    parts: [],
     projects: [],
   });
   const [searching, setSearching] = useState(false);
@@ -116,31 +122,54 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
   };
 
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults({ products: [], projects: [] });
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setSearchResults({ kits: [], parts: [], projects: [] });
       return;
     }
 
     const timer = setTimeout(() => {
-      const queryLower = searchQuery.toLowerCase().trim();
+      const scoredKits: Array<{ item: Product; score: number }> = [];
+      const scoredParts: Array<{ item: Product; score: number }> = [];
+
+      for (const p of Array.isArray(catalogProducts) ? catalogProducts : []) {
+        if (!p) continue;
+        const score = fuzzyFieldScore(
+          [p.name, p.shortDescription, p.categoryName, p.sku, ...(p.tags || [])],
+          trimmed
+        );
+        if (score <= 0) continue;
+        if (isProductKit(p)) {
+          scoredKits.push({ item: p, score });
+        } else {
+          scoredParts.push({ item: p, score });
+        }
+      }
+
+      scoredKits.sort((a, b) => b.score - a.score);
+      scoredParts.sort((a, b) => b.score - a.score);
+
+      const scoredProjects = (Array.isArray(catalogProjects) ? catalogProjects : [])
+        .map((proj) => ({
+          item: proj,
+          score: proj
+            ? fuzzyFieldScore(
+                [proj.title, proj.shortDescription, proj.description, proj.category],
+                trimmed
+              )
+            : 0,
+        }))
+        .filter((entry) => entry.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .map((entry) => entry.item);
+
       setSearchResults({
-        products: (Array.isArray(catalogProducts) ? catalogProducts : []).filter(
-          (p) =>
-            p &&
-            (safeString(p.name).toLowerCase().includes(queryLower) ||
-              safeString(p.shortDescription).toLowerCase().includes(queryLower) ||
-              safeString(p.categoryName).toLowerCase().includes(queryLower))
-        ),
-        projects: (Array.isArray(catalogProjects) ? catalogProjects : []).filter(
-          (p) =>
-            p &&
-            (safeString(p.title).toLowerCase().includes(queryLower) ||
-              safeString(p.description).toLowerCase().includes(queryLower) ||
-              safeString(p.category).toLowerCase().includes(queryLower))
-        ),
+        kits: scoredKits.map((e) => e.item),
+        parts: scoredParts.map((e) => e.item),
+        projects: scoredProjects,
       });
       setSearching(false);
-    }, 120);
+    }, 100);
 
     return () => clearTimeout(timer);
   }, [searchQuery, catalogProducts, catalogProjects]);
@@ -149,15 +178,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
     if (e) e.preventDefault();
     const trimmed = searchQuery.trim();
     if (!trimmed) return;
-    if (
-      searchResults.products.length > 0 &&
-      safeString(searchResults.products[0].name).toLowerCase() === trimmed.toLowerCase()
-    ) {
-      handleNav(`/product/${safeString(searchResults.products[0].slug)}`);
+    const topProduct = searchResults.kits[0] || searchResults.parts[0];
+    if (topProduct && safeString(topProduct.name).toLowerCase() === trimmed.toLowerCase()) {
+      handleNav(`/product/${safeString(topProduct.slug)}`);
       setSearchQuery('');
       return;
     }
-    handleNav(`/shop?q=${encodeURIComponent(trimmed)}`);
+    if (searchResults.parts.length > 0 && searchResults.kits.length === 0) {
+      handleNav(`/parts?q=${encodeURIComponent(trimmed)}`);
+    } else if (searchResults.kits.length > 0 && searchResults.parts.length === 0) {
+      handleNav(`/kits?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      handleNav(`/shop?q=${encodeURIComponent(trimmed)}`);
+    }
     setSearchFocused(false);
   };
 
@@ -209,7 +242,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                 <Menu className="w-5 h-5" />
               </button>
 
-              <Logo variant="full" size="sm" onClick={() => handleNav('/')} />
+              <Logo variant="horizontal" size="md" onClick={() => handleNav('/')} />
 
               <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-0.5 ml-2">
                 <button
@@ -490,7 +523,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                           <p className="text-xs text-[#5A655E] py-4 text-center">Searching catalog...</p>
                         )}
                         {!searching &&
-                          searchResults.products.length === 0 &&
+                          searchResults.kits.length === 0 &&
+                          searchResults.parts.length === 0 &&
                           searchResults.projects.length === 0 && (
                             <div className="py-6 px-4 text-center space-y-2.5">
                               <div className="w-10 h-10 rounded-full bg-[#E8F5EC] text-[#0B5D2A] flex items-center justify-center mx-auto">
@@ -514,7 +548,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                                   type="button"
                                   onClick={() => {
                                     setSearchQuery('');
-                                    handleNav('/shop');
+                                    handleNav('/kits');
                                   }}
                                   className="px-3.5 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] text-white text-[11px] font-bold active:scale-[0.97] transition-transform duration-150 cursor-pointer"
                                 >
@@ -524,12 +558,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                             </div>
                           )}
 
-                        {searchResults.products.length > 0 && (
+                        {searchResults.kits.length > 0 && (
                           <div className="mb-2">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A948E] px-2.5 py-1">
-                              Kits &amp; Components ({searchResults.products.length})
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#0B5D2A] px-2.5 py-1">
+                              Project Kits ({searchResults.kits.length})
                             </p>
-                            {searchResults.products.slice(0, 5).map((prod) => (
+                            {searchResults.kits.slice(0, 4).map((prod) => (
                               <button
                                 key={prod.id}
                                 type="button"
@@ -537,6 +571,49 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                                   handleNav(`/product/${prod.slug}`);
                                   setSearchQuery('');
                                 }}
+                                {...getPrefetchHandlers(`/product/${prod.slug}`, prod.thumbnail)}
+                                className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-[#F5F7F6] text-left cursor-pointer"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  {prod.thumbnail ? (
+                                    <img
+                                      src={prod.thumbnail}
+                                      alt={prod.name}
+                                      referrerPolicy="no-referrer"
+                                      className="w-9 h-9 rounded-lg object-cover border border-[#E2E8E4] shrink-0"
+                                    />
+                                  ) : (
+                                    <div className="w-9 h-9 rounded-lg bg-[#EEF6F1] text-[#0B5D2A] flex items-center justify-center text-[10px] font-bold shrink-0">
+                                      KIT
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-semibold text-[#111814] truncate">{prod.name}</p>
+                                    <p className="text-[11px] text-[#5A655E] truncate">{prod.shortDescription}</p>
+                                  </div>
+                                </div>
+                                <span className="text-xs font-mono font-bold text-[#0B5D2A] tabular-nums shrink-0 ml-2">
+                                  {prod.currency || '₹'}{safeNumber(prod.price, 0).toLocaleString('en-IN')}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {searchResults.parts.length > 0 && (
+                          <div className="mb-2">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#647068] px-2.5 py-1">
+                              Spare Parts ({searchResults.parts.length})
+                            </p>
+                            {searchResults.parts.slice(0, 4).map((prod) => (
+                              <button
+                                key={prod.id}
+                                type="button"
+                                onClick={() => {
+                                  handleNav(`/product/${prod.slug}`);
+                                  setSearchQuery('');
+                                }}
+                                {...getPrefetchHandlers(`/product/${prod.slug}`, prod.thumbnail)}
                                 className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-[#F5F7F6] text-left cursor-pointer"
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
@@ -549,7 +626,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                                     />
                                   ) : (
                                     <div className="w-9 h-9 rounded-lg bg-[#EDF1EE] text-[#5A655E] flex items-center justify-center text-[10px] font-bold shrink-0">
-                                      KIT
+                                      PART
                                     </div>
                                   )}
                                   <div className="min-w-0">
@@ -557,7 +634,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                                     <p className="text-[11px] text-[#5A655E] truncate">{prod.shortDescription}</p>
                                   </div>
                                 </div>
-                                <span className="text-xs font-bold text-[#0B5D2A] tabular-nums shrink-0 ml-2">
+                                <span className="text-xs font-mono font-bold text-[#0B5D2A] tabular-nums shrink-0 ml-2">
                                   {prod.currency || '₹'}{safeNumber(prod.price, 0).toLocaleString('en-IN')}
                                 </span>
                               </button>
@@ -612,7 +689,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
           />
           <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white border-r border-[#EAECEB] shadow-lg flex flex-col z-10">
             <div className="px-4 h-14 border-b border-[#EAECEB] flex items-center justify-between">
-              <Logo variant="full" size="sm" onClick={() => handleNav('/')} />
+              <Logo variant="horizontal" size="md" onClick={() => handleNav('/')} />
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}

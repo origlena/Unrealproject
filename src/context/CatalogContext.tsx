@@ -13,8 +13,9 @@ import { projectService } from '../services/projectService';
 import { categoryService } from '../services/categoryService';
 import { classifyCatalog, KitCatalogEntry } from '../utils/catalog';
 
-const SESSION_CACHE_KEY = 'cl_v4_catalog_swr_v1';
-const SESSION_TTL_MS = 2 * 60 * 1000;
+const LOCAL_CACHE_KEY = 'cl_v6_catalog_swr_v1';
+const LEGACY_SESSION_CACHE_KEY = 'cl_v4_catalog_swr_v1';
+const SWR_TTL_MS = 3 * 60 * 1000;
 
 interface StoredCatalogSnapshot {
   savedAt: number;
@@ -23,34 +24,56 @@ interface StoredCatalogSnapshot {
   categories: Category[];
 }
 
-function readSessionSnapshot(): {
+function getStorageBackend(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    if (window.localStorage) return window.localStorage;
+  } catch {
+    // Ignore storage access restriction
+  }
+  try {
+    if (window.sessionStorage) return window.sessionStorage;
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+function readCatalogSnapshot(): {
   products: Product[];
   projects: Project[];
   categories: Category[];
   isFresh: boolean;
 } | null {
-  if (typeof window === 'undefined' || !window.sessionStorage) return null;
-  try {
-    const raw = window.sessionStorage.getItem(SESSION_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredCatalogSnapshot;
-    if (!parsed || !Array.isArray(parsed.products) || !Array.isArray(parsed.projects)) {
-      return null;
+  if (typeof window === 'undefined') return null;
+  const backends = [window.localStorage, window.sessionStorage].filter(Boolean);
+  for (const store of backends) {
+    for (const key of [LOCAL_CACHE_KEY, LEGACY_SESSION_CACHE_KEY]) {
+      try {
+        const raw = store.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as StoredCatalogSnapshot;
+        if (!parsed || !Array.isArray(parsed.products) || !Array.isArray(parsed.projects)) {
+          continue;
+        }
+        const age = Date.now() - Number(parsed.savedAt || 0);
+        return {
+          products: parsed.products,
+          projects: parsed.projects,
+          categories: Array.isArray(parsed.categories) ? parsed.categories : [],
+          isFresh: age >= 0 && age < SWR_TTL_MS,
+        };
+      } catch {
+        // Continue checking fallback storage
+      }
     }
-    const age = Date.now() - Number(parsed.savedAt || 0);
-    return {
-      products: parsed.products,
-      projects: parsed.projects,
-      categories: Array.isArray(parsed.categories) ? parsed.categories : [],
-      isFresh: age >= 0 && age < SESSION_TTL_MS,
-    };
-  } catch {
-    return null;
   }
+  return null;
 }
 
-function writeSessionSnapshot(products: Product[], projects: Project[], categories: Category[]) {
-  if (typeof window === 'undefined' || !window.sessionStorage) return;
+function writeCatalogSnapshot(products: Product[], projects: Project[], categories: Category[]) {
+  const store = getStorageBackend();
+  if (!store) return;
   try {
     const payload: StoredCatalogSnapshot = {
       savedAt: Date.now(),
@@ -58,9 +81,9 @@ function writeSessionSnapshot(products: Product[], projects: Project[], categori
       projects,
       categories,
     };
-    window.sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(payload));
+    store.setItem(LOCAL_CACHE_KEY, JSON.stringify(payload));
   } catch {
-    // Ignore sessionStorage quota issues gracefully
+    // Ignore storage quota issues gracefully
   }
 }
 
@@ -81,7 +104,7 @@ const CatalogContext = createContext<CatalogContextValue | undefined>(undefined)
 
 export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initialSnapshotRef = useRef<{
-    session: ReturnType<typeof readSessionSnapshot>;
+    persisted: ReturnType<typeof readCatalogSnapshot>;
     products: Product[] | null;
     projects: Project[] | null;
     categories: Category[] | null;
@@ -89,30 +112,30 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   if (!initialSnapshotRef.current) {
     initialSnapshotRef.current = {
-      session: readSessionSnapshot(),
+      persisted: readCatalogSnapshot(),
       products: productService.getCachedPublishedProducts(),
       projects: projectService.getCachedPublishedProjects(),
       categories: categoryService.getCachedCategories(),
     };
   }
 
-  const initialSession = initialSnapshotRef.current.session;
+  const initialPersisted = initialSnapshotRef.current.persisted;
   const initialMemoryProducts = initialSnapshotRef.current.products;
   const initialMemoryProjects = initialSnapshotRef.current.projects;
   const initialMemoryCategories = initialSnapshotRef.current.categories;
 
   const [products, setProducts] = useState<Product[]>(
-    () => initialMemoryProducts || initialSession?.products || []
+    () => initialMemoryProducts || initialPersisted?.products || []
   );
   const [projects, setProjects] = useState<Project[]>(
-    () => initialMemoryProjects || initialSession?.projects || []
+    () => initialMemoryProjects || initialPersisted?.projects || []
   );
   const [categories, setCategories] = useState<Category[]>(
-    () => initialMemoryCategories || initialSession?.categories || []
+    () => initialMemoryCategories || initialPersisted?.categories || []
   );
 
   const hasInitialData =
-    Boolean(initialMemoryProducts || initialMemoryProjects || initialSession);
+    Boolean(initialMemoryProducts || initialMemoryProjects || initialPersisted);
 
   const [loading, setLoading] = useState<boolean>(() => !hasInitialData);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -143,16 +166,16 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
           categoryService.getCategories({ forceRefresh: force }),
         ]);
 
+        const safeProds = Array.isArray(prodList) ? prodList : [];
+        const safeProjs = Array.isArray(projList) ? projList : [];
+        const safeCats = Array.isArray(catList) ? catList : [];
+
         if (isMountedRef.current) {
-          setProducts(Array.isArray(prodList) ? prodList : []);
-          setProjects(Array.isArray(projList) ? projList : []);
-          setCategories(Array.isArray(catList) ? catList : []);
+          setProducts(safeProds);
+          setProjects(safeProjs);
+          setCategories(safeCats);
         }
-        writeSessionSnapshot(
-          Array.isArray(prodList) ? prodList : [],
-          Array.isArray(projList) ? projList : [],
-          Array.isArray(catList) ? catList : []
-        );
+        writeCatalogSnapshot(safeProds, safeProjs, safeCats);
       } catch (error) {
         console.error('Catalog refresh failed:', error);
       } finally {
@@ -173,11 +196,22 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
     didInitRef.current = true;
 
     const snap = initialSnapshotRef.current;
-    if (!snap?.session?.isFresh || !snap.products || !snap.projects) {
-      void refresh(false);
-    } else {
+    // Always hydrate instantly from localStorage when available, and silently revalidate
+    if (snap?.persisted) {
       setLoading(false);
     }
+    if (!snap?.persisted?.isFresh || !snap.products || !snap.projects) {
+      void refresh(false);
+    }
+  }, [refresh]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOnline = () => {
+      void refresh(true);
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
   }, [refresh]);
 
   const classified = useMemo(

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { certificateService } from '../services/certificateService';
 import { PublicCertificateVerification } from '../types';
+import { Logo } from '../components/common/Logo';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -74,19 +75,22 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
     <div className="min-h-screen bg-[#F5F7F6] py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Compact Header */}
-        <div className="space-y-2 pb-4 border-b border-[#E2E8E4]">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-[#0B5D2A]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Credential Registry
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E2E8E4]">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-[#0B5D2A]">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Credential Registry
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111814] tracking-tight">
+              Verify CraftoLearn Certificate
+            </h1>
+
+            <p className="text-[#5A655E] text-xs sm:text-sm max-w-xl leading-relaxed">
+              Validate the authenticity of hardware mastery certificates issued to STEM students and builders.
+            </p>
           </div>
-
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111814] tracking-tight">
-            Verify CraftoLearn Certificate
-          </h1>
-
-          <p className="text-[#5A655E] text-xs sm:text-sm max-w-xl leading-relaxed">
-            Validate the authenticity of hardware mastery certificates issued to STEM students and builders.
-          </p>
+          <Logo variant="full" size="sm" className="self-start sm:self-end shrink-0" />
         </div>
 
         {/* Verification Lookup Form */}
@@ -111,9 +115,9 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
             className="w-full sm:w-auto h-10 px-5 bg-[#0B5D2A] hover:bg-[#07421D] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
           >
             {loading ? (
-              <RefreshCw className="w-3.5 h-3.5 animate-spin text-zinc-300" />
+              <RefreshCw className="w-3.5 h-3.5 animate-spin text-white" />
             ) : (
-              <ShieldCheck className="w-3.5 h-3.5 text-[#0B5D2A]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-white" />
             )}
             <span>Verify Credential</span>
           </button>

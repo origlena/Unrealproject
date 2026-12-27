@@ -6,6 +6,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
+import { matchesFuzzyQuery } from '../utils/search';
 
 interface PartsPageProps {
   navigate: (path: string) => void;
@@ -48,18 +49,22 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch })
 
     const list = (Array.isArray(parts) ? parts : []).filter((part) => {
       if (!part || typeof part !== 'object') return false;
-      const nameLower = safeString(part.name).toLowerCase();
-      const shortLower = safeString(part.shortDescription).toLowerCase();
       const catNameLower = safeString(part.categoryName).toLowerCase();
-      const skuLower = safeString(part.sku).toLowerCase();
       const catId = safeString(part.categoryId);
 
       const matchesQuery =
         !q ||
-        nameLower.includes(q) ||
-        shortLower.includes(q) ||
-        catNameLower.includes(q) ||
-        skuLower.includes(q);
+        matchesFuzzyQuery(
+          [
+            part.name,
+            part.shortDescription,
+            part.categoryName,
+            part.sku,
+            ...(Array.isArray(part.tags) ? part.tags : []),
+            ...(Array.isArray(part.specs) ? part.specs : []),
+          ],
+          q
+        );
 
       const matchesCategory =
         selectedCategory === 'all' ||

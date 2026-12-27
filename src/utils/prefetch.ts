@@ -1,4 +1,5 @@
 const prefetchedKeys = new Set<string>();
+const prefetchedImages = new Set<string>();
 
 function runOnce(key: string, loader: () => Promise<unknown>): void {
   if (prefetchedKeys.has(key)) return;
@@ -8,13 +9,28 @@ function runOnce(key: string, loader: () => Promise<unknown>): void {
   });
 }
 
+export function prefetchImage(imageUrl?: string | null): void {
+  if (typeof window === 'undefined' || !imageUrl) return;
+  const trimmed = imageUrl.trim();
+  if (!trimmed || prefetchedImages.has(trimmed)) return;
+  prefetchedImages.add(trimmed);
+  const img = new Image();
+  img.decoding = 'async';
+  img.referrerPolicy = 'no-referrer';
+  img.src = trimmed;
+}
+
 /**
- * Warms the lazy route bundle ahead of navigation when the user hovers,
- * focuses, or touches a navigation link/card.
+ * Warms the lazy route bundle (and optional primary hero image) ahead of navigation
+ * when the user hovers, points, focuses, or touches a navigation link/card.
  */
-export function prefetchRoute(path: string): void {
+export function prefetchRoute(path: string, imageUrl?: string | null): void {
   if (typeof window === 'undefined') return;
   const clean = (path || '/').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+
+  if (imageUrl) {
+    prefetchImage(imageUrl);
+  }
 
   if (clean === '/kits' || clean === '/projects') {
     runOnce('route:kits', () => import('../pages/KitsPage'));
@@ -37,7 +53,7 @@ export function prefetchRoute(path: string): void {
     return;
   }
 
-  if (clean.startsWith('/products/')) {
+  if (clean.startsWith('/product/') || clean.startsWith('/products/')) {
     runOnce('route:product-detail', () => import('../pages/ProductDetailPage'));
     return;
   }
@@ -72,10 +88,11 @@ export function prefetchRoute(path: string): void {
   }
 }
 
-export function getPrefetchHandlers(path: string) {
-  const trigger = () => prefetchRoute(path);
+export function getPrefetchHandlers(path: string, imageUrl?: string | null) {
+  const trigger = () => prefetchRoute(path, imageUrl);
   return {
     onMouseEnter: trigger,
+    onPointerEnter: trigger,
     onTouchStart: trigger,
     onFocus: trigger,
   };

@@ -1,10 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Project, ProjectSubmission } from '../../types';
 import { learningService } from '../../services/learningService';
 import { useAuth } from '../../context/AuthContext';
 import { ProjectSubmissionForm } from './ProjectSubmissionForm';
 import { InteractivePinoutDiagram } from './InteractivePinoutDiagram';
 import { Badge } from '../common/Badge';
+import {
+  extractWiringChecklist,
+  loadWiringChecklistState,
+  saveWiringChecklistState,
+} from '../../utils/workbench';
 import {
   CheckCircle2,
   Copy,
@@ -24,7 +29,10 @@ import {
   Award,
   HelpCircle,
   X,
-  Radio
+  Radio,
+  Sun,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
 
 interface ProjectLessonViewerProps {
@@ -54,6 +62,100 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
 
   // Wiring View State
   const [wiringViewMode, setWiringViewMode] = useState<'interactive' | 'static'>('interactive');
+
+  // Workbench Mode: Screen Wake Lock (gracefully hidden when unsupported)
+  const wakeLockSupported =
+    typeof navigator !== 'undefined' &&
+    'wakeLock' in navigator &&
+    typeof (navigator as any).wakeLock?.request === 'function';
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+  const wakeLockRef = useRef<any>(null);
+
+  const releaseWakeLock = async () => {
+    const sentinel = wakeLockRef.current;
+    wakeLockRef.current = null;
+    if (sentinel && typeof sentinel.release === 'function') {
+      try {
+        await sentinel.release();
+      } catch {
+        // Ignore already-released sentinel
+      }
+    }
+  };
+
+  const acquireWakeLock = async (): Promise<boolean> => {
+    if (!wakeLockSupported) return false;
+    try {
+      const sentinel = await (navigator as any).wakeLock.request('screen');
+      wakeLockRef.current = sentinel;
+      if (sentinel && typeof sentinel.addEventListener === 'function') {
+        sentinel.addEventListener('release', () => {
+          if (wakeLockRef.current === sentinel) {
+            wakeLockRef.current = null;
+          }
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleToggleWakeLock = async () => {
+    if (wakeLockActive) {
+      setWakeLockActive(false);
+      await releaseWakeLock();
+    } else {
+      const ok = await acquireWakeLock();
+      if (ok) {
+        setWakeLockActive(true);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!wakeLockActive || !wakeLockSupported) return;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && !wakeLockRef.current) {
+        void acquireWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [wakeLockActive, wakeLockSupported]);
+
+  useEffect(() => {
+    return () => {
+      void releaseWakeLock();
+    };
+  }, []);
+
+  // Module 4: Monospace Pinout & Wiring Verification Checklist
+  const wiringKey = project.id || project.slug;
+  const wiringChecklist = useMemo(() => extractWiringChecklist(project), [project]);
+  const [checkedWires, setCheckedWires] = useState<Record<string, boolean>>(() =>
+    loadWiringChecklistState(wiringKey)
+  );
+
+  useEffect(() => {
+    setCheckedWires(loadWiringChecklistState(wiringKey));
+  }, [wiringKey]);
+
+  const toggleWireCheck = (wireId: string) => {
+    setCheckedWires((prev) => {
+      const next = { ...prev, [wireId]: !prev[wireId] };
+      saveWiringChecklistState(wiringKey, next);
+      return next;
+    });
+  };
+
+  const checkedWireCount = wiringChecklist.filter((item) => checkedWires[item.id]).length;
+  const wiringChecklistPct =
+    wiringChecklist.length > 0
+      ? Math.round((checkedWireCount / wiringChecklist.length) * 100)
+      : 0;
 
   // Load real user progress & submission from Supabase
   useEffect(() => {
@@ -221,6 +323,26 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
         </div>
 
         <div className="flex items-center flex-wrap gap-2.5">
+          {/* Workbench Mode: Screen Wake Lock Toggle (only on supported browsers) */}
+          {wakeLockSupported && (
+            <button
+              type="button"
+              id="workbench-wakelock-toggle"
+              aria-pressed={wakeLockActive}
+              onClick={() => void handleToggleWakeLock()}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                wakeLockActive
+                  ? 'bg-[#EEF6F1] border-[#0B5D2A] text-[#0B5D2A]'
+                  : 'bg-white border-stone-200 text-stone-700 hover:border-[#0B5D2A]/40 hover:text-[#0B5D2A]'
+              }`}
+            >
+              <Sun className={`w-3.5 h-3.5 ${wakeLockActive ? 'text-[#4D9A1D]' : 'text-stone-500'}`} />
+              <span>
+                {wakeLockActive ? 'Workbench Mode: Screen Awake' : 'Keep Screen Awake'}
+              </span>
+            </button>
+          )}
+
           {/* Digital STEM Lab Workbench Button */}
           <button
             type="button"
@@ -574,6 +696,92 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
                   <p className="text-xs sm:text-sm text-stone-800 whitespace-pre-wrap leading-relaxed">
                     {project.wiringInformation.instructions}
                   </p>
+                </div>
+              )}
+
+              {/* Interactive Monospace Pinout & Wiring Verification Checklist */}
+              {wiringChecklist.length > 0 && (
+                <div
+                  id="wiring-verification-checklist"
+                  className="p-5 bg-[#F6F7F6] border border-[#EAECEB] rounded-xl space-y-3.5"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#111613]">
+                        Pinout &amp; Wiring Verification Checklist
+                      </h4>
+                      <p className="text-[11px] text-[#647068]">
+                        Check off each jumper wire after double-checking polarity before powering on.
+                      </p>
+                    </div>
+                    <span className="font-mono text-xs font-bold text-[#0B5D2A] bg-[#EEF6F1] border border-[#C6E6D0] px-2.5 py-1 rounded-lg tabular-nums shrink-0 self-start sm:self-center">
+                      {checkedWireCount}/{wiringChecklist.length} verified ({wiringChecklistPct}%)
+                    </span>
+                  </div>
+
+                  {/* #4D9A1D Live Completion Bar */}
+                  <div className="w-full h-2 bg-[#EAECEB] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#4D9A1D] rounded-full transition-[width] duration-300 ease-out"
+                      style={{ width: `${wiringChecklistPct}%` }}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    {wiringChecklist.map((wire) => {
+                      const isChecked = Boolean(checkedWires[wire.id]);
+                      return (
+                        <button
+                          key={wire.id}
+                          type="button"
+                          onClick={() => toggleWireCheck(wire.id)}
+                          aria-pressed={isChecked}
+                          className={`w-full text-left p-3 rounded-lg border transition-colors flex items-start gap-3 cursor-pointer ${
+                            isChecked
+                              ? 'bg-[#EEF6F1] border-[#4D9A1D]/45'
+                              : 'bg-white border-[#EAECEB] hover:border-[#0B5D2A]/40'
+                          }`}
+                        >
+                          {isChecked ? (
+                            <CheckSquare className="w-4 h-4 text-[#4D9A1D] shrink-0 mt-0.5" />
+                          ) : (
+                            <Square className="w-4 h-4 text-[#8A948E] shrink-0 mt-0.5" />
+                          )}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            {(wire.fromPin || wire.toPin) && (
+                              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-bold">
+                                {wire.fromPin && (
+                                  <span className="px-2 py-0.5 rounded bg-[#F6F7F6] border border-[#EAECEB] text-[#111613]">
+                                    {wire.fromPin}
+                                  </span>
+                                )}
+                                {wire.fromPin && wire.toPin && (
+                                  <span className="text-[#0B5D2A]">→</span>
+                                )}
+                                {wire.toPin && (
+                                  <span className="px-2 py-0.5 rounded bg-[#EEF6F1] border border-[#C6E6D0] text-[#0B5D2A]">
+                                    {wire.toPin}
+                                  </span>
+                                )}
+                                {wire.wireColor && (
+                                  <span className="text-[10px] font-semibold uppercase tracking-wide text-[#647068] ml-1">
+                                    ({wire.wireColor})
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            <p
+                              className={`text-xs font-medium leading-snug ${
+                                isChecked ? 'text-[#0B5D2A] line-through' : 'text-[#111613]'
+                              }`}
+                            >
+                              {wire.label}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 

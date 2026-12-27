@@ -12,6 +12,7 @@ import { addressService } from '../services/addressService';
 import { BRAND } from '../config/brand';
 import { checkShippingServiceability } from '../utils/shipping';
 import { buildAuthUrl } from '../utils/storefront';
+import { buildParentShareMessage, triggerShareWithParent } from '../utils/shareParent';
 import {
   ShoppingBag,
   CheckCircle2,
@@ -32,6 +33,7 @@ import {
   FileText,
   PackageCheck,
   GraduationCap,
+  MessageCircle,
 } from 'lucide-react';
 
 interface ProductDetailPageProps {
@@ -217,6 +219,26 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
       setShareToast('Unable to copy');
       setTimeout(() => setShareToast(null), 2200);
     }
+  };
+
+  const handleShareWithParent = async () => {
+    if (!product) return;
+    const url = typeof window !== 'undefined' ? window.location.href : '';
+    const outcome =
+      product.learningOutcomes && product.learningOutcomes.length > 0
+        ? product.learningOutcomes[0]
+        : undefined;
+    const text = buildParentShareMessage({
+      items: [{ name: product.name, quantity, price: product.price, outcome }],
+      totalInr: product.price * quantity,
+      storeUrl: url,
+      studentOutcome: outcome,
+    });
+    await triggerShareWithParent({
+      title: `${product.name} — CraftoLearn`,
+      text,
+      url,
+    });
   };
 
   useEffect(() => {
@@ -560,6 +582,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                       className="w-full h-11 px-6 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] text-white text-sm font-bold transition-[background-color,transform] duration-150 cursor-pointer"
                     >
                       Buy Now
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleShareWithParent()}
+                      className="w-full h-9 px-4 rounded-lg bg-[#F6F7F6] hover:bg-[#EEF6F1] border border-[#EAECEB] hover:border-[#0B5D2A]/30 text-[#111613] hover:text-[#0B5D2A] text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-[#0B5D2A]" />
+                      <span>Share with Parent</span>
                     </button>
                   </div>
                 )}

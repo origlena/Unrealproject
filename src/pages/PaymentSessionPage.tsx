@@ -531,21 +531,71 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                       0% gateway fee · Instant automatic verification
                     </p>
                   </div>
-                  {isPending && (
-                    <div className="shrink-0 text-right bg-[#F5F7F6] border border-[#E2E8E4] px-3 py-2 rounded-xl">
-                      <div className="flex items-center justify-end gap-1 text-[10px] font-bold uppercase tracking-wider text-[#5A655E]">
-                        <Clock className="w-3 h-3 text-[#0B5D2A]" />
-                        <span>Expires</span>
-                      </div>
-                      <span
-                        className={`font-mono text-base font-extrabold tabular-nums ${
-                          remainingMs < 120000 ? 'text-[#DC2626]' : 'text-[#111814]'
+                  {isPending && (() => {
+                    const totalMs = 10 * 60 * 1000;
+                    const ratio = Math.max(0, Math.min(1, remainingMs / totalMs));
+                    const isUrgent = remainingMs < 120000;
+                    const radius = 26;
+                    const circumference = 2 * Math.PI * radius;
+                    const strokeDashoffset = circumference * (1 - ratio);
+                    return (
+                      <div
+                        className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl border ${
+                          isUrgent
+                            ? 'bg-amber-50 border-amber-200 animate-pulse motion-reduce:animate-none'
+                            : 'bg-[#F5F7F6] border-[#E2E8E4]'
                         }`}
                       >
-                        {formatCountdown(remainingMs)}
-                      </span>
-                    </div>
-                  )}
+                        <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                          <svg
+                            viewBox="0 0 64 64"
+                            className="w-14 h-14 -rotate-90"
+                            aria-hidden="true"
+                          >
+                            <circle
+                              cx="32"
+                              cy="32"
+                              r={radius}
+                              fill="none"
+                              stroke={isUrgent ? '#FDE68A' : '#E2E8E4'}
+                              strokeWidth="5"
+                            />
+                            <circle
+                              cx="32"
+                              cy="32"
+                              r={radius}
+                              fill="none"
+                              stroke={isUrgent ? '#D97706' : '#0B5D2A'}
+                              strokeWidth="5"
+                              strokeLinecap="round"
+                              strokeDasharray={circumference}
+                              strokeDashoffset={strokeDashoffset}
+                              className="transition-[stroke-dashoffset,stroke] duration-500 ease-linear"
+                            />
+                          </svg>
+                          <span
+                            className={`absolute font-mono text-[11px] font-extrabold tabular-nums ${
+                              isUrgent ? 'text-[#D97706]' : 'text-[#0B5D2A]'
+                            }`}
+                          >
+                            {formatCountdown(remainingMs)}
+                          </span>
+                        </div>
+                        <div className="hidden sm:block text-left">
+                          <p
+                            className={`text-[10px] font-bold uppercase tracking-wider ${
+                              isUrgent ? 'text-[#D97706]' : 'text-[#5A655E]'
+                            }`}
+                          >
+                            {isUrgent ? 'Hurry' : 'Lock Timer'}
+                          </p>
+                          <p className="text-[11px] font-medium text-[#5A655E]">
+                            {isUrgent ? 'Expiring soon' : '10-min window'}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Exact Locked Paise Banner */}

@@ -975,6 +975,11 @@ describe('Mobile App API Layer (/api/mobile/*)', () => {
       assert.equal(bodyPrimary.ok, true);
       assert.equal(bodyPrimary.data.activeBaseUrl, 'https://unrealproject.vercel.app');
       assert.equal(bodyPrimary.data.minVersionCode, 2);
+      assert.equal(bodyPrimary.data.latestVersionCode, 8);
+      assert.equal(bodyPrimary.data.latestVersionName, '6.0.0');
+      assert.equal(bodyPrimary.data.freeShippingThresholdInr, 999);
+      assert.equal(typeof bodyPrimary.data.releaseNotes, 'string');
+      assert.equal(typeof bodyPrimary.data.apkUrl, 'string');
       assert.equal(bodyPrimary.data.maintenanceMode, false);
       assert.ok(Array.isArray(bodyPrimary.data.categories));
 

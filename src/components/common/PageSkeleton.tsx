@@ -4,11 +4,28 @@ interface PageSkeletonProps {
   variant?: 'default' | 'grid' | 'detail' | 'checkout' | 'account' | 'admin';
 }
 
+const BrandedLoaderPill: React.FC = () => (
+  <div className="flex items-center justify-center pb-5">
+    <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#F6F7F6] border border-[#EAECEB]">
+      <img
+        src="/brand/logo-mark.png"
+        alt="CraftoLearn"
+        className="w-5 h-5 object-contain animate-pulse motion-reduce:animate-none"
+        decoding="async"
+      />
+      <span className="text-[11px] font-semibold text-[#647068] tracking-tight">
+        Loading CraftoLearn...
+      </span>
+    </div>
+  </div>
+);
+
 export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' }) => {
   if (variant === 'grid') {
     return (
       <div className="bg-white min-h-[70vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <BrandedLoaderPill />
           <div className="space-y-2 pb-4 border-b border-[#EAECEB]">
             <div className="h-7 w-56 rounded-lg skeleton-shimmer" />
             <div className="h-4 w-80 max-w-full rounded-md skeleton-shimmer" />
@@ -37,6 +54,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
     return (
       <div className="bg-white min-h-[70vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <BrandedLoaderPill />
           <div className="h-4 w-28 rounded skeleton-shimmer" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-7 aspect-[4/3] rounded-2xl border border-[#EAECEB] skeleton-shimmer" />
@@ -62,6 +80,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
     return (
       <div className="bg-white min-h-[75vh]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <BrandedLoaderPill />
           <div className="space-y-2 pb-4 border-b border-[#EAECEB]">
             <div className="h-4 w-24 rounded skeleton-shimmer" />
             <div className="h-8 w-44 rounded-lg skeleton-shimmer" />
@@ -96,6 +115,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
     return (
       <div className="bg-white min-h-[75vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
+          <BrandedLoaderPill />
           <div className="h-24 bg-white border border-[#EAECEB] rounded-2xl p-5 flex items-center gap-4">
             <div className="w-12 h-12 rounded-full skeleton-shimmer shrink-0" />
             <div className="space-y-2 flex-1">
@@ -119,7 +139,16 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
 
   return (
     <div className="bg-white min-h-[65vh]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-5">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-5">
+        <div className="flex flex-col items-center justify-center gap-3 pb-4">
+          <img
+            src="/brand/logo-mark.png"
+            alt="CraftoLearn"
+            className="w-10 h-10 object-contain animate-pulse motion-reduce:animate-none"
+            decoding="async"
+          />
+          <span className="text-xs font-semibold text-[#647068]">Loading CraftoLearn...</span>
+        </div>
         <div className="h-7 w-56 rounded-lg skeleton-shimmer" />
         <div className="h-4 w-96 max-w-full rounded skeleton-shimmer" />
         <div className="h-52 bg-white border border-[#EAECEB] rounded-2xl skeleton-shimmer" />

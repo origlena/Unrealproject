@@ -6,6 +6,7 @@ import { PartCard } from '../components/shop/PartCard';
 import { EmptyState } from '../components/common/EmptyState';
 import { getInitialQueryParam } from '../utils/storefront';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
+import { matchesFuzzyQuery } from '../utils/search';
 
 interface ShopPageProps {
   navigate: (path: string) => void;
@@ -73,10 +74,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
       if (!kit || typeof kit !== 'object') return false;
       const matchesQ =
         !q ||
-        safeString(kit.title).toLowerCase().includes(q) ||
-        safeString(kit.shortDescription).toLowerCase().includes(q) ||
-        safeString(kit.category).toLowerCase().includes(q) ||
-        (Array.isArray(kit.tags) && kit.tags.some((t) => safeString(t).toLowerCase().includes(q)));
+        matchesFuzzyQuery(
+          [
+            kit.title,
+            kit.shortDescription,
+            kit.category,
+            ...(Array.isArray(kit.tags) ? kit.tags : []),
+          ],
+          q
+        );
 
       const matchesCat =
         selectedCategory === 'all' || safeString(kit.category).toLowerCase() === selCatLower;
@@ -107,9 +113,16 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
 
       const matchesQ =
         !q ||
-        safeString(part.name).toLowerCase().includes(q) ||
-        safeString(part.shortDescription).toLowerCase().includes(q) ||
-        catNameLower.includes(q);
+        matchesFuzzyQuery(
+          [
+            part.name,
+            part.shortDescription,
+            part.categoryName,
+            part.sku,
+            ...(Array.isArray(part.tags) ? part.tags : []),
+          ],
+          q
+        );
 
       const matchesCat =
         selectedCategory === 'all' ||

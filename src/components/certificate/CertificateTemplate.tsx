@@ -208,19 +208,19 @@ const CornerMedallion: React.FC<{
     >
       <g transform={position === 'tl' ? undefined : `translate(${position === 'tr' || position === 'br' ? 96 : 0}, ${position === 'bl' || position === 'br' ? 96 : 0}) ${transforms[position]}`}>
         {/* Outer corner bracket */}
-        <path d="M4 86V12C4 7.58 7.58 4 12 4H86" stroke="#1D4ED8" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M4 86V12C4 7.58 7.58 4 12 4H86" stroke="#0B5D2A" strokeWidth="2.5" strokeLinecap="round" />
         <path d="M12 72V18C12 14.69 14.69 12 18 12H72" stroke={`url(#${goldGradId})`} strokeWidth="1.6" strokeLinecap="round" />
         {/* PCB trace lines */}
-        <path d="M22 60V34L34 22H60" stroke="#06B6D4" strokeWidth="1.2" opacity="0.85" />
-        <path d="M30 50V38L38 30H50" stroke="#FF4D00" strokeWidth="1.2" opacity="0.8" />
+        <path d="M22 60V34L34 22H60" stroke="#4D9A1D" strokeWidth="1.2" opacity="0.85" />
+        <path d="M30 50V38L38 30H50" stroke="#0B5D2A" strokeWidth="1.2" opacity="0.8" />
         {/* Solder pads */}
-        <circle cx="22" cy="60" r="3" fill="#FFFDF7" stroke="#06B6D4" strokeWidth="1.5" />
-        <circle cx="60" cy="22" r="3" fill="#FFFDF7" stroke="#06B6D4" strokeWidth="1.5" />
-        <circle cx="30" cy="50" r="2.5" fill="#FF4D00" />
-        <circle cx="50" cy="30" r="2.5" fill="#FF4D00" />
+        <circle cx="22" cy="60" r="3" fill="#FFFDF7" stroke="#4D9A1D" strokeWidth="1.5" />
+        <circle cx="60" cy="22" r="3" fill="#FFFDF7" stroke="#4D9A1D" strokeWidth="1.5" />
+        <circle cx="30" cy="50" r="2.5" fill="#0B5D2A" />
+        <circle cx="50" cy="30" r="2.5" fill="#0B5D2A" />
         {/* Corner diamond medallion */}
-        <circle cx="20" cy="20" r="10.5" fill="#0F172A" stroke={`url(#${goldGradId})`} strokeWidth="2" />
-        <path d="M20 13L25 20L20 27L15 20Z" fill="#FF4D00" />
+        <circle cx="20" cy="20" r="10.5" fill="#082E17" stroke={`url(#${goldGradId})`} strokeWidth="2" />
+        <path d="M20 13L25 20L20 27L15 20Z" fill="#4D9A1D" />
         <circle cx="20" cy="20" r="2.4" fill="#FEF3C7" />
         {/* Micro ticks */}
         <line x1="76" y1="8" x2="76" y2="14" stroke="#D97706" strokeWidth="1.2" />
@@ -273,7 +273,7 @@ const SideCircuitWatermark: React.FC<{ side: 'left' | 'right' }> = ({ side }) =>
       <line x1="48" y1="294" x2="48" y2="304" />
       <line x1="58" y1="294" x2="58" y2="304" />
     </g>
-    <g fill="#06B6D4">
+    <g fill="#4D9A1D">
       <circle cx="14" cy="152" r="5" />
       <circle cx="88" cy="290" r="6" />
       <circle cx="146" cy="370" r="5" />
@@ -283,7 +283,7 @@ const SideCircuitWatermark: React.FC<{ side: 'left' | 'right' }> = ({ side }) =>
       <circle cx="12" cy="514" r="5" />
       <circle cx="66" cy="528" r="5" />
     </g>
-    <g fill="#FF4D00">
+    <g fill="#0B5D2A">
       <circle cx="48" cy="36" r="4" />
       <circle cx="34" cy="78" r="4" />
       <circle cx="56" cy="220" r="4.5" />
@@ -322,7 +322,7 @@ const HandwrittenSignatureSvg: React.FC<{ variant: 'mentor' | 'director' }> = ({
       />
       <path
         d="M32 30C62 28 96 26 138 23"
-        stroke="#FF4D00"
+        stroke="#0B5D2A"
         strokeWidth="1.2"
         strokeLinecap="round"
         opacity="0.75"
@@ -487,10 +487,10 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
       >
         <defs>
           <linearGradient id={borderGradId} x1="0" y1="0" x2={CERTIFICATE_WIDTH} y2={CERTIFICATE_HEIGHT} gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1D4ED8" />
-            <stop offset="32%" stopColor="#06B6D4" />
-            <stop offset="68%" stopColor="#FBBF24" />
-            <stop offset="100%" stopColor="#FF4D00" />
+            <stop offset="0%" stopColor="#082E17" />
+            <stop offset="35%" stopColor="#0B5D2A" />
+            <stop offset="70%" stopColor="#4D9A1D" />
+            <stop offset="100%" stopColor="#D97706" />
           </linearGradient>
           <linearGradient id={goldGradId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#B45309" />
@@ -500,33 +500,33 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           </linearGradient>
         </defs>
 
-        {/* Subtle outer navy pin border */}
-        <rect x="4" y="4" width="1115" height="786" rx="8" stroke="#0F172A" strokeWidth="1.5" opacity="0.88" />
-        {/* Main multi-color gradient security frame */}
+        {/* Subtle outer forest pin border */}
+        <rect x="4" y="4" width="1115" height="786" rx="8" stroke="#082E17" strokeWidth="1.5" opacity="0.88" />
+        {/* Main PCB Forest gradient security frame */}
         <rect x="11" y="11" width="1101" height="772" rx="6" stroke={`url(#${borderGradId})`} strokeWidth="5.5" />
         {/* Inner metallic gold double-hairline frame */}
         <rect x="22" y="22" width="1079" height="750" rx="4" stroke={`url(#${goldGradId})`} strokeWidth="1.5" />
-        <rect x="28" y="28" width="1067" height="738" rx="3" stroke="rgba(15, 23, 42, 0.22)" strokeWidth="0.9" strokeDasharray="5 3" />
+        <rect x="28" y="28" width="1067" height="738" rx="3" stroke="rgba(8, 46, 23, 0.22)" strokeWidth="0.9" strokeDasharray="5 3" />
 
         {/* Subtle guilloche wave accent along top & bottom inner rails */}
         <path
           d="M130 22 Q160 15 190 22 T250 22 T310 22 T370 22 T430 22 T490 22 T550 22 T610 22 T670 22 T730 22 T790 22 T850 22 T910 22 T970 22"
-          stroke="#1D4ED8"
+          stroke="#0B5D2A"
           strokeWidth="0.7"
           opacity="0.22"
           fill="none"
         />
         <path
           d="M130 772 Q160 779 190 772 T250 772 T310 772 T370 772 T430 772 T490 772 T550 772 T610 772 T670 772 T730 772 T790 772 T850 772 T910 772 T970 772"
-          stroke="#FF4D00"
+          stroke="#4D9A1D"
           strokeWidth="0.7"
-          opacity="0.22"
+          opacity="0.24"
           fill="none"
         />
 
         {/* Delicate top & bottom center diamonds on inner rail */}
-        <path d="M561.5 16L567 22L561.5 28L556 22Z" fill="#FF4D00" />
-        <path d="M561.5 766L567 772L561.5 778L556 772Z" fill="#1D4ED8" />
+        <path d="M561.5 16L567 22L561.5 28L556 22Z" fill="#0B5D2A" />
+        <path d="M561.5 766L567 772L561.5 778L556 772Z" fill="#4D9A1D" />
       </svg>
 
       {/* 4 Colorful SVG Corner Medallions */}
@@ -555,85 +555,35 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           textAlign: 'center',
         }}
       >
-        {/* 1. TOP HEADER & BRAND CREST */}
+        {/* 1. TOP HEADER & OFFICIAL CRAFTOLEARN LOGO */}
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-          {/* Circular Gold/Cobalt Gear+Atom Crest with Orange Wings */}
-          <svg width="112" height="36" viewBox="0 0 112 36" fill="none" aria-hidden="true">
-            {/* Left orange wing */}
-            <path d="M36 18H6L14 12H38" fill="#FF4D00" opacity="0.92" />
-            <path d="M38 22H14L20 26H39" fill="#FBBF24" opacity="0.9" />
-            {/* Right orange wing */}
-            <path d="M76 18H106L98 12H74" fill="#FF4D00" opacity="0.92" />
-            <path d="M74 22H98L92 26H73" fill="#FBBF24" opacity="0.9" />
-            {/* Center crest circle */}
-            <circle cx="56" cy="18" r="16" fill="#0F172A" stroke="#FBBF24" strokeWidth="2.2" />
-            <circle cx="56" cy="18" r="12.5" stroke="#06B6D4" strokeWidth="0.9" strokeDasharray="2.2 2" />
-            {/* Minimal atom orbits */}
-            <ellipse cx="56" cy="18" rx="9" ry="3.8" transform="rotate(-30 56 18)" stroke="#FDE68A" strokeWidth="1.2" />
-            <ellipse cx="56" cy="18" rx="9" ry="3.8" transform="rotate(30 56 18)" stroke="#06B6D4" strokeWidth="1.2" />
-            <circle cx="56" cy="18" r="2.6" fill="#FF4D00" />
-          </svg>
-
-          {/* Brand Wordmark flanked by gradient lines */}
-          <div style={{ width: '100%', maxWidth: '820px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px' }}>
+          <div style={{ width: '100%', maxWidth: '820px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '18px' }}>
             <div
               style={{
                 flex: 1,
                 height: '1.5px',
-                backgroundImage: 'linear-gradient(90deg, rgba(29,78,216,0) 0%, #1D4ED8 60%, #06B6D4 100%)',
+                backgroundImage: 'linear-gradient(90deg, rgba(11,93,42,0) 0%, #0B5D2A 60%, #4D9A1D 100%)',
               }}
             />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-              <div
-                style={{
-                  width: '26px',
-                  height: '26px',
-                  borderRadius: '6px',
-                  backgroundColor: '#FF4D00',
-                  color: '#FFFFFF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  letterSpacing: '-0.02em',
-                  lineHeight: 1,
-                  boxShadow: '0 2px 6px rgba(255, 77, 0, 0.28)',
-                }}
-              >
-                CL
-              </div>
-              <span
-                style={{
-                  fontFamily: "'Cinzel', Georgia, serif",
-                  fontSize: '18px',
-                  fontWeight: 800,
-                  letterSpacing: '0.06em',
-                  color: '#0F172A',
-                  lineHeight: 1,
-                }}
-              >
-                {BRAND.name}
-              </span>
-              <span style={{ color: '#D97706', fontSize: '12px', fontWeight: 700, lineHeight: 1 }}>|</span>
-              <span
-                style={{
-                  fontSize: '9.5px',
-                  fontWeight: 700,
-                  letterSpacing: '0.22em',
-                  color: '#475569',
-                  textTransform: 'uppercase',
-                  lineHeight: 1,
-                }}
-              >
-                BUILD. LEARN. INVENT.
-              </span>
-            </div>
+            <img
+              src="/brand/logo-full.png"
+              alt={BRAND.name}
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+              style={{
+                height: '62px',
+                width: 'auto',
+                objectFit: 'contain',
+                display: 'block',
+                flexShrink: 0,
+              }}
+            />
             <div
               style={{
                 flex: 1,
                 height: '1.5px',
-                backgroundImage: 'linear-gradient(90deg, #FBBF24 0%, #FF4D00 40%, rgba(255,77,0,0) 100%)',
+                backgroundImage: 'linear-gradient(90deg, #4D9A1D 0%, #0B5D2A 40%, rgba(11,93,42,0) 100%)',
               }}
             />
           </div>
@@ -641,15 +591,15 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           {/* Micro-label */}
           <div
             style={{
-              marginTop: '2px',
+              marginTop: '1px',
               padding: '3px 14px',
               borderRadius: '999px',
-              backgroundColor: '#EFF6FF',
-              border: '1px solid #BFDBFE',
+              backgroundColor: '#EEF6F1',
+              border: '1px solid #C6E6D0',
               fontSize: '9px',
               fontWeight: 800,
               letterSpacing: '0.26em',
-              color: '#1D4ED8',
+              color: '#0B5D2A',
               textTransform: 'uppercase',
               lineHeight: 1.2,
             }}
@@ -681,7 +631,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               width: '320px',
               height: '4px',
               borderRadius: '999px',
-              backgroundImage: 'linear-gradient(90deg, #1D4ED8 0%, #06B6D4 35%, #FBBF24 70%, #FF4D00 100%)',
+              backgroundImage: 'linear-gradient(90deg, #082E17 0%, #0B5D2A 40%, #4D9A1D 75%, #D97706 100%)',
             }}
           />
 
@@ -732,23 +682,23 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             {studentName}
           </h2>
 
-          {/* Ornamental Gold & Orange SVG Flourish Underline */}
+          {/* Ornamental Gold & PCB Forest SVG Flourish Underline */}
           <svg width="460" height="14" viewBox="0 0 460 14" fill="none" aria-hidden="true" style={{ marginTop: '2px' }}>
             <defs>
               <linearGradient id={flourishLeftId} x1="0" y1="0" x2="215" y2="0" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stopColor="rgba(217,119,6,0)" />
                 <stop offset="55%" stopColor="#D97706" />
-                <stop offset="100%" stopColor="#FF4D00" />
+                <stop offset="100%" stopColor="#0B5D2A" />
               </linearGradient>
               <linearGradient id={flourishRightId} x1="245" y1="0" x2="460" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#FF4D00" />
+                <stop offset="0%" stopColor="#0B5D2A" />
                 <stop offset="45%" stopColor="#D97706" />
                 <stop offset="100%" stopColor="rgba(217,119,6,0)" />
               </linearGradient>
             </defs>
             <path d="M12 7H214" stroke={`url(#${flourishLeftId})`} strokeWidth="2" strokeLinecap="round" />
             <path d="M246 7H448" stroke={`url(#${flourishRightId})`} strokeWidth="2" strokeLinecap="round" />
-            <path d="M230 1.5L236.5 7L230 12.5L223.5 7Z" fill="#FF4D00" stroke="#FBBF24" strokeWidth="1" />
+            <path d="M230 1.5L236.5 7L230 12.5L223.5 7Z" fill="#0B5D2A" stroke="#FBBF24" strokeWidth="1" />
             <circle cx="215" cy="7" r="2.2" fill="#D97706" />
             <circle cx="245" cy="7" r="2.2" fill="#D97706" />
           </svg>
@@ -775,14 +725,14 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             maxWidth: '860px',
             padding: '2px',
             borderRadius: '10px',
-            backgroundImage: 'linear-gradient(90deg, #FF4D00 0%, #FBBF24 38%, #06B6D4 72%, #1D4ED8 100%)',
+            backgroundImage: 'linear-gradient(90deg, #082E17 0%, #0B5D2A 38%, #4D9A1D 72%, #D97706 100%)',
             boxSizing: 'border-box',
           }}
         >
           <div
             style={{
               position: 'relative',
-              backgroundColor: '#FFF8EE',
+              backgroundColor: '#F6FAF7',
               borderRadius: '8px',
               padding: '11px 28px 10px 28px',
               display: 'flex',
@@ -793,10 +743,10 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             }}
           >
             {/* Tiny corner ticks inside plaque */}
-            <span style={{ position: 'absolute', top: '6px', left: '8px', width: '8px', height: '8px', borderTop: '1.5px solid #FF4D00', borderLeft: '1.5px solid #FF4D00' }} />
-            <span style={{ position: 'absolute', top: '6px', right: '8px', width: '8px', height: '8px', borderTop: '1.5px solid #1D4ED8', borderRight: '1.5px solid #1D4ED8' }} />
-            <span style={{ position: 'absolute', bottom: '6px', left: '8px', width: '8px', height: '8px', borderBottom: '1.5px solid #FBBF24', borderLeft: '1.5px solid #FBBF24' }} />
-            <span style={{ position: 'absolute', bottom: '6px', right: '8px', width: '8px', height: '8px', borderBottom: '1.5px solid #06B6D4', borderRight: '1.5px solid #06B6D4' }} />
+            <span style={{ position: 'absolute', top: '6px', left: '8px', width: '8px', height: '8px', borderTop: '1.5px solid #0B5D2A', borderLeft: '1.5px solid #0B5D2A' }} />
+            <span style={{ position: 'absolute', top: '6px', right: '8px', width: '8px', height: '8px', borderTop: '1.5px solid #4D9A1D', borderRight: '1.5px solid #4D9A1D' }} />
+            <span style={{ position: 'absolute', bottom: '6px', left: '8px', width: '8px', height: '8px', borderBottom: '1.5px solid #D97706', borderLeft: '1.5px solid #D97706' }} />
+            <span style={{ position: 'absolute', bottom: '6px', right: '8px', width: '8px', height: '8px', borderBottom: '1.5px solid #082E17', borderRight: '1.5px solid #082E17' }} />
 
             <h3
               style={{
@@ -828,9 +778,9 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             {/* Compact inline Difficulty / Category / Duration badges */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '2px', flexWrap: 'wrap' }}>
               {[
-                { label: categoryLabel, dot: '#1D4ED8' },
-                { label: `Level: ${difficultyLabel}`, dot: '#FF4D00' },
-                { label: durationLabel, dot: '#059669' },
+                { label: categoryLabel, dot: '#0B5D2A' },
+                { label: `Level: ${difficultyLabel}`, dot: '#4D9A1D' },
+                { label: durationLabel, dot: '#D97706' },
               ].map((badge) => (
                 <span
                   key={badge.label}
@@ -883,7 +833,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             style={{
               height: '3px',
               width: '100%',
-              backgroundImage: 'linear-gradient(90deg, #1D4ED8 0%, #06B6D4 35%, #FBBF24 70%, #FF4D00 100%)',
+              backgroundImage: 'linear-gradient(90deg, #082E17 0%, #0B5D2A 38%, #4D9A1D 72%, #D97706 100%)',
             }}
           />
           <div style={{ padding: '8px 22px 10px 22px' }}>
@@ -909,7 +859,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               }}
             >
               {skills.map((skill, idx) => {
-                const color = idx % 2 === 0 ? '#FF4D00' : '#1D4ED8';
+                const color = idx % 2 === 0 ? '#0B5D2A' : '#4D9A1D';
                 return (
                   <div
                     key={`${skill}-${idx}`}
@@ -1063,16 +1013,16 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               </defs>
 
               {/* Crossed Ribbon Tails behind Seal */}
-              <path d="M54 84L30 136L47 128L58 140L72 96Z" fill="#1D4ED8" />
-              <path d="M55 86L34 132" stroke="#06B6D4" strokeWidth="1.2" opacity="0.65" />
-              <path d="M82 84L106 136L89 128L78 140L64 96Z" fill="#FF4D00" />
+              <path d="M54 84L30 136L47 128L58 140L72 96Z" fill="#082E17" />
+              <path d="M55 86L34 132" stroke="#4D9A1D" strokeWidth="1.2" opacity="0.65" />
+              <path d="M82 84L106 136L89 128L78 140L64 96Z" fill="#0B5D2A" />
               <path d="M81 86L102 132" stroke="#FBBF24" strokeWidth="1.2" opacity="0.7" />
 
               {/* Outer Scalloped Gold Foil Rosette */}
               <path d={rosettePath} fill={`url(#${sealRadialId})`} stroke="#92400E" strokeWidth="1.2" />
 
-              {/* Deep Navy Inner Ring */}
-              <circle cx="68" cy="60" r="39" fill="#0F172A" stroke="#FDE68A" strokeWidth="1.6" />
+              {/* Deep Forest Inner Ring */}
+              <circle cx="68" cy="60" r="39" fill="#082E17" stroke="#FDE68A" strokeWidth="1.6" />
               <circle cx="68" cy="60" r="26.5" fill={`url(#${sealInnerId})`} stroke="#FBBF24" strokeWidth="1.4" />
 
               {/* Circular Stamp Text */}
@@ -1091,9 +1041,9 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               <circle cx="68" cy="60" r="14" fill="none" stroke="#92400E" strokeWidth="1" strokeDasharray="3 2" />
               <path
                 d="M68 46L71.6 55.4L81.6 55.9L73.8 62.2L76.4 71.9L68 66.4L59.6 71.9L62.2 62.2L54.4 55.9L64.4 55.4Z"
-                fill="#0F172A"
+                fill="#082E17"
               />
-              <circle cx="68" cy="60" r="4" fill="#FF4D00" stroke="#FEF3C7" strokeWidth="1.1" />
+              <circle cx="68" cy="60" r="4" fill="#0B5D2A" stroke="#FEF3C7" strokeWidth="1.1" />
             </svg>
           </div>
 
@@ -1115,7 +1065,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', marginTop: '5px', lineHeight: 1.15 }}>
               {sigRight.name}
             </div>
-            <div style={{ fontSize: '9px', fontWeight: 700, color: '#FF4D00', letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: '1px', lineHeight: 1.2 }}>
+            <div style={{ fontSize: '9px', fontWeight: 700, color: '#0B5D2A', letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: '1px', lineHeight: 1.2 }}>
               {sigRight.designation}
             </div>
             {sigRight.organization && (
@@ -1129,8 +1079,8 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           <div
             style={{
               backgroundColor: '#FFFFFF',
-              border: '1px solid #BFDBFE',
-              borderBottom: '2.5px solid #FF4D00',
+              border: '1px solid #C6E6D0',
+              borderBottom: '2.5px solid #0B5D2A',
               borderRadius: '6px',
               padding: '7px 8px 6px 8px',
               display: 'flex',

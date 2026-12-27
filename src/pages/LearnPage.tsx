@@ -10,6 +10,13 @@ import { CertificateModal } from '../components/certificate/CertificateModal';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
 import {
+  getOfflineSavedLab,
+  isLabSavedOffline,
+  listOfflineSavedSlugs,
+  removeOfflineSavedLab,
+  saveLabForOffline,
+} from '../utils/workbench';
+import {
   Lock,
   Unlock,
   BookOpen,
@@ -20,7 +27,9 @@ import {
   ShoppingBag,
   CheckCircle2,
   AlertCircle,
-  XCircle
+  XCircle,
+  Download,
+  WifiOff,
 } from 'lucide-react';
 
 interface LearnPageProps {
@@ -52,6 +61,27 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
     orderId?: string;
     rejectionReason?: string;
   } | null>(null);
+  const [offlineSavedSlugs, setOfflineSavedSlugs] = useState<string[]>(() =>
+    listOfflineSavedSlugs()
+  );
+  const [isUsingOfflineCopy, setIsUsingOfflineCopy] = useState(false);
+  const [savingOffline, setSavingOffline] = useState(false);
+
+  const handleToggleSaveOffline = async (project: Project) => {
+    if (!project?.slug || savingOffline) return;
+    if (isLabSavedOffline(project.slug)) {
+      removeOfflineSavedLab(project.slug);
+      setOfflineSavedSlugs(listOfflineSavedSlugs());
+      return;
+    }
+    try {
+      setSavingOffline(true);
+      await saveLabForOffline(project);
+      setOfflineSavedSlugs(listOfflineSavedSlugs());
+    } finally {
+      setSavingOffline(false);
+    }
+  };
 
   // Load all projects and user purchase permissions
   useEffect(() => {
@@ -59,6 +89,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
       try {
         setLoading(true);
         setError(null);
+        setIsUsingOfflineCopy(false);
 
         // 1. Fetch published projects from Supabase
         const allProjects = await projectService.getPublishedProjects();
@@ -90,6 +121,17 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
           let currentTarget = allProjects.find((p) => p.slug === slug);
           if (!currentTarget) {
             currentTarget = (await projectService.getProjectBySlug(slug)) || undefined;
+          }
+
+          if (!currentTarget) {
+            const offlineCopy = getOfflineSavedLab(slug);
+            if (offlineCopy?.project) {
+              setSelectedProject(offlineCopy.project);
+              setSingleProjectAccess(true);
+              setIsUsingOfflineCopy(true);
+              setProjectOrderStatus(null);
+              return;
+            }
           }
 
           if (currentTarget) {
@@ -165,6 +207,28 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
         }
       } catch (err: any) {
         console.error('Error loading Learn data:', err);
+        if (slug) {
+          const offlineCopy = getOfflineSavedLab(slug);
+          if (offlineCopy?.project) {
+            setSelectedProject(offlineCopy.project);
+            setSingleProjectAccess(true);
+            setIsUsingOfflineCopy(true);
+            setError(null);
+            return;
+          }
+        } else {
+          const savedSlugs = listOfflineSavedSlugs();
+          const savedProjects = savedSlugs
+            .map((s) => getOfflineSavedLab(s)?.project)
+            .filter((p): p is Project => Boolean(p));
+          if (savedProjects.length > 0) {
+            setProjects(savedProjects);
+            setPurchasedIdentifiers(new Set(savedProjects.map((p) => p.slug)));
+            setIsUsingOfflineCopy(true);
+            setError(null);
+            return;
+          }
+        }
         setError('Unable to load learning projects. Please check your connection.');
       } finally {
         setLoading(false);
@@ -426,6 +490,16 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
                 <Unlock className="w-3.5 h-3.5" /> UNLOCKED
               </span>
+              {offlineSavedSlugs.includes(selectedProject.slug) && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EEF6F1] border border-[#C6E6D0] text-[#0B5D2A] text-xs font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A1D]" /> Offline Ready
+                </span>
+              )}
+              {isUsingOfflineCopy && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                  <WifiOff className="w-3.5 h-3.5" /> Viewing Offline Copy
+                </span>
+              )}
               <Badge
                 variant={
                   {
@@ -449,7 +523,30 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="save-lab-offline-btn"
+              disabled={savingOffline}
+              onClick={() => void handleToggleSaveOffline(selectedProject)}
+              className={`px-4 py-2 border rounded-xl text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                offlineSavedSlugs.includes(selectedProject.slug)
+                  ? 'bg-[#EEF6F1] border-[#0B5D2A]/40 text-[#0B5D2A] hover:bg-[#E1F0E7]'
+                  : 'border-stone-200 text-stone-700 bg-white hover:bg-stone-50'
+              }`}
+            >
+              {offlineSavedSlugs.includes(selectedProject.slug) ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A1D]" />
+                  <span>Offline Ready</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-3.5 h-3.5 text-[#0B5D2A]" />
+                  <span>{savingOffline ? 'Saving...' : 'Save Lab Offline'}</span>
+                </>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => navigate(`/projects/${selectedProject.slug}`)}
@@ -547,10 +644,15 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                             </span>
                           </div>
                         )}
-                        <div className="absolute top-3 left-3">
+                        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-800/90 backdrop-blur-xs text-white text-[11px] font-bold shadow-xs">
                             <Unlock className="w-3 h-3 text-emerald-300" /> UNLOCKED
                           </span>
+                          {offlineSavedSlugs.includes(proj.slug) && (
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 text-[#0B5D2A] text-[10px] font-bold shadow-xs">
+                              <CheckCircle2 className="w-3 h-3 text-[#4D9A1D]" /> Offline Ready
+                            </span>
+                          )}
                         </div>
                       </div>
 

@@ -304,6 +304,15 @@ export function createMobileRouter(
       data: {
         activeBaseUrl,
         minVersionCode: Number.parseInt(String(process.env.MOBILE_MIN_VERSION_CODE || '2'), 10) || 2,
+        latestVersionCode:
+          Number.parseInt(String(process.env.MOBILE_LATEST_VERSION_CODE || '8'), 10) || 8,
+        latestVersionName: String(process.env.MOBILE_LATEST_VERSION_NAME || '6.0.0'),
+        releaseNotes: String(
+          process.env.MOBILE_RELEASE_NOTES ||
+            'New CraftoLearn logo, Workbench Mode with Offline Labs, Free Shipping bar, and smoother animations.'
+        ),
+        apkUrl: String(process.env.MOBILE_APK_URL || ''),
+        freeShippingThresholdInr: 999,
         maintenanceMode: String(process.env.MOBILE_MAINTENANCE_MODE || '').toLowerCase() === 'true',
         supportEmail,
         whatsappNumber,

@@ -4,6 +4,7 @@ import { orderService } from '../services/orderService';
 import { paymentService } from '../services/paymentService';
 import { BRAND, getWhatsAppHref, hasActiveGstInvoice } from '../config/brand';
 import { EmptyState } from '../components/common/EmptyState';
+import { Logo } from '../components/common/Logo';
 import {
   ArrowLeft,
   Printer,
@@ -256,9 +257,9 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
         {/* Printable Receipt Container */}
         <div className="bg-white border border-[#E2E8E4] rounded-2xl p-5 sm:p-8 space-y-6 print:border-none print:shadow-none print:p-0">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#E2E8E4]">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xl font-extrabold text-[#111814]">{BRAND.name}</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-3">
+                <Logo variant="full" size="sm" />
                 <span className="text-[10px] font-bold text-[#0B5D2A] bg-[#E8F5EC] px-2 py-0.5 rounded-full">
                   By Origlena Labs
                 </span>

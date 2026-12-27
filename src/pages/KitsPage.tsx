@@ -6,6 +6,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
+import { matchesFuzzyQuery } from '../utils/search';
 
 interface KitsPageProps {
   navigate: (path: string) => void;
@@ -52,11 +53,16 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch }) =
       if (!kit || typeof kit !== 'object') return false;
       const matchesQuery =
         !q ||
-        safeString(kit.title).toLowerCase().includes(q) ||
-        safeString(kit.shortDescription).toLowerCase().includes(q) ||
-        safeString(kit.description).toLowerCase().includes(q) ||
-        safeString(kit.category).toLowerCase().includes(q) ||
-        (Array.isArray(kit.tags) && kit.tags.some((t) => safeString(t).toLowerCase().includes(q)));
+        matchesFuzzyQuery(
+          [
+            kit.title,
+            kit.shortDescription,
+            kit.description,
+            kit.category,
+            ...(Array.isArray(kit.tags) ? kit.tags : []),
+          ],
+          q
+        );
 
       const matchesCategory =
         selectedCategory === 'all' || safeString(kit.category).toLowerCase() === selCatLower;
