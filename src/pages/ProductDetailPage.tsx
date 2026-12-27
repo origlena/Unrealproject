@@ -8,6 +8,9 @@ import { EmptyState } from '../components/common/EmptyState';
 import { PageSkeleton } from '../components/common/PageSkeleton';
 import { WishlistButton } from '../components/common/WishlistButton';
 import { UsedInProjects } from '../components/shop/UsedInProjects';
+import { addressService } from '../services/addressService';
+import { BRAND } from '../config/brand';
+import { checkShippingServiceability } from '../utils/shipping';
 import { buildAuthUrl } from '../utils/storefront';
 import {
   ShoppingBag,
@@ -75,11 +78,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
       const data = await res.json();
       if (data && data[0] && data[0].Status === 'Success' && data[0].PostOffice?.length > 0) {
         const po = data[0].PostOffice[0];
-        setPincodeResult({
-          success: true,
-          locationName: `${po.Name}, ${po.District}, ${po.State}`,
-          message: `Delivery available to ${po.Name}, ${po.District}, ${po.State} (${trimmed}). Estimated 3–5 business days.`,
-        });
+        const serviceability = checkShippingServiceability(trimmed, BRAND.shippingScope);
+        setPincodeResult(
+          serviceability.serviceable
+            ? {
+                success: true,
+                locationName: `${po.Name}, ${po.District}, ${po.State}`,
+                message: `Delivery available to ${po.Name}, ${po.District}, ${po.State} (${trimmed}). Estimated 3–5 business days.`,
+              }
+            : {
+                success: false,
+                locationName: `${po.Name}, ${po.District}, ${po.State}`,
+                message: serviceability.reason || `Delivery is unavailable for PIN ${trimmed}.`,
+              }
+        );
       } else {
         setPincodeResult({
           success: false,
@@ -87,14 +99,46 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
         });
       }
     } catch {
-      setPincodeResult({
-        success: true,
-        message: `Delivery available for PIN code ${trimmed}. Estimated 3–5 business days.`,
-      });
+      const serviceability = checkShippingServiceability(trimmed, BRAND.shippingScope);
+      setPincodeResult(
+        serviceability.serviceable
+          ? {
+              success: true,
+              message: `Delivery available for PIN code ${trimmed}. Estimated 3–5 business days.`,
+            }
+          : {
+              success: false,
+              message: serviceability.reason || `Delivery is unavailable for PIN ${trimmed}.`,
+            }
+      );
     } finally {
       setPincodeLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    let cancelled = false;
+    addressService
+      .getAddresses()
+      .then((list) => {
+        if (cancelled) return;
+        const def = list.find((a) => a.isDefault) || list[0];
+        if (def?.pincode && /^\d{6}$/.test(def.pincode)) {
+          setPincode((prev) => {
+            if (prev) return prev;
+            void checkPincodeDetails(def.pincode);
+            return def.pincode;
+          });
+        }
+      })
+      .catch(() => {
+        // Silent best-effort auto-fill
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.uid]);
 
   const handleCheckPincode = (e: React.FormEvent) => {
     e.preventDefault();

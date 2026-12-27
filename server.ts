@@ -38,6 +38,20 @@ import {
 import { createStoreRouter } from "./server/lib/storeRouter.js";
 import { createMobileRouter } from "./server/lib/mobileRouter.js";
 import {
+  AddressStore,
+  createUserAddress,
+  deleteUserAddress,
+  listUserAddresses,
+  setDefaultUserAddress,
+  updateUserAddress,
+} from "./server/lib/addresses.js";
+import {
+  GeoFetcher,
+  parseCoordinates,
+  reverseGeocode,
+  searchPlaces,
+} from "./server/lib/geo.js";
+import {
   buildSignedMockWebhook,
   getPaymentAdapter,
   getPaymentProviderName,
@@ -721,6 +735,8 @@ export interface AppDependencies {
   upiBridgeSecret?: string;
   onVerifyUpiWebhook?: (payload: ParsedUpiBridgePayload) => Promise<Record<string, unknown>>;
   lookupCouponByCode?: CouponLookupFn;
+  addressStore?: AddressStore;
+  geoFetcher?: GeoFetcher;
 }
 
 export function createApp(deps: AppDependencies = {}) {
@@ -742,6 +758,11 @@ export function createApp(deps: AppDependencies = {}) {
     windowMs: 60 * 1000,
     maxRequests: 25,
     message: "Too many coupon checks. Please wait a moment and try again.",
+  });
+  const geoRateLimit = createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 40,
+    message: "Too many location lookups. Please wait a moment and try again.",
   });
   const seenUnifiedWebhookEvents = new Set<string>();
 
@@ -847,7 +868,7 @@ export function createApp(deps: AppDependencies = {}) {
   app.use("/api/store", createStoreRouter(deps.verifyToken));
 
   // --- Dedicated Native Android Mobile App API Layer (/api/mobile/*) ---
-  app.use("/api/mobile", createMobileRouter(deps.verifyToken));
+  app.use("/api/mobile", createMobileRouter(deps.verifyToken, { addressStore: deps.addressStore }));
 
   // --- Server-Side Admin Role Sync (bridges ADMIN_EMAILS allowlist to Supabase public.profiles & public.users) ---
   app.post("/api/auth/sync-role", requireAuth, async (req: AuthenticatedRequest, res) => {
@@ -983,6 +1004,106 @@ export function createApp(deps: AppDependencies = {}) {
         ok: false,
         error: status === 503 ? err.message : "Unable to validate coupon right now. Please try again.",
       });
+    }
+  });
+
+  // --- Saved User Addresses CRUD (authenticated, strictly scoped to req.user.uid) ---
+  app.get("/api/addresses", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const addresses = await listUserAddresses(req.user!.uid, deps.addressStore);
+      return res.json({ addresses });
+    } catch (err: any) {
+      logDbRouteError("List addresses error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : Number(err?.status) || 500;
+      return res.status(status).json({ error: status >= 500 ? "Unable to load saved addresses." : err.message });
+    }
+  });
+
+  app.post("/api/addresses", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const address = await createUserAddress(req.user!.uid, req.body || {}, deps.addressStore);
+      return res.status(201).json({ address });
+    } catch (err: any) {
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : Number(err?.status) || 500;
+      if (status >= 500) logDbRouteError("Create address error", err);
+      return res.status(status).json({ error: status >= 500 ? "Unable to save address." : err.message });
+    }
+  });
+
+  app.patch("/api/addresses/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const address = await updateUserAddress(
+        req.user!.uid,
+        String(req.params.id || ""),
+        req.body || {},
+        deps.addressStore
+      );
+      return res.json({ address });
+    } catch (err: any) {
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : Number(err?.status) || 500;
+      if (status >= 500) logDbRouteError("Update address error", err);
+      return res.status(status).json({ error: status >= 500 ? "Unable to update address." : err.message });
+    }
+  });
+
+  app.post("/api/addresses/:id/default", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const address = await setDefaultUserAddress(
+        req.user!.uid,
+        String(req.params.id || ""),
+        deps.addressStore
+      );
+      return res.json({ address });
+    } catch (err: any) {
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : Number(err?.status) || 500;
+      if (status >= 500) logDbRouteError("Set default address error", err);
+      return res.status(status).json({ error: status >= 500 ? "Unable to set default address." : err.message });
+    }
+  });
+
+  app.delete("/api/addresses/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const result = await deleteUserAddress(
+        req.user!.uid,
+        String(req.params.id || ""),
+        deps.addressStore
+      );
+      return res.json(result);
+    } catch (err: any) {
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : Number(err?.status) || 500;
+      if (status >= 500) logDbRouteError("Delete address error", err);
+      return res.status(status).json({ error: status >= 500 ? "Unable to delete address." : err.message });
+    }
+  });
+
+  // --- Free Geocoding Proxy (Nominatim + India Post enrichment, rate-limited, SSRF-safe) ---
+  app.get("/api/geo/reverse", geoRateLimit, async (req, res) => {
+    try {
+      const coords = parseCoordinates(req.query.lat, req.query.lng);
+      if (coords.ok === false) {
+        return res.status(400).json({ error: coords.error });
+      }
+      const data = await reverseGeocode(coords.lat, coords.lng, {
+        fetcher: deps.geoFetcher,
+        skipCache: Boolean(deps.geoFetcher),
+      });
+      return res.json({ data });
+    } catch (err: any) {
+      const status = Number(err?.status) || 502;
+      if (status >= 500) console.error("Reverse geocode error:", err?.message || err);
+      return res.status(status).json({ error: err?.message || "Unable to fetch address for this location." });
+    }
+  });
+
+  app.get("/api/geo/search", geoRateLimit, async (req, res) => {
+    try {
+      const q = typeof req.query.q === "string" ? req.query.q : "";
+      const results = await searchPlaces(q, { fetcher: deps.geoFetcher });
+      return res.json({ results });
+    } catch (err: any) {
+      const status = Number(err?.status) || 502;
+      if (status >= 500) console.error("Place search error:", err?.message || err);
+      return res.status(status).json({ error: err?.message || "Unable to search locations right now." });
     }
   });
 

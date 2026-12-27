@@ -74,15 +74,30 @@ const mapOrder = (data: Record<string, any>): Order => {
     orderStatus: (data.orderStatus as OrderStatus) || 'pending',
     trackingNumber: data.trackingNumber || data.trackingId || '',
     shippingAddress: {
+      savedAddressId: addr.savedAddressId || null,
+      label: addr.label || null,
+      customLabel: addr.customLabel || '',
       fullName: addr.fullName || data.customerName || '',
       email: addr.email || data.customerEmail || data.userEmail || '',
       phone: addr.phone || data.customerPhone || '',
+      altPhone: addr.altPhone || '',
       addressLine1: addr.addressLine1 || '',
       addressLine2: addr.addressLine2 || '',
+      landmark: addr.landmark || '',
       city: addr.city || '',
       state: addr.state || '',
       postalCode: addr.postalCode || addr.pincode || '',
       country: addr.country || 'India',
+      deliveryInstructions: addr.deliveryInstructions || '',
+      latitude:
+        typeof addr.latitude === 'number' && Number.isFinite(addr.latitude)
+          ? addr.latitude
+          : null,
+      longitude:
+        typeof addr.longitude === 'number' && Number.isFinite(addr.longitude)
+          ? addr.longitude
+          : null,
+      formattedMapAddress: addr.formattedMapAddress || '',
     },
     notes: data.notes || '',
     createdAt: data.createdAt || new Date().toISOString(),
@@ -103,14 +118,23 @@ export const orderService = {
       quantity: number;
     }>;
     shippingAddress: {
+      savedAddressId?: string;
+      label?: string;
+      customLabel?: string;
       fullName: string;
       phone: string;
+      altPhone?: string;
       email: string;
       addressLine1: string;
       addressLine2?: string;
+      landmark?: string;
       city: string;
       state: string;
       pincode: string;
+      deliveryInstructions?: string;
+      latitude?: number | null;
+      longitude?: number | null;
+      formattedMapAddress?: string;
     };
     couponCode?: string;
     notes?: string;

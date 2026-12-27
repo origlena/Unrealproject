@@ -339,16 +339,92 @@ export interface CartItem {
 export type PaymentStatus = 'pending' | 'verification_pending' | 'verified' | 'paid' | 'rejected' | 'failed' | 'refunded';
 export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 
+export type AddressLabel = 'Home' | 'Work' | 'Hostel' | 'Other';
+
+export interface SavedAddress {
+  id: string;
+  userId: string;
+  label: AddressLabel;
+  customLabel?: string;
+  fullName: string;
+  phone: string;
+  altPhone?: string;
+  addressLine1: string;
+  addressLine2?: string;
+  landmark?: string;
+  city: string;
+  state: string;
+  pincode: string;
+  deliveryInstructions?: string;
+  latitude: number | null;
+  longitude: number | null;
+  formattedMapAddress?: string;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AddressPayload {
+  label: AddressLabel;
+  customLabel?: string;
+  fullName: string;
+  phone: string;
+  altPhone?: string;
+  addressLine1: string;
+  addressLine2?: string;
+  landmark?: string;
+  city: string;
+  state: string;
+  pincode: string;
+  deliveryInstructions?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  formattedMapAddress?: string;
+  isDefault?: boolean;
+}
+
+export interface GeoLocationResult {
+  latitude: number;
+  longitude: number;
+  localityTitle: string;
+  addressLine2: string;
+  city: string;
+  state: string;
+  pincode: string;
+  formattedMapAddress: string;
+  countryCode?: string;
+}
+
+export interface GeoSearchSuggestion {
+  displayName: string;
+  localityTitle: string;
+  lat: number;
+  lng: number;
+  pincode: string;
+  city: string;
+  state: string;
+  addressLine2: string;
+}
+
 export interface ShippingAddress {
+  savedAddressId?: string | null;
+  label?: AddressLabel | null;
+  customLabel?: string;
   fullName: string;
   email: string;
   phone: string;
+  altPhone?: string;
   addressLine1: string;
   addressLine2?: string;
+  landmark?: string;
   city: string;
   state: string;
   postalCode: string;
   country: string;
+  deliveryInstructions?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  formattedMapAddress?: string;
 }
 
 export interface OrderItem {

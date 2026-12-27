@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Order, OrderStatus, PaymentStatus } from '../../types';
 import { orderService } from '../../services/orderService';
+import { buildSafeGoogleMapsUrl, formatAddressDisplayLabel } from '../../services/addressService';
 import { AdminUpiReviewItem, paymentService } from '../../services/paymentService';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../common/Badge';
@@ -744,18 +745,54 @@ export const AdminOrdersView: React.FC = () => {
               </div>
 
               <div className="p-4 border border-stone-200 bg-white rounded-2xl space-y-2 shadow-2xs">
-                <h4 className="font-bold text-stone-900 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-emerald-700" />
-                  Delivery Address
-                </h4>
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-bold text-stone-900 flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-emerald-700" />
+                    Delivery Address
+                  </h4>
+                  {selectedOrder.shippingAddress.label && (
+                    <span className="rounded bg-[#E8F5EC] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B5D2A]">
+                      {formatAddressDisplayLabel(selectedOrder.shippingAddress)}
+                    </span>
+                  )}
+                </div>
                 <p className="text-stone-600">
                   {selectedOrder.shippingAddress.addressLine1}
                   {selectedOrder.shippingAddress.addressLine2 ? `, ${selectedOrder.shippingAddress.addressLine2}` : ''}
                 </p>
+                {selectedOrder.shippingAddress.landmark && (
+                  <p className="text-stone-500">
+                    Landmark: {selectedOrder.shippingAddress.landmark}
+                  </p>
+                )}
                 <p className="text-stone-600">
                   {selectedOrder.shippingAddress.city}, {selectedOrder.shippingAddress.state} -{' '}
                   {selectedOrder.shippingAddress.postalCode}
                 </p>
+                {selectedOrder.shippingAddress.deliveryInstructions && (
+                  <p className="rounded-lg bg-[#F5F7F6] px-2.5 py-1.5 text-[11px] text-stone-600">
+                    Note: {selectedOrder.shippingAddress.deliveryInstructions}
+                  </p>
+                )}
+                {(() => {
+                  const mapsUrl = buildSafeGoogleMapsUrl(
+                    selectedOrder.shippingAddress.latitude,
+                    selectedOrder.shippingAddress.longitude
+                  );
+                  if (!mapsUrl) return null;
+                  return (
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B5D2A]/25 bg-[#E8F5EC] px-2.5 py-1.5 text-[11px] font-bold text-[#0B5D2A] transition-colors hover:bg-[#D7EDDF]"
+                    >
+                      <MapPin className="h-3.5 w-3.5" />
+                      Open in Google Maps
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  );
+                })()}
               </div>
             </div>
 

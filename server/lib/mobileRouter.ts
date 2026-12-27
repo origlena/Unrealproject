@@ -10,6 +10,14 @@ import {
 import { createServerOrder } from './orders.js';
 import { rowToDocument } from './storePolicy.js';
 import {
+  AddressStore,
+  createUserAddress,
+  deleteUserAddress,
+  listUserAddresses,
+  setDefaultUserAddress,
+  updateUserAddress,
+} from './addresses.js';
+import {
   getSupabasePublicKey,
   getSupabaseServerKey,
   getSupabaseUrl,
@@ -206,7 +214,10 @@ function sendError(res: Response, err: any, fallback: string) {
   });
 }
 
-export function createMobileRouter(verifyToken?: TokenVerifier): Router {
+export function createMobileRouter(
+  verifyToken?: TokenVerifier,
+  options: { addressStore?: AddressStore } = {}
+): Router {
   const router = Router();
   const requireMobileUser = createRequireMobileUser(verifyToken);
 
@@ -760,6 +771,90 @@ export function createMobileRouter(verifyToken?: TokenVerifier): Router {
         });
       } catch (err: any) {
         return sendError(res, err, 'Unable to submit UTR reference.');
+      }
+    }
+  );
+
+  // 10. Saved Addresses CRUD (reusing shared address helper)
+  router.get(
+    '/addresses',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const addresses = await listUserAddresses(req.user!.id, options.addressStore);
+        return res.status(200).json({ ok: true, data: addresses });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to load saved addresses.');
+      }
+    }
+  );
+
+  router.post(
+    '/addresses',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const address = await createUserAddress(req.user!.id, req.body || {}, options.addressStore);
+        return res.status(201).json({ ok: true, data: address });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to save address.');
+      }
+    }
+  );
+
+  router.patch(
+    '/addresses/:id',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const address = await updateUserAddress(
+          req.user!.id,
+          String(req.params.id || ''),
+          req.body || {},
+          options.addressStore
+        );
+        return res.status(200).json({ ok: true, data: address });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to update address.');
+      }
+    }
+  );
+
+  router.post(
+    '/addresses/:id/default',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const address = await setDefaultUserAddress(
+          req.user!.id,
+          String(req.params.id || ''),
+          options.addressStore
+        );
+        return res.status(200).json({ ok: true, data: address });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to set default address.');
+      }
+    }
+  );
+
+  router.delete(
+    '/addresses/:id',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const result = await deleteUserAddress(
+          req.user!.id,
+          String(req.params.id || ''),
+          options.addressStore
+        );
+        return res.status(200).json({ ok: true, data: result });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to delete address.');
       }
     }
   );

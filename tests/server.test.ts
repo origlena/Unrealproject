@@ -1246,9 +1246,324 @@ describe('Shared Coupon Validator (POST /api/coupons/validate & server/lib/coupo
   });
 });
 
+describe('Saved Addresses & Free Geocoding Proxy (/api/addresses, /api/mobile/addresses, /api/geo/*)', () => {
+  function createInMemoryAddressStore() {
+    const rows = new Map<string, any>();
+    let seq = 1;
+    const nextUuid = () =>
+      `00000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 
+    const store = {
+      async listByUser(userId: string) {
+        return Array.from(rows.values())
+          .filter((r) => r.userId === userId)
+          .sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+      },
+      async countByUser(userId: string) {
+        return Array.from(rows.values()).filter((r) => r.userId === userId).length;
+      },
+      async getById(userId: string, id: string) {
+        const found = rows.get(id);
+        return found && found.userId === userId ? found : null;
+      },
+      async create(userId: string, fields: any) {
+        const id = nextUuid();
+        if (fields.is_default) {
+          for (const [k, v] of rows.entries()) {
+            if (v.userId === userId) rows.set(k, { ...v, isDefault: false });
+          }
+        }
+        const now = new Date().toISOString();
+        const record = {
+          id,
+          userId,
+          label: fields.label,
+          customLabel: fields.custom_label,
+          fullName: fields.full_name,
+          phone: fields.phone,
+          altPhone: fields.alt_phone,
+          addressLine1: fields.address_line1,
+          addressLine2: fields.address_line2,
+          landmark: fields.landmark,
+          city: fields.city,
+          state: fields.state,
+          pincode: fields.pincode,
+          deliveryInstructions: fields.delivery_instructions,
+          latitude: fields.latitude,
+          longitude: fields.longitude,
+          formattedMapAddress: fields.formatted_map_address,
+          isDefault: fields.is_default,
+          createdAt: now,
+          updatedAt: now,
+        };
+        rows.set(id, record);
+        return record;
+      },
+      async update(userId: string, id: string, fields: any) {
+        const existing = rows.get(id);
+        if (!existing || existing.userId !== userId) return null;
+        if (fields.is_default) {
+          for (const [k, v] of rows.entries()) {
+            if (v.userId === userId && k !== id) rows.set(k, { ...v, isDefault: false });
+          }
+        }
+        const updated = {
+          ...existing,
+          ...(fields.label !== undefined ? { label: fields.label } : {}),
+          ...(fields.city !== undefined ? { city: fields.city } : {}),
+          ...(fields.pincode !== undefined ? { pincode: fields.pincode } : {}),
+          ...(fields.is_default !== undefined ? { isDefault: fields.is_default } : {}),
+          updatedAt: new Date().toISOString(),
+        };
+        rows.set(id, updated);
+        return updated;
+      },
+      async setDefault(userId: string, id: string) {
+        const existing = rows.get(id);
+        if (!existing || existing.userId !== userId) return null;
+        for (const [k, v] of rows.entries()) {
+          if (v.userId === userId) rows.set(k, { ...v, isDefault: k === id });
+        }
+        return rows.get(id);
+      },
+      async remove(userId: string, id: string) {
+        const existing = rows.get(id);
+        if (!existing || existing.userId !== userId) return false;
+        rows.delete(id);
+        return true;
+      },
+    };
+    return store;
+  }
 
+  it('enforces auth (401), strict phone/PIN/coord validation (400), ownership, and mobile API parity', async () => {
+    const { createApp } = await import('../server');
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    process.env.MOBILE_APP_API_KEY = 'addr-mobile-key-2026';
 
+    const addressStore = createInMemoryAddressStore();
+    const app = createApp({
+      addressStore,
+      verifyToken: async (token: string) => {
+        if (token === 'user-a') return { uid: 'uid-a', email: 'a@example.com', admin: false } as any;
+        if (token === 'user-b') return { uid: 'uid-b', email: 'b@example.com', admin: false } as any;
+        throw new Error('Unauthorized');
+      },
+    });
 
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
 
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
 
+      // 1. Web /api/addresses without Bearer -> 401
+      const noAuth = await fetch(`${baseUrl}/api/addresses`);
+      assert.equal(noAuth.status, 401);
+
+      // 2. Invalid phone -> 400
+      const badPhone = await fetch(`${baseUrl}/api/addresses`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer user-a' },
+        body: JSON.stringify({
+          fullName: 'Aarav Sen',
+          phone: '12345',
+          addressLine1: 'Flat 3B, Greenview',
+          city: 'Kolkata',
+          state: 'West Bengal',
+          pincode: '700091',
+        }),
+      });
+      assert.equal(badPhone.status, 400);
+
+      // 3. Invalid PIN -> 400
+      const badPin = await fetch(`${baseUrl}/api/addresses`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer user-a' },
+        body: JSON.stringify({
+          fullName: 'Aarav Sen',
+          phone: '9876543210',
+          addressLine1: 'Flat 3B, Greenview',
+          city: 'Kolkata',
+          state: 'West Bengal',
+          pincode: '7000',
+        }),
+      });
+      assert.equal(badPin.status, 400);
+
+      // 4. Valid create auto-marks first address as default
+      const createdRes = await fetch(`${baseUrl}/api/addresses`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer user-a' },
+        body: JSON.stringify({
+          label: 'Hostel',
+          fullName: 'Aarav Sen',
+          phone: '+91 98765 43210',
+          addressLine1: 'Room 204, Tagore Hostel',
+          addressLine2: 'Salt Lake Sector V',
+          city: 'Kolkata',
+          state: 'West Bengal',
+          pincode: '700091',
+          latitude: 22.5726,
+          longitude: 88.3639,
+          formattedMapAddress: 'Salt Lake Sector V, Kolkata, West Bengal 700091',
+        }),
+      });
+      assert.equal(createdRes.status, 201);
+      const createdBody = (await createdRes.json()) as any;
+      assert.equal(createdBody.address.isDefault, true);
+      assert.equal(createdBody.address.phone, '9876543210');
+      assert.equal(createdBody.address.label, 'Hostel');
+      const addrId = createdBody.address.id;
+
+      // 5. Cross-user update/delete fails with 404
+      const crossPatch = await fetch(`${baseUrl}/api/addresses/${addrId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer user-b' },
+        body: JSON.stringify({ city: 'Howrah' }),
+      });
+      assert.equal(crossPatch.status, 404);
+
+      const crossDel = await fetch(`${baseUrl}/api/addresses/${addrId}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer user-b' },
+      });
+      assert.equal(crossDel.status, 404);
+
+      // 6. Mobile /api/mobile/addresses enforces X-App-Key and Bearer
+      const mobNoKey = await fetch(`${baseUrl}/api/mobile/addresses`, {
+        headers: { Authorization: 'Bearer user-a' },
+      });
+      assert.equal(mobNoKey.status, 401);
+
+      const mobNoBearer = await fetch(`${baseUrl}/api/mobile/addresses`, {
+        headers: { 'X-App-Key': 'addr-mobile-key-2026' },
+      });
+      assert.equal(mobNoBearer.status, 401);
+
+      const mobOk = await fetch(`${baseUrl}/api/mobile/addresses`, {
+        headers: {
+          'X-App-Key': 'addr-mobile-key-2026',
+          Authorization: 'Bearer user-a',
+        },
+      });
+      assert.equal(mobOk.status, 200);
+      const mobBody = (await mobOk.json()) as any;
+      assert.equal(mobBody.ok, true);
+      assert.equal(mobBody.data.length, 1);
+      assert.equal(mobBody.data[0].id, addrId);
+    } finally {
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('rejects invalid coordinates on /api/geo/reverse (400) and normalizes Indian Nominatim + India Post responses', async () => {
+    const { createApp } = await import('../server');
+    const seenUrls: string[] = [];
+
+    const app = createApp({
+      geoFetcher: async (url: string) => {
+        seenUrls.push(url);
+        if (url.startsWith('https://nominatim.openstreetmap.org/reverse')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              lat: '22.5726',
+              lon: '88.3639',
+              display_name: 'College Street, Bowbazar, Kolkata, West Bengal, 700073, India',
+              address: {
+                road: 'College Street',
+                suburb: 'Bowbazar',
+                city: 'Kolkata',
+                state: 'West Bengal',
+                postcode: '700073',
+                country_code: 'in',
+              },
+            }),
+          };
+        }
+        if (url.startsWith('https://api.postalpincode.in/pincode/700073')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                Status: 'Success',
+                PostOffice: [{ District: 'Kolkata', State: 'West Bengal' }],
+              },
+            ],
+          };
+        }
+        if (url.startsWith('https://nominatim.openstreetmap.org/search')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                lat: '22.5797',
+                lon: '88.4310',
+                display_name: 'Salt Lake Sector V, Bidhannagar, Kolkata, West Bengal, 700091, India',
+                address: {
+                  suburb: 'Salt Lake Sector V',
+                  city: 'Bidhannagar',
+                  state: 'West Bengal',
+                  postcode: '700091',
+                  country_code: 'in',
+                },
+              },
+            ],
+          };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      },
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. Out-of-range lat -> 400
+      const badLat = await fetch(`${baseUrl}/api/geo/reverse?lat=999&lng=88.36`);
+      assert.equal(badLat.status, 400);
+
+      // 2. Non-numeric lng -> 400
+      const badLng = await fetch(`${baseUrl}/api/geo/reverse?lat=22.57&lng=abc`);
+      assert.equal(badLng.status, 400);
+
+      // 3. Valid reverse lookup normalizes Indian address & calls India Post enrichment
+      const okRev = await fetch(`${baseUrl}/api/geo/reverse?lat=22.5726&lng=88.3639`);
+      assert.equal(okRev.status, 200);
+      const revBody = (await okRev.json()) as any;
+      assert.equal(revBody.data.pincode, '700073');
+      assert.equal(revBody.data.city, 'Kolkata');
+      assert.equal(revBody.data.state, 'West Bengal');
+      assert.equal(revBody.data.addressLine2, 'College Street, Bowbazar');
+      assert.ok(seenUrls.some((u) => u.startsWith('https://api.postalpincode.in/pincode/700073')));
+
+      // 4. Short search query -> 400
+      const badSearch = await fetch(`${baseUrl}/api/geo/search?q=a`);
+      assert.equal(badSearch.status, 400);
+
+      // 5. Valid search returns normalized suggestions
+      const okSearch = await fetch(`${baseUrl}/api/geo/search?q=Salt%20Lake`);
+      assert.equal(okSearch.status, 200);
+      const searchBody = (await okSearch.json()) as any;
+      assert.equal(searchBody.results.length, 1);
+      assert.equal(searchBody.results[0].pincode, '700091');
+      assert.equal(searchBody.results[0].city, 'Bidhannagar');
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});

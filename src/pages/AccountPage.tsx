@@ -5,7 +5,8 @@ import { useWishlist } from '../context/WishlistContext';
 import { orderService } from '../services/orderService';
 import { userService } from '../services/userService';
 import { certificateService } from '../services/certificateService';
-import { Order, Certificate, ShippingAddress } from '../types';
+import { addressService } from '../services/addressService';
+import { Order, Certificate, SavedAddress, ShippingAddress } from '../types';
 import { ProfileHeader } from '../components/account/ProfileHeader';
 import { ProfileTabsNav, AccountTabKey } from '../components/account/ProfileTabsNav';
 import { StudentDashboardTab } from '../components/account/StudentDashboardTab';
@@ -14,6 +15,7 @@ import { CertificatesTab } from '../components/account/CertificatesTab';
 import { WishlistTab } from '../components/account/WishlistTab';
 import { CartTab } from '../components/account/CartTab';
 import { EditProfileTab } from '../components/account/EditProfileTab';
+import { SavedAddressesTab } from '../components/account/SavedAddressesTab';
 import { EmptyState } from '../components/common/EmptyState';
 import {
   User,
@@ -41,13 +43,15 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loadingCertificates, setLoadingCertificates] = useState(true);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
 
   const parseTabFromSubview = (sub: string): AccountTabKey => {
     if (sub === 'orders') return 'orders';
+    if (sub === 'addresses') return 'addresses';
     if (sub === 'certificates') return 'certificates';
     if (sub === 'wishlist' || sub === 'saved') return 'wishlist';
     if (sub === 'cart') return 'cart';
-    if (sub === 'edit-profile' || sub === 'profile' || sub === 'addresses') return 'edit-profile';
+    if (sub === 'edit-profile' || sub === 'profile') return 'edit-profile';
     return 'dashboard';
   };
 
@@ -89,6 +93,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
         console.error('Error loading certificates:', err);
       } finally {
         setLoadingCertificates(false);
+      }
+
+      try {
+        const list = await addressService.getAddresses();
+        setSavedAddresses(list);
+      } catch {
+        // Non-blocking summary fetch
       }
     };
 
@@ -181,10 +192,16 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     {
       icon: MapPin,
       label: 'Saved Addresses',
-      sub: userProfile?.shippingAddress?.city
-        ? `${userProfile.shippingAddress.city}, ${userProfile.shippingAddress.postalCode || ''}`
-        : 'Add a default shipping address',
-      onClick: () => setActiveTab('edit-profile'),
+      sub: (() => {
+        const def = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
+        if (def) {
+          return `${def.label}: ${def.city}, ${def.pincode} (${savedAddresses.length} saved)`;
+        }
+        return userProfile?.shippingAddress?.city
+          ? `${userProfile.shippingAddress.city}, ${userProfile.shippingAddress.postalCode || ''}`
+          : 'Add a default shipping address';
+      })(),
+      onClick: () => setActiveTab('addresses'),
     },
     {
       icon: Cpu,
@@ -277,6 +294,14 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
             orders={orders}
             loading={loadingOrders}
             navigate={navigate}
+          />
+        )}
+
+        {activeTab === 'addresses' && (
+          <SavedAddressesTab
+            defaultUserName={userProfile?.name || currentUser.displayName || ''}
+            defaultUserPhone={userProfile?.phone || ''}
+            onAddressesChanged={setSavedAddresses}
           />
         )}
 

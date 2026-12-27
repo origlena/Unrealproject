@@ -8,6 +8,7 @@ import {
 } from './pricing.js';
 import { getPaymentProviderName } from '../payments/index.js';
 import { lookupCouponRuleByCode, normalizeCouponCode } from './coupons.js';
+import { normalizeAddressLabel, sanitizeCoordinates } from './addresses.js';
 
 export interface RequestedOrderItem {
   itemId?: string;
@@ -18,14 +19,23 @@ export interface RequestedOrderItem {
 }
 
 export interface OrderCustomerInput {
+  savedAddressId?: string;
+  label?: string;
+  customLabel?: string;
   fullName: string;
   phone: string;
+  altPhone?: string;
   email: string;
   addressLine1: string;
   addressLine2?: string;
+  landmark?: string;
   city: string;
   state: string;
   pincode: string;
+  deliveryInstructions?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  formattedMapAddress?: string;
 }
 
 export function generateOrderNumber(): string {
@@ -330,6 +340,19 @@ export async function createServerOrder(params: {
   const customerEmail = String(params.shippingAddress.email || params.userEmail || '').trim().toLowerCase();
   const customerPhone = String(params.shippingAddress.phone || '').trim();
 
+  const coordsCheck = sanitizeCoordinates(
+    params.shippingAddress.latitude,
+    params.shippingAddress.longitude
+  );
+  const safeCoords = coordsCheck.ok
+    ? { latitude: coordsCheck.latitude, longitude: coordsCheck.longitude }
+    : { latitude: null, longitude: null };
+  const safeSavedAddressId =
+    typeof params.shippingAddress.savedAddressId === 'string' &&
+    params.shippingAddress.savedAddressId.trim()
+      ? params.shippingAddress.savedAddressId.trim().slice(0, 64)
+      : null;
+
   const orderDoc: Record<string, any> = {
     id: orderNumber,
     orderNumber,
@@ -339,14 +362,23 @@ export async function createServerOrder(params: {
     customerPhone,
     customerName: params.shippingAddress.fullName.trim(),
     shippingAddress: {
+      savedAddressId: safeSavedAddressId,
+      label: params.shippingAddress.label ? normalizeAddressLabel(params.shippingAddress.label) : null,
+      customLabel: (params.shippingAddress.customLabel || '').trim().slice(0, 40),
       fullName: params.shippingAddress.fullName.trim(),
       phone: customerPhone,
+      altPhone: (params.shippingAddress.altPhone || '').trim().slice(0, 20),
       email: customerEmail,
       addressLine1: params.shippingAddress.addressLine1.trim(),
       addressLine2: (params.shippingAddress.addressLine2 || '').trim(),
+      landmark: (params.shippingAddress.landmark || '').trim().slice(0, 120),
       city: params.shippingAddress.city.trim(),
       state: (params.shippingAddress.state || (scope === 'WB_ONLY' ? 'West Bengal' : '')).trim(),
       pincode: params.shippingAddress.pincode.trim(),
+      deliveryInstructions: (params.shippingAddress.deliveryInstructions || '').trim().slice(0, 240),
+      latitude: safeCoords.latitude,
+      longitude: safeCoords.longitude,
+      formattedMapAddress: (params.shippingAddress.formattedMapAddress || '').trim().slice(0, 320),
     },
     items: pricing.items.map((item) => ({
       // Standardized fields consumed atomically by public.finalize_paid_order RPC
