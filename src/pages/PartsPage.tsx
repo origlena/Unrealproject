@@ -5,58 +5,80 @@ import { PartCard } from '../components/shop/PartCard';
 import { EmptyState } from '../components/common/EmptyState';
 import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
+import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 
 interface PartsPageProps {
   navigate: (path: string) => void;
+  currentSearch?: string;
 }
 
-export const PartsPage: React.FC<PartsPageProps> = ({ navigate }) => {
+export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch }) => {
   const { parts, partCategories, loading, refreshing, refresh } = useCatalog();
-  const [searchQuery, setSearchQuery] = useState(() =>
-    getInitialQueryParam(window.location.search, 'q')
-  );
+  const activeSearch =
+    currentSearch !== undefined
+      ? currentSearch
+      : typeof window !== 'undefined'
+      ? window.location.search
+      : '';
+
+  const [searchQuery, setSearchQuery] = useState(() => getInitialQueryParam(activeSearch, 'q'));
   const [selectedCategory, setSelectedCategory] = useState<string>(
-    () => getInitialQueryParam(window.location.search, 'category') || 'all'
+    () => getInitialQueryParam(activeSearch, 'category') || 'all'
   );
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'newest' | 'price-low' | 'price-high'>('newest');
 
-  const urlQueryParam = getInitialQueryParam(window.location.search, 'q');
+  const urlQueryParam = getInitialQueryParam(activeSearch, 'q');
+  const urlCategoryParam = getInitialQueryParam(activeSearch, 'category');
+
   useEffect(() => {
     setSearchQuery(urlQueryParam);
   }, [urlQueryParam]);
 
+  useEffect(() => {
+    if (urlCategoryParam) {
+      setSelectedCategory(urlCategoryParam);
+    }
+  }, [urlCategoryParam]);
+
   const filteredParts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = parts.filter((part) => {
+    const q = safeString(searchQuery).trim().toLowerCase();
+    const selCatLower = safeString(selectedCategory, 'all').toLowerCase();
+    const selCatPrefixLower = selCatLower.startsWith('name:') ? selCatLower.slice(5) : '';
+
+    const list = (Array.isArray(parts) ? parts : []).filter((part) => {
+      if (!part || typeof part !== 'object') return false;
+      const nameLower = safeString(part.name).toLowerCase();
+      const shortLower = safeString(part.shortDescription).toLowerCase();
+      const catNameLower = safeString(part.categoryName).toLowerCase();
+      const skuLower = safeString(part.sku).toLowerCase();
+      const catId = safeString(part.categoryId);
+
       const matchesQuery =
         !q ||
-        part.name.toLowerCase().includes(q) ||
-        (part.shortDescription || '').toLowerCase().includes(q) ||
-        (part.categoryName || '').toLowerCase().includes(q) ||
-        (part.sku || '').toLowerCase().includes(q);
+        nameLower.includes(q) ||
+        shortLower.includes(q) ||
+        catNameLower.includes(q) ||
+        skuLower.includes(q);
 
       const matchesCategory =
         selectedCategory === 'all' ||
-        part.categoryId === selectedCategory ||
-        (selectedCategory.startsWith('name:') &&
-          (part.categoryName || '').toLowerCase() === selectedCategory.slice(5).toLowerCase()) ||
-        (part.categoryName || '').toLowerCase() === selectedCategory.toLowerCase();
+        catId === selectedCategory ||
+        (Boolean(selCatPrefixLower) && catNameLower === selCatPrefixLower) ||
+        catNameLower === selCatLower;
 
-      const matchesStock = !inStockOnly || (part.stock ?? 0) > 0;
+      const matchesStock = !inStockOnly || safeNumber(part.stock, 0) > 0;
 
       return matchesQuery && matchesCategory && matchesStock;
     });
 
     if (sortBy === 'newest') {
-      return [...list].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
+      return [...list].sort((a, b) => safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt));
     }
     if (sortBy === 'price-low') {
-      return [...list].sort((a, b) => a.price - b.price);
+      return [...list].sort((a, b) => safeNumber(a.price, 0) - safeNumber(b.price, 0));
     }
-    return [...list].sort((a, b) => b.price - a.price);
+    return [...list].sort((a, b) => safeNumber(b.price, 0) - safeNumber(a.price, 0));
   }, [parts, searchQuery, selectedCategory, inStockOnly, sortBy]);
 
   const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all' || inStockOnly);
@@ -162,7 +184,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate }) => {
             {partCategories.map((cat) => {
               const isActive =
                 selectedCategory === cat.id ||
-                selectedCategory.toLowerCase() === cat.name.toLowerCase();
+                safeString(selectedCategory).toLowerCase() === safeString(cat.name).toLowerCase();
               return (
                 <button
                   key={cat.id}
@@ -210,7 +232,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate }) => {
             ))}
           </div>
         ) : filteredParts.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 content-auto-grid">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
             {filteredParts.map((part) => (
               <PartCard
                 key={part.id}

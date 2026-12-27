@@ -27,15 +27,17 @@ import { useCatalog } from '../../context/CatalogContext';
 import { Product, Project } from '../../types';
 import { buildAuthUrl, shouldHideMobileBottomNav, shouldShowMiniCart } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
+import { safeNumber, safeString } from '../../utils/catalog';
 import { Logo } from './Logo';
 import { AnnouncementBar } from './AnnouncementBar';
 
 interface NavbarProps {
   currentPath: string;
+  currentSearch?: string;
   navigate: (path: string) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
+export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navigate }) => {
   const { currentUser, userProfile, isAdmin, logout } = useAuth();
   const { itemCount, lastAddedAt, cartToast, dismissCartToast } = useCart();
   const { totalCount: wishlistCount } = useWishlist();
@@ -84,11 +86,31 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
     };
   }, []);
 
+  useEffect(() => {
+    setMobileDrawerOpen(false);
+    setUserDropdownOpen(false);
+    setSearchFocused(false);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+    }
+  }, [currentPath, currentSearch]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.style.overflow = mobileDrawerOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileDrawerOpen]);
+
   const handleNav = (path: string) => {
-    navigate(path);
     setUserDropdownOpen(false);
     setSearchFocused(false);
     setMobileDrawerOpen(false);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+    }
+    navigate(path);
   };
 
   useEffect(() => {
@@ -100,17 +122,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
     const timer = setTimeout(() => {
       const queryLower = searchQuery.toLowerCase().trim();
       setSearchResults({
-        products: catalogProducts.filter(
+        products: (Array.isArray(catalogProducts) ? catalogProducts : []).filter(
           (p) =>
-            p.name.toLowerCase().includes(queryLower) ||
-            p.shortDescription?.toLowerCase().includes(queryLower) ||
-            p.categoryName?.toLowerCase().includes(queryLower)
+            p &&
+            (safeString(p.name).toLowerCase().includes(queryLower) ||
+              safeString(p.shortDescription).toLowerCase().includes(queryLower) ||
+              safeString(p.categoryName).toLowerCase().includes(queryLower))
         ),
-        projects: catalogProjects.filter(
+        projects: (Array.isArray(catalogProjects) ? catalogProjects : []).filter(
           (p) =>
-            p.title.toLowerCase().includes(queryLower) ||
-            p.description.toLowerCase().includes(queryLower) ||
-            p.category?.toLowerCase().includes(queryLower)
+            p &&
+            (safeString(p.title).toLowerCase().includes(queryLower) ||
+              safeString(p.description).toLowerCase().includes(queryLower) ||
+              safeString(p.category).toLowerCase().includes(queryLower))
         ),
       });
       setSearching(false);
@@ -123,8 +147,11 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
     if (e) e.preventDefault();
     const trimmed = searchQuery.trim();
     if (!trimmed) return;
-    if (searchResults.products.length > 0 && searchResults.products[0].name.toLowerCase() === trimmed.toLowerCase()) {
-      handleNav(`/product/${searchResults.products[0].slug}`);
+    if (
+      searchResults.products.length > 0 &&
+      safeString(searchResults.products[0].name).toLowerCase() === trimmed.toLowerCase()
+    ) {
+      handleNav(`/product/${safeString(searchResults.products[0].slug)}`);
       setSearchQuery('');
       return;
     }
@@ -141,16 +168,23 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
     <span className="absolute bottom-0 left-3 right-3 h-[2.5px] bg-[#0B5D2A] rounded-t-full" />
   );
 
+  const activeSearch =
+    currentSearch !== undefined
+      ? currentSearch
+      : typeof window !== 'undefined'
+      ? window.location.search
+      : '';
+
   const isKitsActive =
     currentPath.startsWith('/kits') ||
     currentPath.startsWith('/projects') ||
-    (currentPath === '/shop' && !window.location.search.includes('tab=parts'));
+    (currentPath === '/shop' && !activeSearch.includes('tab=parts'));
 
   const isPartsActive =
     currentPath.startsWith('/parts') ||
     currentPath.startsWith('/products') ||
     currentPath.startsWith('/product/') ||
-    (currentPath === '/shop' && window.location.search.includes('tab=parts'));
+    (currentPath === '/shop' && activeSearch.includes('tab=parts'));
 
   const quickTags = ['Arduino', 'ESP32', 'Sensors', 'Robotics', 'Modules'];
 
@@ -521,7 +555,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                                   </div>
                                 </div>
                                 <span className="text-xs font-bold text-[#0B5D2A] tabular-nums shrink-0 ml-2">
-                                  {prod.currency || '₹'}{prod.price.toLocaleString('en-IN')}
+                                  {prod.currency || '₹'}{safeNumber(prod.price, 0).toLocaleString('en-IN')}
                                 </span>
                               </button>
                             ))}

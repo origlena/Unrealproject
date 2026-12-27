@@ -5,8 +5,9 @@ import {
   storeList,
   storeUpdate,
 } from '../lib/supabaseStore';
-import { Project } from '../types';
+import { DifficultyLevel, Project, ProjectStatus } from '../types';
 import { SwrCache } from '../utils/catalogCache';
+import { safeString, safeTimestampMs } from '../utils/catalog';
 
 const PROJECTS = 'projects';
 const publishedProjectsCache = new SwrCache<Project[]>({
@@ -14,66 +15,69 @@ const publishedProjectsCache = new SwrCache<Project[]>({
   staleMs: 5 * 60_000,
 });
 
-const mapProject = (data: Record<string, any>): Project => ({
-  id: data.id || '',
-  title: data.title || '',
-  slug: data.slug || data.id || '',
-  shortDescription: data.shortDescription || '',
-  description: data.description || '',
-  coverImage: data.coverImage || data.thumbnail || '',
-  gallery: Array.isArray(data.gallery) ? data.gallery : [],
-  difficulty: data.difficulty || 'Beginner',
-  estimatedBuildTime: data.estimatedBuildTime || data.estimatedTime || '',
-  targetAge: data.targetAge || data.recommendedAge || '',
-  category: data.category || '',
-  price: typeof data.price === 'number' ? data.price : 1999,
-  compareAtPrice: data.compareAtPrice || data.originalPrice,
-  originalPrice: data.originalPrice || data.compareAtPrice,
-  stock: typeof data.stock === 'number' ? data.stock : 10,
-  sku: data.sku || '',
-  kitContents: Array.isArray(data.kitContents)
-    ? data.kitContents
-    : Array.isArray(data.requiredComponents)
-    ? data.requiredComponents.map((c: any) => ({
-        name: c.name || '',
-        quantity: c.quantity || 1,
-        description: c.description || '',
-        isIncluded: c.isRequired !== false,
-      }))
-    : [],
-  specifications: Array.isArray(data.specifications)
-    ? data.specifications
-    : data.specifications && typeof data.specifications === 'object'
-    ? Object.entries(data.specifications).map(([label, value]) => ({
-        label,
-        value: String(value),
-      }))
-    : [],
-  learningObjectives: Array.isArray(data.learningObjectives) ? data.learningObjectives : [],
-  concepts: Array.isArray(data.concepts) ? data.concepts : [],
-  skills: Array.isArray(data.skills) ? data.skills : [],
-  requiredComponents: Array.isArray(data.requiredComponents) ? data.requiredComponents : [],
-  optionalComponents: Array.isArray(data.optionalComponents) ? data.optionalComponents : [],
-  safetyNotes: data.safetyNotes || '',
-  buildSteps: Array.isArray(data.buildSteps) ? data.buildSteps : [],
-  wiringInformation: data.wiringInformation || {},
-  code: data.code || null,
-  testingInstructions: data.testingInstructions || {},
-  troubleshooting: Array.isArray(data.troubleshooting) ? data.troubleshooting : [],
-  labEnabled: Boolean(data.labEnabled),
-  modules: Array.isArray(data.modules) ? data.modules : [],
-  metaTitle: data.metaTitle || '',
-  metaDescription: data.metaDescription || '',
-  status: data.status || 'draft',
-  thumbnail: data.thumbnail || data.coverImage || '',
-  estimatedTime: data.estimatedTime || data.estimatedBuildTime || '',
-  recommendedAge: data.recommendedAge || data.targetAge || '',
-  components: Array.isArray(data.components) ? data.components : [],
-  productId: data.productId || '',
-  featured: Boolean(data.featured),
-  createdAt: data.createdAt || new Date().toISOString(),
-  updatedAt: data.updatedAt || new Date().toISOString(),
-});
+const mapProject = (raw: Record<string, any>): Project => {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  return {
+    id: safeString(data.id),
+    title: safeString(data.title, 'Project Kit'),
+    slug: safeString(data.slug) || safeString(data.id),
+    shortDescription: safeString(data.shortDescription),
+    description: safeString(data.description),
+    coverImage: safeString(data.coverImage) || safeString(data.thumbnail),
+    gallery: Array.isArray(data.gallery) ? data.gallery.filter((x) => typeof x === 'string') : [],
+    difficulty: (safeString(data.difficulty, 'Beginner') as DifficultyLevel) || 'Beginner',
+    estimatedBuildTime: safeString(data.estimatedBuildTime) || safeString(data.estimatedTime),
+    targetAge: safeString(data.targetAge) || safeString(data.recommendedAge),
+    category: safeString(data.category),
+    price: typeof data.price === 'number' && Number.isFinite(data.price) ? data.price : 1999,
+    compareAtPrice: data.compareAtPrice || data.originalPrice,
+    originalPrice: data.originalPrice || data.compareAtPrice,
+    stock: typeof data.stock === 'number' && Number.isFinite(data.stock) ? data.stock : 10,
+    sku: safeString(data.sku),
+    kitContents: Array.isArray(data.kitContents)
+      ? data.kitContents
+      : Array.isArray(data.requiredComponents)
+      ? data.requiredComponents.map((c: any) => ({
+          name: safeString(c?.name),
+          quantity: Number(c?.quantity) || 1,
+          description: safeString(c?.description),
+          isIncluded: c?.isRequired !== false,
+        }))
+      : [],
+    specifications: Array.isArray(data.specifications)
+      ? data.specifications
+      : data.specifications && typeof data.specifications === 'object'
+      ? Object.entries(data.specifications).map(([label, value]) => ({
+          label,
+          value: safeString(value),
+        }))
+      : [],
+    learningObjectives: Array.isArray(data.learningObjectives) ? data.learningObjectives : [],
+    concepts: Array.isArray(data.concepts) ? data.concepts : [],
+    skills: Array.isArray(data.skills) ? data.skills : [],
+    requiredComponents: Array.isArray(data.requiredComponents) ? data.requiredComponents : [],
+    optionalComponents: Array.isArray(data.optionalComponents) ? data.optionalComponents : [],
+    safetyNotes: safeString(data.safetyNotes),
+    buildSteps: Array.isArray(data.buildSteps) ? data.buildSteps : [],
+    wiringInformation: data.wiringInformation || {},
+    code: data.code || null,
+    testingInstructions: data.testingInstructions || {},
+    troubleshooting: Array.isArray(data.troubleshooting) ? data.troubleshooting : [],
+    labEnabled: Boolean(data.labEnabled),
+    modules: Array.isArray(data.modules) ? data.modules : [],
+    metaTitle: safeString(data.metaTitle),
+    metaDescription: safeString(data.metaDescription),
+    status: (safeString(data.status, 'draft') as ProjectStatus) || 'draft',
+    thumbnail: safeString(data.thumbnail) || safeString(data.coverImage),
+    estimatedTime: safeString(data.estimatedTime) || safeString(data.estimatedBuildTime),
+    recommendedAge: safeString(data.recommendedAge) || safeString(data.targetAge),
+    components: Array.isArray(data.components) ? data.components : [],
+    productId: safeString(data.productId),
+    featured: Boolean(data.featured),
+    createdAt: safeString(data.createdAt) || new Date().toISOString(),
+    updatedAt: safeString(data.updatedAt) || new Date().toISOString(),
+  };
+};
 
 export const projectService = {
   getCachedPublishedProjects(): Project[] | null {
@@ -94,10 +98,12 @@ export const projectService = {
     try {
       return await publishedProjectsCache.getOrFetch(
         async () => {
-          const list = (await storeList(PROJECTS))
+          const rows = await storeList(PROJECTS);
+          const list = (Array.isArray(rows) ? rows : [])
+            .filter((row) => Boolean(row && typeof row === 'object'))
             .map(mapProject)
             .filter((p) => p.status === 'published');
-          return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          return list.sort((a, b) => safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt));
         },
         { force: options?.forceRefresh }
       );

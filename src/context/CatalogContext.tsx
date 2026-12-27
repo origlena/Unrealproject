@@ -80,10 +80,26 @@ interface CatalogContextValue {
 const CatalogContext = createContext<CatalogContextValue | undefined>(undefined);
 
 export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const initialSession = useMemo(() => readSessionSnapshot(), []);
-  const initialMemoryProducts = productService.getCachedPublishedProducts();
-  const initialMemoryProjects = projectService.getCachedPublishedProjects();
-  const initialMemoryCategories = categoryService.getCachedCategories();
+  const initialSnapshotRef = useRef<{
+    session: ReturnType<typeof readSessionSnapshot>;
+    products: Product[] | null;
+    projects: Project[] | null;
+    categories: Category[] | null;
+  } | null>(null);
+
+  if (!initialSnapshotRef.current) {
+    initialSnapshotRef.current = {
+      session: readSessionSnapshot(),
+      products: productService.getCachedPublishedProducts(),
+      projects: projectService.getCachedPublishedProjects(),
+      categories: categoryService.getCachedCategories(),
+    };
+  }
+
+  const initialSession = initialSnapshotRef.current.session;
+  const initialMemoryProducts = initialSnapshotRef.current.products;
+  const initialMemoryProjects = initialSnapshotRef.current.projects;
+  const initialMemoryCategories = initialSnapshotRef.current.categories;
 
   const [products, setProducts] = useState<Product[]>(
     () => initialMemoryProducts || initialSession?.products || []
@@ -101,6 +117,15 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [loading, setLoading] = useState<boolean>(() => !hasInitialData);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const inFlightRef = useRef<Promise<void> | null>(null);
+  const didInitRef = useRef<boolean>(false);
+  const isMountedRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const refresh = useCallback(async (force = false) => {
     if (inFlightRef.current && !force) {
@@ -109,22 +134,32 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const task = (async () => {
       try {
-        setRefreshing(true);
+        if (isMountedRef.current) {
+          setRefreshing(true);
+        }
         const [prodList, projList, catList] = await Promise.all([
           productService.getPublishedProducts({ forceRefresh: force }),
           projectService.getPublishedProjects({ forceRefresh: force }),
           categoryService.getCategories({ forceRefresh: force }),
         ]);
 
-        setProducts(prodList);
-        setProjects(projList);
-        setCategories(catList);
-        writeSessionSnapshot(prodList, projList, catList);
+        if (isMountedRef.current) {
+          setProducts(Array.isArray(prodList) ? prodList : []);
+          setProjects(Array.isArray(projList) ? projList : []);
+          setCategories(Array.isArray(catList) ? catList : []);
+        }
+        writeSessionSnapshot(
+          Array.isArray(prodList) ? prodList : [],
+          Array.isArray(projList) ? projList : [],
+          Array.isArray(catList) ? catList : []
+        );
       } catch (error) {
         console.error('Catalog refresh failed:', error);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (isMountedRef.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
         inFlightRef.current = null;
       }
     })();
@@ -134,13 +169,16 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   useEffect(() => {
-    // Revalidate in background if we already rendered cached data, or load initially
-    if (!initialSession?.isFresh || !initialMemoryProducts || !initialMemoryProjects) {
+    if (didInitRef.current) return;
+    didInitRef.current = true;
+
+    const snap = initialSnapshotRef.current;
+    if (!snap?.session?.isFresh || !snap.products || !snap.projects) {
       void refresh(false);
     } else {
       setLoading(false);
     }
-  }, [initialMemoryProducts, initialMemoryProjects, initialSession?.isFresh, refresh]);
+  }, [refresh]);
 
   const classified = useMemo(
     () => classifyCatalog(products, projects, categories),

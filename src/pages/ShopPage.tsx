@@ -5,9 +5,11 @@ import { KitCard } from '../components/shop/KitCard';
 import { PartCard } from '../components/shop/PartCard';
 import { EmptyState } from '../components/common/EmptyState';
 import { getInitialQueryParam } from '../utils/storefront';
+import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 
 interface ShopPageProps {
   navigate: (path: string) => void;
+  currentSearch?: string;
 }
 
 type ShopTab = 'kits' | 'parts';
@@ -17,19 +19,22 @@ function resolveTabFromSearch(search: string): ShopTab {
   return param === 'parts' ? 'parts' : 'kits';
 }
 
-export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
+export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) => {
   const { kits, parts, partCategories, kitCategories, loading, refreshing, refresh } = useCatalog();
-  const [activeTab, setActiveTab] = useState<ShopTab>(() =>
-    resolveTabFromSearch(window.location.search)
-  );
-  const [searchQuery, setSearchQuery] = useState(() =>
-    getInitialQueryParam(window.location.search, 'q')
-  );
+  const activeSearch =
+    currentSearch !== undefined
+      ? currentSearch
+      : typeof window !== 'undefined'
+      ? window.location.search
+      : '';
+
+  const [activeTab, setActiveTab] = useState<ShopTab>(() => resolveTabFromSearch(activeSearch));
+  const [searchQuery, setSearchQuery] = useState(() => getInitialQueryParam(activeSearch, 'q'));
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'price-low' | 'price-high'>('newest');
 
-  const urlQueryParam = getInitialQueryParam(window.location.search, 'q');
-  const urlTabParam = getInitialQueryParam(window.location.search, 'tab');
+  const urlQueryParam = getInitialQueryParam(activeSearch, 'q');
+  const urlTabParam = getInitialQueryParam(activeSearch, 'tab');
 
   useEffect(() => {
     setSearchQuery(urlQueryParam);
@@ -37,15 +42,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
 
   useEffect(() => {
     if (urlTabParam === 'kits' || urlTabParam === 'parts') {
-      setActiveTab(urlTabParam);
-      setSelectedCategory('all');
+      setActiveTab((prev) => {
+        if (prev !== urlTabParam) {
+          setSelectedCategory('all');
+        }
+        return urlTabParam;
+      });
     }
   }, [urlTabParam]);
 
   const handleSwitchTab = (tab: ShopTab) => {
     setActiveTab(tab);
     setSelectedCategory('all');
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(activeSearch);
     params.set('tab', tab);
     if (searchQuery.trim()) {
       params.set('q', searchQuery.trim());
@@ -57,61 +66,67 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
   };
 
   const filteredKits = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = kits.filter((kit) => {
+    const q = safeString(searchQuery).trim().toLowerCase();
+    const selCatLower = safeString(selectedCategory, 'all').toLowerCase();
+
+    const list = (Array.isArray(kits) ? kits : []).filter((kit) => {
+      if (!kit || typeof kit !== 'object') return false;
       const matchesQ =
         !q ||
-        kit.title.toLowerCase().includes(q) ||
-        kit.shortDescription.toLowerCase().includes(q) ||
-        kit.category.toLowerCase().includes(q) ||
-        kit.tags.some((t) => t.toLowerCase().includes(q));
+        safeString(kit.title).toLowerCase().includes(q) ||
+        safeString(kit.shortDescription).toLowerCase().includes(q) ||
+        safeString(kit.category).toLowerCase().includes(q) ||
+        (Array.isArray(kit.tags) && kit.tags.some((t) => safeString(t).toLowerCase().includes(q)));
 
       const matchesCat =
-        selectedCategory === 'all' ||
-        kit.category.toLowerCase() === selectedCategory.toLowerCase();
+        selectedCategory === 'all' || safeString(kit.category).toLowerCase() === selCatLower;
 
       return matchesQ && matchesCat;
     });
 
     if (sortBy === 'price-low') {
-      return [...list].sort((a, b) => (a.price ?? 999999) - (b.price ?? 999999));
+      return [...list].sort(
+        (a, b) => safeNumber(a.price, 999999) - safeNumber(b.price, 999999)
+      );
     }
     if (sortBy === 'price-high') {
-      return [...list].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
+      return [...list].sort((a, b) => safeNumber(b.price, 0) - safeNumber(a.price, 0));
     }
-    return [...list].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    return [...list].sort((a, b) => safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt));
   }, [kits, searchQuery, selectedCategory, sortBy]);
 
   const filteredParts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = parts.filter((part) => {
+    const q = safeString(searchQuery).trim().toLowerCase();
+    const selCatLower = safeString(selectedCategory, 'all').toLowerCase();
+    const selCatPrefixLower = selCatLower.startsWith('name:') ? selCatLower.slice(5) : '';
+
+    const list = (Array.isArray(parts) ? parts : []).filter((part) => {
+      if (!part || typeof part !== 'object') return false;
+      const catNameLower = safeString(part.categoryName).toLowerCase();
+      const catId = safeString(part.categoryId);
+
       const matchesQ =
         !q ||
-        part.name.toLowerCase().includes(q) ||
-        (part.shortDescription || '').toLowerCase().includes(q) ||
-        (part.categoryName || '').toLowerCase().includes(q);
+        safeString(part.name).toLowerCase().includes(q) ||
+        safeString(part.shortDescription).toLowerCase().includes(q) ||
+        catNameLower.includes(q);
 
       const matchesCat =
         selectedCategory === 'all' ||
-        part.categoryId === selectedCategory ||
-        (selectedCategory.startsWith('name:') &&
-          (part.categoryName || '').toLowerCase() === selectedCategory.slice(5).toLowerCase()) ||
-        (part.categoryName || '').toLowerCase() === selectedCategory.toLowerCase();
+        catId === selectedCategory ||
+        (Boolean(selCatPrefixLower) && catNameLower === selCatPrefixLower) ||
+        catNameLower === selCatLower;
 
       return matchesQ && matchesCat;
     });
 
     if (sortBy === 'price-low') {
-      return [...list].sort((a, b) => a.price - b.price);
+      return [...list].sort((a, b) => safeNumber(a.price, 0) - safeNumber(b.price, 0));
     }
     if (sortBy === 'price-high') {
-      return [...list].sort((a, b) => b.price - a.price);
+      return [...list].sort((a, b) => safeNumber(b.price, 0) - safeNumber(a.price, 0));
     }
-    return [...list].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    return [...list].sort((a, b) => safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt));
   }, [parts, searchQuery, selectedCategory, sortBy]);
 
   const activeCategories = activeTab === 'kits' ? kitCategories : partCategories;
@@ -290,7 +305,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
           </div>
         ) : activeTab === 'kits' ? (
           filteredKits.length > 0 ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 content-auto-grid">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {filteredKits.map((kit) => (
                 <KitCard key={kit.key} kit={kit} navigate={navigate} />
               ))}

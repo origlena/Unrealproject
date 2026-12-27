@@ -2,7 +2,7 @@ import React, { memo, useState } from 'react';
 import { Cpu, Minus, Package, Plus } from 'lucide-react';
 import { Product } from '../../types';
 import { useCart } from '../../context/CartContext';
-import { extractProductSpecs } from '../../utils/catalog';
+import { extractProductSpecs, safeNumber, safeString } from '../../utils/catalog';
 import { computeDiscountPercent } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
 import { WishlistButton } from '../common/WishlistButton';
@@ -16,16 +16,26 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
   const { items, addToCart, updateQuantity } = useCart();
   const [imgError, setImgError] = useState(false);
 
+  const safeName = safeString(product?.name, 'Hardware Component');
+  const safeSlug = safeString(product?.slug || product?.id);
+  const safeCategory = safeString(product?.categoryName);
+  const safeCurrency = safeString(product?.currency, '₹') || '₹';
+  const safePrice = Math.max(0, safeNumber(product?.price, 0));
+  const safeCompareAt =
+    product?.compareAtPrice !== undefined && product?.compareAtPrice !== null
+      ? safeNumber(product.compareAtPrice, 0)
+      : undefined;
+
   const cartItem = items.find((i) => i.product.id === product.id);
   const currentQty = cartItem?.quantity || 0;
-  const maxStock = Math.max(0, Math.floor(Number(product.stock) || 0));
+  const maxStock = Math.max(0, Math.floor(safeNumber(product?.stock, 0)));
   const isOutOfStock = maxStock <= 0;
-  const isLowStock = maxStock > 0 && maxStock <= (product.lowStockThreshold || 5);
+  const isLowStock = maxStock > 0 && maxStock <= safeNumber(product?.lowStockThreshold, 5);
 
-  const discountPercent = computeDiscountPercent(product.price, product.compareAtPrice);
-  const hasDiscount = discountPercent > 0;
+  const discountPercent = computeDiscountPercent(safePrice, safeCompareAt);
+  const hasDiscount = discountPercent > 0 && typeof safeCompareAt === 'number' && safeCompareAt > safePrice;
   const specs = extractProductSpecs(product, 2);
-  const detailPath = `/product/${product.slug}`;
+  const detailPath = `/product/${safeSlug}`;
 
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -48,7 +58,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
   return (
     <article
       id={`part-card-${product.id}`}
-      onClick={() => onView(product.slug)}
+      onClick={() => onView(safeSlug)}
       {...getPrefetchHandlers(detailPath)}
       className="group flex flex-col bg-white rounded-2xl border border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:shadow-[0_10px_28px_rgba(6,44,21,0.08)] active:scale-[0.985] transition-[border-color,box-shadow,transform] duration-150 overflow-hidden cursor-pointer h-full"
     >
@@ -57,7 +67,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
         {product.thumbnail && !imgError ? (
           <img
             src={product.thumbnail}
-            alt={product.name}
+            alt={safeName}
             onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
             referrerPolicy="no-referrer"
@@ -67,16 +77,16 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
         ) : (
           <div className="w-full h-full technical-grid flex flex-col items-center justify-center p-4 text-center gap-1.5">
             <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8E4] flex items-center justify-center text-[#0B5D2A]">
-              {product.categoryName?.toLowerCase().includes('mcu') ||
-              product.name.toLowerCase().includes('esp') ||
-              product.name.toLowerCase().includes('arduino') ? (
+              {safeCategory.toLowerCase().includes('mcu') ||
+              safeName.toLowerCase().includes('esp') ||
+              safeName.toLowerCase().includes('arduino') ? (
                 <Cpu className="w-5 h-5" />
               ) : (
                 <Package className="w-5 h-5" />
               )}
             </div>
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A948E]">
-              {product.categoryName || 'Component'}
+              {safeCategory || 'Component'}
             </span>
           </div>
         )}
@@ -99,7 +109,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
           <WishlistButton
             type="product"
             id={product.id}
-            itemTitle={product.name}
+            itemTitle={safeName}
             size="sm"
             className="bg-white/95 border border-[#E2E8E4] text-[#5A655E]"
           />
@@ -109,7 +119,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
       {/* Dense Body */}
       <div className="flex flex-col flex-1 p-3 sm:p-3.5 gap-1.5">
         <h3 className="text-[13px] sm:text-sm font-bold text-[#111814] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#0B5D2A] transition-colors">
-          {product.name}
+          {safeName}
         </h3>
 
         {/* Technical Spec Pills */}
@@ -126,7 +136,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
           </div>
         ) : (
           <p className="text-[11px] text-[#5A655E] line-clamp-1 min-h-[20px]">
-            {product.shortDescription || product.categoryName || 'Tested electronic part'}
+            {safeString(product.shortDescription) || safeCategory || 'Tested electronic part'}
           </p>
         )}
 
@@ -135,13 +145,13 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5 flex-wrap">
               <span className="text-sm sm:text-[15px] font-mono font-extrabold text-[#111814] tabular-nums leading-none">
-                {product.currency || '₹'}
-                {product.price.toLocaleString('en-IN')}
+                {safeCurrency}
+                {safePrice.toLocaleString('en-IN')}
               </span>
               {hasDiscount && (
                 <span className="text-[10px] font-mono text-[#8A948E] line-through tabular-nums leading-none">
-                  {product.currency || '₹'}
-                  {product.compareAtPrice!.toLocaleString('en-IN')}
+                  {safeCurrency}
+                  {safeCompareAt.toLocaleString('en-IN')}
                 </span>
               )}
             </div>

@@ -1,6 +1,6 @@
 import React, { memo, useState } from 'react';
 import { ArrowRight, Check, Clock, Cpu, ShoppingBag, Sparkles } from 'lucide-react';
-import { KitCatalogEntry } from '../../utils/catalog';
+import { KitCatalogEntry, safeOptionalNumber, safeTimestampMs } from '../../utils/catalog';
 import { useCart } from '../../context/CartContext';
 import { computeDiscountPercent } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
@@ -19,13 +19,18 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
   const detailPath =
     kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`;
 
-  const discountPercent = computeDiscountPercent(kit.price, kit.compareAtPrice);
-  const hasDiscount = discountPercent > 0;
-  const stockCount = typeof kit.stock === 'number' ? kit.stock : null;
+  const safePrice = safeOptionalNumber(kit.price);
+  const safeCompareAt = safeOptionalNumber(kit.compareAtPrice);
+  const discountPercent = computeDiscountPercent(safePrice, safeCompareAt);
+  const hasDiscount =
+    discountPercent > 0 &&
+    safePrice !== undefined &&
+    safeCompareAt !== undefined &&
+    safeCompareAt > safePrice;
+  const stockCount = typeof kit.stock === 'number' && Number.isFinite(kit.stock) ? kit.stock : null;
   const isOutOfStock = stockCount !== null && stockCount <= 0;
-  const isNew = Boolean(
-    kit.createdAt && Date.now() - new Date(kit.createdAt).getTime() <= 30 * 24 * 60 * 60 * 1000
-  );
+  const createdMs = safeTimestampMs(kit.createdAt);
+  const isNew = Boolean(createdMs > 0 && Date.now() - createdMs <= 30 * 24 * 60 * 60 * 1000);
 
   const topLeftBadge = kit.featured
     ? { label: 'Complete Kit', className: 'bg-[#0B5D2A] text-white' }
@@ -126,14 +131,14 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
         {/* Price + Action Bar */}
         <div className="pt-2.5 mt-auto space-y-2 border-t border-[#F0F3F1]">
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            {kit.price !== undefined ? (
+            {safePrice !== undefined ? (
               <>
                 <span className="text-sm sm:text-base font-mono font-extrabold text-[#111814] tabular-nums leading-none">
-                  ₹{kit.price.toLocaleString('en-IN')}
+                  ₹{safePrice.toLocaleString('en-IN')}
                 </span>
-                {hasDiscount && kit.compareAtPrice && (
+                {hasDiscount && safeCompareAt !== undefined && (
                   <span className="text-[11px] font-mono text-[#8A948E] line-through tabular-nums leading-none">
-                    ₹{kit.compareAtPrice.toLocaleString('en-IN')}
+                    ₹{safeCompareAt.toLocaleString('en-IN')}
                   </span>
                 )}
                 {hasDiscount && (

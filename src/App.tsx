@@ -10,6 +10,7 @@ import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { MobileMiniCartBar } from './components/common/MobileMiniCartBar';
 import { WhatsAppFab } from './components/common/WhatsAppFab';
 import { PageSkeleton } from './components/common/PageSkeleton';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { shouldHideMobileBottomNav, shouldShowMiniCart } from './utils/storefront';
 
 // Core first-paint route (eagerly loaded for instant /)
@@ -134,6 +135,13 @@ export function AppContent() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+    }
+  }, [currentPath, currentSearch]);
+
   const navigate = useCallback((path: string, options?: NavigateOptions) => {
     const nextPathname = normalizePathname(path);
     const qIdx = path.indexOf('?');
@@ -149,7 +157,7 @@ export function AppContent() {
     }
     setCurrentPath(nextPathname);
     setCurrentSearch(nextSearch);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const getFallbackVariant = (): 'default' | 'grid' | 'detail' | 'checkout' | 'account' | 'admin' => {
@@ -175,15 +183,15 @@ export function AppContent() {
 
     // 2. Dual Storefronts: /kits, /parts, /shop
     if (path === '/kits') {
-      return <KitsPage navigate={navigate} />;
+      return <KitsPage navigate={navigate} currentSearch={currentSearch} />;
     }
 
     if (path === '/parts') {
-      return <PartsPage navigate={navigate} />;
+      return <PartsPage navigate={navigate} currentSearch={currentSearch} />;
     }
 
     if (path === '/shop') {
-      return <ShopPage navigate={navigate} />;
+      return <ShopPage navigate={navigate} currentSearch={currentSearch} />;
     }
 
     // 3. Product Detail: /products/:slug or /product/:slug
@@ -454,15 +462,17 @@ export function AppContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F7F6] text-[#111814] font-sans antialiased selection:bg-[#0B5D2A]/15 selection:text-[#111814]">
-      <Header currentPath={currentPath} navigate={navigate} />
+      <Header currentPath={currentPath} currentSearch={currentSearch} navigate={navigate} />
       <main
         className={`flex-1 md:pb-0 ${
           hideBottomNav ? 'pb-0' : miniCartVisible ? 'pb-[136px]' : 'pb-[68px]'
         }`}
       >
-        <Suspense fallback={<PageSkeleton variant={getFallbackVariant()} />}>
-          {renderRoute()}
-        </Suspense>
+        <ErrorBoundary resetKey={`${currentPath}${currentSearch}`} onGoHome={() => navigate('/')}>
+          <Suspense fallback={<PageSkeleton variant={getFallbackVariant()} />}>
+            {renderRoute()}
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <Footer navigate={navigate} />
       <WhatsAppFab currentPath={currentPath} navigate={navigate} />

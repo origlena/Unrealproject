@@ -5,47 +5,64 @@ import { KitCard } from '../components/shop/KitCard';
 import { EmptyState } from '../components/common/EmptyState';
 import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
+import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 
 interface KitsPageProps {
   navigate: (path: string) => void;
+  currentSearch?: string;
 }
 
-export const KitsPage: React.FC<KitsPageProps> = ({ navigate }) => {
+export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch }) => {
   const { kits, kitCategories, loading, refreshing, refresh } = useCatalog();
-  const [searchQuery, setSearchQuery] = useState(() =>
-    getInitialQueryParam(window.location.search, 'q')
-  );
+  const activeSearch =
+    currentSearch !== undefined
+      ? currentSearch
+      : typeof window !== 'undefined'
+      ? window.location.search
+      : '';
+
+  const [searchQuery, setSearchQuery] = useState(() => getInitialQueryParam(activeSearch, 'q'));
   const [selectedCategory, setSelectedCategory] = useState<string>(
-    () => getInitialQueryParam(window.location.search, 'category') || 'all'
+    () => getInitialQueryParam(activeSearch, 'category') || 'all'
   );
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'featured' | 'newest' | 'price-low' | 'price-high'>(
     'featured'
   );
 
-  const urlQueryParam = getInitialQueryParam(window.location.search, 'q');
+  const urlQueryParam = getInitialQueryParam(activeSearch, 'q');
+  const urlCategoryParam = getInitialQueryParam(activeSearch, 'category');
+
   useEffect(() => {
     setSearchQuery(urlQueryParam);
   }, [urlQueryParam]);
 
+  useEffect(() => {
+    if (urlCategoryParam) {
+      setSelectedCategory(urlCategoryParam);
+    }
+  }, [urlCategoryParam]);
+
   const filteredKits = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = kits.filter((kit) => {
+    const q = safeString(searchQuery).trim().toLowerCase();
+    const selCatLower = safeString(selectedCategory, 'all').toLowerCase();
+    const selDiffLower = safeString(selectedDifficulty, 'all').toLowerCase();
+
+    const list = (Array.isArray(kits) ? kits : []).filter((kit) => {
+      if (!kit || typeof kit !== 'object') return false;
       const matchesQuery =
         !q ||
-        kit.title.toLowerCase().includes(q) ||
-        kit.shortDescription.toLowerCase().includes(q) ||
-        kit.description.toLowerCase().includes(q) ||
-        kit.category.toLowerCase().includes(q) ||
-        kit.tags.some((t) => t.toLowerCase().includes(q));
+        safeString(kit.title).toLowerCase().includes(q) ||
+        safeString(kit.shortDescription).toLowerCase().includes(q) ||
+        safeString(kit.description).toLowerCase().includes(q) ||
+        safeString(kit.category).toLowerCase().includes(q) ||
+        (Array.isArray(kit.tags) && kit.tags.some((t) => safeString(t).toLowerCase().includes(q)));
 
       const matchesCategory =
-        selectedCategory === 'all' ||
-        kit.category.toLowerCase() === selectedCategory.toLowerCase();
+        selectedCategory === 'all' || safeString(kit.category).toLowerCase() === selCatLower;
 
       const matchesDifficulty =
-        selectedDifficulty === 'all' ||
-        kit.difficulty.toLowerCase() === selectedDifficulty.toLowerCase();
+        selectedDifficulty === 'all' || safeString(kit.difficulty).toLowerCase() === selDiffLower;
 
       return matchesQuery && matchesCategory && matchesDifficulty;
     });
@@ -53,18 +70,18 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate }) => {
     if (sortBy === 'featured') {
       return [...list].sort((a, b) => {
         if (a.featured !== b.featured) return a.featured ? -1 : 1;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        return safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt);
       });
     }
     if (sortBy === 'newest') {
-      return [...list].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
+      return [...list].sort((a, b) => safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt));
     }
     if (sortBy === 'price-low') {
-      return [...list].sort((a, b) => (a.price ?? 999999) - (b.price ?? 999999));
+      return [...list].sort(
+        (a, b) => safeNumber(a.price, 999999) - safeNumber(b.price, 999999)
+      );
     }
-    return [...list].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
+    return [...list].sort((a, b) => safeNumber(b.price, 0) - safeNumber(a.price, 0));
   }, [kits, searchQuery, selectedCategory, selectedDifficulty, sortBy]);
 
   const hasFilters = Boolean(
@@ -170,7 +187,8 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate }) => {
             </button>
 
             {kitCategories.map((cat) => {
-              const isActive = selectedCategory.toLowerCase() === cat.name.toLowerCase();
+              const isActive =
+                safeString(selectedCategory).toLowerCase() === safeString(cat.name).toLowerCase();
               return (
                 <button
                   key={cat.id}
@@ -218,7 +236,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate }) => {
             ))}
           </div>
         ) : filteredKits.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 content-auto-grid">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {filteredKits.map((kit) => (
               <KitCard key={kit.key} kit={kit} navigate={navigate} />
             ))}

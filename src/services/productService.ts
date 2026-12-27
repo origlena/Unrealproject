@@ -7,6 +7,15 @@ import {
 } from '../lib/supabaseStore';
 import { Product, ProductStatus, DifficultyLevel } from '../types';
 import { SwrCache } from '../utils/catalogCache';
+import {
+  normalizeSpecs,
+  normalizeTags,
+  safeNumber,
+  safeOptionalNumber,
+  safeString,
+  safeStringArray,
+  safeTimestampMs,
+} from '../utils/catalog';
 
 const PRODUCTS = 'products';
 const publishedProductsCache = new SwrCache<Product[]>({
@@ -14,49 +23,63 @@ const publishedProductsCache = new SwrCache<Product[]>({
   staleMs: 5 * 60_000,
 });
 
-const mapProduct = (data: Record<string, any>): Product => ({
-  id: data.id || '',
-  name: data.name || '',
-  slug: data.slug || data.id || '',
-  shortDescription: data.shortDescription || '',
-  description: data.description || '',
-  price: Number(data.price) || 0,
-  compareAtPrice: data.compareAtPrice ? Number(data.compareAtPrice) : undefined,
-  costPrice: data.costPrice ? Number(data.costPrice) : undefined,
-  lowStockThreshold: data.lowStockThreshold ? Number(data.lowStockThreshold) : 5,
-  currency: data.currency || '₹',
-  images: Array.isArray(data.images) ? data.images : [],
-  thumbnail: data.thumbnail || (Array.isArray(data.images) && data.images[0]) || '',
-  categoryId: data.categoryId || '',
-  categoryName: data.categoryName || '',
-  stock: typeof data.stock === 'number' ? data.stock : 0,
-  sku: data.sku || '',
-  status: (data.status as ProductStatus) || 'draft',
-  difficulty: (data.difficulty as DifficultyLevel) || 'Beginner',
-  estimatedBuildTime: data.estimatedBuildTime || '',
-  recommendedClass: data.recommendedClass || '',
-  learningOutcomes: Array.isArray(data.learningOutcomes) ? data.learningOutcomes : [],
-  includedItems: Array.isArray(data.includedItems) ? data.includedItems : [],
-  projectId: data.projectId || '',
-  linkedProjectSlug: data.linkedProjectSlug || '',
-  productType: data.productType || data.product_type || undefined,
-  product_type: data.product_type || data.productType || undefined,
-  specs: Array.isArray(data.specs) ? data.specs : undefined,
-  tags: Array.isArray(data.tags) ? data.tags : undefined,
-  featured: Boolean(data.featured),
-  createdAt: data.createdAt || new Date().toISOString(),
-  updatedAt: data.updatedAt || new Date().toISOString(),
-});
+const mapProduct = (raw: Record<string, any>): Product => {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const images = Array.isArray(data.images)
+    ? data.images.map((img) => safeString(img).trim()).filter(Boolean)
+    : [];
+  const rawType = safeString(data.productType ?? data.product_type).trim().toLowerCase();
+  const normalizedType = rawType === 'kit' ? 'kit' : rawType === 'part' ? 'part' : undefined;
+  const specs = normalizeSpecs(data.specs);
+  const tags = normalizeTags(data.tags);
+
+  return {
+    id: safeString(data.id),
+    name: safeString(data.name, 'Hardware Component'),
+    slug: safeString(data.slug) || safeString(data.id),
+    shortDescription: safeString(data.shortDescription),
+    description: safeString(data.description),
+    price: Math.max(0, safeNumber(data.price, 0)),
+    compareAtPrice: safeOptionalNumber(data.compareAtPrice),
+    costPrice: safeOptionalNumber(data.costPrice),
+    lowStockThreshold: Math.max(0, safeNumber(data.lowStockThreshold, 5)),
+    currency: safeString(data.currency, '₹') || '₹',
+    images,
+    thumbnail: safeString(data.thumbnail).trim() || images[0] || '',
+    categoryId: safeString(data.categoryId),
+    categoryName: safeString(data.categoryName),
+    stock: Math.max(0, Math.floor(safeNumber(data.stock, 0))),
+    sku: safeString(data.sku),
+    status: (safeString(data.status, 'draft') as ProductStatus) || 'draft',
+    difficulty: (safeString(data.difficulty, 'Beginner') as DifficultyLevel) || 'Beginner',
+    estimatedBuildTime: safeString(data.estimatedBuildTime),
+    recommendedClass: safeString(data.recommendedClass),
+    learningOutcomes: safeStringArray(data.learningOutcomes),
+    includedItems: safeStringArray(data.includedItems),
+    projectId: safeString(data.projectId),
+    linkedProjectSlug: safeString(data.linkedProjectSlug),
+    productType: normalizedType,
+    product_type: normalizedType,
+    specs: specs.length > 0 ? specs : undefined,
+    tags: tags.length > 0 ? tags : undefined,
+    featured: Boolean(data.featured),
+    createdAt: safeString(data.createdAt) || new Date().toISOString(),
+    updatedAt: safeString(data.updatedAt) || new Date().toISOString(),
+  };
+};
 
 const filterAndSortPublished = (
   products: Product[],
   options?: { categoryId?: string; limitCount?: number }
 ): Product[] => {
+  if (!options?.categoryId && !options?.limitCount) {
+    return products;
+  }
   let list = [...products];
   if (options?.categoryId) {
     list = list.filter((p) => p.categoryId === options.categoryId);
   }
-  list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  list.sort((a, b) => safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt));
   if (options?.limitCount) {
     list = list.slice(0, options.limitCount);
   }
@@ -70,6 +93,9 @@ export const productService = {
   }): Product[] | null {
     const cached = publishedProductsCache.peek();
     if (!cached) return null;
+    if (!options?.categoryId && !options?.limitCount) {
+      return cached;
+    }
     return filterAndSortPublished(cached, options);
   },
 
@@ -92,10 +118,11 @@ export const productService = {
       const products = await publishedProductsCache.getOrFetch(
         async () => {
           const rows = await storeList(PRODUCTS);
-          return rows
+          return (Array.isArray(rows) ? rows : [])
+            .filter((row) => Boolean(row && typeof row === 'object'))
             .map(mapProduct)
             .filter((p) => p.status === 'published')
-            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+            .sort((a, b) => safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt));
         },
         { force: options?.forceRefresh }
       );

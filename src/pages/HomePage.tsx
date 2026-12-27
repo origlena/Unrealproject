@@ -17,6 +17,7 @@ import { PartCard } from '../components/shop/PartCard';
 import { SectionHeader } from '../components/home/SectionHeader';
 import { HomeReviewsSection } from '../components/home/HomeReviewsSection';
 import { getPrefetchHandlers } from '../utils/prefetch';
+import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 
 import heroForestKit from '../assets/images/hero_pcb_forest_kit_1798305333142.jpg';
 import heroRoboticsKit from '../assets/images/hero_pcb_robotics_kit_1798305332052.jpg';
@@ -73,42 +74,46 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   const currentHero = HERO_SLIDES[activeSlide] || HERO_SLIDES[0];
 
   const featuredKits = useMemo(() => {
-    return [...kits]
+    return [...(Array.isArray(kits) ? kits : [])]
       .sort((a, b) => {
         if (a.featured !== b.featured) return a.featured ? -1 : 1;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        return safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt);
       })
       .slice(0, 4);
   }, [kits]);
 
   const popularParts = useMemo(() => {
-    return [...parts]
+    return [...(Array.isArray(parts) ? parts : [])]
       .sort((a, b) => {
-        const aInStock = (a.stock ?? 0) > 0 ? 1 : 0;
-        const bInStock = (b.stock ?? 0) > 0 ? 1 : 0;
+        const aInStock = safeNumber(a.stock, 0) > 0 ? 1 : 0;
+        const bInStock = safeNumber(b.stock, 0) > 0 ? 1 : 0;
         if (aInStock !== bInStock) return bInStock - aInStock;
         if (Boolean(a.featured) !== Boolean(b.featured)) return a.featured ? -1 : 1;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        return safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt);
       })
       .slice(0, 8);
   }, [parts]);
 
   const smartQuickFilters = useMemo(() => {
     const pills: Array<{ key: string; label: string; count: number; href: string }> = [];
-    for (const kc of kitCategories) {
+    for (const kc of Array.isArray(kitCategories) ? kitCategories : []) {
+      const name = safeString(kc?.name).trim();
+      if (!name) continue;
       pills.push({
         key: `kit:${kc.id}`,
-        label: kc.name,
-        count: kc.count,
-        href: `/kits?category=${encodeURIComponent(kc.name)}`,
+        label: name,
+        count: safeNumber(kc.count, 0),
+        href: `/kits?category=${encodeURIComponent(name)}`,
       });
     }
-    for (const pc of partCategories) {
-      if (pills.some((p) => p.label.toLowerCase() === pc.name.toLowerCase())) continue;
+    for (const pc of Array.isArray(partCategories) ? partCategories : []) {
+      const name = safeString(pc?.name).trim();
+      if (!name) continue;
+      if (pills.some((p) => p.label.toLowerCase() === name.toLowerCase())) continue;
       pills.push({
         key: `part:${pc.id}`,
-        label: pc.name,
-        count: pc.count,
+        label: name,
+        count: safeNumber(pc.count, 0),
         href: `/parts?category=${encodeURIComponent(pc.id)}`,
       });
     }
@@ -359,7 +364,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 ))}
               </div>
             ) : (
-              <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 content-auto-grid">
+              <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
                 {featuredKits.map((kit) => (
                   <div key={kit.key} className="w-[74vw] sm:w-auto shrink-0 snap-start">
                     <KitCard kit={kit} navigate={navigate} />
@@ -397,7 +402,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 content-auto-grid">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {popularParts.map((part) => (
                   <PartCard
                     key={part.id}

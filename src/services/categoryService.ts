@@ -6,6 +6,7 @@ import {
 } from '../lib/supabaseStore';
 import { Category } from '../types';
 import { SwrCache } from '../utils/catalogCache';
+import { safeString } from '../utils/catalog';
 
 const CATEGORIES = 'categories';
 const categoriesCache = new SwrCache<Category[]>({
@@ -13,16 +14,19 @@ const categoriesCache = new SwrCache<Category[]>({
   staleMs: 10 * 60_000,
 });
 
-const mapCategory = (data: Record<string, any>): Category => ({
-  id: data.id || '',
-  name: data.name || '',
-  slug: data.slug || data.id || '',
-  description: data.description || '',
-  image: data.image || '',
-  status: data.status || 'active',
-  createdAt: data.createdAt || new Date().toISOString(),
-  updatedAt: data.updatedAt,
-});
+const mapCategory = (raw: Record<string, any>): Category => {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  return {
+    id: safeString(data.id),
+    name: safeString(data.name),
+    slug: safeString(data.slug) || safeString(data.id),
+    description: safeString(data.description),
+    image: safeString(data.image),
+    status: safeString(data.status, 'active'),
+    createdAt: safeString(data.createdAt) || new Date().toISOString(),
+    updatedAt: safeString(data.updatedAt) || undefined,
+  };
+};
 
 export const categoryService = {
   getCachedCategories(): Category[] | null {
@@ -37,7 +41,10 @@ export const categoryService = {
     try {
       return await categoriesCache.getOrFetch(
         async () => {
-          const list = (await storeList(CATEGORIES)).map(mapCategory);
+          const rows = await storeList(CATEGORIES);
+          const list = (Array.isArray(rows) ? rows : [])
+            .filter((row) => Boolean(row && typeof row === 'object'))
+            .map(mapCategory);
           return list.sort((a, b) => a.name.localeCompare(b.name));
         },
         { force: options?.forceRefresh }
