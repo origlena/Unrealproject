@@ -937,7 +937,7 @@ describe('Mobile App API Layer (/api/mobile/*)', () => {
     const prevKey = process.env.MOBILE_APP_API_KEY;
     const prevSite = process.env.SITE_URL;
     process.env.MOBILE_APP_API_KEY = 'primary-mobile-key-2026, rotated-backup-key-2027';
-    process.env.SITE_URL = 'https://unrealproject.vercel.app';
+    process.env.SITE_URL = 'https://www.craftolearn.in';
 
     const app = createApp({
       verifyToken: async (token: string) => {
@@ -983,7 +983,7 @@ describe('Mobile App API Layer (/api/mobile/*)', () => {
       assert.equal(resPrimary.status, 200);
       const bodyPrimary = (await resPrimary.json()) as any;
       assert.equal(bodyPrimary.ok, true);
-      assert.equal(bodyPrimary.data.activeBaseUrl, 'https://unrealproject.vercel.app');
+      assert.equal(bodyPrimary.data.activeBaseUrl, 'https://www.craftolearn.in');
       assert.equal(bodyPrimary.data.minVersionCode, 2);
       assert.equal(bodyPrimary.data.latestVersionCode, 8);
       assert.equal(bodyPrimary.data.latestVersionName, '6.0.0');
@@ -1983,15 +1983,65 @@ describe('V7: Strict Kit-Only Digital Lab Unlock, Storage Validation & Notificat
   });
 });
 
-describe('Production SEO Endpoints (/sitemap.xml & /robots.txt)', () => {
-  it('serves canonical sitemap.xml and robots.txt for https://www.craftolearn.in', async () => {
+describe('Production SEO, Domain Lock & AI Search Endpoints', () => {
+  it('locks getCanonicalSiteUrl() to https://www.craftolearn.in and ignores .vercel.app or localhost overrides', async () => {
+    const { getCanonicalSiteUrl, normalizeCanonicalSiteUrl } = await import('../server/lib/siteUrl');
+    const prevSiteUrl = process.env.SITE_URL;
+    const prevAppUrl = process.env.APP_URL;
+    const prevViteSiteUrl = process.env.VITE_SITE_URL;
+
+    try {
+      assert.equal(
+        normalizeCanonicalSiteUrl('https://preview-123.vercel.app/'),
+        'https://www.craftolearn.in'
+      );
+      assert.equal(normalizeCanonicalSiteUrl('http://localhost:3000'), 'https://www.craftolearn.in');
+      assert.equal(normalizeCanonicalSiteUrl('http://craftolearn.in/'), 'https://www.craftolearn.in');
+      assert.equal(normalizeCanonicalSiteUrl('https://www.craftolearn.in/'), 'https://www.craftolearn.in');
+
+      process.env.SITE_URL = 'https://staging-demo.vercel.app';
+      delete process.env.APP_URL;
+      delete process.env.VITE_SITE_URL;
+      assert.equal(getCanonicalSiteUrl(), 'https://www.craftolearn.in');
+    } finally {
+      if (prevSiteUrl === undefined) delete process.env.SITE_URL;
+      else process.env.SITE_URL = prevSiteUrl;
+      if (prevAppUrl === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = prevAppUrl;
+      if (prevViteSiteUrl === undefined) delete process.env.VITE_SITE_URL;
+      else process.env.VITE_SITE_URL = prevViteSiteUrl;
+    }
+  });
+
+  it('deduplicates sitemap slugs strictly under /product/:slug and includes xmlns:image without .vercel.app', async () => {
+    const { buildSitemapXml } = await import('../server/lib/seoHtml');
+    const xml = buildSitemapXml({
+      baseUrl: 'https://preview.vercel.app',
+      products: [
+        { slug: 'esp32-rover', title: 'ESP32 Rover', image: 'https://cdn.craftolearn.in/rover.jpg' },
+        { slug: 'esp32-rover', title: 'Duplicate Rover', image: 'https://cdn.craftolearn.in/dup.jpg' },
+      ],
+      projects: [
+        { slug: 'smart-plant', title: 'Smart Plant', image: '/brand/og-cover.png' },
+      ],
+    });
+    assert.ok(xml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
+    assert.ok(!xml.includes('.vercel.app'));
+    assert.ok(!xml.includes('/products/'));
+    assert.equal((xml.match(/https:\/\/www\.craftolearn\.in\/product\/esp32-rover/g) || []).length, 1);
+    assert.ok(xml.includes('<image:loc>https://cdn.craftolearn.in/rover.jpg</image:loc>'));
+    assert.ok(xml.includes('<image:loc>https://www.craftolearn.in/brand/og-cover.png</image:loc>'));
+  });
+
+  it('serves locked /sitemap.xml, /robots.txt, /llms.txt, crawler HTML meta, and *.vercel.app X-Robots-Tag', async () => {
+    const http = await import('node:http');
     const { createApp } = await import('../server');
     const prevSiteUrl = process.env.SITE_URL;
     const prevAppUrl = process.env.APP_URL;
-    delete process.env.SITE_URL;
-    delete process.env.APP_URL;
+    process.env.SITE_URL = 'https://unrealproject.vercel.app';
+    process.env.APP_URL = 'https://unrealproject.vercel.app';
 
-    const app = createApp();
+    const app = createApp({ enableHtmlMetaRoutes: true });
     const srv = await new Promise<Server>((resolve) => {
       const s = app.listen(0, () => resolve(s));
     });
@@ -2007,8 +2057,10 @@ describe('Production SEO Endpoints (/sitemap.xml & /robots.txt)', () => {
       assert.match(sitemapRes.headers.get('content-type') || '', /application\/xml/i);
       const xml = await sitemapRes.text();
       assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
-      assert.match(xml, /<urlset /);
+      assert.ok(xml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
       assert.match(xml, /<\/urlset>\s*$/);
+      assert.ok(!xml.includes('.vercel.app'));
+      assert.ok(!xml.includes('/products/'));
       assert.ok(xml.includes('<loc>https://www.craftolearn.in/</loc>'));
       assert.ok(xml.includes('<loc>https://www.craftolearn.in/kits</loc>'));
       assert.ok(xml.includes('<loc>https://www.craftolearn.in/parts</loc>'));
@@ -2020,10 +2072,57 @@ describe('Production SEO Endpoints (/sitemap.xml & /robots.txt)', () => {
       assert.equal(robotsRes.status, 200);
       assert.match(robotsRes.headers.get('content-type') || '', /text\/plain/i);
       const robots = await robotsRes.text();
+      assert.ok(robots.includes('Allow: /assets/'));
+      assert.ok(robots.includes('Allow: /brand/'));
+      assert.ok(robots.includes('Disallow: /api/'));
       assert.ok(robots.includes('Disallow: /admin'));
       assert.ok(robots.includes('Disallow: /checkout'));
       assert.ok(robots.includes('Disallow: /account'));
       assert.ok(robots.includes('Sitemap: https://www.craftolearn.in/sitemap.xml'));
+
+      // 3. /llms.txt
+      const llmsRes = await fetch(`${baseUrl}/llms.txt`);
+      assert.equal(llmsRes.status, 200);
+      const llmsText = await llmsRes.text();
+      assert.ok(llmsText.includes('https://www.craftolearn.in'));
+      assert.ok(llmsText.includes('/kits'));
+      assert.ok(llmsText.includes('/parts'));
+
+      // 4. Crawler dynamic HTML meta injection for /kits
+      const kitsHtmlRes = await fetch(`${baseUrl}/kits`);
+      assert.equal(kitsHtmlRes.status, 200);
+      const kitsHtml = await kitsHtmlRes.text();
+      assert.ok(kitsHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/kits" />'));
+      assert.ok(kitsHtml.includes('hreflang="en-in"'));
+      assert.ok(kitsHtml.includes('Complete Project Kits'));
+
+      // 5. Request with Host: unrealproject.vercel.app receives X-Robots-Tag: noindex, nofollow
+      const vercelHeaderResult = await new Promise<{ statusCode: number; xRobotsTag: string | undefined }>((resolve, reject) => {
+        const req = http.request(
+          {
+            hostname: '127.0.0.1',
+            port,
+            path: '/kits',
+            method: 'GET',
+            headers: {
+              Host: 'unrealproject.vercel.app',
+            },
+          },
+          (res) => {
+            res.resume();
+            res.on('end', () => {
+              resolve({
+                statusCode: res.statusCode || 0,
+                xRobotsTag: res.headers['x-robots-tag'] as string | undefined,
+              });
+            });
+          }
+        );
+        req.on('error', reject);
+        req.end();
+      });
+      assert.equal(vercelHeaderResult.statusCode, 200);
+      assert.equal(vercelHeaderResult.xRobotsTag, 'noindex, nofollow');
     } finally {
       if (prevSiteUrl === undefined) delete process.env.SITE_URL;
       else process.env.SITE_URL = prevSiteUrl;
@@ -2033,6 +2132,7 @@ describe('Production SEO Endpoints (/sitemap.xml & /robots.txt)', () => {
     }
   });
 });
+
 
 
 

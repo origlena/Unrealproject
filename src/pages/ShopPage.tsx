@@ -7,6 +7,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { getInitialQueryParam } from '../utils/storefront';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 import { matchesFuzzyQuery } from '../utils/search';
+import { applyCollectionStructuredData } from '../utils/seoManager';
 
 interface ShopPageProps {
   navigate: (path: string) => void;
@@ -145,6 +146,31 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
   const activeCategories = activeTab === 'kits' ? kitCategories : partCategories;
   const activeCount = activeTab === 'kits' ? filteredKits.length : filteredParts.length;
   const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all');
+
+  useEffect(() => {
+    const combined = [
+      ...(Array.isArray(kits) ? kits : []).slice(0, 10).map((k) => ({
+        name: k.title,
+        urlPath: k.source === 'project' ? `/projects/${k.slug}` : `/product/${k.slug}`,
+        image: k.image,
+        price: safeNumber(k.price, 0) || undefined,
+      })),
+      ...(Array.isArray(parts) ? parts : []).slice(0, 10).map((p) => ({
+        name: p.name,
+        urlPath: `/product/${p.slug || p.id}`,
+        image: p.thumbnail || p.images?.[0],
+        price: safeNumber(p.price, 0) || undefined,
+      })),
+    ];
+    if (combined.length === 0) return;
+    applyCollectionStructuredData({
+      path: '/shop',
+      collectionName: 'CraftoLearn Hardware Catalog',
+      description:
+        'Browse CraftoLearn complete STEM project kits, microcontrollers, sensors, actuators & bench-tested spare parts.',
+      items: combined,
+    });
+  }, [kits, parts]);
 
   return (
     <div className="bg-white min-h-screen animate-fade-slide-in">

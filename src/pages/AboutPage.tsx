@@ -22,46 +22,67 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
       </div>
 
       {/* Core Principles */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="p-8 border border-ori-border bg-white border border-ori-border space-y-3">
+      <section aria-label="Core principles" className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <article className="p-8 border border-ori-border bg-white space-y-3">
           <div className="w-10 h-10 border border-ori-border bg-ori-accent/10 text-ori-accent flex items-center justify-center">
             <Target className="w-5 h-5" />
           </div>
-          <h3 className="text-lg font-display font-bold text-ori-primary">Real Engineering, Not Toys</h3>
+          <h2 className="text-lg font-display font-bold text-ori-primary">Real Engineering, Not Toys</h2>
           <p className="text-xs text-ori-muted leading-relaxed">
             We use industrial-standard electronic sensors, microcontroller boards, and real code (C++/Python). When students build a project with CraftoLearn, they gain practical skills that prepare them for future engineering disciplines.
           </p>
-        </div>
+        </article>
 
-        <div className="p-8 border border-ori-border bg-white border border-ori-border space-y-3">
+        <article className="p-8 border border-ori-border bg-white space-y-3">
           <div className="w-10 h-10 border border-ori-border bg-white text-ori-muted flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <h3 className="text-lg font-display font-bold text-ori-primary">Zero Guesswork Scaffolding</h3>
+          <h2 className="text-lg font-display font-bold text-ori-primary">Zero Guesswork Scaffolding</h2>
           <p className="text-xs text-ori-muted leading-relaxed">
             Every step is clearly explained with pin diagrams, color-coded wiring guides, and troubleshooting notes. Students learn how to debug mistakes instead of getting frustrated.
           </p>
-        </div>
-      </div>
+        </article>
+      </section>
 
       {/* Story */}
-      <div className="bg-ori-primary text-white border border-ori-border p-8 sm:p-12 space-y-6">
+      <section className="bg-ori-primary text-white border border-ori-border p-8 sm:p-12 space-y-6">
         <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
           "Build real things. Learn how they work."
         </h2>
         <p className="text-sm text-ori-border leading-relaxed">
           From smart plant watering sensors to obstacle-avoiding robotic vehicles, our mission is to make STEM education experiential, joyful, and rigorous. Each kit is assembled with carefully tested components and backed by comprehensive interactive digital lab materials.
         </p>
-        <div className="pt-2">
+        <nav aria-label="Explore CraftoLearn" className="pt-2 flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate('/shop')}
+            onClick={() => navigate('/kits')}
             className="px-5 py-2.5 border border-ori-border text-xs font-bold text-ori-primary bg-emerald-400 hover:bg-emerald-300 transition-colors cursor-pointer"
           >
-            Explore Our Project Kits
+            Explore Project Kits
           </button>
-        </div>
-      </div>
+          <button
+            type="button"
+            onClick={() => navigate('/parts')}
+            className="px-4 py-2.5 border border-white/25 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            Browse Spare Parts
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/learn')}
+            className="px-4 py-2.5 border border-white/25 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            Digital Lab Guides
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/faq')}
+            className="px-4 py-2.5 border border-white/25 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            Read FAQ
+          </button>
+        </nav>
+      </section>
     </div>
   );
 };

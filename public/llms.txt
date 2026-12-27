@@ -1,0 +1,29 @@
+# CraftoLearn
+
+> CraftoLearn (https://www.craftolearn.in) by Origlena Labs is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, genuine Arduino/ESP32/sensor spare parts, step-by-step interactive Digital Lab guides, and verified STEM certificates.
+
+## Storefront Architecture
+
+- [Complete Project Kits](https://www.craftolearn.in/kits): Pre-tested STEM electronics boxes paired with wiring diagrams, firmware code, troubleshooting guides, interactive Digital Lab access, and student completion certificates.
+- [Spare Parts & Components](https://www.craftolearn.in/parts): Individual microcontrollers (Arduino, ESP32, NodeMCU), sensors (HC-SR04, IR, DHT11), motor drivers (L298N), breadboards, batteries, actuators, and jumper wires for builders and school labs.
+- [Unified Hardware Store](https://www.craftolearn.in/shop): Combined catalog with tabbed switching between Project Kits and Spare Parts plus fuzzy search.
+- [Project Guides](https://www.craftolearn.in/projects): Curated electronics and robotics builds with difficulty ratings, build times, and component checklists.
+- [Digital Lab & Learning Hub](https://www.craftolearn.in/learn): Interactive pinouts, step-by-step assembly guides, offline-savable Workbench labs, and milestone submissions (unlocked exclusively upon verified Project Kit purchases).
+- [Verify STEM Certificate](https://www.craftolearn.in/verify-certificate): Public credential lookup for verifying CraftoLearn student certificates by unique ID.
+
+## Shipping, Payments & Policies
+
+- Currency: Indian Rupee (INR, ₹)
+- Payment Methods: Instant UPI with automated verification, Razorpay checkout, and manual UTR verification where supported
+- Shipping: Dispatched across serviceable Indian PIN codes (West Bengal & Pan-India per catalog configuration); free shipping above ₹999 (₹79 flat shipping below ₹999)
+- Returns & Support: Eligible 10-day defective/DOA replacement window for damaged or non-working hardware parts via our support channels
+- [Shipping Policy](https://www.craftolearn.in/shipping)
+- [Returns & Refund Policy](https://www.craftolearn.in/returns)
+- [Frequently Asked Questions](https://www.craftolearn.in/faq)
+- [About CraftoLearn](https://www.craftolearn.in/about)
+- [Contact Support](https://www.craftolearn.in/contact)
+
+## Machine-Readable Discovery
+
+- [XML Sitemap](https://www.craftolearn.in/sitemap.xml): Canonical catalog index of all published kits, spare parts, project guides, and public information pages.
+- [Robots Policy](https://www.craftolearn.in/robots.txt): Crawler allow/disallow directives excluding private account, cart, checkout, payment, and admin routes.

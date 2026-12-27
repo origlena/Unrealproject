@@ -32,10 +32,34 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
   }, []);
 
   useEffect(() => {
+    if (loading) return;
     if (faqs.length > 0) {
       applyFaqStructuredData(faqs);
+      return;
     }
-  }, [faqs]);
+    applyFaqStructuredData([
+      {
+        question: 'What age groups are CraftoLearn kits designed for?',
+        answer:
+          'Our beginner kits are crafted for students in Grades 6–8 (ages 10+), while intermediate and advanced IoT kits are tailored for high school (Grades 9–12) and introductory engineering college students.',
+      },
+      {
+        question: 'How does the QR Code digital guide work?',
+        answer:
+          'Every physical kit box has a unique QR code printed on the inside lid. Scanning it on any smartphone or tablet directly opens the interactive lab with step-by-step assembly, circuit diagrams, and sample code.',
+      },
+      {
+        question: 'Are these kits reusable for science exhibitions and class projects?',
+        answer:
+          'Yes, all components (sensors, microcontrollers, breadboards, jumper wires) are fully modular and standard-compliant. Students can disassemble and repurpose them for new inventions.',
+      },
+      {
+        question: 'What if a component gets damaged during assembly?',
+        answer:
+          'Reach out to our Maker Support team via our support email or WhatsApp and we will assist with troubleshooting or eligible 10-day DOA replacements.',
+      },
+    ]);
+  }, [faqs, loading]);
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
@@ -90,42 +114,60 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
       ) : (
         <div className="space-y-4">
           <div className="p-6 border border-ori-border bg-white space-y-2">
-            <h3 className="text-sm font-bold text-ori-primary">
+            <h2 className="text-sm font-bold text-ori-primary">
               What age groups are CraftoLearn kits designed for?
-            </h3>
+            </h2>
             <p className="text-xs text-ori-muted leading-relaxed">
               Our beginner kits are crafted for students in Grades 6–8 (ages 10+), while intermediate and advanced IoT kits are tailored for high school (Grades 9–12) and introductory engineering college students.
             </p>
           </div>
 
           <div className="p-6 border border-ori-border bg-white space-y-2">
-            <h3 className="text-sm font-bold text-ori-primary">
+            <h2 className="text-sm font-bold text-ori-primary">
               How does the QR Code digital guide work?
-            </h3>
+            </h2>
             <p className="text-xs text-ori-muted leading-relaxed">
               Every physical kit box has a unique QR code printed on the inside lid. Scanning it on any smartphone or tablet directly opens the interactive lab with step-by-step assembly, circuit diagrams, and sample code.
             </p>
           </div>
 
           <div className="p-6 border border-ori-border bg-white space-y-2">
-            <h3 className="text-sm font-bold text-ori-primary">
+            <h2 className="text-sm font-bold text-ori-primary">
               Are these kits reusable for science exhibitions and class projects?
-            </h3>
+            </h2>
             <p className="text-xs text-ori-muted leading-relaxed">
               Yes, all components (sensors, microcontrollers, breadboards, jumper wires) are fully modular and standard-compliant. Students can disassemble and repurpose them for new inventions.
             </p>
           </div>
 
           <div className="p-6 border border-ori-border bg-white space-y-2">
-            <h3 className="text-sm font-bold text-ori-primary">
+            <h2 className="text-sm font-bold text-ori-primary">
               What if a component gets damaged during assembly?
-            </h3>
+            </h2>
             <p className="text-xs text-ori-muted leading-relaxed">
               Reach out to our Maker Support team via {BRAND.supportEmail} or phone/WhatsApp ({BRAND.supportPhone}) and we will assist with troubleshooting or eligible DOA replacements.
             </p>
           </div>
         </div>
       )}
+
+      <nav aria-label="Related Storefront Pages" className="pt-4 border-t border-ori-border flex flex-wrap items-center justify-center gap-3 text-xs font-semibold">
+        <button type="button" onClick={() => navigate('/kits')} className="text-ori-accent hover:underline cursor-pointer">
+          Explore Project Kits
+        </button>
+        <span className="text-ori-muted">·</span>
+        <button type="button" onClick={() => navigate('/parts')} className="text-ori-accent hover:underline cursor-pointer">
+          Browse Spare Parts
+        </button>
+        <span className="text-ori-muted">·</span>
+        <button type="button" onClick={() => navigate('/learn')} className="text-ori-accent hover:underline cursor-pointer">
+          Open Digital Lab
+        </button>
+        <span className="text-ori-muted">·</span>
+        <button type="button" onClick={() => navigate('/contact')} className="text-ori-accent hover:underline cursor-pointer">
+          Contact Support
+        </button>
+      </nav>
     </div>
   );
 };

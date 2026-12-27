@@ -10,6 +10,41 @@ const shippingScope: ShippingScope = rawShippingScope === 'PAN_INDIA' ? 'PAN_IND
 const gstRegistered = String(import.meta.env.VITE_GST_REGISTERED || 'false').toLowerCase() === 'true';
 const rawGstin = (import.meta.env.VITE_GSTIN || '').trim();
 
+export const CANONICAL_SITE_URL = 'https://www.craftolearn.in';
+
+export function getCanonicalSiteUrl(): string {
+  const raw = String(import.meta.env.VITE_SITE_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) return CANONICAL_SITE_URL;
+
+  let candidate = raw;
+  if (/^http:\/\//i.test(candidate)) {
+    candidate = `https://${candidate.slice('http://'.length)}`;
+  } else if (!/^https?:\/\//i.test(candidate)) {
+    candidate = `https://${candidate}`;
+  }
+
+  try {
+    const parsed = new URL(candidate);
+    const host = parsed.hostname.toLowerCase();
+    if (
+      !host ||
+      host.endsWith('.vercel.app') ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host.endsWith('.local')
+    ) {
+      return CANONICAL_SITE_URL;
+    }
+    if (host === 'craftolearn.in') {
+      return CANONICAL_SITE_URL;
+    }
+    return `https://${host}${parsed.port ? `:${parsed.port}` : ''}`;
+  } catch {
+    return CANONICAL_SITE_URL;
+  }
+}
+
 export const BRAND = {
   name: import.meta.env.VITE_BRAND_NAME || 'CraftoLearn',
   legalName: import.meta.env.VITE_LEGAL_BUSINESS_NAME || '[YOUR REGISTERED LEGAL NAME]',
@@ -25,10 +60,7 @@ export const BRAND = {
   gstRegistered,
   gstin: gstRegistered ? rawGstin : '',
   shippingScope,
-  siteUrl: (import.meta.env.VITE_SITE_URL || 'https://www.craftolearn.in').replace(
-    /\/+$/,
-    ''
-  ),
+  siteUrl: getCanonicalSiteUrl(),
   isPlaceholderContact: (val: string) => val.includes('[') && val.includes(']'),
 } as const;
 

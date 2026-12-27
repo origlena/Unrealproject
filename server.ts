@@ -5,12 +5,20 @@ import path from "path";
 import { GoogleGenAI } from "@google/genai";
 import {
   buildRobotsTxt,
+  buildServerProductStructuredData,
   buildSitemapXml,
+  buildStaticPageStructuredData,
   CANONICAL_SITE_URL,
   injectRouteMetaIntoHtml,
-  resolveSiteBaseUrl,
+  loadDistIndexHtmlTemplate,
   SitemapRecord,
+  STATIC_PAGE_META_MAP,
 } from "./server/lib/seoHtml.js";
+import {
+  getCanonicalSiteUrl,
+  isNoIndexPath,
+  isVercelPreviewHost,
+} from "./server/lib/siteUrl.js";
 import {
   AuthenticatedRequest,
   createRateLimiter,
@@ -759,11 +767,22 @@ export interface AppDependencies {
   addressStore?: AddressStore;
   geoFetcher?: GeoFetcher;
   mobileCatalogFetcher?: MobileCatalogFetcher;
+  enableHtmlMetaRoutes?: boolean;
+  htmlTemplate?: string;
 }
 
 export function createApp(deps: AppDependencies = {}) {
   const app = express();
   app.set("trust proxy", 1);
+
+  // Prevent duplicate indexing of *.vercel.app preview/staging hosts & private routes
+  app.use((req, res, next) => {
+    const forwardedOrHost = req.headers["x-forwarded-host"] || req.headers.host;
+    if (isVercelPreviewHost(forwardedOrHost) || isNoIndexPath(req.path)) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    }
+    next();
+  });
 
   const requireAuth = createRequireAuth(deps.verifyToken);
   const aiRateLimit = createRateLimiter({
@@ -2897,7 +2916,7 @@ Return pure JSON matching this exact schema:
   });
 
   app.get("/sitemap.xml", async (_req, res) => {
-    const baseUrl = resolveSiteBaseUrl();
+    const baseUrl = getCanonicalSiteUrl();
     const products: SitemapRecord[] = [];
     const projects: SitemapRecord[] = [];
 
@@ -2957,10 +2976,30 @@ Return pure JSON matching this exact schema:
   });
 
   app.get("/robots.txt", (_req, res) => {
-    const robots = buildRobotsTxt(resolveSiteBaseUrl());
+    const robots = buildRobotsTxt(getCanonicalSiteUrl());
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     res.status(200).send(robots);
+  });
+
+  app.get("/llms.txt", (_req, res) => {
+    const candidates = [
+      path.join(process.cwd(), "public", "llms.txt"),
+      path.join(process.cwd(), "dist", "llms.txt"),
+    ];
+    for (const filePath of candidates) {
+      if (fs.existsSync(filePath)) {
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+        res.status(200).send(fs.readFileSync(filePath, "utf-8"));
+        return;
+      }
+    }
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    res.status(200).send(
+      `# CraftoLearn\n\nOfficial Storefront: ${CANONICAL_SITE_URL}\nKits: ${CANONICAL_SITE_URL}/kits\nParts: ${CANONICAL_SITE_URL}/parts\nDigital Lab: ${CANONICAL_SITE_URL}/learn\nSitemap: ${CANONICAL_SITE_URL}/sitemap.xml\n`
+    );
   });
 
   app.get("/api/health", (_req, res) => {
@@ -2980,6 +3019,249 @@ Return pure JSON matching this exact schema:
       vercel: Boolean(process.env.VERCEL),
     });
   });
+
+  const handleCrawlerHtmlRequest = async (req: express.Request, res: express.Response) => {
+    const rawHtml = loadDistIndexHtmlTemplate(deps.htmlTemplate);
+    try {
+      const cleanPath = (req.path || "/").replace(/\/+$/, "") || "/";
+      const baseUrl = CANONICAL_SITE_URL;
+
+      if (isNoIndexPath(cleanPath)) {
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "private, no-store");
+        res.status(200).send(
+          injectRouteMetaIntoHtml(rawHtml, {
+            title: "CraftoLearn",
+            description: "CraftoLearn account, cart, and order management.",
+            canonicalUrl: `${baseUrl}${cleanPath}`,
+            noindex: true,
+          })
+        );
+        return;
+      }
+
+      const staticPreset = STATIC_PAGE_META_MAP[cleanPath];
+      if (staticPreset) {
+        const canonicalUrl = cleanPath === "/" ? `${baseUrl}/` : `${baseUrl}${cleanPath}`;
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+        res.status(200).send(
+          injectRouteMetaIntoHtml(rawHtml, {
+            title: staticPreset.title,
+            description: staticPreset.description,
+            canonicalUrl,
+            structuredData: buildStaticPageStructuredData(cleanPath),
+          })
+        );
+        return;
+      }
+
+      const prodMatch = cleanPath.match(/^\/(?:product|products)\/([^/]+)$/);
+      if (prodMatch) {
+        const slug = decodeURIComponent(prodMatch[1]);
+        const canonicalUrl = `${baseUrl}/product/${encodeURIComponent(slug)}`;
+        if (isSupabaseConfigured()) {
+          const { data, error } = await getSupabaseAdmin()
+            .from("products")
+            .select("id, name, slug, data")
+            .eq("slug", slug)
+            .eq("status", "published")
+            .maybeSingle();
+
+          if (!error && data) {
+            const d = (data as any).data || {};
+            const name = String((data as any).name || d.name || slug);
+            const rawDesc = String(d.shortDescription || d.description || name).replace(/\s+/g, " ").trim();
+            const desc = rawDesc.slice(0, 160);
+            const img = d.thumbnail || (Array.isArray(d.images) && d.images[0]) || undefined;
+            const fullImg = img
+              ? /^https?:\/\//i.test(img)
+                ? img
+                : `${baseUrl}${img.startsWith("/") ? img : `/${img}`}`
+              : undefined;
+            const price = typeof d.price === "number" ? d.price : Number(d.price) || undefined;
+            const stock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
+            const isPart = d.productType === "part" || d.product_type === "part";
+            const priceLabel = price && price > 0 ? ` — ₹${price.toLocaleString("en-IN")}` : "";
+
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+            res.status(200).send(
+              injectRouteMetaIntoHtml(rawHtml, {
+                title: `${name}${priceLabel} | CraftoLearn`,
+                description: desc,
+                canonicalUrl,
+                ogImage: fullImg,
+                ogType: "product",
+                priceAmount: price,
+                priceCurrency: "INR",
+                structuredData: buildServerProductStructuredData({
+                  name,
+                  description: rawDesc,
+                  canonicalUrl,
+                  categoryLabel: isPart ? "Spare Parts" : "Project Kits",
+                  categoryPath: isPart ? "/parts" : "/kits",
+                  sku: String(d.sku || (data as any).id || slug),
+                  image: fullImg,
+                  price,
+                  inStock: stock > 0,
+                  isLearningKit: !isPart && Boolean(d.projectId),
+                }),
+              })
+            );
+            return;
+          }
+
+          if (!error && !data) {
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            res.status(404).send(
+              injectRouteMetaIntoHtml(rawHtml, {
+                title: "Product Not Found | CraftoLearn",
+                description: "The requested hardware kit or spare part was not found.",
+                canonicalUrl,
+                noindex: true,
+              })
+            );
+            return;
+          }
+        }
+      }
+
+      const projMatch = cleanPath.match(/^\/projects\/([^/]+)$/);
+      if (projMatch) {
+        const slug = decodeURIComponent(projMatch[1]);
+        const canonicalUrl = `${baseUrl}/projects/${encodeURIComponent(slug)}`;
+        if (isSupabaseConfigured()) {
+          const { data, error } = await getSupabaseAdmin()
+            .from("projects")
+            .select("id, title, slug, data")
+            .eq("slug", slug)
+            .eq("status", "published")
+            .maybeSingle();
+
+          if (!error && data) {
+            const d = (data as any).data || {};
+            const name = String(d.metaTitle || (data as any).title || slug);
+            const rawDesc = String(d.metaDescription || d.shortDescription || d.description || name)
+              .replace(/\s+/g, " ")
+              .trim();
+            const desc = rawDesc.slice(0, 160);
+            const img = d.coverImage || d.thumbnail || undefined;
+            const fullImg = img
+              ? /^https?:\/\//i.test(img)
+                ? img
+                : `${baseUrl}${img.startsWith("/") ? img : `/${img}`}`
+              : undefined;
+            const price = typeof d.price === "number" ? d.price : Number(d.price) || undefined;
+            const stock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
+            const priceLabel = price && price > 0 ? ` — ₹${price.toLocaleString("en-IN")}` : "";
+
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+            res.status(200).send(
+              injectRouteMetaIntoHtml(rawHtml, {
+                title: `${name}${priceLabel} | CraftoLearn`,
+                description: desc,
+                canonicalUrl,
+                ogImage: fullImg,
+                ogType: price && price > 0 ? "product" : "article",
+                priceAmount: price,
+                priceCurrency: "INR",
+                structuredData: buildServerProductStructuredData({
+                  name,
+                  description: rawDesc,
+                  canonicalUrl,
+                  categoryLabel: "Project Kits",
+                  categoryPath: "/kits",
+                  sku: String(d.sku || (data as any).id || slug),
+                  image: fullImg,
+                  price,
+                  inStock: stock > 0,
+                  isLearningKit: true,
+                }),
+              })
+            );
+            return;
+          }
+
+          if (!error && !data) {
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            res.status(404).send(
+              injectRouteMetaIntoHtml(rawHtml, {
+                title: "Project Not Found | CraftoLearn",
+                description: "The requested STEM project guide was not found.",
+                canonicalUrl,
+                noindex: true,
+              })
+            );
+            return;
+          }
+        }
+      }
+
+      if (cleanPath.startsWith("/verify-certificate")) {
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+        res.status(200).send(
+          injectRouteMetaIntoHtml(rawHtml, {
+            title: STATIC_PAGE_META_MAP["/verify-certificate"].title,
+            description: STATIC_PAGE_META_MAP["/verify-certificate"].description,
+            canonicalUrl: `${baseUrl}/verify-certificate`,
+          })
+        );
+        return;
+      }
+
+      if (cleanPath.startsWith("/learn/")) {
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+        res.status(200).send(
+          injectRouteMetaIntoHtml(rawHtml, {
+            title: STATIC_PAGE_META_MAP["/learn"].title,
+            description: STATIC_PAGE_META_MAP["/learn"].description,
+            canonicalUrl: `${baseUrl}${cleanPath}`,
+          })
+        );
+        return;
+      }
+
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.status(200).send(
+        injectRouteMetaIntoHtml(rawHtml, {
+          title: STATIC_PAGE_META_MAP["/"].title,
+          description: STATIC_PAGE_META_MAP["/"].description,
+          canonicalUrl: `${baseUrl}${cleanPath === "/" ? "/" : cleanPath}`,
+        })
+      );
+    } catch {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.status(200).send(rawHtml);
+    }
+  };
+
+  if (process.env.VERCEL || process.env.NODE_ENV === "production" || deps.enableHtmlMetaRoutes) {
+    app.get(
+      [
+        "/kits",
+        "/parts",
+        "/shop",
+        "/projects",
+        "/projects/:slug",
+        "/product/:slug",
+        "/products/:slug",
+        "/learn",
+        "/learn/:slug",
+        "/about",
+        "/faq",
+        "/contact",
+        "/verify-certificate",
+        "/verify-certificate/:id",
+      ],
+      handleCrawlerHtmlRequest
+    );
+  }
+
+  (app as any).locals.handleCrawlerHtmlRequest = handleCrawlerHtmlRequest;
 
   return app;
 }
@@ -3005,139 +3287,13 @@ async function startServer() {
     app.use(vite.middlewares);
   } else if (!process.env.VERCEL) {
     const distPath = path.join(process.cwd(), "dist");
-    const indexHtmlPath = path.join(distPath, "index.html");
     app.use(express.static(distPath));
-    app.get(/.*/, async (req, res) => {
-      try {
-        const cleanPath = (req.path || "/").replace(/\/+$/, "") || "/";
-        const baseUrl = resolveSiteBaseUrl() || CANONICAL_SITE_URL;
-        const isPrivate =
-          cleanPath === "/admin" ||
-          cleanPath.startsWith("/admin/") ||
-          cleanPath === "/account" ||
-          cleanPath.startsWith("/account/") ||
-          cleanPath === "/cart" ||
-          cleanPath === "/checkout" ||
-          cleanPath.startsWith("/pay/") ||
-          cleanPath.startsWith("/orders/") ||
-          cleanPath.startsWith("/order-confirmation/") ||
-          cleanPath === "/login" ||
-          cleanPath === "/signup" ||
-          cleanPath === "/forgot-password" ||
-          cleanPath === "/reset-password";
-
-        if (!fs.existsSync(indexHtmlPath)) {
-          res.sendFile(indexHtmlPath);
-          return;
-        }
-
-        const rawHtml = fs.readFileSync(indexHtmlPath, "utf-8");
-
-        if (isPrivate) {
-          res.send(
-            injectRouteMetaIntoHtml(rawHtml, {
-              title: "CraftoLearn",
-              description: "CraftoLearn account, cart, and order management.",
-              canonicalUrl: `${baseUrl}${cleanPath}`,
-              noindex: true,
-            })
-          );
-          return;
-        }
-
-        const staticMeta: Record<string, { title: string; description: string }> = {
-          "/kits": {
-            title: "Complete Project Kits — Arduino, ESP32 & Robotics | CraftoLearn",
-            description:
-              "Shop pre-tested DIY STEM project kits with included Digital Lab access, wiring diagrams, working code & verified certificates across India.",
-          },
-          "/parts": {
-            title: "Electronics Spare Parts & Sensors — Arduino, ESP32 & Modules | CraftoLearn",
-            description:
-              "Order genuine electronics components, sensors, microcontrollers, breadboards, motors & jumper wires for student projects and robotics labs.",
-          },
-          "/shop": {
-            title: "Shop DIY Electronics Kits & Spare Parts | CraftoLearn",
-            description:
-              "Browse CraftoLearn complete STEM project kits, development boards, sensors, actuators & genuine hardware spare parts.",
-          },
-        };
-
-        if (staticMeta[cleanPath]) {
-          res.send(
-            injectRouteMetaIntoHtml(rawHtml, {
-              title: staticMeta[cleanPath].title,
-              description: staticMeta[cleanPath].description,
-              canonicalUrl: `${baseUrl}${cleanPath}`,
-            })
-          );
-          return;
-        }
-
-        const prodMatch = cleanPath.match(/^\/(?:product|products)\/([^/]+)$/);
-        if (prodMatch && isSupabaseConfigured()) {
-          const slug = decodeURIComponent(prodMatch[1]);
-          const { data } = await getSupabaseAdmin()
-            .from("products")
-            .select("name, slug, data")
-            .eq("slug", slug)
-            .eq("status", "published")
-            .maybeSingle();
-          if (data) {
-            const d = (data as any).data || {};
-            const img = d.thumbnail || (Array.isArray(d.images) && d.images[0]) || undefined;
-            const fullImg = img
-              ? /^https?:\/\//i.test(img)
-                ? img
-                : `${baseUrl}${img.startsWith("/") ? img : `/${img}`}`
-              : undefined;
-            res.send(
-              injectRouteMetaIntoHtml(rawHtml, {
-                title: `${(data as any).name || d.name || slug} | CraftoLearn`,
-                description: String(d.shortDescription || d.description || "").slice(0, 160),
-                canonicalUrl: `${baseUrl}/product/${encodeURIComponent(slug)}`,
-                ogImage: fullImg,
-                ogType: "product",
-              })
-            );
-            return;
-          }
-        }
-
-        const projMatch = cleanPath.match(/^\/projects\/([^/]+)$/);
-        if (projMatch && isSupabaseConfigured()) {
-          const slug = decodeURIComponent(projMatch[1]);
-          const { data } = await getSupabaseAdmin()
-            .from("projects")
-            .select("title, slug, data")
-            .eq("slug", slug)
-            .eq("status", "published")
-            .maybeSingle();
-          if (data) {
-            const d = (data as any).data || {};
-            const img = d.coverImage || d.thumbnail || undefined;
-            const fullImg = img
-              ? /^https?:\/\//i.test(img)
-                ? img
-                : `${baseUrl}${img.startsWith("/") ? img : `/${img}`}`
-              : undefined;
-            res.send(
-              injectRouteMetaIntoHtml(rawHtml, {
-                title: `${d.metaTitle || (data as any).title || slug} | CraftoLearn`,
-                description: String(d.metaDescription || d.shortDescription || d.description || "").slice(0, 160),
-                canonicalUrl: `${baseUrl}/projects/${encodeURIComponent(slug)}`,
-                ogImage: fullImg,
-                ogType: "article",
-              })
-            );
-            return;
-          }
-        }
-
-        res.sendFile(indexHtmlPath);
-      } catch {
-        res.sendFile(indexHtmlPath);
+    app.get(/.*/, (req, res) => {
+      const handler = (app as any).locals?.handleCrawlerHtmlRequest;
+      if (typeof handler === "function") {
+        return handler(req, res);
       }
+      return res.sendFile(path.join(distPath, "index.html"));
     });
   }
 

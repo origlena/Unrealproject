@@ -113,9 +113,12 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
       categoryLabel: 'Projects',
       categoryPath: '/projects',
       sku: connectedProduct?.sku || project.sku || project.id,
+      mpn: connectedProduct?.sku || project.sku || project.id,
       image: project.coverImage || project.thumbnail || connectedProduct?.thumbnail,
+      images: project.gallery || connectedProduct?.images,
       price: effectivePrice,
       inStock: effectiveStock,
+      isLearningKit: true,
     });
   }, [project, connectedProduct, slug]);
 
@@ -446,6 +449,8 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
               <img
                 src={selectedImage}
                 alt={project.title}
+                fetchPriority="high"
+                decoding="sync"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
               />
@@ -471,7 +476,14 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
                       : 'border-stone-200 opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  <img
+                    src={img}
+                    alt={`${project.title} — gallery image ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
                 </button>
               ))}
             </div>

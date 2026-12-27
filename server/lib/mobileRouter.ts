@@ -30,6 +30,7 @@ import { formatPaiseInr, getMerchantUpiVpa, isValidUpiVpa, isValidUtr } from '..
 import { isValidUuid } from '../payments/webhookProcessor.js';
 import { attachOrderLabMeta } from './orderLab.js';
 import { normalizeNotificationRow, notifyAdmins } from './notifications.js';
+import { getCanonicalSiteUrl } from './siteUrl.js';
 
 export interface MobileUser extends VerifiedUser {
   id: string;
@@ -250,11 +251,7 @@ export function createMobileRouter(
 
   // 1. Bootstrap configuration & public storefront metadata
   router.get('/bootstrap', requireMobileAppKey, async (_req: MobileRequest, res: Response) => {
-    const activeBaseUrl = String(
-      process.env.SITE_URL || process.env.APP_URL || 'https://www.craftolearn.in'
-    )
-      .trim()
-      .replace(/\/+$/, '');
+    const activeBaseUrl = getCanonicalSiteUrl();
     const supportEmail = String(
       process.env.SUPPORT_EMAIL || process.env.VITE_SUPPORT_EMAIL || ''
     ).trim();

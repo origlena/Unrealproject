@@ -301,11 +301,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
       categoryLabel: isPart ? 'Spare Parts' : 'Project Kits',
       categoryPath: isPart ? '/parts' : '/kits',
       sku: product.sku || product.id,
+      mpn: product.sku || product.id,
       image: product.thumbnail || product.images?.[0],
+      images: product.images,
       price: product.price,
       inStock: (product.stock ?? 0) > 0,
+      isLearningKit: !isPart && Boolean(product.projectId || relatedProject),
     });
-  }, [product, slug]);
+  }, [product, relatedProject, slug]);
 
   if (loading) {
     return <PageSkeleton variant="detail" />;

@@ -1,6 +1,6 @@
-import { BRAND } from '../config/brand';
+import { BRAND, CANONICAL_SITE_URL, getCanonicalSiteUrl } from '../config/brand';
 
-export const CANONICAL_SITE_URL = 'https://www.craftolearn.in';
+export { CANONICAL_SITE_URL };
 
 export interface SeoSettings {
   siteTitle: string;
@@ -15,21 +15,17 @@ export interface SeoSettings {
 }
 
 export const DEFAULT_SEO_SETTINGS: SeoSettings = {
-  siteTitle: 'CraftoLearn — DIY Electronics Kits, Arduino & ESP32 Parts | Learn · Build · Innovate',
+  siteTitle: 'CraftoLearn — DIY Electronics Kits, Arduino & ESP32 India',
   metaDescription:
-    'Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors & spare parts in India with step-by-step wiring guides, working code, Digital Lab & verified STEM certificates.',
+    'Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors & spare parts in India with step-by-step wiring, code & verified STEM certificates.',
   keywords: [
     'CraftoLearn',
-    'CraftoLearn India',
-    'CraftoLearn official website',
     'DIY electronics kits India',
-    'Arduino project kits for beginners',
-    'ESP32 IoT development kits',
-    'robotics kits for school students',
-    'electronics spare parts online India',
-    'school science exhibition kits',
-    'STEM educational kits India',
-    'step by step hardware tutorials',
+    'Arduino starter kit',
+    'ESP32 IoT project kit',
+    'robotics kit for students',
+    'science fair project kit with code',
+    'electronic components online West Bengal',
     'verified STEM certificates',
   ],
   ogImage: `${CANONICAL_SITE_URL}/brand/og-cover.png`,
@@ -43,8 +39,7 @@ export const DEFAULT_SEO_SETTINGS: SeoSettings = {
 const SEO_STORAGE_KEY = 'craftolearn_admin_seo_settings_v1';
 
 export function getCanonicalBaseUrl(): string {
-  const configured = String(BRAND.siteUrl || CANONICAL_SITE_URL).trim().replace(/\/+$/, '');
-  return configured || CANONICAL_SITE_URL;
+  return getCanonicalSiteUrl();
 }
 
 function normalizePath(raw: string): string {
@@ -86,11 +81,16 @@ function upsertMeta(selector: string, attrs: Record<string, string>, content: st
   el.setAttribute('content', content);
 }
 
-function upsertCanonical(href: string) {
-  let link = document.querySelector('link[rel="canonical"]');
+function removeMeta(selector: string) {
+  const el = document.querySelector(selector);
+  if (el) el.remove();
+}
+
+function upsertLink(selector: string, attrs: Record<string, string>, href: string) {
+  let link = document.querySelector(selector);
   if (!link) {
     link = document.createElement('link');
-    link.setAttribute('rel', 'canonical');
+    Object.entries(attrs).forEach(([k, v]) => link!.setAttribute(k, v));
     document.head.appendChild(link);
   }
   link.setAttribute('href', href);
@@ -120,6 +120,7 @@ function buildBaseGraph(): Record<string, unknown> {
     alternateName: 'Origlena Labs',
     url: baseUrl,
     logo: `${baseUrl}/brand/logo-mark.png`,
+    areaServed: 'IN',
   };
   if (BRAND.legalName && !BRAND.isPlaceholderContact(BRAND.legalName)) {
     org.legalName = BRAND.legalName;
@@ -192,20 +193,27 @@ export function applySeoSettings(
     ogImage?: string;
     ogType?: 'website' | 'product' | 'article';
     noindex?: boolean;
+    priceAmount?: number;
+    priceCurrency?: string;
   }
 ) {
   if (typeof document === 'undefined') return;
   const seo = settings || getSeoSettings();
   const baseUrl = getCanonicalBaseUrl();
   const title = pageTitle || seo.siteTitle;
-  const description = pageDescription || seo.metaDescription;
+  const description = (pageDescription || seo.metaDescription).slice(0, 160);
   const keywordsList = pageKeywords && pageKeywords.length > 0 ? pageKeywords : seo.keywords;
-  const canonicalPath = options?.canonicalPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
-  const canonicalUrl = `${baseUrl}${normalizePath(canonicalPath)}`;
+  const canonicalPath = normalizePath(
+    options?.canonicalPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/')
+  );
+  const canonicalUrl = canonicalPath === '/' ? `${baseUrl}/` : `${baseUrl}${canonicalPath}`;
   const rawOg = options?.ogImage || seo.ogImage || DEFAULT_SEO_SETTINGS.ogImage;
-  const ogImage = /^https?:\/\//i.test(rawOg) ? rawOg : `${baseUrl}${rawOg.startsWith('/') ? rawOg : `/${rawOg}`}`;
+  const ogImage = /^https?:\/\//i.test(rawOg)
+    ? rawOg
+    : `${baseUrl}${rawOg.startsWith('/') ? rawOg : `/${rawOg}`}`;
   const noindex = options?.noindex ?? isNoIndexRoute(canonicalPath);
 
+  document.documentElement.setAttribute('lang', 'en-IN');
   document.title = title;
   upsertMeta('meta[name="description"]', { name: 'description' }, description);
   upsertMeta('meta[name="keywords"]', { name: 'keywords' }, keywordsList.join(', '));
@@ -214,13 +222,46 @@ export function applySeoSettings(
     { name: 'robots' },
     noindex ? 'noindex, nofollow' : seo.robotsDirective || DEFAULT_SEO_SETTINGS.robotsDirective
   );
-  upsertCanonical(canonicalUrl);
+  upsertLink('link[rel="canonical"]', { rel: 'canonical' }, canonicalUrl);
 
+  if (!noindex) {
+    upsertLink(
+      'link[rel="alternate"][hreflang="en-in"]',
+      { rel: 'alternate', hreflang: 'en-in' },
+      canonicalUrl
+    );
+    upsertLink(
+      'link[rel="alternate"][hreflang="x-default"]',
+      { rel: 'alternate', hreflang: 'x-default' },
+      canonicalUrl
+    );
+  } else {
+    document.querySelector('link[rel="alternate"][hreflang="en-in"]')?.remove();
+    document.querySelector('link[rel="alternate"][hreflang="x-default"]')?.remove();
+  }
+
+  upsertMeta('meta[property="og:locale"]', { property: 'og:locale' }, 'en_IN');
   upsertMeta('meta[property="og:type"]', { property: 'og:type' }, options?.ogType || 'website');
   upsertMeta('meta[property="og:title"]', { property: 'og:title' }, title);
   upsertMeta('meta[property="og:description"]', { property: 'og:description' }, description);
   upsertMeta('meta[property="og:url"]', { property: 'og:url' }, canonicalUrl);
   upsertMeta('meta[property="og:image"]', { property: 'og:image' }, ogImage);
+
+  if (options?.ogType === 'product' && typeof options.priceAmount === 'number' && options.priceAmount > 0) {
+    upsertMeta(
+      'meta[property="product:price:amount"]',
+      { property: 'product:price:amount' },
+      String(options.priceAmount)
+    );
+    upsertMeta(
+      'meta[property="product:price:currency"]',
+      { property: 'product:price:currency' },
+      options.priceCurrency || 'INR'
+    );
+  } else {
+    removeMeta('meta[property="product:price:amount"]');
+    removeMeta('meta[property="product:price:currency"]');
+  }
 
   upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title' }, title);
   upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description' }, description);
@@ -235,6 +276,7 @@ interface RouteMetaPreset {
   title: string;
   description: string;
   collectionName?: string;
+  learningResource?: boolean;
 }
 
 const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
@@ -243,74 +285,75 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
     description: DEFAULT_SEO_SETTINGS.metaDescription,
   },
   '/kits': {
-    title: 'Complete Project Kits — Arduino, ESP32 & Robotics | CraftoLearn',
+    title: 'DIY Electronics Project Kits India — Arduino & ESP32 | CraftoLearn',
     description:
-      'Shop pre-tested DIY STEM project kits with included Digital Lab access, wiring diagrams, working code & verified certificates across India.',
+      'Shop pre-tested Arduino, ESP32 IoT & robotics project kits with Digital Lab wiring guides, working code & verified STEM certificates across India.',
     collectionName: 'Complete Project Kits',
   },
   '/parts': {
-    title: 'Electronics Spare Parts & Sensors — Arduino, ESP32 & Modules | CraftoLearn',
+    title: 'Electronic Components & Sensors Online India | CraftoLearn',
     description:
-      'Order genuine electronics components, sensors, microcontrollers, breadboards, motors & jumper wires for student projects and robotics labs.',
-    collectionName: 'Electronics Spare Parts & Modules',
+      'Buy genuine Arduino, ESP32 boards, ultrasonic & IR sensors, L298N motor drivers, breadboards & jumper wires in West Bengal & across India.',
+    collectionName: 'Spare Parts & Electronic Components',
   },
   '/shop': {
-    title: 'Shop DIY Electronics Kits & Spare Parts | CraftoLearn',
+    title: 'Shop DIY Electronics Kits & Spare Parts India | CraftoLearn',
     description:
-      'Browse CraftoLearn complete STEM project kits, development boards, sensors, actuators & genuine hardware spare parts.',
+      'Browse CraftoLearn complete STEM project kits, microcontrollers, sensors, actuators & bench-tested spare parts with fast Indian shipping.',
     collectionName: 'CraftoLearn Hardware Catalog',
   },
   '/projects': {
-    title: 'STEM Project Guides & Build Kits | CraftoLearn',
+    title: 'STEM Project Guides & Science Fair Kits with Code | CraftoLearn',
     description:
-      'Explore beginner to advanced Arduino, ESP32 IoT, robotics & school science exhibition project builds with full documentation.',
-    collectionName: 'STEM Projects',
+      'Explore beginner to advanced Arduino, ESP32 IoT & school science fair project kits complete with tested wiring diagrams and firmware.',
+    collectionName: 'STEM Project Guides',
   },
   '/learn': {
-    title: 'Digital Lab & Step-by-Step Build Guides | CraftoLearn',
+    title: 'Digital Lab — Interactive Arduino & ESP32 Guides | CraftoLearn',
     description:
-      'Interactive wiring guides, pinouts, firmware code, offline lab mode & project milestone submissions for CraftoLearn kit owners.',
+      'Access step-by-step wiring pinouts, firmware code, troubleshooting & offline Workbench labs for CraftoLearn DIY electronics kits.',
     collectionName: 'Digital Lab & Learning Hub',
+    learningResource: true,
   },
   '/verify-certificate': {
-    title: 'Verify STEM Certificate | CraftoLearn',
+    title: 'Verify Official STEM Certificate | CraftoLearn',
     description:
-      'Instantly verify an official CraftoLearn student STEM innovation certificate using its unique credential ID.',
+      'Verify an official CraftoLearn student STEM innovation certificate online using its unique credential ID.',
   },
   '/about': {
-    title: 'About CraftoLearn — Hands-On STEM Education by Origlena Labs',
+    title: 'About CraftoLearn — Hands-On STEM Labs by Origlena Labs',
     description:
-      'Learn how CraftoLearn empowers Indian students, schools, and makers with pre-tested DIY electronics kits and interactive Digital Labs.',
+      'Learn how CraftoLearn empowers Indian students, schools & makers with bench-tested electronics kits, spare parts, and interactive Digital Labs.',
   },
   '/faq': {
-    title: 'Frequently Asked Questions — Kits, Shipping & Digital Lab | CraftoLearn',
+    title: 'FAQ — Kits, Digital Lab, Shipping & Certificates | CraftoLearn',
     description:
-      'Answers about CraftoLearn electronics kits, QR Digital Lab guides, delivery timelines, returns, and student certificates.',
+      'Answers on CraftoLearn DIY electronics kits, QR Digital Lab guides, Indian shipping timelines, 10-day DOA replacements & certificates.',
   },
   '/contact': {
-    title: 'Contact CraftoLearn Support',
+    title: 'Contact CraftoLearn Support — Kits, Orders & School Labs',
     description:
-      'Get help with STEM project kits, school bulk orders, component sourcing, order tracking, or Digital Lab access.',
+      'Reach the CraftoLearn hardware team for help with electronics kits, school bulk orders, order tracking, or Digital Lab access in India.',
   },
   '/shipping': {
-    title: 'Shipping Policy | CraftoLearn',
+    title: 'Shipping Policy — Delivery Across India | CraftoLearn',
     description:
-      'Delivery zones, free shipping thresholds, dispatch timelines, and courier tracking policies for CraftoLearn hardware orders.',
+      'Delivery zones, ₹999 free shipping threshold, dispatch times & tracking policies for CraftoLearn electronics kits and spare parts.',
   },
   '/returns': {
-    title: 'Returns & Refund Policy | CraftoLearn',
+    title: 'Returns & Replacement Policy (10-Day DOA) | CraftoLearn',
     description:
-      'CraftoLearn replacement, damaged-component support, and refund policy for DIY electronics kits and spare parts.',
+      'CraftoLearn 10-day defective/DOA replacement policy, eligibility & maker hardware support for electronics kits and parts.',
   },
   '/privacy': {
     title: 'Privacy Policy | CraftoLearn',
     description:
-      'How CraftoLearn collects, protects, and uses customer account, delivery address, and order information.',
+      'How CraftoLearn collects, protects, and processes student account, address, and order data.',
   },
   '/terms': {
     title: 'Terms of Service | CraftoLearn',
     description:
-      'Terms and conditions governing purchases, Digital Lab licenses, certificates, and use of CraftoLearn.',
+      'Terms and conditions for CraftoLearn storefront orders, Digital Lab access, and STEM certificates.',
   },
 };
 
@@ -327,23 +370,54 @@ export function applyRouteSeo(pathname: string): void {
       noindex: false,
     });
     if (preset.collectionName) {
+      const graph: Record<string, unknown>[] = [
+        {
+          '@type': 'CollectionPage',
+          name: preset.collectionName,
+          description: preset.description,
+          url: `${baseUrl}${p}`,
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+            { '@type': 'ListItem', position: 2, name: preset.collectionName, item: `${baseUrl}${p}` },
+          ],
+        },
+      ];
+      if (preset.learningResource) {
+        graph.push({
+          '@type': 'LearningResource',
+          name: 'CraftoLearn Digital Lab',
+          description: preset.description,
+          url: `${baseUrl}${p}`,
+          learningResourceType: 'Interactive Hardware Tutorials & Wiring Guides',
+          provider: {
+            '@type': 'Organization',
+            name: 'CraftoLearn',
+            url: baseUrl,
+          },
+        });
+      }
       setJsonLdScript('craftolearn-page-schema', {
         '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'CollectionPage',
-            name: preset.collectionName,
-            description: preset.description,
-            url: `${baseUrl}${p}`,
-          },
-          {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
-              { '@type': 'ListItem', position: 2, name: preset.collectionName, item: `${baseUrl}${p}` },
-            ],
-          },
-        ],
+        '@graph': graph,
+      });
+    } else if (p === '/about') {
+      setJsonLdScript('craftolearn-page-schema', {
+        '@context': 'https://schema.org',
+        '@type': 'AboutPage',
+        name: preset.title,
+        description: preset.description,
+        url: `${baseUrl}/about`,
+      });
+    } else if (p === '/contact') {
+      setJsonLdScript('craftolearn-page-schema', {
+        '@context': 'https://schema.org',
+        '@type': 'ContactPage',
+        name: preset.title,
+        description: preset.description,
+        url: `${baseUrl}/contact`,
       });
     } else {
       setJsonLdScript('craftolearn-page-schema', null);
@@ -351,15 +425,89 @@ export function applyRouteSeo(pathname: string): void {
     return;
   }
 
-  // Dynamic routes (/product/*, /projects/*) manage their own rich schema after data loads;
-  // immediately apply safe robots/canonical here.
+  // Canonicalize /products/:slug -> /product/:slug client-side as well
+  const canonicalPath = p.startsWith('/products/')
+    ? `/product/${p.slice('/products/'.length)}`
+    : p;
+
   applySeoSettings(undefined, undefined, undefined, undefined, {
-    canonicalPath: p,
+    canonicalPath,
     noindex,
   });
   if (noindex || p.startsWith('/track')) {
     setJsonLdScript('craftolearn-page-schema', null);
   }
+}
+
+export function applyCollectionStructuredData(params: {
+  path: '/kits' | '/parts' | '/shop';
+  collectionName: string;
+  description: string;
+  items: Array<{
+    name: string;
+    urlPath: string;
+    image?: string;
+    price?: number;
+  }>;
+}): void {
+  if (typeof document === 'undefined') return;
+  const baseUrl = getCanonicalBaseUrl();
+  const pageUrl = `${baseUrl}${params.path}`;
+  const listItems = (params.items || [])
+    .filter((i) => i.name && i.urlPath)
+    .slice(0, 20)
+    .map((item, idx) => {
+      const fullUrl = `${baseUrl}${item.urlPath.startsWith('/') ? item.urlPath : `/${item.urlPath}`}`;
+      const productEntry: Record<string, unknown> = {
+        '@type': 'Product',
+        name: item.name,
+        url: fullUrl,
+      };
+      if (item.image) {
+        productEntry.image = /^https?:\/\//i.test(item.image)
+          ? item.image
+          : `${baseUrl}${item.image.startsWith('/') ? item.image : `/${item.image}`}`;
+      }
+      if (typeof item.price === 'number' && item.price > 0) {
+        productEntry.offers = {
+          '@type': 'Offer',
+          priceCurrency: 'INR',
+          price: item.price,
+          url: fullUrl,
+        };
+      }
+      return {
+        '@type': 'ListItem',
+        position: idx + 1,
+        url: fullUrl,
+        item: productEntry,
+      };
+    });
+
+  setJsonLdScript('craftolearn-page-schema', {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: params.collectionName,
+        description: params.description,
+        url: pageUrl,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+          { '@type': 'ListItem', position: 2, name: params.collectionName, item: pageUrl },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        name: params.collectionName,
+        numberOfItems: listItems.length,
+        itemListElement: listItems,
+      },
+    ],
+  });
 }
 
 export function applyProductStructuredData(params: {
@@ -370,18 +518,31 @@ export function applyProductStructuredData(params: {
   categoryLabel: string;
   categoryPath: string;
   sku?: string;
+  mpn?: string;
   image?: string;
+  images?: string[];
   price?: number;
   inStock?: boolean;
+  isLearningKit?: boolean;
+  reviewStats?: { averageRating: number; reviewCount: number };
 }): void {
   if (typeof document === 'undefined') return;
   const baseUrl = getCanonicalBaseUrl();
   const url = `${baseUrl}${params.pathPrefix}/${encodeURIComponent(params.slug)}`;
-  const rawImg = params.image || `${baseUrl}/brand/og-cover.png`;
-  const imgUrl = /^https?:\/\//i.test(rawImg)
-    ? rawImg
-    : `${baseUrl}${rawImg.startsWith('/') ? rawImg : `/${rawImg}`}`;
-  const desc = (params.description || DEFAULT_SEO_SETTINGS.metaDescription).slice(0, 160);
+  const rawImg = params.image || params.images?.[0] || `${baseUrl}/brand/og-cover.png`;
+  const normalizeImg = (src: string) =>
+    /^https?:\/\//i.test(src) ? src : `${baseUrl}${src.startsWith('/') ? src : `/${src}`}`;
+  const imgUrl = normalizeImg(rawImg);
+  const imageList = Array.from(
+    new Set(
+      [imgUrl, ...(params.images || []).filter(Boolean).map(normalizeImg)]
+    )
+  ).slice(0, 6);
+
+  const desc = (params.description || DEFAULT_SEO_SETTINGS.metaDescription)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
   const priceText =
     typeof params.price === 'number' && params.price > 0
       ? ` — ₹${params.price.toLocaleString('en-IN')}`
@@ -397,15 +558,23 @@ export function applyProductStructuredData(params: {
       ogImage: imgUrl,
       ogType: 'product',
       noindex: false,
+      priceAmount: params.price,
+      priceCurrency: 'INR',
     }
   );
+
+  const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .split('T')[0];
 
   const productSchema: Record<string, unknown> = {
     '@type': 'Product',
     name: params.name,
     description: params.description || desc,
-    image: [imgUrl],
+    image: imageList,
     sku: params.sku || params.slug,
+    mpn: params.mpn || params.sku || params.slug,
+    category: params.categoryLabel,
     brand: {
       '@type': 'Brand',
       name: 'CraftoLearn',
@@ -414,31 +583,107 @@ export function applyProductStructuredData(params: {
   };
 
   if (typeof params.price === 'number' && params.price > 0) {
+    const shippingRateValue = params.price >= 999 ? '0' : '79';
     productSchema.offers = {
       '@type': 'Offer',
       url,
       priceCurrency: 'INR',
       price: params.price,
-      availability: params.inStock === false
-        ? 'https://schema.org/OutOfStock'
-        : 'https://schema.org/InStock',
+      priceValidUntil,
+      availability:
+        params.inStock === false
+          ? 'https://schema.org/OutOfStock'
+          : 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingRate: {
+          '@type': 'MonetaryAmount',
+          value: shippingRateValue,
+          currency: 'INR',
+        },
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'IN',
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 0,
+            maxValue: 1,
+            unitCode: 'DAY',
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 2,
+            maxValue: 5,
+            unitCode: 'DAY',
+          },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'IN',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 10,
+        returnMethod: 'https://schema.org/ReturnByMail',
+        returnFees: 'https://schema.org/FreeReturn',
+      },
     };
+  }
+
+  // Only emit aggregateRating when real verified reviews exist — never fabricate
+  if (
+    params.reviewStats &&
+    params.reviewStats.reviewCount >= 1 &&
+    params.reviewStats.averageRating > 0
+  ) {
+    productSchema.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: Number(params.reviewStats.averageRating.toFixed(1)),
+      reviewCount: Math.floor(params.reviewStats.reviewCount),
+      bestRating: 5,
+      worstRating: 1,
+    };
+  }
+
+  const graph: Record<string, unknown>[] = [
+    productSchema,
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: params.categoryLabel,
+          item: `${baseUrl}${params.categoryPath}`,
+        },
+        { '@type': 'ListItem', position: 3, name: params.name, item: url },
+      ],
+    },
+  ];
+
+  if (params.isLearningKit || params.pathPrefix === '/projects') {
+    graph.push({
+      '@type': 'LearningResource',
+      name: `${params.name} — Digital Lab & Build Guide`,
+      description: desc,
+      url,
+      learningResourceType: 'Interactive STEM Hardware Tutorial',
+      educationalLevel: 'School & Engineering Students',
+      provider: {
+        '@type': 'Organization',
+        name: 'CraftoLearn',
+        url: baseUrl,
+      },
+    });
   }
 
   setJsonLdScript('craftolearn-page-schema', {
     '@context': 'https://schema.org',
-    '@graph': [
-      productSchema,
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
-          { '@type': 'ListItem', position: 2, name: params.categoryLabel, item: `${baseUrl}${params.categoryPath}` },
-          { '@type': 'ListItem', position: 3, name: params.name, item: url },
-        ],
-      },
-    ],
+    '@graph': graph,
   });
 }
 

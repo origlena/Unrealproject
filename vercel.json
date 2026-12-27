@@ -1,10 +1,50 @@
 {
   "version": 2,
   "outputDirectory": "dist",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "dist/index.html"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/(api|admin|account|cart|checkout|pay|orders|order-confirmation|order-confirmed|login|signup|forgot-password|reset-password|certificate)(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/sitemap.xml", "destination": "/api/index" },
     { "source": "/robots.txt", "destination": "/api/index" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/llms.txt", "destination": "/api/index" },
+    { "source": "/kits", "destination": "/api/index" },
+    { "source": "/parts", "destination": "/api/index" },
+    { "source": "/shop", "destination": "/api/index" },
+    { "source": "/projects", "destination": "/api/index" },
+    { "source": "/projects/(.*)", "destination": "/api/index" },
+    { "source": "/product/(.*)", "destination": "/api/index" },
+    { "source": "/products/(.*)", "destination": "/api/index" },
+    { "source": "/learn", "destination": "/api/index" },
+    { "source": "/learn/(.*)", "destination": "/api/index" },
+    { "source": "/about", "destination": "/api/index" },
+    { "source": "/faq", "destination": "/api/index" },
+    { "source": "/contact", "destination": "/api/index" },
+    { "source": "/verify-certificate", "destination": "/api/index" },
+    { "source": "/verify-certificate/(.*)", "destination": "/api/index" },
+    { "source": "/((?!api/|assets/|brand/|site\\.webmanifest|llms\\.txt|sitemap\\.xml|robots\\.txt).*)", "destination": "/index.html" }
   ]
 }

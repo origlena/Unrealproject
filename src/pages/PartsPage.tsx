@@ -7,6 +7,7 @@ import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 import { matchesFuzzyQuery } from '../utils/search';
+import { applyCollectionStructuredData } from '../utils/seoManager';
 
 interface PartsPageProps {
   navigate: (path: string) => void;
@@ -87,6 +88,22 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch })
   }, [parts, searchQuery, selectedCategory, inStockOnly, sortBy]);
 
   const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all' || inStockOnly);
+
+  useEffect(() => {
+    if (!Array.isArray(parts) || parts.length === 0) return;
+    applyCollectionStructuredData({
+      path: '/parts',
+      collectionName: 'Spare Parts & Electronic Components',
+      description:
+        'Buy genuine Arduino, ESP32 boards, ultrasonic & IR sensors, L298N motor drivers, breadboards & jumper wires across India.',
+      items: parts.slice(0, 20).map((part) => ({
+        name: part.name,
+        urlPath: `/product/${part.slug || part.id}`,
+        image: part.thumbnail || part.images?.[0],
+        price: safeNumber(part.price, 0) || undefined,
+      })),
+    });
+  }, [parts]);
 
   return (
     <div className="bg-white min-h-screen animate-fade-slide-in">

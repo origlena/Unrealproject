@@ -7,6 +7,7 @@ import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 import { matchesFuzzyQuery } from '../utils/search';
+import { applyCollectionStructuredData } from '../utils/seoManager';
 
 interface KitsPageProps {
   navigate: (path: string) => void;
@@ -93,6 +94,22 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch }) =
   const hasFilters = Boolean(
     searchQuery.trim() || selectedCategory !== 'all' || selectedDifficulty !== 'all'
   );
+
+  useEffect(() => {
+    if (!Array.isArray(kits) || kits.length === 0) return;
+    applyCollectionStructuredData({
+      path: '/kits',
+      collectionName: 'Complete Project Kits',
+      description:
+        'Pre-tested Arduino, ESP32 IoT & robotics project kits with Digital Lab wiring guides, working code & verified STEM certificates across India.',
+      items: kits.slice(0, 20).map((kit) => ({
+        name: kit.title,
+        urlPath: kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`,
+        image: kit.image,
+        price: safeNumber(kit.price, 0) || undefined,
+      })),
+    });
+  }, [kits]);
 
   return (
     <div className="bg-white min-h-screen animate-fade-slide-in">
