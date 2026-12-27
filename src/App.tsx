@@ -8,7 +8,6 @@ import { Header } from './components/common/Header';
 import { Footer } from './components/common/Footer';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { MobileMiniCartBar } from './components/common/MobileMiniCartBar';
-import { WhatsAppFab } from './components/common/WhatsAppFab';
 import { PageSkeleton } from './components/common/PageSkeleton';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { shouldHideMobileBottomNav, shouldShowFooter, shouldShowMiniCart } from './utils/storefront';
@@ -461,7 +460,7 @@ export function AppContent() {
   const miniCartVisible = itemCount > 0 && shouldShowMiniCart(currentPath);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F7F6] text-[#111814] font-sans antialiased selection:bg-[#0B5D2A]/15 selection:text-[#111814]">
+    <div className="min-h-screen flex flex-col bg-white text-[#111613] font-sans antialiased selection:bg-[#0B5D2A]/12 selection:text-[#111613]">
       <Header currentPath={currentPath} currentSearch={currentSearch} navigate={navigate} />
       <main
         className={`flex-1 md:pb-0 ${
@@ -475,7 +474,6 @@ export function AppContent() {
         </ErrorBoundary>
       </main>
       {shouldShowFooter(currentPath) && <Footer navigate={navigate} />}
-      <WhatsAppFab currentPath={currentPath} navigate={navigate} />
       <MobileMiniCartBar currentPath={currentPath} navigate={navigate} />
       <MobileBottomNav currentPath={currentPath} currentSearch={currentSearch} navigate={navigate} />
     </div>

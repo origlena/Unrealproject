@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Star, MessageSquare, CheckCircle2, Plus } from 'lucide-react';
+import { Star, CheckCircle2, Plus, ArrowRight } from 'lucide-react';
 import { FeedbackItem, SiteStats } from '../../types';
 import { feedbackService } from '../../services/feedbackService';
 import { FeedbackModal } from '../feedback/FeedbackModal';
@@ -42,138 +42,104 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = () => {
   }, []);
 
   return (
-    <section className="py-10 md:py-12 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="w-1 h-6 sm:h-7 rounded-full bg-[#0B5D2A] shrink-0" />
-            <h2 className="text-lg sm:text-2xl font-extrabold text-[#111814] tracking-tight leading-snug">
-              Student &amp; Maker Reviews
-            </h2>
-          </div>
-          <p className="text-xs sm:text-sm text-[#5A655E] pl-3.5 max-w-lg">
-            Verified build feedback from learners assembling CraftoLearn kits.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 pl-3.5 sm:pl-0">
+    <section className="space-y-3.5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h2 className="text-base sm:text-xl font-bold text-[#111613] tracking-[-0.02em] leading-snug">
+            Builder Reviews
+          </h2>
           {FEATURES.ENABLE_PUBLIC_LIVE_STATS && stats.totalReviews > 0 && (
-            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E2E8E4] flex items-center gap-2">
-              <div className="flex items-center gap-0.5 text-[#F59E0B]">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star key={star} className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
-                ))}
-              </div>
-              <span className="text-xs font-bold text-[#111814] tabular-nums">
-                {stats.averageRating.toFixed(1)}
-              </span>
-              <span className="text-[11px] text-[#5A655E] tabular-nums">({stats.totalReviews})</span>
-            </div>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EEF6F1] text-[#0B5D2A] text-[11px] font-mono font-bold tabular-nums">
+              <Star className="w-3 h-3 fill-[#F59E0B] text-[#F59E0B]" />
+              {stats.averageRating.toFixed(1)} ({stats.totalReviews})
+            </span>
           )}
-
-          <button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Write a Review</span>
-          </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setIsModalOpen(true)}
+          className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-white hover:bg-[#F6F7F6] border border-[#EAECEB] hover:border-[#0B5D2A]/40 text-[#111613] text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+        >
+          <Plus className="w-3.5 h-3.5 text-[#0B5D2A]" />
+          <span>Review</span>
+        </button>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-44 rounded-2xl bg-white border border-[#E2E8E4] animate-pulse" />
+            <div
+              key={i}
+              className="w-[270px] sm:w-[310px] shrink-0 h-28 rounded-xl bg-white border border-[#EAECEB] skeleton-shimmer"
+            />
           ))}
         </div>
       ) : reviews.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {reviews.slice(0, 6).map((rev) => (
+        <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+          {reviews.slice(0, 8).map((rev) => (
             <div
               key={rev.id}
-              className="p-5 rounded-2xl bg-white border border-[#E2E8E4] hover:border-[#0B5D2A]/30 transition-colors flex flex-col justify-between gap-4"
+              className="w-[270px] sm:w-[310px] shrink-0 snap-start p-3.5 rounded-xl bg-white border border-[#EAECEB] hover:border-[#0B5D2A]/30 transition-colors flex flex-col justify-between gap-2.5"
             >
-              <div className="space-y-2.5">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-0.5">
                     {[1, 2, 3, 4, 5].map((s) => (
                       <Star
                         key={s}
-                        className={`w-3.5 h-3.5 ${
-                          (rev.rating || 5) >= s ? 'text-[#F59E0B] fill-[#F59E0B]' : 'text-[#E2E8E4]'
+                        className={`w-3 h-3 ${
+                          (rev.rating || 5) >= s ? 'text-[#F59E0B] fill-[#F59E0B]' : 'text-[#EAECEB]'
                         }`}
                       />
                     ))}
                   </div>
                   {rev.projectName && (
-                    <span className="px-2 py-0.5 rounded-md bg-[#EDF1EE] text-[#111814] text-[10px] font-semibold truncate max-w-[160px]">
+                    <span className="text-[10px] font-medium text-[#647068] truncate max-w-[140px]">
                       {rev.projectName}
                     </span>
                   )}
                 </div>
 
-                {rev.subject && (
-                  <h4 className="text-sm font-bold text-[#111814] leading-snug">{rev.subject}</h4>
-                )}
-                <p className="text-xs text-[#5A655E] leading-relaxed line-clamp-4">
+                <p className="text-xs text-[#111613] leading-relaxed line-clamp-3">
                   &ldquo;{rev.message}&rdquo;
                 </p>
-
-                {rev.adminReply && (
-                  <div className="p-2.5 rounded-xl bg-[#F5F7F6] border border-[#E2E8E4] text-[11px] space-y-0.5">
-                    <span className="font-semibold text-[#0B5D2A] block">CraftoLearn Team:</span>
-                    <p className="text-[#5A655E]">{rev.adminReply}</p>
-                  </div>
-                )}
               </div>
 
-              <div className="pt-3 border-t border-[#E2E8E4] flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-full bg-[#E8F5EC] text-[#0B5D2A] flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="pt-2 border-t border-[#F2F4F3] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-5 h-5 rounded-full bg-[#EEF6F1] text-[#0B5D2A] flex items-center justify-center font-bold text-[10px] shrink-0">
                     {rev.name ? rev.name.charAt(0).toUpperCase() : 'M'}
-                  </div>
-                  <div className="min-w-0">
-                    <h5 className="text-xs font-bold text-[#111814] truncate flex items-center gap-1">
-                      {rev.name || 'Maker'}
-                      {rev.verifiedBuyer && (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#0B5D2A] shrink-0" />
-                      )}
-                    </h5>
-                    <p className="text-[10px] text-[#8A948E]">
-                      {new Date(rev.createdAt || rev.timestamp).toLocaleDateString('en-IN', {
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  </div>
-                </div>
-
-                {rev.verifiedBuyer && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F5EC] text-[#0B5D2A] text-[10px] font-semibold shrink-0">
-                    Verified
                   </span>
-                )}
+                  <span className="text-[11px] font-semibold text-[#111613] truncate flex items-center gap-1">
+                    {rev.name || 'Maker'}
+                    {rev.verifiedBuyer && (
+                      <CheckCircle2 className="w-3 h-3 text-[#0B5D2A] shrink-0" />
+                    )}
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-[#647068] shrink-0">
+                  {new Date(rev.createdAt || rev.timestamp).toLocaleDateString('en-IN', {
+                    month: 'short',
+                    year: '2-digit',
+                  })}
+                </span>
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="p-8 rounded-2xl bg-white border border-[#E2E8E4] text-center space-y-3">
-          <div className="w-10 h-10 rounded-full bg-[#E8F5EC] text-[#0B5D2A] flex items-center justify-center mx-auto">
-            <MessageSquare className="w-5 h-5" />
-          </div>
-          <h3 className="text-sm font-bold text-[#111814]">Be the first to share a build review</h3>
-          <p className="text-xs text-[#5A655E] max-w-sm mx-auto">
-            Help fellow students pick the right STEM kit with your honest feedback.
+        <div className="py-3 px-4 rounded-xl bg-[#F6F7F6] border border-[#EAECEB] flex items-center justify-between gap-3">
+          <p className="text-xs text-[#647068]">
+            No builder reviews yet — built a CraftoLearn kit?
           </p>
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B5D2A] hover:text-[#07421D] cursor-pointer shrink-0"
           >
-            <Plus className="w-3.5 h-3.5" /> Leave First Review
+            <span>Share feedback</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       )}

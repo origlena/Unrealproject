@@ -89,7 +89,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
 
   if (items.length === 0) {
     return (
-      <div className="bg-[#F5F7F6] min-h-[75vh] py-16 px-4">
+      <div className="bg-white min-h-[75vh] py-16 px-4">
         <div className="max-w-3xl mx-auto">
           <EmptyState
             icon={ShoppingBag}
@@ -104,28 +104,25 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
   }
 
   return (
-    <div className="bg-[#F5F7F6] min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+    <div className="bg-white min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E2E8E4]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#EAECEB]">
           <div className="space-y-1.5">
             <button
               type="button"
               onClick={() => navigate('/shop')}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5A655E] hover:text-[#0B5D2A] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#647068] hover:text-[#0B5D2A] transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Continue Shopping
             </button>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="w-1 h-6 rounded-full bg-[#0B5D2A]" />
-                <h1 className="text-xl sm:text-3xl font-extrabold text-[#111814] tracking-tight">
-                  Your Cart
-                </h1>
-              </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#111613] tracking-[-0.02em]">
+                Your Cart
+              </h1>
               {isAccountConnected && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E8F5EC] text-[#0B5D2A] text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EEF6F1] text-[#0B5D2A] text-[11px] font-semibold">
                   {isSyncing ? (
                     <RefreshCw className="w-3 h-3 animate-spin" />
                   ) : (
@@ -143,7 +140,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                 type="button"
                 onClick={syncWithAccount}
                 disabled={isSyncing}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A655E] hover:text-[#0B5D2A] transition-colors disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#647068] hover:text-[#0B5D2A] transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
                 Sync
@@ -152,7 +149,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
             <button
               type="button"
               onClick={clearCart}
-              className="text-xs font-bold text-[#DC2626] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#DC2626] hover:underline cursor-pointer"
             >
               Clear Cart
             </button>
@@ -161,17 +158,17 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
 
         {/* Guest prompt */}
         {!isAccountConnected && (
-          <div className="p-3.5 bg-white border border-[#E2E8E4] rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-[#5A655E]">
+          <div className="p-3 bg-[#F6F7F6] border border-[#EAECEB] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-[#647068]">
             <div className="flex items-center gap-2.5">
               <LogIn className="w-4 h-4 text-[#0B5D2A] shrink-0" />
               <span>
-                <strong className="text-[#111814]">Guest Cart:</strong> Sign in to sync your cart and access saved addresses.
+                <strong className="text-[#111613]">Guest Cart:</strong> Sign in to sync your cart and access saved addresses.
               </span>
             </div>
             <button
               type="button"
               onClick={() => navigate(buildAuthUrl('/login', '/cart'))}
-              className="inline-flex items-center gap-1 font-bold text-[#0B5D2A] hover:underline shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 font-semibold text-[#0B5D2A] hover:underline shrink-0 cursor-pointer"
             >
               Sign In <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -190,8 +187,8 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
               return (
                 <div
                   key={product.id}
-                  className={`p-3.5 sm:p-4 bg-white rounded-2xl border transition-colors flex flex-col sm:flex-row sm:items-center gap-3.5 ${
-                    isSelected ? 'border-[#E2E8E4]' : 'border-[#E2E8E4] opacity-75'
+                  className={`p-3.5 bg-white rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center gap-3.5 ${
+                    isSelected ? 'border-[#EAECEB]' : 'border-[#EAECEB] opacity-75'
                   }`}
                 >
                   <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -202,7 +199,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                       aria-checked={isSelected}
                       aria-label={`Select ${product.name}`}
                       onClick={() => toggleItemSelection(product.id)}
-                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                      className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-[#0B5D2A] border-[#0B5D2A] text-white'
                           : 'bg-white border-[#CBD5CF] hover:border-[#0B5D2A]'
@@ -213,7 +210,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
 
                     <div
                       onClick={() => navigate(`/product/${product.slug}`)}
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-[#E2E8E4] bg-[#F5F7F6] overflow-hidden shrink-0 cursor-pointer"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg border border-[#EAECEB] bg-[#F6F7F6] overflow-hidden shrink-0 cursor-pointer"
                     >
                       {product.thumbnail ? (
                         <img
@@ -233,19 +230,19 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                       <button
                         type="button"
                         onClick={() => navigate(`/product/${product.slug}`)}
-                        className="text-sm font-bold text-[#111814] hover:text-[#0B5D2A] text-left transition-colors line-clamp-2 block w-full cursor-pointer"
+                        className="text-sm font-semibold text-[#111613] hover:text-[#0B5D2A] text-left transition-colors line-clamp-2 block w-full cursor-pointer"
                       >
                         {product.name}
                       </button>
-                      <p className="text-[11px] text-[#5A655E] mt-0.5 truncate">
+                      <p className="text-[11px] text-[#647068] mt-0.5 truncate">
                         {product.categoryName || 'STEM Hardware'}
                       </p>
                       <div className="flex items-baseline gap-2 mt-1">
-                        <span className="text-sm font-extrabold text-[#0B5D2A] tabular-nums">
+                        <span className="text-sm font-mono font-bold text-[#111613] tabular-nums">
                           {product.currency || '₹'}{product.price.toLocaleString('en-IN')}
                         </span>
                         {hasMrp && (
-                          <span className="text-[11px] text-[#8A948E] line-through tabular-nums">
+                          <span className="text-[11px] font-mono text-[#8A948E] line-through tabular-nums">
                             {product.currency || '₹'}{product.compareAtPrice!.toLocaleString('en-IN')}
                           </span>
                         )}
@@ -254,24 +251,24 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                   </div>
 
                   {/* Stepper + Total + Delete */}
-                  <div className="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[#EDF1EE] pl-8 sm:pl-0">
-                    <div className="flex items-center bg-[#EDF1EE] rounded-full p-0.5 border border-[#E2E8E4]">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[#F2F4F3] pl-8 sm:pl-0">
+                    <div className="flex items-center bg-[#F6F7F6] rounded-lg p-0.5 border border-[#EAECEB]">
                       <button
                         type="button"
                         onClick={() => updateQuantity(product.id, quantity - 1)}
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-[#111814] hover:bg-white transition-colors cursor-pointer"
+                        className="w-7 h-7 rounded-md flex items-center justify-center text-[#111613] hover:bg-white transition-colors cursor-pointer"
                         aria-label="Decrease quantity"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="w-7 text-center text-xs font-extrabold text-[#111814] tabular-nums">
+                      <span className="w-7 text-center text-xs font-mono font-bold text-[#111613] tabular-nums">
                         {quantity}
                       </span>
                       <button
                         type="button"
                         onClick={() => updateQuantity(product.id, quantity + 1)}
                         disabled={quantity >= product.stock}
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-[#111814] hover:bg-white disabled:opacity-30 transition-colors cursor-pointer"
+                        className="w-7 h-7 rounded-md flex items-center justify-center text-[#111613] hover:bg-white disabled:opacity-30 transition-colors cursor-pointer"
                         aria-label="Increase quantity"
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -279,7 +276,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                     </div>
 
                     <div className="text-right min-w-[68px]">
-                      <p className="text-sm font-extrabold text-[#111814] tabular-nums">
+                      <p className="text-sm font-mono font-bold text-[#111613] tabular-nums">
                         {product.currency || '₹'}{itemTotal.toLocaleString('en-IN')}
                       </p>
                       {quantity > product.stock && (
@@ -292,7 +289,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                     <button
                       type="button"
                       onClick={() => removeFromCart(product.id)}
-                      className="w-8 h-8 flex items-center justify-center text-[#8A948E] hover:text-[#DC2626] hover:bg-[#FEE2E2] rounded-xl transition-colors cursor-pointer"
+                      className="w-8 h-8 flex items-center justify-center text-[#8A948E] hover:text-[#DC2626] hover:bg-[#FEF2F2] rounded-lg transition-colors cursor-pointer"
                       aria-label="Remove item"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -305,18 +302,18 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
 
           {/* Order Summary */}
           <div className="lg:col-span-5">
-            <div className="p-5 sm:p-6 border border-[#E2E8E4] bg-white rounded-2xl space-y-5 sticky top-24">
-              <h3 className="text-base font-extrabold text-[#111814] pb-3 border-b border-[#E2E8E4]">
+            <div className="p-5 border border-[#EAECEB] bg-[#F6F7F6] rounded-xl space-y-4 sticky top-24">
+              <h3 className="text-base font-bold text-[#111613] pb-3 border-b border-[#EAECEB]">
                 Order Summary
               </h3>
 
               {/* Coupon */}
               <CouponBox label="Apply Promo Code" hint={couponSelectionHint} />
 
-              <div className="space-y-2.5 text-xs text-[#5A655E] pt-3 border-t border-[#E2E8E4]">
+              <div className="space-y-2.5 text-xs text-[#647068] pt-3 border-t border-[#EAECEB]">
                 <div className="flex justify-between">
                   <span>Items ({selectedItems.reduce((s, e) => s + e.quantity, 0)})</span>
-                  <span className="font-bold text-[#111814] tabular-nums">
+                  <span className="font-mono font-bold text-[#111613] tabular-nums">
                     ₹{selectedSubtotal.toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -324,7 +321,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                 {couponDiscount > 0 && appliedCoupon && (
                   <div className="flex justify-between text-[#0B5D2A] font-semibold">
                     <span>Coupon ({appliedCoupon.code})</span>
-                    <span className="tabular-nums">-₹{couponDiscount.toLocaleString('en-IN')}</span>
+                    <span className="font-mono tabular-nums">-₹{couponDiscount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
 
@@ -333,25 +330,25 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                   {standardShipping === 0 ? (
                     <span className="font-bold text-[#0B5D2A]">Free</span>
                   ) : (
-                    <span className="font-bold text-[#111814] tabular-nums">₹{standardShipping}</span>
+                    <span className="font-mono font-bold text-[#111613] tabular-nums">₹{standardShipping}</span>
                   )}
                 </div>
 
                 {selectedSubtotal > 0 && selectedSubtotal < FREE_SHIPPING_THRESHOLD && (
-                  <p className="text-[11px] text-[#5A655E] bg-[#F5F7F6] border border-[#E2E8E4] rounded-xl p-2.5">
-                    Add <span className="font-bold text-[#0B5D2A]">₹{(FREE_SHIPPING_THRESHOLD - selectedSubtotal).toLocaleString('en-IN')}</span> more for Free Delivery.
+                  <p className="text-[11px] text-[#647068] bg-white border border-[#EAECEB] rounded-lg p-2.5">
+                    Add <span className="font-mono font-bold text-[#0B5D2A]">₹{(FREE_SHIPPING_THRESHOLD - selectedSubtotal).toLocaleString('en-IN')}</span> more for Free Delivery.
                   </p>
                 )}
 
-                <div className="pt-3 border-t border-[#E2E8E4] flex justify-between items-baseline text-base font-extrabold text-[#111814]">
+                <div className="pt-3 border-t border-[#EAECEB] flex justify-between items-baseline text-base font-bold text-[#111613]">
                   <span>Total</span>
-                  <span className="text-lg text-[#0B5D2A] tabular-nums">
+                  <span className="text-lg font-mono text-[#0B5D2A] tabular-nums">
                     ₹{total.toLocaleString('en-IN')}
                   </span>
                 </div>
 
                 {totalDiscount > 0 && (
-                  <p className="text-[11px] font-semibold text-[#0B5D2A] bg-[#E8F5EC] border border-[#C6E6D0] rounded-xl px-3 py-1.5 text-center tabular-nums">
+                  <p className="text-[11px] font-semibold text-[#0B5D2A] bg-[#EEF6F1] border border-[#DCE9E1] rounded-lg px-3 py-1.5 text-center tabular-nums">
                     You save ₹{totalDiscount.toLocaleString('en-IN')} on this order
                     {selectedMrpSavings > 0 && couponDiscount > 0
                       ? ` (₹${selectedMrpSavings.toLocaleString('en-IN')} MRP + ₹${couponDiscount.toLocaleString('en-IN')} coupon)`
@@ -361,7 +358,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
               </div>
 
               {hasStockIssue && (
-                <p className="text-[11px] font-bold text-[#DC2626] bg-[#FEE2E2] border border-[#FECACA] rounded-xl px-3 py-2">
+                <p className="text-[11px] font-bold text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-3 py-2">
                   One or more selected items exceed available stock. Adjust quantity or remove them to continue.
                 </p>
               )}
@@ -376,13 +373,13 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                     navigate('/checkout');
                   }
                 }}
-                className="w-full h-12 text-sm font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] disabled:opacity-50 transition-[background-color,transform] duration-150 rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-11 text-sm font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] disabled:opacity-50 transition-[background-color,transform] duration-150 rounded-lg flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Proceed to Checkout</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              <div className="pt-3 border-t border-[#EDF1EE] space-y-2 text-[11px] font-medium text-[#5A655E]">
+              <div className="pt-2 border-t border-[#EAECEB] space-y-1.5 text-[11px] font-medium text-[#647068]">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#0B5D2A] shrink-0" />
                   <span>Lab-tested genuine components</span>

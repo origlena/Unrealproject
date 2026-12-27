@@ -96,7 +96,7 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
             setEditingAddress(null);
             setModalOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B5D2A] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#07421D] active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B5D2A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#07421D] active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           Add New Address
@@ -155,52 +155,52 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
             return (
               <div
                 key={addr.id}
-                className={`flex flex-col justify-between rounded-2xl border bg-white p-5 transition-colors ${
-                  addr.isDefault ? 'border-[#0B5D2A]/45 ring-1 ring-[#0B5D2A]/10' : 'border-[#E2E8E4]'
+                className={`flex flex-col justify-between rounded-xl border bg-white p-5 transition-colors ${
+                  addr.isDefault ? 'border-[#0B5D2A]/45 ring-1 ring-[#0B5D2A]/10' : 'border-[#EAECEB]'
                 }`}
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-[#EDF1EE] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#111814]">
+                    <span className="rounded bg-[#F6F7F6] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#111613]">
                       {formatAddressDisplayLabel(addr)}
                     </span>
                     {addr.isDefault && (
-                      <span className="inline-flex items-center gap-1 rounded bg-[#E8F5EC] px-2 py-0.5 text-[10px] font-bold text-[#0B5D2A]">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#EEF6F1] px-2 py-0.5 text-[10px] font-bold text-[#0B5D2A]">
                         <CheckCircle2 className="h-3 w-3" />
                         Default
                       </span>
                     )}
                     {hasValidGpsCoords(addr) && (
-                      <span className="inline-flex items-center gap-1 rounded bg-[#E8F5EC] px-2 py-0.5 text-[10px] font-semibold text-[#0B5D2A]">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#EEF6F1] px-2 py-0.5 text-[10px] font-semibold text-[#0B5D2A]">
                         <MapPin className="h-3 w-3" />
                         GPS Verified
                       </span>
                     )}
                   </div>
 
-                  <div className="mt-3 text-sm font-bold text-[#111814]">
+                  <div className="mt-3 text-sm font-bold text-[#111613]">
                     {addr.fullName}
-                    <span className="ml-2 text-xs font-medium text-[#5A655E]">
+                    <span className="ml-2 text-xs font-medium text-[#647068]">
                       +91 {addr.phone}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#5A655E]">
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#647068]">
                     {formatAddressOneLine(addr)}
                   </p>
                   {addr.deliveryInstructions && (
-                    <p className="mt-2 rounded-lg bg-[#F5F7F6] px-2.5 py-1.5 text-[11px] text-[#5A655E]">
+                    <p className="mt-2 rounded-lg bg-[#F6F7F6] px-2.5 py-1.5 text-[11px] text-[#647068]">
                       Note: {addr.deliveryInstructions}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#EDF1EE] pt-3">
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#EAECEB] pt-3">
                   {!addr.isDefault && (
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleSetDefault(addr.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8E4] bg-[#F5F7F6] px-2.5 py-1.5 text-[11px] font-semibold text-[#111814] transition-colors hover:bg-[#E8F5EC] hover:text-[#0B5D2A] disabled:opacity-60"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#EAECEB] bg-[#F6F7F6] px-2.5 py-1.5 text-[11px] font-semibold text-[#111613] transition-colors hover:bg-[#EEF6F1] hover:text-[#0B5D2A] disabled:opacity-60"
                     >
                       {isBusy ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -218,7 +218,7 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
                       setEditingAddress(addr);
                       setModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8E4] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0B5D2A] transition-colors hover:bg-[#E8F5EC] disabled:opacity-60"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#EAECEB] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0B5D2A] transition-colors hover:bg-[#EEF6F1] disabled:opacity-60"
                   >
                     <Edit3 className="h-3 w-3" />
                     Edit
@@ -238,7 +238,7 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-lg border border-[#E2E8E4] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#5A655E] hover:bg-[#F5F7F6]"
+                        className="rounded-lg border border-[#EAECEB] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#647068] hover:bg-[#F6F7F6]"
                       >
                         Cancel
                       </button>
@@ -248,7 +248,7 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
                       type="button"
                       disabled={isBusy}
                       onClick={() => setConfirmDeleteId(addr.id)}
-                      className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#5A655E] transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
+                      className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#647068] transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
                     >
                       <Trash2 className="h-3 w-3" />
                       Delete

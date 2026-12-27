@@ -134,19 +134,16 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
   const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all');
 
   return (
-    <div className="bg-[#F5F7F6] min-h-screen animate-fade-slide-in">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-9 space-y-5">
+    <div className="bg-white min-h-screen animate-fade-slide-in">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-8 space-y-5">
         {/* Header + Animated Segmented Store Switcher */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E2E8E4]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#EAECEB]">
           <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <span aria-hidden="true" className="w-1 h-6 rounded-full bg-[#0B5D2A] shrink-0" />
-              <h1 className="text-xl sm:text-3xl font-extrabold text-[#111814] tracking-tight">
-                CraftoLearn Hardware Store
-              </h1>
-            </div>
-            <p className="text-xs sm:text-sm text-[#5A655E] pl-3.5">
-              Switch seamlessly between full guided Project Kits and individual electronic parts.
+            <h1 className="text-xl sm:text-2xl font-bold text-[#111613] tracking-[-0.02em]">
+              Hardware Store
+            </h1>
+            <p className="text-xs sm:text-sm text-[#647068]">
+              Switch between complete Project Kits and individual electronic parts.
             </p>
           </div>
 
@@ -154,11 +151,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
           <div
             role="tablist"
             aria-label="Storefront section switcher"
-            className="relative grid grid-cols-2 p-1 rounded-2xl bg-[#EDF1EE] border border-[#E2E8E4] w-full sm:w-[360px] shrink-0"
+            className="relative grid grid-cols-2 p-1 rounded-xl bg-[#F6F7F6] border border-[#EAECEB] w-full sm:w-[340px] shrink-0"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl bg-[#0B5D2A] shadow-xs transition-transform duration-200 ease-out will-change-transform"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#0B5D2A] transition-transform duration-200 ease-out will-change-transform"
               style={{
                 transform: activeTab === 'parts' ? 'translateX(100%)' : 'translateX(0%)',
               }}
@@ -169,8 +166,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
               role="tab"
               aria-selected={activeTab === 'kits'}
               onClick={() => handleSwitchTab('kits')}
-              className={`relative z-10 h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
-                activeTab === 'kits' ? 'text-white' : 'text-[#5A655E] hover:text-[#111814]'
+              className={`relative z-10 h-8.5 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                activeTab === 'kits' ? 'text-white' : 'text-[#647068] hover:text-[#111613]'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -182,8 +179,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
               role="tab"
               aria-selected={activeTab === 'parts'}
               onClick={() => handleSwitchTab('parts')}
-              className={`relative z-10 h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
-                activeTab === 'parts' ? 'text-white' : 'text-[#5A655E] hover:text-[#111814]'
+              className={`relative z-10 h-8.5 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                activeTab === 'parts' ? 'text-white' : 'text-[#647068] hover:text-[#111613]'
               }`}
             >
               <Cpu className="w-3.5 h-3.5" />
@@ -206,12 +203,12 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
                   : 'Search microcontrollers, sensors, jumper wires...'
               }
               aria-label="Filter hardware store items"
-              className="w-full h-10 pl-10 pr-3 bg-white border border-[#E2E8E4] focus:border-[#0B5D2A] rounded-xl text-sm text-[#111814] placeholder:text-[#8A948E] outline-hidden transition-colors"
+              className="w-full h-10 pl-10 pr-3 bg-[#F6F7F6] border border-[#EAECEB] focus:border-[#0B5D2A] focus:bg-white rounded-lg text-sm text-[#111613] placeholder:text-[#8A948E] outline-hidden transition-colors"
             />
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-semibold text-[#5A655E] tabular-nums hidden sm:inline">
+            <span className="text-xs font-mono font-semibold text-[#647068] tabular-nums hidden sm:inline">
               {activeCount} {activeCount === 1 ? 'result' : 'results'}
             </span>
 
@@ -219,7 +216,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
               aria-label="Sort items"
-              className="h-10 px-3 bg-white border border-[#E2E8E4] focus:border-[#0B5D2A] rounded-xl text-xs font-semibold text-[#111814] outline-hidden cursor-pointer flex-1 sm:flex-none"
+              className="h-10 px-3 bg-[#F6F7F6] border border-[#EAECEB] focus:border-[#0B5D2A] focus:bg-white rounded-lg text-xs font-semibold text-[#111613] outline-hidden cursor-pointer flex-1 sm:flex-none"
             >
               <option value="newest">Newest</option>
               <option value="price-low">Price ↑</option>
@@ -230,7 +227,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
               type="button"
               onClick={() => void refresh(true)}
               disabled={refreshing}
-              className="h-10 w-10 bg-white border border-[#E2E8E4] hover:border-[#0B5D2A]/40 active:scale-[0.97] rounded-xl text-[#5A655E] hover:text-[#0B5D2A] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0"
+              className="h-10 w-10 bg-[#F6F7F6] border border-[#EAECEB] hover:border-[#0B5D2A]/40 active:scale-[0.97] rounded-lg text-[#647068] hover:text-[#0B5D2A] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0"
               title="Refresh"
               aria-label="Refresh Store"
             >
@@ -239,16 +236,16 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
           </div>
         </div>
 
-        {/* Non-empty Dynamic Category Strip */}
-        {activeCategories.length > 0 && (
+        {/* Non-empty Dynamic Category Strip (only when >= 2 categories exist) */}
+        {activeCategories.length >= 2 && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+              className={`h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                 selectedCategory === 'all'
                   ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
-                  : 'bg-white text-[#5A655E] border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
+                  : 'bg-[#F6F7F6] text-[#647068] border-[#EAECEB] hover:border-[#0B5D2A]/40 hover:text-[#111613]'
               }`}
             >
               All ({activeTab === 'kits' ? kits.length : parts.length})
@@ -263,10 +260,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
                   key={c.id}
                   type="button"
                   onClick={() => setSelectedCategory(target)}
-                  className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+                  className={`h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                     isActive
                       ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
-                      : 'bg-white text-[#5A655E] border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
+                      : 'bg-[#F6F7F6] text-[#647068] border-[#EAECEB] hover:border-[#0B5D2A]/40 hover:text-[#111613]'
                   }`}
                 >
                   {c.name} ({c.count})
@@ -293,19 +290,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
         {loading && kits.length === 0 && parts.length === 0 ? (
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden">
+              <div key={i} className="bg-white border border-[#EAECEB] rounded-xl overflow-hidden">
                 <div className="aspect-[4/3] skeleton-shimmer" />
-                <div className="p-3.5 space-y-2">
+                <div className="p-3 space-y-2">
                   <div className="h-3.5 w-3/4 skeleton-shimmer rounded" />
                   <div className="h-2.5 w-1/2 skeleton-shimmer rounded" />
-                  <div className="h-9 w-full skeleton-shimmer rounded-xl mt-2" />
+                  <div className="h-8 w-full skeleton-shimmer rounded-lg mt-2" />
                 </div>
               </div>
             ))}
           </div>
         ) : activeTab === 'kits' ? (
           filteredKits.length > 0 ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {filteredKits.map((kit) => (
                 <KitCard key={kit.key} kit={kit} navigate={navigate} />
               ))}

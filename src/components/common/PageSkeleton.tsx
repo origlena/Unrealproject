@@ -7,9 +7,9 @@ interface PageSkeletonProps {
 export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' }) => {
   if (variant === 'grid') {
     return (
-      <div className="bg-[#F5F7F6] min-h-[70vh]">
+      <div className="bg-white min-h-[70vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-          <div className="space-y-2 pb-4 border-b border-[#E2E8E4]">
+          <div className="space-y-2 pb-4 border-b border-[#EAECEB]">
             <div className="h-7 w-56 rounded-lg skeleton-shimmer" />
             <div className="h-4 w-80 max-w-full rounded-md skeleton-shimmer" />
           </div>
@@ -17,7 +17,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <div
                 key={i}
-                className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden"
+                className="bg-white border border-[#EAECEB] rounded-2xl overflow-hidden"
               >
                 <div className="aspect-[4/3] skeleton-shimmer" />
                 <div className="p-3.5 space-y-2.5">
@@ -35,12 +35,12 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
 
   if (variant === 'detail') {
     return (
-      <div className="bg-[#F5F7F6] min-h-[70vh]">
+      <div className="bg-white min-h-[70vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
           <div className="h-4 w-28 rounded skeleton-shimmer" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-7 aspect-[4/3] rounded-2xl border border-[#E2E8E4] skeleton-shimmer" />
-            <div className="lg:col-span-5 bg-white border border-[#E2E8E4] rounded-2xl p-6 space-y-4">
+            <div className="lg:col-span-7 aspect-[4/3] rounded-2xl border border-[#EAECEB] skeleton-shimmer" />
+            <div className="lg:col-span-5 bg-white border border-[#EAECEB] rounded-2xl p-6 space-y-4">
               <div className="h-4 w-24 rounded skeleton-shimmer" />
               <div className="h-7 w-4/5 rounded-lg skeleton-shimmer" />
               <div className="h-10 w-36 rounded-lg skeleton-shimmer" />
@@ -60,27 +60,27 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
 
   if (variant === 'checkout') {
     return (
-      <div className="bg-[#F5F7F6] min-h-[75vh]">
+      <div className="bg-white min-h-[75vh]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-          <div className="space-y-2 pb-4 border-b border-[#E2E8E4]">
+          <div className="space-y-2 pb-4 border-b border-[#EAECEB]">
             <div className="h-4 w-24 rounded skeleton-shimmer" />
             <div className="h-8 w-44 rounded-lg skeleton-shimmer" />
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 space-y-4">
-              <div className="h-64 bg-white border border-[#E2E8E4] rounded-2xl p-6 space-y-3">
+              <div className="h-64 bg-white border border-[#EAECEB] rounded-2xl p-6 space-y-3">
                 <div className="h-5 w-40 rounded skeleton-shimmer" />
                 <div className="h-10 w-full rounded-xl skeleton-shimmer" />
                 <div className="h-10 w-full rounded-xl skeleton-shimmer" />
                 <div className="h-10 w-2/3 rounded-xl skeleton-shimmer" />
               </div>
-              <div className="h-44 bg-white border border-[#E2E8E4] rounded-2xl p-6 space-y-3">
+              <div className="h-44 bg-white border border-[#EAECEB] rounded-2xl p-6 space-y-3">
                 <div className="h-5 w-36 rounded skeleton-shimmer" />
                 <div className="h-12 w-full rounded-xl skeleton-shimmer" />
                 <div className="h-12 w-full rounded-xl skeleton-shimmer" />
               </div>
             </div>
-            <div className="lg:col-span-5 h-72 bg-white border border-[#E2E8E4] rounded-2xl p-6 space-y-4">
+            <div className="lg:col-span-5 h-72 bg-white border border-[#EAECEB] rounded-2xl p-6 space-y-4">
               <div className="h-5 w-36 rounded skeleton-shimmer" />
               <div className="h-4 w-full rounded skeleton-shimmer" />
               <div className="h-4 w-3/4 rounded skeleton-shimmer" />
@@ -94,9 +94,9 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
 
   if (variant === 'account' || variant === 'admin') {
     return (
-      <div className="bg-[#F5F7F6] min-h-[75vh]">
+      <div className="bg-white min-h-[75vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
-          <div className="h-24 bg-white border border-[#E2E8E4] rounded-2xl p-5 flex items-center gap-4">
+          <div className="h-24 bg-white border border-[#EAECEB] rounded-2xl p-5 flex items-center gap-4">
             <div className="w-12 h-12 rounded-full skeleton-shimmer shrink-0" />
             <div className="space-y-2 flex-1">
               <div className="h-5 w-48 rounded skeleton-shimmer" />
@@ -109,8 +109,8 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
             ))}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="h-40 bg-white border border-[#E2E8E4] rounded-2xl skeleton-shimmer" />
-            <div className="h-40 bg-white border border-[#E2E8E4] rounded-2xl skeleton-shimmer" />
+            <div className="h-40 bg-white border border-[#EAECEB] rounded-2xl skeleton-shimmer" />
+            <div className="h-40 bg-white border border-[#EAECEB] rounded-2xl skeleton-shimmer" />
           </div>
         </div>
       </div>
@@ -118,14 +118,14 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = 'default' 
   }
 
   return (
-    <div className="bg-[#F5F7F6] min-h-[65vh]">
+    <div className="bg-white min-h-[65vh]">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-5">
         <div className="h-7 w-56 rounded-lg skeleton-shimmer" />
         <div className="h-4 w-96 max-w-full rounded skeleton-shimmer" />
-        <div className="h-52 bg-white border border-[#E2E8E4] rounded-2xl skeleton-shimmer" />
+        <div className="h-52 bg-white border border-[#EAECEB] rounded-2xl skeleton-shimmer" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="h-32 bg-white border border-[#E2E8E4] rounded-2xl skeleton-shimmer" />
-          <div className="h-32 bg-white border border-[#E2E8E4] rounded-2xl skeleton-shimmer" />
+          <div className="h-32 bg-white border border-[#EAECEB] rounded-2xl skeleton-shimmer" />
+          <div className="h-32 bg-white border border-[#EAECEB] rounded-2xl skeleton-shimmer" />
         </div>
       </div>
     </div>

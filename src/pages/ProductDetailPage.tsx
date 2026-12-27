@@ -273,7 +273,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
   if (!product) {
     return (
-      <div className="bg-[#F5F7F6] min-h-screen py-20 px-4">
+      <div className="bg-white min-h-screen py-20 px-4">
         <div className="max-w-3xl mx-auto">
           <EmptyState
             title="Product not found"
@@ -331,14 +331,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   ];
 
   return (
-    <div className="bg-[#F5F7F6] min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 pb-36 md:pb-16">
+    <div className="bg-white min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-7 pb-36 md:pb-16">
         {/* Top Action Bar */}
         <div className="flex items-center justify-between mb-4 sm:mb-6">
           <button
             type="button"
             onClick={() => navigate('/shop')}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#5A655E] hover:text-[#0B5D2A] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#647068] hover:text-[#0B5D2A] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Shop</span>
@@ -349,13 +349,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               type="button"
               onClick={handleShare}
               aria-label="Share kit link"
-              className="h-9 px-3 rounded-full bg-white border border-[#E2E8E4] hover:border-[#0B5D2A]/40 text-[#5A655E] hover:text-[#0B5D2A] inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer"
+              className="h-9 px-3 rounded-lg bg-[#F6F7F6] border border-[#EAECEB] hover:border-[#0B5D2A]/40 text-[#647068] hover:text-[#0B5D2A] inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Share</span>
             </button>
             {shareToast && (
-              <span className="absolute -bottom-8 right-0 px-2.5 py-1 rounded-lg bg-[#062C15] text-white text-[10px] font-semibold whitespace-nowrap shadow-md z-20">
+              <span className="absolute -bottom-8 right-0 px-2.5 py-1 rounded-lg bg-[#082E17] text-white text-[10px] font-semibold whitespace-nowrap shadow-md z-20">
                 {shareToast}
               </span>
             )}
@@ -364,15 +364,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               id={product.id}
               itemTitle={product.name}
               size="sm"
-              className="bg-white border border-[#E2E8E4] text-[#5A655E]"
+              className="bg-[#F6F7F6] border border-[#EAECEB] text-[#647068]"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-x-10 lg:gap-y-10 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-x-10 lg:gap-y-8 items-start">
           {/* Left Column: Gallery */}
           <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1 space-y-3">
-            <div className="relative aspect-[4/3] w-full rounded-2xl border border-[#E2E8E4] bg-white overflow-hidden">
+            <div className="relative aspect-[4/3] w-full rounded-xl border border-[#EAECEB] bg-[#F6F7F6] overflow-hidden">
               {currentImage ? (
                 <img
                   src={currentImage}
@@ -383,9 +383,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <div className="w-full h-full technical-grid flex flex-col items-center justify-center p-8 text-center">
-                  <span className="text-2xl font-extrabold text-[#0B5D2A]/25">CraftoLearn</span>
-                  <span className="text-xs font-semibold text-[#8A948E] mt-1">
+                <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center">
+                  <span className="text-2xl font-bold text-[#0B5D2A]/25">CraftoLearn</span>
+                  <span className="text-xs font-medium text-[#8A948E] mt-1">
                     STEM Hardware Kit
                   </span>
                 </div>
@@ -393,7 +393,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
               {/* Counter Pill */}
               {allImages.length > 0 && (
-                <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-[#062C15]/80 text-white text-[11px] font-semibold tabular-nums backdrop-blur-xs">
+                <span className="absolute bottom-3 right-3 px-2 py-0.5 rounded-md bg-[#082E17]/80 text-white text-[11px] font-mono font-semibold tabular-nums backdrop-blur-xs">
                   {selectedImageIndex + 1}/{allImages.length}
                 </span>
               )}
@@ -401,13 +401,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               {/* Top-Left Badge */}
               <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                 {discountPercent > 0 && (
-                  <span className="px-2.5 py-0.5 text-[10px] font-bold bg-[#FEE2E2] text-[#DC2626] rounded-full">
+                  <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-[#EEF6F1] text-[#0B5D2A] rounded-md">
                     {discountPercent}% OFF
-                  </span>
-                )}
-                {product.difficulty && (
-                  <span className="px-2.5 py-0.5 text-[10px] font-bold bg-[#062C15]/85 text-white rounded-full">
-                    {product.difficulty}
                   </span>
                 )}
               </div>
@@ -420,10 +415,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     key={idx}
                     type="button"
                     onClick={() => setSelectedImageIndex(idx)}
-                    className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0 cursor-pointer bg-white transition-all ${
+                    className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden shrink-0 cursor-pointer bg-[#F6F7F6] transition-all ${
                       selectedImageIndex === idx
                         ? 'border-2 border-[#0B5D2A]'
-                        : 'border border-[#E2E8E4] hover:border-[#0B5D2A]/40'
+                        : 'border border-[#EAECEB] hover:border-[#0B5D2A]/40'
                     }`}
                   >
                     <img
@@ -444,7 +439,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
           <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 order-2 lg:order-none">
             <div className="lg:sticky lg:top-24 space-y-4">
               {/* Info Card */}
-              <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 sm:p-5 space-y-3.5">
+              <div className="bg-white rounded-xl border border-[#EAECEB] p-4 sm:p-5 space-y-3.5">
                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
                   <span className="text-[#0B5D2A] uppercase tracking-wider">
                     {product.categoryName || 'STEM Hardware'}
@@ -454,63 +449,63 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                   )}
                 </div>
 
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#111814] tracking-tight leading-snug">
+                <h1 className="text-xl sm:text-2xl font-bold text-[#111613] tracking-[-0.02em] leading-snug">
                   {product.name}
                 </h1>
 
-                <p className="text-xs sm:text-sm text-[#5A655E] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#647068] leading-relaxed">
                   {product.shortDescription}
                 </p>
 
                 {/* Honest Meta + Stock Badge */}
                 <div className="flex items-center flex-wrap gap-2">
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
                       isOutOfStock
-                        ? 'bg-[#FEE2E2] text-[#DC2626]'
-                        : 'bg-[#E8F5EC] text-[#0B5D2A]'
+                        ? 'bg-[#FEF2F2] text-[#DC2626]'
+                        : 'bg-[#EEF6F1] text-[#0B5D2A]'
                     }`}
                   >
                     {isOutOfStock ? 'Out of Stock' : isLowStock ? `Only ${product.stock} Left` : 'In Stock'}
                   </span>
                   {product.difficulty && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#EDF1EE] text-[#111814] text-[11px] font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-[#F6F7F6] text-[#111613] text-[11px] font-semibold">
                       {product.difficulty}
                     </span>
                   )}
                 </div>
 
                 {/* Price Block */}
-                <div className="pt-3 border-t border-[#E2E8E4] space-y-1">
+                <div className="pt-3 border-t border-[#EAECEB] space-y-1">
                   <div className="flex items-baseline flex-wrap gap-2.5">
-                    <span className="text-2xl sm:text-3xl font-extrabold text-[#0B5D2A] tabular-nums">
+                    <span className="text-2xl sm:text-3xl font-mono font-bold text-[#111613] tabular-nums">
                       {product.currency || '₹'}{product.price.toLocaleString('en-IN')}
                     </span>
                     {hasDiscount && (
-                      <span className="text-sm font-semibold text-[#8A948E] line-through tabular-nums">
+                      <span className="text-sm font-mono font-medium text-[#8A948E] line-through tabular-nums">
                         {product.currency || '₹'}{product.compareAtPrice!.toLocaleString('en-IN')}
                       </span>
                     )}
                     {hasDiscount && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC2626] text-[11px] font-bold tabular-nums">
+                      <span className="px-2 py-0.5 rounded-md bg-[#EEF6F1] text-[#0B5D2A] text-[11px] font-mono font-bold tabular-nums">
                         {discountPercent}% OFF
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#5A655E]">
+                  <p className="text-[11px] text-[#647068]">
                     Inclusive of all parts. <span className="text-[#0B5D2A] font-semibold">Instant UPI Discount</span> applied at checkout.
                   </p>
                 </div>
 
                 {/* 4-Column Feature Tiles */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                   {FEATURE_TILES.map(({ icon: Icon, label }) => (
                     <div
                       key={label}
-                      className="rounded-xl bg-[#F5F7F6] border border-[#E2E8E4] p-2.5 flex flex-col items-center text-center gap-1.5"
+                      className="rounded-lg bg-[#F6F7F6] border border-[#EAECEB] p-2 flex flex-col items-center text-center gap-1"
                     >
                       <Icon className="w-4 h-4 text-[#0B5D2A]" />
-                      <span className="text-[10px] font-bold text-[#111814] leading-tight">
+                      <span className="text-[10px] font-semibold text-[#111613] leading-tight">
                         {label}
                       </span>
                     </div>
@@ -519,23 +514,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
                 {/* Desktop Quantity & Action Buttons */}
                 {isOutOfStock ? (
-                  <div className="w-full py-3 px-4 rounded-xl bg-[#EDF1EE] text-[#8A948E] text-sm font-bold text-center">
+                  <div className="w-full py-3 px-4 rounded-lg bg-[#F6F7F6] text-[#8A948E] text-sm font-bold text-center">
                     Currently Out of Stock
                   </div>
                 ) : (
                   <div className="space-y-2.5 pt-1">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex items-center bg-[#F5F7F6] border border-[#E2E8E4] rounded-xl p-1">
+                      <div className="flex items-center bg-[#F6F7F6] border border-[#EAECEB] rounded-lg p-1">
                         <button
                           type="button"
                           onClick={() => setQuantity(Math.max(1, quantity - 1))}
                           disabled={quantity <= 1}
                           aria-label="Decrease quantity"
-                          className="w-8 h-8 flex items-center justify-center text-[#111814] hover:bg-white active:scale-[0.94] rounded-lg transition-[background-color,transform] duration-150 disabled:opacity-40 cursor-pointer"
+                          className="w-8 h-8 flex items-center justify-center text-[#111613] hover:bg-white active:scale-[0.94] rounded-md transition-[background-color,transform] duration-150 disabled:opacity-40 cursor-pointer"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="w-9 text-center font-bold text-sm text-[#111814] tabular-nums">
+                        <span className="w-9 text-center font-mono font-bold text-sm text-[#111613] tabular-nums">
                           {quantity}
                         </span>
                         <button
@@ -543,7 +538,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                           onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
                           disabled={quantity >= product.stock}
                           aria-label="Increase quantity"
-                          className="w-8 h-8 flex items-center justify-center text-[#111814] hover:bg-white active:scale-[0.94] rounded-lg transition-[background-color,transform] duration-150 disabled:opacity-40 cursor-pointer"
+                          className="w-8 h-8 flex items-center justify-center text-[#111613] hover:bg-white active:scale-[0.94] rounded-md transition-[background-color,transform] duration-150 disabled:opacity-40 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -552,7 +547,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                       <button
                         type="button"
                         onClick={handleAddToCart}
-                        className="flex-1 h-11 px-4 rounded-xl border-2 border-[#0B5D2A] bg-white hover:bg-[#E8F5EC] active:scale-[0.97] text-[#0B5D2A] text-sm font-bold transition-[background-color,transform] duration-150 flex items-center justify-center gap-2 cursor-pointer"
+                        className="flex-1 h-10 px-4 rounded-lg border border-[#0B5D2A] bg-white hover:bg-[#EEF6F1] active:scale-[0.97] text-[#0B5D2A] text-sm font-semibold transition-[background-color,transform] duration-150 flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <ShoppingBag className="w-4 h-4" />
                         Add to Cart
@@ -562,7 +557,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     <button
                       type="button"
                       onClick={handleBuyNow}
-                      className="w-full h-11 px-6 rounded-xl bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] text-white text-sm font-bold transition-[background-color,transform] duration-150 cursor-pointer"
+                      className="w-full h-11 px-6 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] text-white text-sm font-bold transition-[background-color,transform] duration-150 cursor-pointer"
                     >
                       Buy Now
                     </button>
@@ -570,7 +565,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 )}
 
                 {addedMessage && (
-                  <div className="p-3 rounded-xl bg-[#E8F5EC] text-xs font-bold text-[#0B5D2A] flex items-center justify-between border border-[#C6E6D0]">
+                  <div className="p-3 rounded-lg bg-[#EEF6F1] text-xs font-semibold text-[#0B5D2A] flex items-center justify-between border border-[#DCE9E1]">
                     <span className="flex items-center gap-1.5">
                       <Check className="w-4 h-4" />
                       {addedMessage}
@@ -581,7 +576,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                   </div>
                 )}
                 {errorMessage && (
-                  <div className="p-3 rounded-xl bg-[#FEE2E2] text-xs font-bold text-[#DC2626] flex items-center gap-1.5">
+                  <div className="p-3 rounded-lg bg-[#FEF2F2] text-xs font-bold text-[#DC2626] flex items-center gap-1.5">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     {errorMessage}
                   </div>
@@ -589,8 +584,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               </div>
 
               {/* Delivery PIN Checker */}
-              <div className="p-4 bg-white rounded-2xl border border-[#E2E8E4] space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold text-[#111814]">
+              <div className="p-4 bg-[#F6F7F6] rounded-xl border border-[#EAECEB] space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-bold text-[#111613]">
                   <span className="flex items-center gap-1.5">
                     <Truck className="w-4 h-4 text-[#0B5D2A]" />
                     Delivery Check
@@ -613,12 +608,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     value={pincode}
                     onChange={(e) => setPincode(e.target.value)}
                     maxLength={6}
-                    className="flex-1 h-9 px-3 bg-[#EDF1EE] border border-[#E2E8E4] rounded-xl text-xs font-medium text-[#111814] placeholder:text-[#8A948E] focus:outline-hidden focus:border-[#0B5D2A] focus:bg-white"
+                    className="flex-1 h-9 px-3 bg-white border border-[#EAECEB] rounded-lg text-xs font-mono font-medium text-[#111613] placeholder:text-[#8A948E] focus:outline-hidden focus:border-[#0B5D2A]"
                   />
                   <button
                     type="submit"
                     disabled={pincodeLoading}
-                    className="h-9 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                    className="h-9 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                   >
                     {pincodeLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Check'}
                   </button>
@@ -626,10 +621,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
                 {pincodeResult && (
                   <div
-                    className={`p-2.5 rounded-xl text-xs flex items-start gap-2 ${
+                    className={`p-2.5 rounded-lg text-xs flex items-start gap-2 ${
                       pincodeResult.success
-                        ? 'bg-[#E8F5EC] text-[#062C15]'
-                        : 'bg-[#FEE2E2] text-[#DC2626]'
+                        ? 'bg-[#EEF6F1] text-[#082E17]'
+                        : 'bg-[#FEF2F2] text-[#DC2626]'
                     }`}
                   >
                     {pincodeResult.success ? (
@@ -644,7 +639,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
               {/* Linked Digital Lab Card */}
               {relatedProject && (
-                <div className="p-4 sm:p-5 rounded-2xl border border-[#C6E6D0] bg-[#E8F5EC] relative overflow-hidden">
+                <div className="p-4 sm:p-5 rounded-xl border border-[#DCE9E1] bg-[#EEF6F1] relative overflow-hidden">
                   <div className="absolute top-0 right-0 p-3 opacity-10 text-[#0B5D2A]">
                     <QrCode className="w-20 h-20" />
                   </div>
@@ -652,13 +647,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#0B5D2A]">
                       Interactive Lab Included
                     </span>
-                    <p className="text-base font-extrabold text-[#111814] pr-8">
+                    <p className="text-base font-bold text-[#111613] pr-8">
                       {relatedProject.title}
                     </p>
                     <button
                       type="button"
                       onClick={() => navigate(`/projects/${relatedProject.slug}`)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0B5D2A] text-white hover:bg-[#07421D] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#0B5D2A] text-white hover:bg-[#07421D] transition-colors cursor-pointer"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
                       Preview Lab Guide
@@ -670,54 +665,51 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
           </div>
 
           {/* Left Column Bottom: Details & Box Checklist */}
-          <div className="lg:col-span-7 lg:col-start-1 lg:row-start-2 order-3 lg:order-none space-y-6">
-            <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 sm:p-6 space-y-3">
-              <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="w-1 h-5 rounded-full bg-[#0B5D2A]" />
-                <h2 className="text-lg font-extrabold text-[#111814]">About this Kit</h2>
-              </div>
-              <div className="text-sm text-[#5A655E] leading-relaxed whitespace-pre-line">
+          <div className="lg:col-span-7 lg:col-start-1 lg:row-start-2 order-3 lg:order-none space-y-5">
+            <div className="bg-white rounded-xl border border-[#EAECEB] p-5 space-y-2.5">
+              <h2 className="text-base sm:text-lg font-bold text-[#111613] tracking-[-0.02em]">About this Item</h2>
+              <div className="text-sm text-[#647068] leading-relaxed whitespace-pre-line">
                 {product.description || product.shortDescription}
               </div>
             </div>
 
             {product.learningOutcomes && product.learningOutcomes.length > 0 && (
-              <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 sm:p-6 space-y-4">
-                <h3 className="text-base font-extrabold text-[#111814] flex items-center gap-2">
+              <div className="bg-white rounded-xl border border-[#EAECEB] p-5 space-y-3.5">
+                <h3 className="text-base font-bold text-[#111613] flex items-center gap-2">
                   <BookOpen className="w-4.5 h-4.5 text-[#0B5D2A]" />
                   What You Will Learn
                 </h3>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {product.learningOutcomes.map((outcome, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2.5 bg-[#F5F7F6] p-3 border border-[#E2E8E4] rounded-xl"
+                      className="flex items-start gap-2 bg-[#F6F7F6] p-3 border border-[#EAECEB] rounded-lg"
                     >
                       <CheckCircle2 className="w-4 h-4 text-[#0B5D2A] shrink-0 mt-0.5" />
-                      <span className="text-xs sm:text-sm text-[#111814] font-medium">{outcome}</span>
+                      <span className="text-xs sm:text-sm text-[#111613] font-medium">{outcome}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
 
-            <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 sm:p-6 space-y-4">
-              <h3 className="text-base font-extrabold text-[#111814] flex items-center gap-2">
+            <div className="bg-white rounded-xl border border-[#EAECEB] p-5 space-y-3.5">
+              <h3 className="text-base font-bold text-[#111613] flex items-center gap-2">
                 <Layers className="w-4.5 h-4.5 text-[#0B5D2A]" />
                 What&apos;s in the Box
               </h3>
               {product.includedItems && product.includedItems.length > 0 ? (
-                <ul className="divide-y divide-[#EDF1EE]">
+                <ul className="divide-y divide-[#F2F4F3]">
                   {product.includedItems.map((item, idx) => (
-                    <li key={idx} className="flex items-center gap-3 text-xs sm:text-sm text-[#111814] font-medium py-2.5">
+                    <li key={idx} className="flex items-center gap-3 text-xs sm:text-sm text-[#111613] font-medium py-2">
                       <CheckCircle2 className="w-4 h-4 text-[#0B5D2A] shrink-0" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-[#5A655E] leading-relaxed">
-                  Package includes a lab-tested microcontroller board, matched sensors, breadboard, jumper wires, and guided Digital Lab access.
+                <p className="text-sm text-[#647068] leading-relaxed">
+                  Package includes lab-tested hardware components ready for immediate assembly.
                 </p>
               )}
             </div>
@@ -727,13 +719,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
         </div>
       </div>
 
-      {/* Sticky Mobile Dual Action Bar (above 60px bottom nav, below WhatsApp FAB at bottom-[140px]) */}
-      <div className="md:hidden fixed bottom-[60px] left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E2E8E4] px-3.5 py-2.5 flex items-center gap-2.5 shadow-[0_-6px_20px_rgba(6,44,21,0.08)]">
+      {/* Sticky Mobile Dual Action Bar */}
+      <div className="md:hidden fixed bottom-[60px] left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#EAECEB] px-3.5 py-2.5 flex items-center gap-2.5">
         <button
           type="button"
           onClick={handleAddToCart}
           disabled={isOutOfStock}
-          className="flex-1 h-11 px-3 rounded-xl border-2 border-[#0B5D2A] bg-white active:scale-[0.97] text-[#0B5D2A] disabled:border-[#E2E8E4] disabled:text-[#8A948E] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-transform duration-150 cursor-pointer"
+          className="flex-1 h-10 px-3 rounded-lg border border-[#0B5D2A] bg-white active:scale-[0.97] text-[#0B5D2A] disabled:border-[#EAECEB] disabled:text-[#8A948E] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-transform duration-150 cursor-pointer"
         >
           <ShoppingBag className="w-3.5 h-3.5" />
           <span>Add to Cart</span>
@@ -742,7 +734,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
           type="button"
           onClick={handleBuyNow}
           disabled={isOutOfStock}
-          className="flex-1 h-11 px-3 rounded-xl bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] disabled:bg-[#EDF1EE] disabled:text-[#8A948E] text-white text-xs font-extrabold inline-flex items-center justify-center whitespace-nowrap transition-[background-color,transform] duration-150 cursor-pointer"
+          className="flex-1 h-10 px-3 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] disabled:bg-[#F2F4F3] disabled:text-[#8A948E] text-white text-xs font-bold inline-flex items-center justify-center whitespace-nowrap transition-[background-color,transform] duration-150 cursor-pointer"
         >
           {isOutOfStock ? 'Sold Out' : 'Buy Now'}
         </button>

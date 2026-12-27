@@ -30,12 +30,21 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
   const currentQty = cartItem?.quantity || 0;
   const maxStock = Math.max(0, Math.floor(safeNumber(product?.stock, 0)));
   const isOutOfStock = maxStock <= 0;
-  const isLowStock = maxStock > 0 && maxStock <= safeNumber(product?.lowStockThreshold, 5);
 
   const discountPercent = computeDiscountPercent(safePrice, safeCompareAt);
   const hasDiscount = discountPercent > 0 && typeof safeCompareAt === 'number' && safeCompareAt > safePrice;
   const specs = extractProductSpecs(product, 2);
+  const subtitleText =
+    specs.length > 0
+      ? specs.join(' · ')
+      : safeString(product.shortDescription) || safeCategory || 'Bench-tested component';
   const detailPath = `/product/${safeSlug}`;
+
+  const topBadge = isOutOfStock
+    ? { label: 'Out of Stock', className: 'bg-[#FEF2F2] text-[#DC2626]' }
+    : hasDiscount
+    ? { label: `${discountPercent}% OFF`, className: 'bg-[#EEF6F1] text-[#0B5D2A]' }
+    : null;
 
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -60,104 +69,77 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
       id={`part-card-${product.id}`}
       onClick={() => onView(safeSlug)}
       {...getPrefetchHandlers(detailPath)}
-      className="group flex flex-col bg-white rounded-2xl border border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:shadow-[0_10px_28px_rgba(6,44,21,0.08)] active:scale-[0.985] transition-[border-color,box-shadow,transform] duration-150 overflow-hidden cursor-pointer h-full"
+      className="group flex flex-col bg-white rounded-xl border border-[#EAECEB] hover:border-[#0B5D2A]/35 transition-colors duration-150 overflow-hidden cursor-pointer h-full"
     >
-      {/* Clean 4:3 Image Container */}
-      <div className="relative aspect-[4/3] w-full bg-[#F5F7F6] overflow-hidden">
+      {/* Clean 4:3 Image Frame */}
+      <div className="relative aspect-[4/3] w-full bg-[#F6F7F6] overflow-hidden">
         {product.thumbnail && !imgError ? (
           <img
             src={product.thumbnail}
             alt={safeName}
             onError={() => setImgError(true)}
-            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
           />
         ) : (
-          <div className="w-full h-full technical-grid flex flex-col items-center justify-center p-4 text-center gap-1.5">
-            <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8E4] flex items-center justify-center text-[#0B5D2A]">
+          <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center gap-1.5">
+            <div className="w-9 h-9 rounded-lg bg-white border border-[#EAECEB] flex items-center justify-center text-[#0B5D2A]">
               {safeCategory.toLowerCase().includes('mcu') ||
               safeName.toLowerCase().includes('esp') ||
               safeName.toLowerCase().includes('arduino') ? (
-                <Cpu className="w-5 h-5" />
+                <Cpu className="w-4.5 h-4.5" />
               ) : (
-                <Package className="w-5 h-5" />
+                <Package className="w-4.5 h-4.5" />
               )}
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A948E]">
-              {safeCategory || 'Component'}
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#8A948E]">
+              {safeCategory || 'Part'}
             </span>
           </div>
         )}
 
-        {/* Top-Left Live Stock / Discount Badge */}
-        <span
-          className={`absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-tight shadow-2xs ${
-            isOutOfStock
-              ? 'bg-[#FEE2E2] text-[#DC2626]'
-              : isLowStock
-              ? 'bg-[#FEF3C7] text-[#B45309]'
-              : 'bg-[#E8F5EC] text-[#0B5D2A]'
-          }`}
-        >
-          {isOutOfStock ? 'Out of stock' : isLowStock ? `Only ${maxStock} left` : 'In Stock'}
-        </span>
+        {topBadge && (
+          <span
+            className={`absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-tight ${topBadge.className}`}
+          >
+            {topBadge.label}
+          </span>
+        )}
 
-        {/* Wishlist Button */}
         <div className="absolute top-2 right-2 z-10">
           <WishlistButton
             type="product"
             id={product.id}
             itemTitle={safeName}
             size="sm"
-            className="bg-white/95 border border-[#E2E8E4] text-[#5A655E]"
+            className="bg-white/95 border border-[#EAECEB] text-[#647068]"
           />
         </div>
       </div>
 
-      {/* Dense Body */}
-      <div className="flex flex-col flex-1 p-3 sm:p-3.5 gap-1.5">
-        <h3 className="text-[13px] sm:text-sm font-bold text-[#111814] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#0B5D2A] transition-colors">
+      {/* Minimal Body */}
+      <div className="flex flex-col flex-1 p-3 gap-1">
+        <h3 className="text-[13px] sm:text-sm font-semibold text-[#111613] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#0B5D2A] transition-colors">
           {safeName}
         </h3>
 
-        {/* Technical Spec Pills */}
-        {specs.length > 0 ? (
-          <div className="flex items-center gap-1 flex-wrap min-h-[20px]">
-            {specs.map((spec) => (
-              <span
-                key={spec}
-                className="px-1.5 py-0.5 rounded bg-[#EDF1EE] text-[#5A655E] font-mono text-[10px] font-medium leading-none truncate max-w-[115px]"
-              >
-                {spec}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <p className="text-[11px] text-[#5A655E] line-clamp-1 min-h-[20px]">
-            {safeString(product.shortDescription) || safeCategory || 'Tested electronic part'}
-          </p>
-        )}
+        <p className="text-[11px] text-[#647068] line-clamp-1">
+          {subtitleText}
+        </p>
 
-        {/* Bottom Price + Inline Add / Stepper */}
-        <div className="pt-2 mt-auto border-t border-[#F0F3F1] flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-1.5 flex-wrap">
-              <span className="text-sm sm:text-[15px] font-mono font-extrabold text-[#111814] tabular-nums leading-none">
-                {safeCurrency}
-                {safePrice.toLocaleString('en-IN')}
-              </span>
-              {hasDiscount && (
-                <span className="text-[10px] font-mono text-[#8A948E] line-through tabular-nums leading-none">
-                  {safeCurrency}
-                  {safeCompareAt.toLocaleString('en-IN')}
-                </span>
-              )}
-            </div>
+        {/* Bottom Price + Compact Add / Stepper */}
+        <div className="pt-2.5 mt-auto flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
+            <span className="text-sm sm:text-[15px] font-mono font-bold text-[#111613] tabular-nums leading-none">
+              {safeCurrency}
+              {safePrice.toLocaleString('en-IN')}
+            </span>
             {hasDiscount && (
-              <span className="inline-block mt-0.5 text-[9px] font-bold text-[#DC2626] tabular-nums">
-                Save {discountPercent}%
+              <span className="text-[11px] font-mono text-[#8A948E] line-through tabular-nums leading-none">
+                {safeCurrency}
+                {safeCompareAt.toLocaleString('en-IN')}
               </span>
             )}
           </div>
@@ -166,7 +148,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
             {currentQty > 0 ? (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center h-8 rounded-xl bg-[#0B5D2A] text-white shadow-xs overflow-hidden"
+                className="inline-flex items-center h-8 rounded-lg bg-[#0B5D2A] text-white overflow-hidden"
               >
                 <button
                   type="button"
@@ -176,7 +158,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-6 text-center text-xs font-mono font-bold tabular-nums select-none">
+                <span className="w-5 text-center text-xs font-mono font-bold tabular-nums select-none">
                   {currentQty}
                 </span>
                 <button
@@ -195,10 +177,10 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
                 id={`quick-add-part-${product.id}`}
                 onClick={handleAdd}
                 disabled={isOutOfStock}
-                className={`h-8 px-3.5 rounded-xl text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 inline-flex items-center justify-center whitespace-nowrap ${
+                className={`h-8 px-3 rounded-lg text-xs font-semibold transition-[background-color,transform] duration-150 inline-flex items-center justify-center whitespace-nowrap ${
                   isOutOfStock
-                    ? 'bg-[#EDF1EE] text-[#8A948E] cursor-not-allowed'
-                    : 'bg-[#E8F5EC] hover:bg-[#0B5D2A] text-[#0B5D2A] hover:text-white border border-[#0B5D2A]/25 active:scale-[0.96] cursor-pointer'
+                    ? 'bg-[#F2F4F3] text-[#8A948E] cursor-not-allowed'
+                    : 'bg-[#0B5D2A] hover:bg-[#07421D] text-white active:scale-[0.97] cursor-pointer'
                 }`}
               >
                 {isOutOfStock ? 'Sold Out' : 'Add'}

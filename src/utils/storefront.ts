@@ -284,6 +284,16 @@ export function shouldShowFooter(pathname: string): boolean {
   return false;
 }
 
+export function shouldShowNavbarSearch(pathname: string): boolean {
+  const path = (pathname || '/').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+  return (
+    path === '/' ||
+    path === '/kits' ||
+    path === '/parts' ||
+    path === '/shop'
+  );
+}
+
 export function getTechPills(specLabel: string, difficulty?: string, hasGuide = true): string[] {
   const pills: string[] = [];
   if (specLabel) pills.push(specLabel);

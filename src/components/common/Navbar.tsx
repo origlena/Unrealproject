@@ -19,15 +19,17 @@ import {
   Cpu,
   CheckCircle2,
   AlertCircle,
+  MessageCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCatalog } from '../../context/CatalogContext';
 import { Product, Project } from '../../types';
-import { buildAuthUrl, shouldHideMobileBottomNav, shouldShowMiniCart } from '../../utils/storefront';
+import { buildAuthUrl, shouldShowMiniCart, shouldShowNavbarSearch } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
 import { safeNumber, safeString } from '../../utils/catalog';
+import { getWhatsAppHref } from '../../config/brand';
 import { Logo } from './Logo';
 import { AnnouncementBar } from './AnnouncementBar';
 
@@ -55,7 +57,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const showPillSearchBar = !shouldHideMobileBottomNav(currentPath);
+  const showPillSearchBar = shouldShowNavbarSearch(currentPath);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -161,12 +163,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
 
   const navLinkClass = (active: boolean) =>
     `relative px-3 h-14 inline-flex items-center text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-      active ? 'text-[#0B5D2A]' : 'text-[#5A655E] hover:text-[#111814]'
+      active ? 'text-[#0B5D2A]' : 'text-[#647068] hover:text-[#111613]'
     }`;
 
   const activeIndicator = (
-    <span className="absolute bottom-0 left-3 right-3 h-[2.5px] bg-[#0B5D2A] rounded-t-full" />
+    <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#0B5D2A] rounded-t-full" />
   );
+  const whatsappHref = getWhatsAppHref('Hi CraftoLearn! I need help with an order or kit.');
 
   const activeSearch =
     currentSearch !== undefined
@@ -192,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
     <>
       <AnnouncementBar navigate={handleNav} />
 
-      <header className="sticky top-0 z-40 bg-white border-b border-[#E2E8E4]">
+      <header className="sticky top-0 z-40 bg-white border-b border-[#EAECEB]">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 gap-2 sm:gap-6">
             {/* Left: Menu + Brand + Single-line Desktop Nav */}
@@ -200,7 +203,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
-                className="lg:hidden p-2 -ml-1.5 rounded-lg text-[#111814] hover:bg-[#EDF1EE] transition-colors cursor-pointer"
+                className="lg:hidden p-2 -ml-1.5 rounded-lg text-[#111613] hover:bg-[#F3F5F4] transition-colors cursor-pointer"
                 aria-label="Open Navigation Menu"
               >
                 <Menu className="w-5 h-5" />
@@ -262,7 +265,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               <button
                 type="button"
                 onClick={() => handleNav(currentUser ? '/account/wishlist' : '/login')}
-                className="relative p-2 rounded-lg text-[#111814] hover:bg-[#EDF1EE] transition-colors cursor-pointer"
+                className="relative p-2 rounded-lg text-[#111613] hover:bg-[#F3F5F4] transition-colors cursor-pointer"
                 aria-label="Wishlist"
                 title="Saved Items"
               >
@@ -277,7 +280,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               <button
                 type="button"
                 onClick={() => handleNav('/cart')}
-                className="relative p-2 rounded-lg text-[#111814] hover:bg-[#EDF1EE] active:scale-[0.97] transition-[background-color,transform] duration-150 cursor-pointer"
+                className="relative p-2 rounded-lg text-[#111613] hover:bg-[#F3F5F4] active:scale-[0.97] transition-[background-color,transform] duration-150 cursor-pointer"
                 aria-label="Shopping Cart"
                 title="Cart"
               >
@@ -298,7 +301,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                 <button
                   type="button"
                   onClick={() => handleNav('/admin')}
-                  className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-full text-xs font-semibold text-[#0B5D2A] bg-[#E8F5EC] border border-[#0B5D2A]/20 hover:bg-[#D5ECDC] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold text-[#0B5D2A] bg-[#EEF6F1] border border-[#DCE9E1] hover:bg-[#E1F0E7] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   Admin
@@ -311,7 +314,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                     <button
                       type="button"
                       onClick={() => setUserDropdownOpen((o) => !o)}
-                      className="flex items-center gap-1.5 h-9 px-1.5 rounded-full hover:bg-[#EDF1EE] border border-[#E2E8E4] transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 h-9 px-1.5 rounded-lg hover:bg-[#F3F5F4] border border-[#EAECEB] transition-colors cursor-pointer"
                       aria-label="Account menu"
                     >
                       {currentUser.photoURL ? (
@@ -319,23 +322,23 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                           src={currentUser.photoURL}
                           alt="Avatar"
                           referrerPolicy="no-referrer"
-                          className="w-6 h-6 rounded-full object-cover border border-[#E2E8E4]"
+                          className="w-6 h-6 rounded-full object-cover border border-[#EAECEB]"
                         />
                       ) : (
                         <div className="w-6 h-6 rounded-full bg-[#0B5D2A] text-white font-bold text-[11px] flex items-center justify-center">
                           {userProfile?.name?.charAt(0).toUpperCase() || 'M'}
                         </div>
                       )}
-                      <ChevronDown className="w-3.5 h-3.5 text-[#5A655E] hidden sm:block mr-0.5" />
+                      <ChevronDown className="w-3.5 h-3.5 text-[#647068] hidden sm:block mr-0.5" />
                     </button>
 
                     {userDropdownOpen && (
-                      <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-[#E2E8E4] shadow-lg py-1.5 z-50">
-                        <div className="px-3.5 py-2.5 border-b border-[#E2E8E4]">
-                          <p className="text-xs font-bold text-[#111814] truncate">
+                      <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl border border-[#EAECEB] shadow-md py-1.5 z-50">
+                        <div className="px-3.5 py-2.5 border-b border-[#EAECEB]">
+                          <p className="text-xs font-bold text-[#111613] truncate">
                             {userProfile?.name || 'Maker'}
                           </p>
-                          <p className="text-[11px] font-mono text-[#5A655E] truncate">
+                          <p className="text-[11px] font-mono text-[#647068] truncate">
                             {currentUser.email}
                           </p>
                         </div>
@@ -344,7 +347,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                           <button
                             type="button"
                             onClick={() => handleNav('/account')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#111613] hover:bg-[#F6F7F6] text-left cursor-pointer"
                           >
                             <LayoutDashboard className="w-3.5 h-3.5 text-[#0B5D2A]" />
                             My Account
@@ -352,7 +355,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                           <button
                             type="button"
                             onClick={() => handleNav('/account?tab=orders')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#5A655E] hover:text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#647068] hover:text-[#111613] hover:bg-[#F6F7F6] text-left cursor-pointer"
                           >
                             <Package className="w-3.5 h-3.5" />
                             My Orders
@@ -360,7 +363,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                           <button
                             type="button"
                             onClick={() => handleNav('/account/wishlist')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#5A655E] hover:text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#647068] hover:text-[#111613] hover:bg-[#F6F7F6] text-left cursor-pointer"
                           >
                             <Heart className="w-3.5 h-3.5" />
                             Wishlist
@@ -368,7 +371,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                           <button
                             type="button"
                             onClick={() => handleNav('/track-order')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#5A655E] hover:text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#647068] hover:text-[#111613] hover:bg-[#F6F7F6] text-left cursor-pointer"
                           >
                             <Truck className="w-3.5 h-3.5" />
                             Track Order
@@ -376,7 +379,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                           <button
                             type="button"
                             onClick={() => handleNav('/verify-certificate')}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#5A655E] hover:text-[#111814] hover:bg-[#F5F7F6] text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#647068] hover:text-[#111613] hover:bg-[#F6F7F6] text-left cursor-pointer"
                           >
                             <Award className="w-3.5 h-3.5 text-[#0B5D2A]" />
                             Verify Certificate
@@ -386,7 +389,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                             <button
                               type="button"
                               onClick={() => handleNav('/admin')}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#0B5D2A] bg-[#E8F5EC] hover:bg-[#D5ECDC] text-left cursor-pointer"
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#0B5D2A] bg-[#EEF6F1] hover:bg-[#E1F0E7] text-left cursor-pointer"
                             >
                               <ShieldCheck className="w-3.5 h-3.5" />
                               Admin Console
@@ -394,7 +397,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                           )}
                         </div>
 
-                        <div className="border-t border-[#E2E8E4] pt-1">
+                        <div className="border-t border-[#EAECEB] pt-1">
                           <button
                             type="button"
                             onClick={async () => {
@@ -415,7 +418,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                   <button
                     type="button"
                     onClick={() => handleNav('/login')}
-                    className="h-9 px-4 rounded-full text-xs font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] transition-[background-color,transform] duration-150 cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-9 px-4 rounded-lg text-xs font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] transition-[background-color,transform] duration-150 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Login
                   </button>
@@ -425,13 +428,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
           </div>
         </div>
 
-        {/* Dedicated Pill Search Bar directly under header (#EDF1EE fill) */}
+        {/* Sleek Pill Search Bar — Discovery Pages Only */}
         {showPillSearchBar && (
-          <div className="border-t border-[#E2E8E4]/70 bg-white">
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5">
+          <div className="border-t border-[#EAECEB] bg-white">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2">
               <div ref={searchContainerRef} className="relative max-w-3xl mx-auto">
                 <form onSubmit={handleSearchSubmit} className="relative flex items-center">
-                  <Search className="w-4 h-4 text-[#5A655E] absolute left-4 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#647068] absolute left-4 pointer-events-none" />
                   <input
                     ref={searchInputRef}
                     type="search"
@@ -441,9 +444,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                       setSearchQuery(e.target.value);
                       if (!searchFocused) setSearchFocused(true);
                     }}
-                    placeholder="Search for kits, components, projects..."
+                    placeholder="Search kits, ESP32, sensors, modules..."
                     aria-label="Search for kits, components, projects"
-                    className="w-full h-10 sm:h-11 pl-11 pr-10 rounded-full bg-[#EDF1EE] border border-transparent focus:border-[#0B5D2A] focus:bg-white text-[13px] sm:text-sm text-[#111814] placeholder:text-[#8A948E] focus:outline-none transition-colors [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                    className="w-full h-10 pl-11 pr-10 rounded-full bg-[#F3F5F4] border border-transparent focus:border-[#0B5D2A] focus:bg-white text-[13px] sm:text-sm text-[#111613] placeholder:text-[#8A948E] focus:outline-none transition-colors [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                   />
                   {searchQuery && (
                     <button
@@ -453,7 +456,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                         searchInputRef.current?.focus();
                       }}
                       aria-label="Clear search"
-                      className="absolute right-3 p-1 rounded-full text-[#5A655E] hover:text-[#111814] hover:bg-[#E2E8E4] cursor-pointer"
+                      className="absolute right-3 p-1 rounded-full text-[#647068] hover:text-[#111613] hover:bg-[#EAECEB] cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -607,13 +610,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
             className="fixed inset-0 bg-[#062C15]/50 backdrop-blur-xs"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white border-r border-[#E2E8E4] shadow-2xl flex flex-col z-10">
-            <div className="px-4 h-16 border-b border-[#E2E8E4] flex items-center justify-between">
+          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white border-r border-[#EAECEB] shadow-lg flex flex-col z-10">
+            <div className="px-4 h-14 border-b border-[#EAECEB] flex items-center justify-between">
               <Logo variant="full" size="sm" onClick={() => handleNav('/')} />
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                className="p-2 rounded-lg text-[#5A655E] hover:bg-[#EDF1EE] cursor-pointer"
+                className="p-2 rounded-lg text-[#647068] hover:bg-[#F3F5F4] cursor-pointer"
                 aria-label="Close Menu"
               >
                 <X className="w-5 h-5" />
@@ -624,8 +627,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               {[
                 { label: 'Home', path: '/', icon: Layers, active: currentPath === '/' },
                 { label: 'Project Kits', path: '/kits', icon: Layers, active: isKitsActive },
-                { label: 'Spare Parts & Components', path: '/parts', icon: Cpu, active: isPartsActive },
-                { label: 'All Hardware Store', path: '/shop', icon: ShoppingCart, active: currentPath === '/shop' },
+                { label: 'Spare Parts', path: '/parts', icon: Cpu, active: isPartsActive },
+                { label: 'All Store', path: '/shop', icon: ShoppingCart, active: currentPath === '/shop' },
                 { label: 'Digital Learn Lab', path: '/learn', icon: BookOpen, active: currentPath.startsWith('/learn') || currentPath.startsWith('/lab/') },
                 { label: 'My Orders', path: currentUser ? '/account?tab=orders' : buildAuthUrl('/login', '/account?tab=orders'), icon: Package, active: false },
                 { label: 'Track Order', path: '/track-order', icon: Truck, active: currentPath.startsWith('/track') },
@@ -644,12 +647,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                   {...getPrefetchHandlers(item.path)}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
                     item.active
-                      ? 'bg-[#E8F5EC] text-[#0B5D2A]'
-                      : 'text-[#111814] hover:bg-[#F5F7F6]'
+                      ? 'bg-[#EEF6F1] text-[#0B5D2A]'
+                      : 'text-[#111613] hover:bg-[#F6F7F6]'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    <item.icon className={`w-4 h-4 ${item.active ? 'text-[#0B5D2A]' : 'text-[#5A655E]'}`} />
+                    <item.icon className={`w-4 h-4 ${item.active ? 'text-[#0B5D2A]' : 'text-[#647068]'}`} />
                     {item.label}
                   </span>
                   <ArrowRight className={`w-3.5 h-3.5 ${item.active ? 'text-[#0B5D2A]' : 'text-[#8A948E]'}`} />
@@ -660,7 +663,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                 <button
                   type="button"
                   onClick={() => handleNav('/admin')}
-                  className="w-full flex items-center gap-2 px-3.5 py-2.5 mt-2 rounded-xl text-sm font-semibold text-[#0B5D2A] bg-[#E8F5EC] border border-[#0B5D2A]/20 cursor-pointer"
+                  className="w-full flex items-center gap-2 px-3.5 py-2.5 mt-2 rounded-xl text-sm font-semibold text-[#0B5D2A] bg-[#EEF6F1] border border-[#DCE9E1] cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   Admin Console
@@ -668,11 +671,25 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               )}
             </div>
 
-            <div className="p-3 border-t border-[#E2E8E4] bg-[#F5F7F6]">
+            <div className="p-3 border-t border-[#EAECEB] bg-[#F6F7F6] space-y-1.5">
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#0B5D2A] bg-[#EEF6F1] hover:bg-[#E1F0E7] border border-[#DCE9E1] transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <MessageCircle className="w-4 h-4" />
+                    <span>WhatsApp Support</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => handleNav('/faq')}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-[#5A655E] hover:text-[#111814] hover:bg-white border border-transparent hover:border-[#E2E8E4] cursor-pointer"
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-[#647068] hover:text-[#111613] hover:bg-white border border-transparent hover:border-[#EAECEB] cursor-pointer"
               >
                 <HelpCircle className="w-4 h-4" />
                 <span>FAQ &amp; Policies</span>
@@ -690,13 +707,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
           aria-live="polite"
           className={`${
             cartToast.tone !== 'warning' && shouldShowMiniCart(currentPath) ? 'hidden md:block' : 'block'
-          } fixed left-4 right-4 sm:left-auto sm:right-24 bottom-[142px] md:bottom-6 z-50 sm:w-auto sm:min-w-[290px] sm:max-w-sm animate-toast-in pointer-events-auto`}
+          } fixed left-4 right-4 sm:left-auto sm:right-6 bottom-[142px] md:bottom-6 z-50 sm:w-auto sm:min-w-[290px] sm:max-w-sm animate-toast-in pointer-events-auto`}
         >
           <div
-            className={`flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl text-white shadow-[0_12px_32px_rgba(6,44,21,0.28)] border ${
+            className={`flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl text-white shadow-lg border ${
               cartToast.tone === 'warning'
                 ? 'bg-[#1F2421] border-[#B45309]/70'
-                : 'bg-[#062C15] border-[#145C2E]/60'
+                : 'bg-[#082E17] border-[#145C2E]'
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
@@ -715,7 +732,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                     dismissCartToast();
                     navigate('/cart');
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-[#4D9A1D] hover:bg-[#3F8216] text-white text-[11px] font-bold active:scale-[0.97] transition-transform duration-150 cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] text-white text-[11px] font-bold active:scale-[0.97] transition-transform duration-150 cursor-pointer whitespace-nowrap"
                 >
                   View Cart
                 </button>

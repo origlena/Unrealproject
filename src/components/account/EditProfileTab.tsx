@@ -141,10 +141,10 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
       )}
 
       {/* 1. Profile Avatar & Identity Card */}
-      <div className="bg-white border border-[#E2E8E4] rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
-        <div className="flex items-center gap-2.5 pb-4 border-b border-stone-100">
+      <div className="bg-white border border-[#EAECEB] rounded-xl p-6 sm:p-7 space-y-6">
+        <div className="flex items-center gap-2.5 pb-4 border-b border-[#EAECEB]">
           <User className="w-5 h-5 text-[#0B5D2A]" />
-          <h2 className="text-base font-bold text-[#111814]">Personal Information & Builder Identity</h2>
+          <h2 className="text-base font-bold text-[#111613]">Personal Information & Builder Identity</h2>
         </div>
 
         {/* Avatar Color Theme */}
@@ -263,35 +263,35 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
       </div>
 
       {/* 3. Account Security & Change Password Card */}
-      <div className="bg-white border border-[#E2E8E4] rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
-        <div className="flex items-center gap-2.5 pb-4 border-b border-stone-100">
+      <div className="bg-white border border-[#EAECEB] rounded-xl p-6 sm:p-7 space-y-5">
+        <div className="flex items-center gap-2.5 pb-4 border-b border-[#EAECEB]">
           <ShieldCheck className="w-5 h-5 text-[#0B5D2A]" />
-          <h2 className="text-base font-bold text-[#111814]">Account Credentials &amp; Security</h2>
+          <h2 className="text-base font-bold text-[#111613]">Account Credentials &amp; Security</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="p-3.5 bg-[#F5F7F6] border border-[#E2E8E4] rounded-2xl">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A948E] block mb-1">
+          <div className="p-3.5 bg-[#F6F7F6] border border-[#EAECEB] rounded-xl">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#647068] block mb-1">
               Registered Email
             </span>
-            <span className="font-mono font-bold text-[#111814] text-sm">{currentUser.email}</span>
+            <span className="font-mono font-bold text-[#111613] text-sm">{currentUser.email}</span>
           </div>
 
-          <div className="p-3.5 bg-[#F5F7F6] border border-[#E2E8E4] rounded-2xl">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A948E] block mb-1">
+          <div className="p-3.5 bg-[#F6F7F6] border border-[#EAECEB] rounded-xl">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#647068] block mb-1">
               Account Role
             </span>
-            <span className="font-bold text-[#111814] text-sm capitalize">
+            <span className="font-bold text-[#111613] text-sm capitalize">
               {isAdmin ? 'Store Administrator (Full Access)' : 'Verified STEM Maker'}
             </span>
           </div>
         </div>
 
         {/* Inline Password Change */}
-        <div className="pt-2 border-t border-[#EDF1EE] space-y-3">
+        <div className="pt-2 border-t border-[#EAECEB] space-y-3">
           <div className="flex items-center gap-2">
             <Lock className="w-4 h-4 text-[#0B5D2A]" />
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111814]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111613]">
               Change Account Password
             </h3>
           </div>

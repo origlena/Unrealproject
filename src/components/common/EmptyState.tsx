@@ -27,15 +27,15 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <div
       id={id}
-      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-[#E2E8E4] bg-white max-w-xl mx-auto my-6 shadow-[0_6px_22px_rgba(6,44,21,0.04)] ${className}`}
+      className={`flex flex-col items-center justify-center p-8 sm:p-10 text-center rounded-xl border border-[#EAECEB] bg-white max-w-xl mx-auto my-6 ${className}`}
     >
-      <div className="w-14 h-14 rounded-2xl bg-[#E8F5EC] border border-[#D4E8DA] flex items-center justify-center text-[#0B5D2A] mb-4">
-        <Icon className="w-7 h-7" strokeWidth={1.8} />
+      <div className="w-12 h-12 rounded-xl bg-[#EEF6F1] border border-[#DCE9E1] flex items-center justify-center text-[#0B5D2A] mb-3.5">
+        <Icon className="w-6 h-6" strokeWidth={1.8} />
       </div>
-      <h3 className="text-lg sm:text-xl font-extrabold text-[#111814] mb-1.5 tracking-tight">
+      <h3 className="text-base sm:text-lg font-bold text-[#111613] mb-1 tracking-[-0.02em]">
         {title}
       </h3>
-      <p className="text-xs sm:text-sm text-[#5A655E] max-w-md leading-relaxed mb-6">
+      <p className="text-xs sm:text-sm text-[#647068] max-w-md leading-relaxed mb-5">
         {description}
       </p>
       {(actionText || secondaryActionText) && (
@@ -44,7 +44,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <button
               type="button"
               onClick={onAction}
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] transition-all duration-150 shadow-xs cursor-pointer"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] transition-all duration-150 cursor-pointer"
             >
               {actionText}
             </button>
@@ -53,7 +53,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <button
               type="button"
               onClick={onSecondaryAction}
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#111814] bg-[#F5F7F6] border border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:bg-[#E8F5EC]/50 active:scale-[0.97] transition-all duration-150 cursor-pointer"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-bold text-[#111613] bg-[#F6F7F6] border border-[#EAECEB] hover:border-[#0B5D2A]/40 hover:bg-[#EEF6F1]/50 active:scale-[0.97] transition-all duration-150 cursor-pointer"
             >
               {secondaryActionText}
             </button>

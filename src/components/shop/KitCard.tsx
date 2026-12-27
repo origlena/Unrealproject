@@ -1,6 +1,6 @@
 import React, { memo, useState } from 'react';
-import { ArrowRight, Check, Clock, Cpu, ShoppingBag, Sparkles } from 'lucide-react';
-import { KitCatalogEntry, safeOptionalNumber, safeTimestampMs } from '../../utils/catalog';
+import { ArrowRight, Cpu, Minus, Plus } from 'lucide-react';
+import { KitCatalogEntry, safeOptionalNumber } from '../../utils/catalog';
 import { useCart } from '../../context/CartContext';
 import { computeDiscountPercent } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
@@ -12,9 +12,8 @@ interface KitCardProps {
 }
 
 export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
-  const { addToCart } = useCart();
+  const { items, addToCart, updateQuantity } = useCart();
   const [imgError, setImgError] = useState(false);
-  const [added, setAdded] = useState(false);
 
   const detailPath =
     kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`;
@@ -27,29 +26,41 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
     safePrice !== undefined &&
     safeCompareAt !== undefined &&
     safeCompareAt > safePrice;
-  const stockCount = typeof kit.stock === 'number' && Number.isFinite(kit.stock) ? kit.stock : null;
-  const isOutOfStock = stockCount !== null && stockCount <= 0;
-  const createdMs = safeTimestampMs(kit.createdAt);
-  const isNew = Boolean(createdMs > 0 && Date.now() - createdMs <= 30 * 24 * 60 * 60 * 1000);
 
-  const topLeftBadge = kit.featured
-    ? { label: 'Complete Kit', className: 'bg-[#0B5D2A] text-white' }
-    : isNew
-    ? { label: 'New', className: 'bg-[#4D9A1D] text-white' }
+  const rawProduct = kit.rawProduct;
+  const maxStock = rawProduct ? Math.max(0, Math.floor(rawProduct.stock ?? 0)) : null;
+  const isOutOfStock = maxStock !== null && maxStock <= 0;
+  const cartItem = rawProduct ? items.find((i) => i.product.id === rawProduct.id) : undefined;
+  const currentQty = cartItem?.quantity || 0;
+
+  const topBadge = isOutOfStock
+    ? { label: 'Out of Stock', className: 'bg-[#FEF2F2] text-[#DC2626]' }
     : hasDiscount
-    ? { label: `${discountPercent}% OFF`, className: 'bg-[#FEE2E2] text-[#DC2626]' }
-    : { label: 'Project Kit', className: 'bg-[#111814]/85 text-white' };
+    ? { label: `${discountPercent}% OFF`, className: 'bg-[#EEF6F1] text-[#0B5D2A]' }
+    : null;
 
-  const canQuickAdd = Boolean(kit.rawProduct && (kit.rawProduct.stock ?? 0) > 0);
+  const metaParts: string[] = [];
+  if (kit.hasLabGuide) metaParts.push('Code + Lab');
+  if (kit.difficulty) metaParts.push(kit.difficulty);
+  if (kit.estimatedBuildTime && metaParts.length < 2) metaParts.push(kit.estimatedBuildTime);
+  const metaLine = metaParts.join(' · ') || kit.category || 'Complete Kit';
 
-  const handleQuickAdd = (e: React.MouseEvent) => {
+  const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!kit.rawProduct || isOutOfStock) return;
-    const res = addToCart(kit.rawProduct, 1);
-    if (res.success) {
-      setAdded(true);
-      setTimeout(() => setAdded(false), 1500);
-    }
+    if (!rawProduct || isOutOfStock) return;
+    addToCart(rawProduct, 1);
+  };
+
+  const handleDecrement = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!rawProduct || currentQty <= 0) return;
+    updateQuantity(rawProduct.id, currentQty - 1);
+  };
+
+  const handleIncrement = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!rawProduct || maxStock === null || currentQty >= maxStock) return;
+    updateQuantity(rawProduct.id, currentQty + 1);
   };
 
   return (
@@ -57,36 +68,38 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
       id={`kit-card-${kit.id}`}
       onClick={() => navigate(detailPath)}
       {...getPrefetchHandlers(detailPath)}
-      className="group flex flex-col bg-white rounded-2xl border border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:shadow-[0_12px_30px_rgba(6,44,21,0.08)] active:scale-[0.985] transition-[border-color,box-shadow,transform] duration-150 overflow-hidden cursor-pointer h-full"
+      className="group flex flex-col bg-white rounded-xl border border-[#EAECEB] hover:border-[#0B5D2A]/35 transition-colors duration-150 overflow-hidden cursor-pointer h-full"
     >
-      {/* 4:3 Image */}
-      <div className="relative aspect-[4/3] w-full bg-[#F5F7F6] overflow-hidden">
+      {/* Clean 4:3 Image */}
+      <div className="relative aspect-[4/3] w-full bg-[#F6F7F6] overflow-hidden">
         {kit.image && !imgError ? (
           <img
             src={kit.image}
             alt={kit.title}
             onError={() => setImgError(true)}
-            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
           />
         ) : (
-          <div className="w-full h-full technical-grid flex flex-col items-center justify-center p-4 text-center gap-1.5">
-            <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8E4] flex items-center justify-center text-[#0B5D2A]">
-              <Cpu className="w-5 h-5" />
+          <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center gap-1.5">
+            <div className="w-9 h-9 rounded-lg bg-white border border-[#EAECEB] flex items-center justify-center text-[#0B5D2A]">
+              <Cpu className="w-4.5 h-4.5" />
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A948E]">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#8A948E]">
               {kit.category || 'Project Kit'}
             </span>
           </div>
         )}
 
-        <span
-          className={`absolute top-2 left-2 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide shadow-2xs ${topLeftBadge.className}`}
-        >
-          {topLeftBadge.label}
-        </span>
+        {topBadge && (
+          <span
+            className={`absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-tight ${topBadge.className}`}
+          >
+            {topBadge.label}
+          </span>
+        )}
 
         <div className="absolute top-2 right-2 z-10">
           <WishlistButton
@@ -94,46 +107,27 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
             id={kit.id}
             itemTitle={kit.title}
             size="sm"
-            className="bg-white/95 border border-[#E2E8E4] text-[#5A655E]"
+            className="bg-white/95 border border-[#EAECEB] text-[#647068]"
           />
         </div>
       </div>
 
-      {/* Learning-first Body */}
-      <div className="flex flex-col flex-1 p-3 sm:p-4 gap-1.5">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {kit.hasLabGuide && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F5EC] text-[#0B5D2A] text-[10px] font-bold">
-              <Sparkles className="w-2.5 h-2.5" />
-              Code + Lab Included
-            </span>
-          )}
-          <span className="text-[10px] font-semibold text-[#5A655E] inline-flex items-center gap-1">
-            <span>{kit.difficulty}</span>
-            {kit.estimatedBuildTime && (
-              <>
-                <span aria-hidden="true">·</span>
-                <Clock className="w-2.5 h-2.5" />
-                <span>{kit.estimatedBuildTime}</span>
-              </>
-            )}
-          </span>
-        </div>
-
-        <h3 className="text-[13px] sm:text-[15px] font-bold text-[#111814] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#0B5D2A] transition-colors">
+      {/* Minimal Body */}
+      <div className="flex flex-col flex-1 p-3 gap-1">
+        <h3 className="text-[13px] sm:text-sm font-semibold text-[#111613] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#0B5D2A] transition-colors">
           {kit.title}
         </h3>
 
-        <p className="text-[11px] sm:text-xs text-[#5A655E] line-clamp-1">
-          {kit.shortDescription || kit.category || 'Complete hardware kit with guided build'}
+        <p className="text-[11px] text-[#647068] line-clamp-1">
+          {metaLine}
         </p>
 
-        {/* Price + Action Bar */}
-        <div className="pt-2.5 mt-auto space-y-2 border-t border-[#F0F3F1]">
-          <div className="flex items-baseline gap-1.5 flex-wrap">
+        {/* Bottom Price + Add / Stepper / View */}
+        <div className="pt-2.5 mt-auto flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
             {safePrice !== undefined ? (
               <>
-                <span className="text-sm sm:text-base font-mono font-extrabold text-[#111814] tabular-nums leading-none">
+                <span className="text-sm sm:text-[15px] font-mono font-bold text-[#111613] tabular-nums leading-none">
                   ₹{safePrice.toLocaleString('en-IN')}
                 </span>
                 {hasDiscount && safeCompareAt !== undefined && (
@@ -141,47 +135,69 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
                     ₹{safeCompareAt.toLocaleString('en-IN')}
                   </span>
                 )}
-                {hasDiscount && (
-                  <span className="ml-auto px-1.5 py-0.5 rounded bg-[#FEE2E2] text-[#DC2626] text-[9px] font-bold tabular-nums leading-none">
-                    -{discountPercent}%
-                  </span>
-                )}
               </>
             ) : (
-              <span className="text-xs font-bold text-[#0B5D2A]">
-                Digital Lab + Kit Guide
+              <span className="text-xs font-semibold text-[#0B5D2A]">
+                Digital Lab
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              id={`kit-view-btn-${kit.id}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(detailPath);
-              }}
-              className="flex-1 h-9 px-3 bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] text-white rounded-xl text-xs font-bold transition-[background-color,transform] duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-            >
-              <span>View Kit</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-
-            {canQuickAdd && (
+          <div className="shrink-0">
+            {rawProduct ? (
+              currentQty > 0 ? (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center h-8 rounded-lg bg-[#0B5D2A] text-white overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={handleDecrement}
+                    aria-label={`Decrease quantity of ${kit.title}`}
+                    className="w-7 h-8 flex items-center justify-center hover:bg-[#07421D] active:scale-95 transition-colors cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="w-5 text-center text-xs font-mono font-bold tabular-nums select-none">
+                    {currentQty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleIncrement}
+                    disabled={maxStock !== null && currentQty >= maxStock}
+                    aria-label={`Increase quantity of ${kit.title}`}
+                    className="w-7 h-8 flex items-center justify-center hover:bg-[#07421D] disabled:opacity-45 disabled:cursor-not-allowed active:scale-95 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  id={`kit-add-btn-${kit.id}`}
+                  onClick={handleAdd}
+                  disabled={isOutOfStock}
+                  className={`h-8 px-3 rounded-lg text-xs font-semibold transition-[background-color,transform] duration-150 inline-flex items-center justify-center whitespace-nowrap ${
+                    isOutOfStock
+                      ? 'bg-[#F2F4F3] text-[#8A948E] cursor-not-allowed'
+                      : 'bg-[#0B5D2A] hover:bg-[#07421D] text-white active:scale-[0.97] cursor-pointer'
+                  }`}
+                >
+                  {isOutOfStock ? 'Sold Out' : 'Add'}
+                </button>
+              )
+            ) : (
               <button
                 type="button"
-                id={`kit-add-btn-${kit.id}`}
-                onClick={handleQuickAdd}
-                title="Add Kit to Cart"
-                aria-label={`Add ${kit.title} to cart`}
-                className={`h-9 w-9 rounded-xl border inline-flex items-center justify-center active:scale-[0.96] transition-all duration-150 shrink-0 cursor-pointer ${
-                  added
-                    ? 'bg-[#4D9A1D] border-[#4D9A1D] text-white'
-                    : 'bg-[#E8F5EC] hover:bg-[#0B5D2A] border-[#0B5D2A]/20 text-[#0B5D2A] hover:text-white'
-                }`}
+                id={`kit-view-btn-${kit.id}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(detailPath);
+                }}
+                className="h-8 px-3 rounded-lg bg-[#EEF6F1] hover:bg-[#0B5D2A] text-[#0B5D2A] hover:text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
               >
-                {added ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
+                <span>View</span>
+                <ArrowRight className="w-3 h-3" />
               </button>
             )}
           </div>

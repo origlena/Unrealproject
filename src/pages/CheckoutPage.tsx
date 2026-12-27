@@ -122,7 +122,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
 
   if (items.length === 0) {
     return (
-      <div className="bg-[#F5F7F6] min-h-[75vh] py-16 px-4">
+      <div className="bg-white min-h-[75vh] py-16 px-4">
         <div className="max-w-3xl mx-auto">
           <EmptyState
             icon={ShoppingBag}
@@ -290,25 +290,22 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
       : `Pay ₹${total.toLocaleString('en-IN')} [UPI]`;
 
   return (
-    <div className="bg-[#F5F7F6] min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+    <div className="bg-white min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5">
         {/* Header */}
-        <div className="pb-4 border-b border-[#E2E8E4] space-y-1.5">
+        <div className="pb-4 border-b border-[#EAECEB] space-y-1">
           <button
             type="button"
             onClick={() => navigate('/cart')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5A655E] hover:text-[#0B5D2A] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#647068] hover:text-[#0B5D2A] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Cart
           </button>
-          <div className="flex items-center gap-2">
-            <span aria-hidden="true" className="w-1 h-6 rounded-full bg-[#0B5D2A]" />
-            <h1 className="text-xl sm:text-3xl font-extrabold text-[#111814] tracking-tight">
-              Checkout
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-[#5A655E] pl-3">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#111613] tracking-[-0.02em]">
+            Checkout
+          </h1>
+          <p className="text-xs sm:text-sm text-[#647068]">
             Confirm delivery details and select your preferred UPI payment mode.
           </p>
         </div>
@@ -317,9 +314,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
           {/* Left Column */}
           <div className="lg:col-span-7 space-y-5">
             {/* Delivery Address Card */}
-            <div ref={addressSectionRef} className="bg-white border border-[#E2E8E4] rounded-2xl p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#EDF1EE]">
-                <h2 className="text-base font-extrabold text-[#111814] flex items-center gap-2">
+            <div ref={addressSectionRef} className="bg-white border border-[#EAECEB] rounded-xl p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#F2F4F3]">
+                <h2 className="text-base font-bold text-[#111613] flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-[#0B5D2A]" />
                   {selectedAddress ? 'Delivering to' : 'Delivery Address'}
                 </h2>
@@ -327,7 +324,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => setShowAddressSelector(true)}
-                    className="rounded-lg border border-[#0B5D2A]/25 bg-[#E8F5EC] px-3 py-1 text-xs font-bold text-[#0B5D2A] hover:bg-[#D7EDDF] transition-colors cursor-pointer"
+                    className="rounded-lg border border-[#DCE9E1] bg-[#EEF6F1] px-3 py-1 text-xs font-semibold text-[#0B5D2A] hover:bg-[#E1F0E7] transition-colors cursor-pointer"
                   >
                     Change
                   </button>
@@ -449,8 +446,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
             </div>
 
             {/* Payment Method Radio Card */}
-            <div className="bg-white border border-[#E2E8E4] rounded-2xl p-5 sm:p-6 space-y-3.5">
-              <h2 className="text-base font-extrabold text-[#111814] pb-3 border-b border-[#EDF1EE]">
+            <div className="bg-white border border-[#EAECEB] rounded-xl p-5 space-y-3.5">
+              <h2 className="text-base font-bold text-[#111613] pb-3 border-b border-[#F2F4F3]">
                 Payment Method
               </h2>
 
@@ -467,8 +464,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                       onClick={() => setPaymentMode(opt.id)}
                       className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center gap-3 cursor-pointer ${
                         active
-                          ? 'bg-[#E8F5EC]/70 border-[#0B5D2A] shadow-2xs'
-                          : 'bg-white border-[#E2E8E4] hover:border-[#0B5D2A]/40'
+                          ? 'bg-[#EEF6F1]/70 border-[#0B5D2A]'
+                          : 'bg-white border-[#EAECEB] hover:border-[#0B5D2A]/40'
                       }`}
                     >
                       <span
@@ -480,8 +477,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                       </span>
 
                       <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                          active ? 'bg-[#0B5D2A] text-white' : 'bg-[#EDF1EE] text-[#5A655E]'
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                          active ? 'bg-[#0B5D2A] text-white' : 'bg-[#F6F7F6] text-[#647068]'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
@@ -489,14 +486,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold text-[#111814]">{opt.title}</span>
+                          <span className="text-sm font-bold text-[#111613]">{opt.title}</span>
                           {opt.badge && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#4D9A1D] text-white text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-md bg-[#EEF6F1] text-[#0B5D2A] text-[10px] font-bold">
                               {opt.badge}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-[#5A655E] mt-0.5 leading-snug">
+                        <p className="text-[11px] text-[#647068] mt-0.5 leading-snug">
                           {opt.subtitle}
                         </p>
                       </div>
@@ -509,17 +506,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
 
           {/* Right Column: Order Summary */}
           <div className="lg:col-span-5">
-            <div className="p-5 sm:p-6 border border-[#E2E8E4] bg-white rounded-2xl space-y-5 sticky top-24">
+            <div className="p-5 border border-[#EAECEB] bg-[#F6F7F6] rounded-xl space-y-4 sticky top-24">
               <div>
-                <h3 className="text-base font-extrabold text-[#111814] mb-3 pb-3 border-b border-[#EDF1EE]">
+                <h3 className="text-base font-bold text-[#111613] mb-3 pb-3 border-b border-[#EAECEB]">
                   Order Summary ({items.reduce((s, i) => s + i.quantity, 0)} Items)
                 </h3>
 
-                <div className="space-y-3 max-h-64 overflow-y-auto pr-1 divide-y divide-[#EDF1EE]">
+                <div className="space-y-3 max-h-64 overflow-y-auto pr-1 divide-y divide-[#EAECEB]">
                   {items.map(({ product, quantity }) => (
                     <div key={product.id} className="pt-3 first:pt-0 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-xl border border-[#E2E8E4] bg-[#F5F7F6] flex items-center justify-center font-bold text-[10px] text-[#5A655E] shrink-0 overflow-hidden">
+                        <div className="w-11 h-11 rounded-lg border border-[#EAECEB] bg-white flex items-center justify-center font-bold text-[10px] text-[#647068] shrink-0 overflow-hidden">
                           {product.thumbnail ? (
                             <img
                               src={product.thumbnail}
@@ -532,15 +529,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <span className="font-bold text-[#111814] text-xs truncate block">
+                          <span className="font-semibold text-[#111613] text-xs truncate block">
                             {product.name}
                           </span>
-                          <span className="text-[11px] text-[#5A655E] tabular-nums">
+                          <span className="text-[11px] font-mono text-[#647068] tabular-nums">
                             {quantity} × ₹{product.price.toLocaleString('en-IN')}
                           </span>
                         </div>
                       </div>
-                      <span className="font-bold text-[#111814] shrink-0 text-xs tabular-nums">
+                      <span className="font-mono font-bold text-[#111613] shrink-0 text-xs tabular-nums">
                         ₹{(product.price * quantity).toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -549,20 +546,20 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               </div>
 
               {/* Coupon */}
-              <div className="pt-3 border-t border-[#EDF1EE]">
+              <div className="pt-3 border-t border-[#EAECEB]">
                 <CouponBox label="Promo Code" />
               </div>
 
               {/* Totals */}
-              <div className="pt-3 border-t border-[#EDF1EE] space-y-2 text-xs text-[#5A655E]">
+              <div className="pt-3 border-t border-[#EAECEB] space-y-2 text-xs text-[#647068]">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-bold text-[#111814] tabular-nums">₹{subtotal.toLocaleString('en-IN')}</span>
+                  <span className="font-mono font-bold text-[#111613] tabular-nums">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
                 {appliedCoupon && (
                   <div className="flex justify-between text-[#0B5D2A] font-semibold">
                     <span>Coupon ({appliedCoupon.code})</span>
-                    <span className="tabular-nums">-₹{discount.toLocaleString('en-IN')}</span>
+                    <span className="font-mono tabular-nums">-₹{discount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
@@ -570,17 +567,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                   {shipping === 0 ? (
                     <span className="font-bold text-[#0B5D2A]">Free</span>
                   ) : (
-                    <span className="font-bold text-[#111814] tabular-nums">₹{shipping}</span>
+                    <span className="font-mono font-bold text-[#111613] tabular-nums">₹{shipping}</span>
                   )}
                 </div>
-                <div className="pt-3 flex justify-between items-baseline text-base font-extrabold text-[#111814] border-t border-[#E2E8E4]">
+                <div className="pt-3 flex justify-between items-baseline text-base font-bold text-[#111613] border-t border-[#EAECEB]">
                   <span>Total</span>
-                  <span className="text-lg text-[#0B5D2A] tabular-nums">₹{total.toLocaleString('en-IN')}</span>
+                  <span className="text-lg font-mono text-[#0B5D2A] tabular-nums">₹{total.toLocaleString('en-IN')}</span>
                 </div>
               </div>
 
               {upiConfigIssue && !error && (
-                <div className="p-3 bg-[#FEF3C7] border border-[#FDE68A] rounded-xl text-xs font-semibold text-[#B45309] flex items-start gap-2">
+                <div className="p-3 bg-[#FEF3C7] border border-[#FDE68A] rounded-lg text-xs font-semibold text-[#B45309] flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     {upiConfigIssue === 'missing'
@@ -591,7 +588,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               )}
 
               {error && (
-                <div className="p-3 bg-[#FEE2E2] border border-[#FECACA] rounded-xl text-xs font-bold text-[#DC2626] flex items-start gap-2">
+                <div className="p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-lg text-xs font-bold text-[#DC2626] flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
@@ -600,7 +597,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full h-12 text-sm font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed transition-[background-color,transform] duration-150 rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-11 text-sm font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed transition-[background-color,transform] duration-150 rounded-lg flex items-center justify-center gap-2 cursor-pointer"
               >
                 {submitting ? (
                   <>
@@ -612,7 +609,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                 )}
               </button>
 
-              <div className="p-3.5 bg-[#E8F5EC] border border-[#C6E6D0] rounded-xl text-[11px] text-[#062C15] flex items-start gap-2">
+              <div className="p-3 bg-[#EEF6F1] border border-[#DCE9E1] rounded-lg text-[11px] text-[#082E17] flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#0B5D2A] shrink-0 mt-0.5" />
                 <p>
                   Prices and stock are verified server-side before locking your exact UPI amount.

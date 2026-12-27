@@ -11,6 +11,7 @@ import {
   partitionHomepageSections,
   shouldHideMobileBottomNav,
   shouldShowFooter,
+  shouldShowNavbarSearch,
   shouldShowWhatsAppFab,
 } from './storefront';
 import { SwrCache } from './catalogCache';
@@ -170,6 +171,25 @@ test('shouldShowFooter renders footer only on homepage and static informational/
   ];
   for (const path of hidden) {
     assert.equal(shouldShowFooter(path), false, `Expected footer to hide on ${path}`);
+  }
+});
+
+test('shouldShowNavbarSearch shows search bar only on discovery pages', () => {
+  for (const path of ['/', '/kits', '/parts', '/shop', '/parts?category=esp32']) {
+    assert.equal(shouldShowNavbarSearch(path), true, `Expected search bar on ${path}`);
+  }
+  for (const path of [
+    '/account',
+    '/account/edit-profile',
+    '/cart',
+    '/checkout',
+    '/pay/session-123',
+    '/login',
+    '/signup',
+    '/product/esp32',
+    '/admin',
+  ]) {
+    assert.equal(shouldShowNavbarSearch(path), false, `Expected search bar hidden on ${path}`);
   }
 });
 

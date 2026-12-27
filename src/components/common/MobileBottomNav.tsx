@@ -70,7 +70,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#E2E8E4] z-40 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(17,24,20,0.05)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#EAECEB] z-40 pb-[env(safe-area-inset-bottom)]"
     >
       <div className="relative grid grid-cols-5 items-center h-[60px]">
         {/* Sliding GPU translateX active indicator */}
@@ -80,7 +80,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             className="pointer-events-none absolute top-0 left-0 w-1/5 flex justify-center transition-transform duration-200 ease-out will-change-transform"
             style={{ transform: `translateX(${activeIndex * 100}%)` }}
           >
-            <span className="w-8 h-[3px] rounded-b-full bg-[#0B5D2A]" />
+            <span className="w-8 h-[2.5px] rounded-b-full bg-[#0B5D2A]" />
           </div>
         )}
 
@@ -96,13 +96,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <tab.icon
               className={`w-[20px] h-[20px] transition-colors ${
                 tab.active
-                  ? 'stroke-[2.2] text-[#0B5D2A] fill-[#E8F5EC]'
-                  : 'stroke-[1.7] text-[#5A655E]'
+                  ? 'stroke-[2.2] text-[#0B5D2A] fill-[#EEF6F1]'
+                  : 'stroke-[1.7] text-[#647068]'
               }`}
             />
             <span
               className={`text-[10px] leading-none tracking-tight ${
-                tab.active ? 'font-bold text-[#0B5D2A]' : 'font-medium text-[#5A655E]'
+                tab.active ? 'font-bold text-[#0B5D2A]' : 'font-medium text-[#647068]'
               }`}
             >
               {tab.label}
