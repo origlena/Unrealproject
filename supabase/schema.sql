@@ -1337,5 +1337,48 @@ grant execute on function public.submit_manual_utr(uuid, text, text) to service_
 revoke all on function public.admin_resolve_manual_utr(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.admin_resolve_manual_utr(uuid, text, text) to service_role;
 
+-- ============================================================
+-- 29. FCM Device Push Tokens (Native Android App)
+-- ============================================================
+create table if not exists public.user_device_tokens (
+  id uuid primary key default gen_random_uuid(),
+  user_id text not null,
+  fcm_token text not null unique,
+  platform text not null default 'android',
+  app_version text,
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_user_device_tokens_user on public.user_device_tokens (user_id);
+create index if not exists idx_user_device_tokens_admin on public.user_device_tokens (is_admin) where is_admin = true;
+
+drop trigger if exists trg_user_device_tokens_updated_at on public.user_device_tokens;
+create trigger trg_user_device_tokens_updated_at
+  before update on public.user_device_tokens
+  for each row execute function public.set_updated_at();
+
+alter table public.user_device_tokens enable row level security;
+
+drop policy if exists "user_device_tokens_select_own" on public.user_device_tokens;
+create policy "user_device_tokens_select_own" on public.user_device_tokens
+  for select using (auth.uid()::text = user_id);
+
+drop policy if exists "user_device_tokens_insert_own" on public.user_device_tokens;
+create policy "user_device_tokens_insert_own" on public.user_device_tokens
+  for insert with check (auth.uid()::text = user_id);
+
+drop policy if exists "user_device_tokens_update_own" on public.user_device_tokens;
+create policy "user_device_tokens_update_own" on public.user_device_tokens
+  for update using (auth.uid()::text = user_id);
+
+drop policy if exists "user_device_tokens_delete_own" on public.user_device_tokens;
+create policy "user_device_tokens_delete_own" on public.user_device_tokens
+  for delete using (auth.uid()::text = user_id);
+
+grant select, insert, update, delete on table public.user_device_tokens to service_role;
+grant select, insert, update, delete on table public.user_device_tokens to authenticated;
+
 
 

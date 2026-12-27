@@ -4,6 +4,8 @@ import { Router, Request, Response, NextFunction } from 'express';
 import {
   AuthenticatedRequest,
   defaultVerifyToken,
+  getAdminAllowlist,
+  isUserAdmin,
   TokenVerifier,
   VerifiedUser,
 } from './authMiddleware.js';
@@ -218,6 +220,19 @@ function sendError(res: Response, err: any, fallback: string) {
   });
 }
 
+export interface DeviceTokenStore {
+  isUserAdmin(userId: string, email?: string): Promise<boolean | undefined>;
+  upsertDeviceToken(record: {
+    user_id: string;
+    fcm_token: string;
+    platform: string;
+    app_version: string | null;
+    is_admin: boolean;
+    updated_at: string;
+  }): Promise<void>;
+  deleteDeviceToken(userId: string, fcmToken: string): Promise<void>;
+}
+
 export type MobileCatalogFetcher = () => Promise<{
   products: any[];
   projects: any[];
@@ -226,7 +241,11 @@ export type MobileCatalogFetcher = () => Promise<{
 
 export function createMobileRouter(
   verifyToken?: TokenVerifier,
-  options: { addressStore?: AddressStore; catalogFetcher?: MobileCatalogFetcher } = {}
+  options: {
+    addressStore?: AddressStore;
+    catalogFetcher?: MobileCatalogFetcher;
+    deviceStore?: DeviceTokenStore;
+  } = {}
 ): Router {
   const router = Router();
   const requireMobileUser = createRequireMobileUser(verifyToken);
@@ -977,6 +996,151 @@ export function createMobileRouter(
         return res.status(200).json({ ok: true, data: { id, isRead: true } });
       } catch (err: any) {
         return sendError(res, err, 'Unable to mark notification as read.');
+      }
+    }
+  );
+
+  // 12. FCM Device Push Token Registration & Logout Unregistration
+  const deviceRateLimit = createMobileIpRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 30,
+    message: 'Too many device token requests. Please wait a minute and try again.',
+  });
+
+  router.post(
+    '/devices/register',
+    requireMobileAppKey,
+    requireMobileUser,
+    deviceRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const fcmToken =
+          typeof req.body?.fcmToken === 'string' ? req.body.fcmToken.trim() : '';
+        if (!fcmToken || fcmToken.length < 10 || fcmToken.length > 4096 || /\s/.test(fcmToken)) {
+          return res.status(400).json({
+            ok: false,
+            error: 'A valid fcmToken is required.',
+          });
+        }
+
+        const rawPlatform =
+          typeof req.body?.platform === 'string'
+            ? req.body.platform.trim().toLowerCase()
+            : 'android';
+        const platform = rawPlatform || 'android';
+        if (!['android', 'ios', 'web'].includes(platform)) {
+          return res.status(400).json({
+            ok: false,
+            error: 'Unsupported platform. Expected android, ios, or web.',
+          });
+        }
+
+        const rawAppVersion =
+          typeof req.body?.appVersion === 'string'
+            ? req.body.appVersion.trim().slice(0, 64)
+            : req.appVersionCode !== undefined
+              ? String(req.appVersionCode)
+              : '';
+        const appVersion = rawAppVersion || null;
+
+        const userId = req.user!.id;
+        const userEmail = String(req.user!.email || '').trim().toLowerCase();
+        const allowlisted = Boolean(userEmail && getAdminAllowlist().includes(userEmail));
+        let isAdmin = allowlisted || isUserAdmin(req.user);
+
+        if (options.deviceStore) {
+          const storeAdmin = await options.deviceStore.isUserAdmin(userId, userEmail);
+          if (typeof storeAdmin === 'boolean') {
+            isAdmin = storeAdmin || allowlisted;
+          }
+          await options.deviceStore.upsertDeviceToken({
+            user_id: userId,
+            fcm_token: fcmToken,
+            platform,
+            app_version: appVersion,
+            is_admin: isAdmin,
+            updated_at: new Date().toISOString(),
+          });
+        } else {
+          const supabase = requireSupabaseAdmin();
+          try {
+            const { data: profileRow } = await supabase
+              .from('profiles')
+              .select('role')
+              .eq('id', userId)
+              .maybeSingle();
+            if (profileRow && typeof profileRow.role === 'string') {
+              isAdmin = profileRow.role === 'admin' || allowlisted;
+            }
+          } catch {
+            // Fall back to allowlist / verified token role if profile query fails
+          }
+
+          const { error: upsertErr } = await supabase
+            .from('user_device_tokens')
+            .upsert(
+              {
+                user_id: userId,
+                fcm_token: fcmToken,
+                platform,
+                app_version: appVersion,
+                is_admin: isAdmin,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'fcm_token' }
+            );
+          if (upsertErr) throw upsertErr;
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: {
+            registered: true,
+            isAdmin,
+          },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to register device token.');
+      }
+    }
+  );
+
+  router.post(
+    '/devices/unregister',
+    requireMobileAppKey,
+    requireMobileUser,
+    deviceRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const fcmToken =
+          typeof req.body?.fcmToken === 'string' ? req.body.fcmToken.trim() : '';
+        if (!fcmToken || fcmToken.length < 10 || fcmToken.length > 4096 || /\s/.test(fcmToken)) {
+          return res.status(400).json({
+            ok: false,
+            error: 'A valid fcmToken is required.',
+          });
+        }
+
+        if (options.deviceStore) {
+          await options.deviceStore.deleteDeviceToken(req.user!.id, fcmToken);
+        } else {
+          const supabase = requireSupabaseAdmin();
+          const { error } = await supabase
+            .from('user_device_tokens')
+            .delete()
+            .eq('fcm_token', fcmToken)
+            .eq('user_id', req.user!.id);
+          if (error) throw error;
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: {
+            unregistered: true,
+          },
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to unregister device token.');
       }
     }
   );

@@ -95,6 +95,11 @@ import {
   NotificationType,
 } from "./server/lib/notifications.js";
 import {
+  resolvePushChannelId,
+  sendPushToTokens,
+  sendPushToUser,
+} from "./server/lib/push.js";
+import {
   deleteCatalogMediaObject,
   MAX_CATALOG_UPLOAD_BYTES,
   uploadCatalogMediaBuffer,
@@ -2305,6 +2310,42 @@ export function createApp(deps: AppDependencies = {}) {
 
         const { error } = await supabase.from("user_notifications").insert(batchRows);
         if (error) throw error;
+
+        void (async () => {
+          try {
+            const channelId = resolvePushChannelId(type, false);
+            if (target === "user") {
+              await sendPushToUser(targetUserIds[0], {
+                type,
+                title,
+                body,
+                actionUrl: safeAction,
+                channelId,
+                isAdmin: false,
+              });
+            } else {
+              const { data: tokenRows } = await supabase
+                .from("user_device_tokens")
+                .select("fcm_token")
+                .limit(2000);
+              const tokens = (tokenRows || [])
+                .map((r: any) => String(r?.fcm_token || ""))
+                .filter(Boolean);
+              if (tokens.length > 0) {
+                await sendPushToTokens(tokens, {
+                  type,
+                  title,
+                  body,
+                  actionUrl: safeAction,
+                  channelId,
+                  isAdmin: false,
+                });
+              }
+            }
+          } catch (pushErr: any) {
+            console.warn("[FCM] Broadcast push dispatch failed:", pushErr?.message || pushErr);
+          }
+        })();
 
         return res.status(201).json({ ok: true, sentCount: batchRows.length });
       } catch (err: any) {

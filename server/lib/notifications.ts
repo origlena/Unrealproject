@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from './supabaseAdmin.js';
 import { getOrderDigitalLabSlugs } from './orderLab.js';
+import { resolvePushChannelId, sendPushToAdmins, sendPushToUser } from './push.js';
 
 export type NotificationType =
   | 'order'
@@ -64,19 +65,42 @@ export async function createNotification(input: CreateNotificationInput): Promis
     const supabase = getSupabaseAdmin();
     if (!supabase) return false;
 
-    const { error } = await supabase.from('user_notifications').insert({
-      user_id: userId,
-      type: input.type || 'system',
-      title,
-      body,
-      action_url: sanitizeActionUrl(input.actionUrl),
-      metadata: input.metadata && typeof input.metadata === 'object' ? input.metadata : {},
-    });
+    const safeActionUrl = sanitizeActionUrl(input.actionUrl);
+    const metadata = input.metadata && typeof input.metadata === 'object' ? input.metadata : {};
+    const type = input.type || 'system';
+
+    const { data: insertedRow, error } = await supabase
+      .from('user_notifications')
+      .insert({
+        user_id: userId,
+        type,
+        title,
+        body,
+        action_url: safeActionUrl,
+        metadata,
+      })
+      .select('id')
+      .maybeSingle();
 
     if (error) {
       console.warn('[Notifications] Insert failed:', error.message);
       return false;
     }
+
+    const orderId = metadata.orderId ? String(metadata.orderId) : '';
+    void sendPushToUser(userId, {
+      type,
+      title,
+      body,
+      orderId,
+      actionUrl: safeActionUrl,
+      channelId: resolvePushChannelId(type, false),
+      isAdmin: false,
+      notificationId: insertedRow?.id ? String(insertedRow.id) : '',
+    }).catch((pushErr: any) => {
+      console.warn('[Notifications] Customer push failed:', pushErr?.message || pushErr);
+    });
+
     return true;
   } catch (err: any) {
     console.warn('[Notifications] Unexpected error:', err?.message || err);
@@ -115,6 +139,28 @@ export async function notifyAdmins(
   input: Omit<CreateNotificationInput, 'userId'>
 ): Promise<number> {
   try {
+    const title = String(input.title || '').trim().slice(0, 180);
+    const body = String(input.body || '').trim().slice(0, 600);
+    if (!title || !body) return 0;
+
+    const safeActionUrl = sanitizeActionUrl(input.actionUrl) || '/admin/orders';
+    const metadata = input.metadata && typeof input.metadata === 'object' ? input.metadata : {};
+    const type = input.type || 'system';
+    const orderId = metadata.orderId ? String(metadata.orderId) : '';
+
+    // Always attempt non-blocking FCM push to registered admin devices
+    void sendPushToAdmins({
+      type,
+      title,
+      body,
+      orderId,
+      actionUrl: safeActionUrl,
+      channelId: 'craftolearn_admin_high',
+      isAdmin: true,
+    }).catch((pushErr: any) => {
+      console.warn('[Notifications] Admin push failed:', pushErr?.message || pushErr);
+    });
+
     const adminIds = await getAdminUserIds();
     if (adminIds.length === 0) return 0;
 
@@ -123,11 +169,11 @@ export async function notifyAdmins(
 
     const rows = adminIds.map((userId) => ({
       user_id: userId,
-      type: input.type || 'system',
-      title: String(input.title || '').trim().slice(0, 180),
-      body: String(input.body || '').trim().slice(0, 600),
-      action_url: sanitizeActionUrl(input.actionUrl),
-      metadata: input.metadata && typeof input.metadata === 'object' ? input.metadata : {},
+      type,
+      title,
+      body,
+      action_url: safeActionUrl,
+      metadata,
     }));
 
     const { error } = await supabase.from('user_notifications').insert(rows);

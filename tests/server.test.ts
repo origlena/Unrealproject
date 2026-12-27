@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import nodeCrypto from 'node:crypto';
 import { describe, it, before, after } from 'node:test';
 import type { Server } from 'node:http';
 import {
@@ -2133,6 +2134,391 @@ describe('Production SEO, Domain Lock & AI Search Endpoints', () => {
   });
 });
 
+describe('FCM HTTP v1 Push Sender & Mobile Device Token Endpoints', () => {
+  it('parses raw and base64 FCM_SERVICE_ACCOUNT_JSON and signs valid RS256 OAuth2 JWTs', async () => {
+    const {
+      clearFcmTokenCache,
+      createServiceAccountJwt,
+      parseFcmServiceAccount,
+      resolvePushChannelId,
+    } = await import('../server/lib/push');
 
+    const prevSa = process.env.FCM_SERVICE_ACCOUNT_JSON;
+    try {
+      clearFcmTokenCache();
+      delete process.env.FCM_SERVICE_ACCOUNT_JSON;
+      assert.equal(parseFcmServiceAccount(), null);
 
+      const { privateKey, publicKey } = nodeCrypto.generateKeyPairSync('rsa', {
+        modulusLength: 2048,
+        publicKeyEncoding: { type: 'spki', format: 'pem' },
+        privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      });
 
+      const saObj = {
+        project_id: 'craftolearn-fcm-test',
+        client_email: 'fcm-sender@craftolearn-fcm-test.iam.gserviceaccount.com',
+        private_key: privateKey,
+        token_uri: 'https://oauth2.googleapis.com/token',
+      };
+
+      const rawJson = JSON.stringify(saObj);
+      process.env.FCM_SERVICE_ACCOUNT_JSON = rawJson;
+      const parsedRaw = parseFcmServiceAccount();
+      assert.ok(parsedRaw);
+      assert.equal(parsedRaw.project_id, 'craftolearn-fcm-test');
+
+      process.env.FCM_SERVICE_ACCOUNT_JSON = Buffer.from(rawJson, 'utf8').toString('base64');
+      const parsedBase64 = parseFcmServiceAccount();
+      assert.ok(parsedBase64);
+      assert.equal(parsedBase64.client_email, saObj.client_email);
+
+      const jwt = createServiceAccountJwt(parsedBase64, 1_700_000_000);
+      const parts = jwt.split('.');
+      assert.equal(parts.length, 3);
+      const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+      const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+      assert.equal(header.alg, 'RS256');
+      assert.equal(claims.iss, saObj.client_email);
+      assert.equal(claims.scope, 'https://www.googleapis.com/auth/firebase.messaging');
+      assert.equal(claims.exp, 1_700_003_600);
+
+      const verifier = nodeCrypto.createVerify('RSA-SHA256');
+      verifier.update(`${parts[0]}.${parts[1]}`, 'utf8');
+      assert.equal(verifier.verify(publicKey, parts[2], 'base64url'), true);
+
+      assert.equal(resolvePushChannelId('payment', true), 'craftolearn_admin_high');
+      assert.equal(resolvePushChannelId('payment', false), 'craftolearn_orders_high');
+      assert.equal(resolvePushChannelId('shipping', false), 'craftolearn_shipments');
+      assert.equal(resolvePushChannelId('promo', false), 'craftolearn_offers');
+    } finally {
+      clearFcmTokenCache();
+      if (prevSa === undefined) delete process.env.FCM_SERVICE_ACCOUNT_JSON;
+      else process.env.FCM_SERVICE_ACCOUNT_JSON = prevSa;
+    }
+  });
+
+  it('caches OAuth2 access tokens, sends exact FCM HTTP v1 payloads, and prunes dead UNREGISTERED/INVALID_ARGUMENT tokens', async () => {
+    const { clearFcmTokenCache, sendPushToTokens } = await import('../server/lib/push');
+
+    const prevSa = process.env.FCM_SERVICE_ACCOUNT_JSON;
+    const origFetch = globalThis.fetch;
+
+    try {
+      clearFcmTokenCache();
+      const { privateKey } = nodeCrypto.generateKeyPairSync('rsa', {
+        modulusLength: 2048,
+        publicKeyEncoding: { type: 'spki', format: 'pem' },
+        privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      });
+
+      process.env.FCM_SERVICE_ACCOUNT_JSON = JSON.stringify({
+        project_id: 'craftolearn-prod',
+        client_email: 'push@craftolearn-prod.iam.gserviceaccount.com',
+        private_key: privateKey,
+      });
+
+      let oauthRequests = 0;
+      const fcmRequests: Array<{ url: string; headers: any; body: any }> = [];
+
+      globalThis.fetch = (async (input: any, init?: any) => {
+        const url = String(input);
+        if (url === 'https://oauth2.googleapis.com/token') {
+          oauthRequests += 1;
+          return new Response(
+            JSON.stringify({ access_token: 'mock-oauth-access-token', expires_in: 3600 }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+
+        if (url === 'https://fcm.googleapis.com/v1/projects/craftolearn-prod/messages:send') {
+          const parsedBody = JSON.parse(String(init?.body || '{}'));
+          fcmRequests.push({ url, headers: init?.headers || {}, body: parsedBody });
+          const targetToken = parsedBody?.message?.token;
+
+          if (targetToken === 'token-dead-unregistered') {
+            return new Response(
+              JSON.stringify({
+                error: {
+                  code: 404,
+                  status: 'NOT_FOUND',
+                  details: [{ errorCode: 'UNREGISTERED' }],
+                },
+              }),
+              { status: 404, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+
+          if (targetToken === 'token-dead-invalid') {
+            return new Response(
+              JSON.stringify({
+                error: {
+                  code: 400,
+                  status: 'INVALID_ARGUMENT',
+                  message: 'The registration token is not a valid FCM registration token',
+                },
+              }),
+              { status: 400, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+
+          return new Response(JSON.stringify({ name: 'projects/craftolearn-prod/messages/msg-1' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        throw new Error(`Unexpected fetch URL in FCM test: ${url}`);
+      }) as any;
+
+      const deletedTokenBatches: string[][] = [];
+      const mockSupabase = {
+        from(table: string) {
+          assert.equal(table, 'user_device_tokens');
+          return {
+            delete() {
+              return {
+                async in(col: string, values: string[]) {
+                  assert.equal(col, 'fcm_token');
+                  deletedTokenBatches.push(values);
+                  return { error: null };
+                },
+              };
+            },
+          };
+        },
+      } as any;
+
+      const result1 = await sendPushToTokens(
+        ['token-healthy-1', 'token-dead-unregistered', 'token-dead-invalid'],
+        {
+          title: 'Order #CL-9001 Shipped!',
+          body: 'Dispatched via Delhivery · AWB: DL123456',
+          type: 'shipping',
+          orderId: 'CL-9001',
+          actionUrl: '/orders/CL-9001',
+          channelId: 'craftolearn_shipments',
+          isAdmin: false,
+          notificationId: 'notif-abc-123',
+        },
+        { supabase: mockSupabase }
+      );
+
+      assert.equal(result1.configured, true);
+      assert.equal(result1.attempted, 3);
+      assert.equal(result1.sent, 1);
+      assert.equal(result1.failed, 2);
+      assert.deepEqual(result1.prunedTokens.sort(), [
+        'token-dead-invalid',
+        'token-dead-unregistered',
+      ]);
+      assert.equal(deletedTokenBatches.length, 1);
+      assert.deepEqual(deletedTokenBatches[0].sort(), [
+        'token-dead-invalid',
+        'token-dead-unregistered',
+      ]);
+
+      // Verify exact FCM HTTP v1 payload structure
+      const sampleReq = fcmRequests.find((r) => r.body?.message?.token === 'token-healthy-1');
+      assert.ok(sampleReq);
+      assert.equal(sampleReq.headers.Authorization, 'Bearer mock-oauth-access-token');
+      assert.deepEqual(sampleReq.body.message.notification, {
+        title: 'Order #CL-9001 Shipped!',
+        body: 'Dispatched via Delhivery · AWB: DL123456',
+      });
+      assert.deepEqual(sampleReq.body.message.data, {
+        type: 'shipping',
+        orderId: 'CL-9001',
+        actionUrl: '/orders/CL-9001',
+        channelId: 'craftolearn_shipments',
+        isAdmin: 'false',
+        notificationId: 'notif-abc-123',
+      });
+      assert.equal(sampleReq.body.message.android.priority, 'HIGH');
+      assert.equal(sampleReq.body.message.android.notification.channel_id, 'craftolearn_shipments');
+
+      // Second send must reuse cached OAuth2 token
+      await sendPushToTokens(
+        ['token-healthy-1'],
+        {
+          title: 'New Paid Order #CL-9002',
+          body: 'Kit order verified.',
+          type: 'payment',
+          orderId: 'CL-9002',
+          actionUrl: '/admin/orders',
+          channelId: 'craftolearn_admin_high',
+          isAdmin: true,
+        },
+        { supabase: mockSupabase }
+      );
+      assert.equal(oauthRequests, 1);
+    } finally {
+      globalThis.fetch = origFetch;
+      clearFcmTokenCache();
+      if (prevSa === undefined) delete process.env.FCM_SERVICE_ACCOUNT_JSON;
+      else process.env.FCM_SERVICE_ACCOUNT_JSON = prevSa;
+    }
+  });
+
+  it('enforces X-App-Key + Bearer auth and server-side admin role checks on /api/mobile/devices/register & unregister', async () => {
+    const express = (await import('express')).default;
+    const { createMobileRouter } = await import('../server/lib/mobileRouter');
+
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    process.env.MOBILE_APP_API_KEY = 'mobile-fcm-test-key';
+
+    const storedTokens = new Map<string, any>();
+    const deviceStore = {
+      async isUserAdmin(userId: string) {
+        return userId === 'uid-admin-1';
+      },
+      async upsertDeviceToken(record: any) {
+        storedTokens.set(record.fcm_token, record);
+      },
+      async deleteDeviceToken(userId: string, fcmToken: string) {
+        const existing = storedTokens.get(fcmToken);
+        if (existing && existing.user_id === userId) {
+          storedTokens.delete(fcmToken);
+        }
+      },
+    };
+
+    const app = express();
+    app.use(express.json());
+    app.use(
+      '/api/mobile',
+      createMobileRouter(
+        async (token: string) => {
+          if (token === 'student-token') {
+            return { uid: 'uid-student-1', email: 'student@craftolearn.in', admin: false };
+          }
+          if (token === 'admin-token') {
+            return { uid: 'uid-admin-1', email: 'admin@craftolearn.in', admin: true };
+          }
+          throw new Error('Unauthorized');
+        },
+        { deviceStore }
+      )
+    );
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // Missing X-App-Key -> 401
+      const noKeyRes = await fetch(`${baseUrl}/api/mobile/devices/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer student-token',
+        },
+        body: JSON.stringify({ fcmToken: 'fcm-token-student-123456' }),
+      });
+      assert.equal(noKeyRes.status, 401);
+
+      // Missing Bearer -> 401
+      const noAuthRes = await fetch(`${baseUrl}/api/mobile/devices/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'mobile-fcm-test-key',
+        },
+        body: JSON.stringify({ fcmToken: 'fcm-token-student-123456' }),
+      });
+      assert.equal(noAuthRes.status, 401);
+
+      // Invalid short token -> 400
+      const badTokenRes = await fetch(`${baseUrl}/api/mobile/devices/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'mobile-fcm-test-key',
+          Authorization: 'Bearer student-token',
+        },
+        body: JSON.stringify({ fcmToken: 'short' }),
+      });
+      assert.equal(badTokenRes.status, 400);
+
+      // Student cannot spoof isAdmin: true in request body
+      const studentRegRes = await fetch(`${baseUrl}/api/mobile/devices/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'mobile-fcm-test-key',
+          'X-App-Version-Code': '9',
+          Authorization: 'Bearer student-token',
+        },
+        body: JSON.stringify({
+          fcmToken: 'fcm-student-device-token-abcdef',
+          platform: 'android',
+          appVersion: '7.1.0',
+          isAdmin: true,
+        }),
+      });
+      assert.equal(studentRegRes.status, 200);
+      const studentJson = await studentRegRes.json();
+      assert.deepEqual(studentJson, {
+        ok: true,
+        data: { registered: true, isAdmin: false },
+      });
+      assert.equal(storedTokens.get('fcm-student-device-token-abcdef')?.is_admin, false);
+
+      // Admin registration sets isAdmin: true on server
+      const adminRegRes = await fetch(`${baseUrl}/api/mobile/devices/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'mobile-fcm-test-key',
+          Authorization: 'Bearer admin-token',
+        },
+        body: JSON.stringify({
+          fcmToken: 'fcm-admin-device-token-xyz123',
+          platform: 'android',
+        }),
+      });
+      assert.equal(adminRegRes.status, 200);
+      const adminJson = await adminRegRes.json();
+      assert.deepEqual(adminJson, {
+        ok: true,
+        data: { registered: true, isAdmin: true },
+      });
+      assert.equal(storedTokens.get('fcm-admin-device-token-xyz123')?.is_admin, true);
+
+      // Student cannot unregister admin's token
+      const crossUnregRes = await fetch(`${baseUrl}/api/mobile/devices/unregister`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'mobile-fcm-test-key',
+          Authorization: 'Bearer student-token',
+        },
+        body: JSON.stringify({ fcmToken: 'fcm-admin-device-token-xyz123' }),
+      });
+      assert.equal(crossUnregRes.status, 200);
+      assert.ok(storedTokens.has('fcm-admin-device-token-xyz123'));
+
+      // Student unregisters own token on logout
+      const unregRes = await fetch(`${baseUrl}/api/mobile/devices/unregister`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'mobile-fcm-test-key',
+          Authorization: 'Bearer student-token',
+        },
+        body: JSON.stringify({ fcmToken: 'fcm-student-device-token-abcdef' }),
+      });
+      assert.equal(unregRes.status, 200);
+      assert.deepEqual(await unregRes.json(), { ok: true, data: { unregistered: true } });
+      assert.equal(storedTokens.has('fcm-student-device-token-abcdef'), false);
+    } finally {
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
