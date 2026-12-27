@@ -117,7 +117,7 @@ function buildBaseGraph(): Record<string, unknown> {
   const org: Record<string, unknown> = {
     '@type': 'Organization',
     name: BRAND.name || 'CraftoLearn',
-    alternateName: 'Origlena Labs',
+    alternateName: 'Origlena',
     url: baseUrl,
     logo: `${baseUrl}/brand/logo-mark.png`,
     areaServed: 'IN',
@@ -321,7 +321,7 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
       'Verify an official CraftoLearn student STEM innovation certificate online using its unique credential ID.',
   },
   '/about': {
-    title: 'About CraftoLearn — Hands-On STEM Labs by Origlena Labs',
+    title: 'About CraftoLearn — Hands-On STEM Labs by Origlena',
     description:
       'Learn how CraftoLearn empowers Indian students, schools & makers with bench-tested electronics kits, spare parts, and interactive Digital Labs.',
   },

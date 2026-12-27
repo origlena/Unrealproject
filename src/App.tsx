@@ -449,17 +449,17 @@ export function AppContent() {
     // Fallback: 404
     return (
       <div className="max-w-4xl mx-auto px-4 py-24 text-center space-y-4">
-        <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#0B5D2A]">
+        <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D5C23]">
           Error 404
         </span>
-        <h1 className="text-3xl font-extrabold text-[#111814] tracking-tight">Page Not Found</h1>
-        <p className="text-[#5A655E] text-sm max-w-md mx-auto">
+        <h1 className="text-3xl font-extrabold text-[#111C15] tracking-tight">Page Not Found</h1>
+        <p className="text-[#5B6B60] text-sm max-w-md mx-auto">
           The requested page or project guide does not exist.
         </p>
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="px-6 py-2.5 rounded-full text-xs font-bold bg-[#0B5D2A] text-white hover:bg-[#07421D] active:scale-[0.97] transition-all duration-150 cursor-pointer"
+          className="px-6 py-2.5 rounded-full text-xs font-bold bg-[#0D5C23] text-white hover:bg-[#084218] active:scale-[0.97] transition-all duration-150 cursor-pointer"
         >
           Return Home
         </button>
@@ -472,7 +472,7 @@ export function AppContent() {
   const miniCartVisible = itemCount > 0 && shouldShowMiniCart(currentPath);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#111613] font-sans antialiased selection:bg-[#0B5D2A]/12 selection:text-[#111613]">
+    <div className="min-h-screen flex flex-col bg-white text-[#111C15] font-sans antialiased selection:bg-[#0D5C23]/12 selection:text-[#111C15]">
       <Header currentPath={currentPath} currentSearch={currentSearch} navigate={navigate} />
       <NetworkStatusPill />
       <main

@@ -39,10 +39,10 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
   return (
     <div
       id="smart-free-shipping-gauge"
-      className={`p-4 border rounded-2xl space-y-3 transition-colors duration-300 ${
+      className={`p-4 border rounded-2xl space-y-3 shadow-botanical transition-colors duration-300 ${
         hasFreeShipping
-          ? 'bg-[#EEF6F1] border-[#C6E6D0]'
-          : 'bg-white border-[#EAECEB]'
+          ? 'bg-[#EEF6EC] border-[#C6EBB2]'
+          : 'bg-white border-[#E1EAE1]'
       }`}
     >
       <div className="flex items-center justify-between gap-3 text-xs">
@@ -50,8 +50,8 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
           <div
             className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-300 ${
               hasFreeShipping
-                ? 'bg-[#0B5D2A] text-white'
-                : 'bg-[#EEF6F1] text-[#0B5D2A]'
+                ? 'bg-[#0D5C23] text-white'
+                : 'bg-[#EEF6EC] text-[#0D5C23]'
             }`}
           >
             {hasFreeShipping ? (
@@ -62,19 +62,19 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
           </div>
           <div className="min-w-0">
             {hasFreeShipping ? (
-              <span className="font-bold text-[#0B5D2A] flex items-center gap-1">
+              <span className="font-bold text-[#15803D] flex items-center gap-1">
                 ✓ FREE Delivery Unlocked!
               </span>
             ) : (
-              <span className="font-semibold text-[#111613]">
+              <span className="font-semibold text-[#111C15]">
                 Add{' '}
-                <strong className="text-[#0B5D2A] font-mono font-bold tabular-nums">
+                <strong className="text-[#0E6624] font-mono font-bold tabular-nums">
                   ₹{difference.toLocaleString('en-IN')}
                 </strong>{' '}
                 more for <strong>FREE Delivery</strong>
               </span>
             )}
-            <p className="text-[11px] text-[#647068]">
+            <p className="text-[11px] text-[#5B6B60]">
               {hasFreeShipping
                 ? `Qualified on orders ₹${threshold.toLocaleString('en-IN')}+ across our delivery zones.`
                 : `Free shipping automatically applies at ₹${threshold.toLocaleString('en-IN')}.`}
@@ -85,24 +85,24 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
         <span
           className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full tabular-nums shrink-0 transition-colors duration-300 ${
             hasFreeShipping
-              ? 'bg-[#0B5D2A] text-white'
-              : 'bg-[#EEF6F1] text-[#0B5D2A]'
+              ? 'bg-[#E2F7D6] text-[#15803D]'
+              : 'bg-[#EEF6EC] text-[#0D5C23]'
           }`}
         >
           {percentage}%
         </span>
       </div>
 
-      <div className="w-full bg-[#EAECEB] h-2 rounded-full overflow-hidden">
+      <div className="w-full bg-[#E1EAE1] h-2 rounded-full overflow-hidden">
         <div
-          className="h-full rounded-full transition-[width] duration-500 ease-out bg-gradient-to-r from-[#0B5D2A] to-[#4D9A1D]"
+          className="h-full rounded-full transition-[width] duration-500 ease-out bg-gradient-to-r from-[#0D5C23] to-[#4E9E18]"
           style={{ width: `${percentage}%` }}
         />
       </div>
 
       {!hasFreeShipping && quickAddons.length > 0 && (
-        <div className="pt-2.5 border-t border-[#EAECEB] space-y-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#0B5D2A] flex items-center gap-1">
+        <div className="pt-2.5 border-t border-[#E1EAE1] space-y-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#0D5C23] flex items-center gap-1">
             <Zap className="w-3 h-3" />
             Quick spare parts under ₹299
           </span>
@@ -111,9 +111,9 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
             {quickAddons.map((prod) => (
               <div
                 key={prod.id}
-                className="min-w-[200px] sm:min-w-[210px] flex-1 p-2 bg-[#F6F7F6] rounded-xl border border-[#EAECEB] flex items-center gap-2.5 hover:border-[#0B5D2A]/40 transition-colors shrink-0"
+                className="min-w-[200px] sm:min-w-[210px] flex-1 p-2 bg-[#F7FAF6] rounded-xl border border-[#E1EAE1] flex items-center gap-2.5 hover:border-[#0D5C23]/40 transition-colors shrink-0"
               >
-                <div className="w-10 h-10 rounded-lg bg-white border border-[#EAECEB] overflow-hidden shrink-0 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-lg bg-white border border-[#E1EAE1] overflow-hidden shrink-0 flex items-center justify-center">
                   {prod.thumbnail ? (
                     <img
                       src={prod.thumbnail}
@@ -122,15 +122,15 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <span className="text-[8px] font-mono font-bold text-[#8A948E]">PART</span>
+                    <span className="text-[8px] font-mono font-bold text-[#8A998E]">PART</span>
                   )}
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold text-[#111613] truncate">
+                  <p className="text-[11px] font-semibold text-[#111C15] truncate">
                     {prod.name}
                   </p>
-                  <p className="text-[11px] font-mono font-bold text-[#0B5D2A] tabular-nums">
+                  <p className="text-[11px] font-mono font-bold text-[#0E6624] tabular-nums">
                     ₹{prod.price.toLocaleString('en-IN')}
                   </p>
                 </div>
@@ -140,8 +140,8 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
                   onClick={() => handleQuickAdd(prod)}
                   className={`h-7 px-2.5 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 active:scale-[0.96] ${
                     addedId === prod.id
-                      ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
-                      : 'bg-white border-[#EAECEB] hover:bg-[#0B5D2A] hover:text-white hover:border-[#0B5D2A] text-[#0B5D2A]'
+                      ? 'bg-[#0D5C23] text-white border-[#0D5C23]'
+                      : 'bg-white border-[#E1EAE1] hover:bg-[#0D5C23] hover:text-white hover:border-[#0D5C23] text-[#0D5C23]'
                   }`}
                   title={`Add ${prod.name}`}
                   aria-label={`Add ${prod.name}`}

@@ -5,6 +5,7 @@ interface LogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   inverted?: boolean;
   preferPng?: boolean;
+  subtitle?: string;
   className?: string;
   onClick?: () => void;
 }
@@ -17,30 +18,30 @@ const FallbackCubeSvg: React.FC<{ className?: string }> = ({ className = 'w-8 h-
     className={className}
     aria-hidden="true"
   >
-    <path d="M32 4L57 18.4L32 32.8L7 18.4L32 4Z" fill="#4D9A1D" />
-    <path d="M7 18.4L32 32.8V60L7 45.6V18.4Z" fill="#0B5D2A" />
-    <path d="M57 18.4L32 32.8V60L57 45.6V18.4Z" fill="#07421D" />
+    <path d="M32 4L57 18.4L32 32.8L7 18.4L32 4Z" fill="#4E9E18" />
+    <path d="M7 18.4L32 32.8V60L7 45.6V18.4Z" fill="#0D5C23" />
+    <path d="M57 18.4L32 32.8V60L57 45.6V18.4Z" fill="#084218" />
     <path
       d="M32 12V24.5M20.5 18.5L32 24.5L43.5 18.5"
-      stroke="#E8F5EC"
+      stroke="#EEF6EC"
       strokeWidth="2.6"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
     <circle cx="32" cy="12" r="2.9" fill="#FFFFFF" />
-    <circle cx="18.5" cy="36.5" r="2.4" fill="#E8F5EC" />
+    <circle cx="18.5" cy="36.5" r="2.4" fill="#EEF6EC" />
     <path
       d="M18.5 39V47L25.5 51"
-      stroke="#E8F5EC"
+      stroke="#EEF6EC"
       strokeWidth="2.2"
       strokeLinecap="round"
       strokeLinejoin="round"
       opacity="0.9"
     />
-    <circle cx="45.5" cy="36.5" r="2.5" fill="#65C41D" />
+    <circle cx="45.5" cy="36.5" r="2.5" fill="#A8F04B" />
     <path
       d="M45.5 39V47L38.5 51"
-      stroke="#E8F5EC"
+      stroke="#EEF6EC"
       strokeWidth="2.2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -54,6 +55,7 @@ export const Logo: React.FC<LogoProps> = ({
   size = 'md',
   inverted = false,
   preferPng = true,
+  subtitle,
   className = '',
   onClick,
 }) => {
@@ -109,13 +111,22 @@ export const Logo: React.FC<LogoProps> = ({
           <div className="flex flex-col items-center text-center gap-1.5">
             <FallbackCubeSvg className={iconSizes[size]} />
             <span className={`${wordmarkSizes[size]} font-display font-extrabold tracking-tight leading-none`}>
-              <span className="text-[#0B5D2A]">Crafto</span>
-              <span className="text-[#4D9A1D]">Learn</span>
+              <span className="text-[#0D5C23]">Crafto</span>
+              <span className="text-[#4E9E18]">Learn</span>
             </span>
-            <span className="text-[9px] font-bold tracking-[0.24em] uppercase text-[#5A655E]">
+            <span className="text-[9px] font-bold tracking-[0.24em] uppercase text-[#5B6B60]">
               LEARN · BUILD · INNOVATE
             </span>
           </div>
+        )}
+        {subtitle && (
+          <span
+            className={`mt-1 text-[10px] font-semibold tracking-[0.04em] ${
+              inverted ? 'text-[#5B6B60]' : 'text-[#5B6B60]'
+            }`}
+          >
+            {subtitle}
+          </span>
         )}
       </div>
     );
@@ -130,7 +141,7 @@ export const Logo: React.FC<LogoProps> = ({
     >
       <div
         className={`shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${
-          inverted ? 'bg-white p-1.5 rounded-xl' : ''
+          inverted ? 'bg-white p-1.5 rounded-xl shadow-xs' : ''
         }`}
       >
         {markStep < markSrcs.length ? (
@@ -147,11 +158,20 @@ export const Logo: React.FC<LogoProps> = ({
       </div>
 
       {variant === 'horizontal' && (
-        <span
-          className={`${wordmarkSizes[size]} font-display font-extrabold tracking-tight leading-none`}
-        >
-          <span className={inverted ? 'text-white' : 'text-[#0B5D2A]'}>Crafto</span>
-          <span className={inverted ? 'text-[#65C41D]' : 'text-[#4D9A1D]'}>Learn</span>
+        <span className="inline-flex flex-col leading-none">
+          <span className={`${wordmarkSizes[size]} font-display font-extrabold tracking-tight leading-none`}>
+            <span className={inverted ? 'text-white' : 'text-[#0D5C23]'}>Crafto</span>
+            <span className={inverted ? 'text-[#A8F04B]' : 'text-[#4E9E18]'}>Learn</span>
+          </span>
+          {subtitle && (
+            <span
+              className={`mt-0.5 text-[9px] font-semibold tracking-[0.04em] leading-none ${
+                inverted ? 'text-[#C9DFCB]' : 'text-[#5B6B60]'
+              }`}
+            >
+              {subtitle}
+            </span>
+          )}
         </span>
       )}
     </div>

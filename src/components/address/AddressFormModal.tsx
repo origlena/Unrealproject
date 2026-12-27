@@ -311,19 +311,19 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-[90] flex items-end justify-center bg-[#062C15]/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+        className="fixed inset-0 z-[90] flex items-end justify-center bg-[#062811]/50 backdrop-blur-[2px] sm:items-center sm:p-4"
         role="dialog"
         aria-modal="true"
         aria-label={editingAddress ? 'Edit delivery address' : 'Add new delivery address'}
       >
-        <div className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-[#E2E8E4] bg-white shadow-2xl sm:rounded-2xl">
+        <div className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-[#E1EAE1] bg-white shadow-2xl sm:rounded-2xl">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#E2E8E4] px-5 py-3.5">
+          <div className="flex items-center justify-between border-b border-[#E1EAE1] px-5 py-3.5">
             <div>
-              <h2 className="text-base font-bold text-[#111814]">
+              <h2 className="text-base font-bold text-[#111C15]">
                 {editingAddress ? 'Edit Address' : 'Add New Delivery Address'}
               </h2>
-              <p className="text-xs text-[#5A655E]">
+              <p className="text-xs text-[#5B6B60]">
                 Fast courier dispatch across {BRAND.shippingScope === 'WB_ONLY' ? 'West Bengal' : 'India'}
               </p>
             </div>
@@ -331,7 +331,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close address form"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8E4] bg-[#F5F7F6] text-[#111814] transition-colors hover:bg-[#EDF1EE]"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E1EAE1] bg-[#F7FAF6] text-[#111C15] transition-colors hover:bg-[#EEF4EE]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -346,7 +346,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                   type="button"
                   onClick={handleUseGps}
                   disabled={isLocatingGps}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#0B5D2A]/25 bg-[#E8F5EC] px-3.5 py-2.5 text-xs font-bold text-[#0B5D2A] transition-all hover:bg-[#D7EDDF] active:scale-[0.98] disabled:opacity-70"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#0D5C23]/25 bg-[#E3F4E0] px-3.5 py-2.5 text-xs font-bold text-[#0D5C23] transition-all hover:bg-[#D7EDDF] active:scale-[0.98] disabled:opacity-70"
                 >
                   {isLocatingGps ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -358,20 +358,20 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowMapPicker(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-xs font-bold text-[#111814] transition-all hover:border-[#0B5D2A]/40 hover:bg-[#F5F7F6] active:scale-[0.98]"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-xs font-bold text-[#111C15] transition-all hover:border-[#0D5C23]/40 hover:bg-[#F7FAF6] active:scale-[0.98]"
                 >
-                  <MapIcon className="h-4 w-4 text-[#0B5D2A]" />
+                  <MapIcon className="h-4 w-4 text-[#0D5C23]" />
                   Select on Map
                 </button>
               </div>
 
               {/* GPS Pin Status Bar */}
               {gpsAttached && (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#0B5D2A]/20 bg-[#E8F5EC] px-3.5 py-2.5">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#0D5C23]/20 bg-[#E3F4E0] px-3.5 py-2.5">
                   <div className="flex min-w-0 items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0B5D2A]" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D5C23]" />
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#0B5D2A]">GPS Pin Attached</div>
+                      <div className="text-xs font-bold text-[#0D5C23]">GPS Pin Attached</div>
                       {formattedMapAddress && (
                         <div className="truncate text-[11px] text-[#335C41]">
                           {formattedMapAddress}
@@ -382,7 +382,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowMapPicker(true)}
-                    className="shrink-0 text-xs font-bold text-[#0B5D2A] underline-offset-2 hover:underline"
+                    className="shrink-0 text-xs font-bold text-[#0D5C23] underline-offset-2 hover:underline"
                   >
                     Edit on Map
                   </button>
@@ -394,12 +394,12 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                   className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
                     geoMessage.tone === 'error'
                       ? 'border-amber-200 bg-amber-50 text-amber-900'
-                      : 'border-[#0B5D2A]/20 bg-[#F5F7F6] text-[#111814]'
+                      : 'border-[#0D5C23]/20 bg-[#F7FAF6] text-[#111C15]'
                   }`}
                 >
                   <AlertCircle
                     className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                      geoMessage.tone === 'error' ? 'text-amber-600' : 'text-[#0B5D2A]'
+                      geoMessage.tone === 'error' ? 'text-amber-600' : 'text-[#0D5C23]'
                     }`}
                   />
                   <span>{geoMessage.text}</span>
@@ -416,7 +416,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
               {/* Contact Fields */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
                     Full Name <span className="text-red-600">*</span>
                   </label>
                   <input
@@ -425,11 +425,11 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Aarav Sen"
-                    className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
                     Mobile Number <span className="text-red-600">*</span>
                   </label>
                   <input
@@ -440,12 +440,12 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="10-digit mobile"
-                    className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
-                    Alternate Phone <span className="font-normal text-[#5A655E]">(Optional)</span>
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
+                    Alternate Phone <span className="font-normal text-[#5B6B60]">(Optional)</span>
                   </label>
                   <input
                     type="tel"
@@ -454,7 +454,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     value={altPhone}
                     onChange={(e) => setAltPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="Backup contact"
-                    className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 </div>
               </div>
@@ -462,7 +462,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
               {/* PIN + City + State */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
                     PIN Code <span className="text-red-600">*</span>
                   </label>
                   <div className="relative">
@@ -483,15 +483,15 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                         }
                       }}
                       placeholder="700001"
-                      className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                      className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                     />
                     {isLookingUpPin && (
-                      <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#0B5D2A]" />
+                      <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#0D5C23]" />
                     )}
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
                     City / District <span className="text-red-600">*</span>
                   </label>
                   <input
@@ -500,11 +500,11 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="e.g. Kolkata"
-                    className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
                     State <span className="text-red-600">*</span>
                   </label>
                   <input
@@ -513,7 +513,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     value={state}
                     onChange={(e) => setState(e.target.value)}
                     placeholder="West Bengal"
-                    className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 </div>
               </div>
@@ -525,7 +525,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                 </div>
               )}
               {pinSuccess && !pinWarning && (
-                <div className="flex items-center gap-1.5 text-xs font-medium text-[#0B5D2A]">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#0D5C23]">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                   <span>{pinSuccess}</span>
                 </div>
@@ -534,7 +534,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
               {/* Address lines */}
               <div className="space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
                     Flat / House No. / Building / Hostel Room <span className="text-red-600">*</span>
                   </label>
                   <input
@@ -543,11 +543,11 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     value={addressLine1}
                     onChange={(e) => setAddressLine1(e.target.value)}
                     placeholder="e.g. Flat 3B, Greenview Apartments"
-                    className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
                     Area / Street / Sector / Locality
                   </label>
                   <input
@@ -555,24 +555,24 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     value={addressLine2}
                     onChange={(e) => setAddressLine2(e.target.value)}
                     placeholder="e.g. Salt Lake Sector V"
-                    className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
-                    Landmark <span className="font-normal text-[#5A655E]">(Optional)</span>
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
+                    Landmark <span className="font-normal text-[#5B6B60]">(Optional)</span>
                   </label>
                   <input
                     type="text"
                     value={landmark}
                     onChange={(e) => setLandmark(e.target.value)}
                     placeholder="e.g. Near Metro Gate 2"
-                    className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111814]">
-                    Delivery Instructions <span className="font-normal text-[#5A655E]">(Optional)</span>
+                  <label className="mb-1 block text-xs font-semibold text-[#111C15]">
+                    Delivery Instructions <span className="font-normal text-[#5B6B60]">(Optional)</span>
                   </label>
                   <input
                     type="text"
@@ -580,14 +580,14 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     value={deliveryInstructions}
                     onChange={(e) => setDeliveryInstructions(e.target.value)}
                     placeholder="e.g. Call on arrival / Leave with hostel warden"
-                    className="w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2.5 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2.5 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 </div>
               </div>
 
               {/* Address type pills */}
               <div>
-                <label className="mb-2 block text-xs font-semibold text-[#111814]">
+                <label className="mb-2 block text-xs font-semibold text-[#111C15]">
                   Save Address As
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -601,8 +601,8 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                         onClick={() => setLabel(opt.value)}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.97] ${
                           active
-                            ? 'border-[#0B5D2A] bg-[#E8F5EC] text-[#0B5D2A]'
-                            : 'border-[#E2E8E4] bg-white text-[#5A655E] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
+                            ? 'border-[#0D5C23] bg-[#E3F4E0] text-[#0D5C23]'
+                            : 'border-[#E1EAE1] bg-white text-[#5B6B60] hover:border-[#0D5C23]/40 hover:text-[#111C15]'
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5" />
@@ -618,19 +618,19 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     value={customLabel}
                     onChange={(e) => setCustomLabel(e.target.value)}
                     placeholder="e.g. School Lab, Uncle's House"
-                    className="mt-2.5 w-full rounded-xl border border-[#E2E8E4] bg-white px-3.5 py-2 text-sm text-[#111814] placeholder:text-[#86928A] focus:border-[#0B5D2A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/15"
+                    className="mt-2.5 w-full rounded-xl border border-[#E1EAE1] bg-white px-3.5 py-2 text-sm text-[#111C15] placeholder:text-[#86928A] focus:border-[#0D5C23] focus:outline-none focus:ring-2 focus:ring-[#0D5C23]/15"
                   />
                 )}
               </div>
 
               {/* Default checkbox */}
               {!forceDefault && (
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#E2E8E4] bg-[#F5F7F6] px-3.5 py-2.5 text-xs font-medium text-[#111814]">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] px-3.5 py-2.5 text-xs font-medium text-[#111C15]">
                   <input
                     type="checkbox"
                     checked={isDefault}
                     onChange={(e) => setIsDefault(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#C6CFC8] accent-[#0B5D2A]"
+                    className="h-4 w-4 rounded border-[#C6CFC8] accent-[#0D5C23]"
                   />
                   <span>Make this my default delivery address</span>
                 </label>
@@ -638,18 +638,18 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-end gap-2.5 border-t border-[#E2E8E4] bg-white px-5 py-3.5">
+            <div className="flex items-center justify-end gap-2.5 border-t border-[#E1EAE1] bg-white px-5 py-3.5">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-[#E2E8E4] bg-white px-4 py-2.5 text-xs font-bold text-[#5A655E] transition-colors hover:bg-[#F5F7F6]"
+                className="rounded-xl border border-[#E1EAE1] bg-white px-4 py-2.5 text-xs font-bold text-[#5B6B60] transition-colors hover:bg-[#F7FAF6]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-w-[148px] items-center justify-center gap-2 rounded-xl bg-[#0B5D2A] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#07421D] active:scale-[0.98] disabled:opacity-70"
+                className="inline-flex min-w-[148px] items-center justify-center gap-2 rounded-xl bg-[#0D5C23] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#084218] active:scale-[0.98] disabled:opacity-70"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {editingAddress ? 'Save Changes' : 'Save Address'}
@@ -662,9 +662,9 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
       {showMapPicker && (
         <Suspense
           fallback={
-            <div className="fixed inset-0 z-[105] flex items-center justify-center bg-[#062C15]/55 backdrop-blur-[2px]">
-              <div className="flex items-center gap-2.5 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold text-[#111814] shadow-xl">
-                <Loader2 className="h-4 w-4 animate-spin text-[#0B5D2A]" />
+            <div className="fixed inset-0 z-[105] flex items-center justify-center bg-[#062811]/55 backdrop-blur-[2px]">
+              <div className="flex items-center gap-2.5 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold text-[#111C15] shadow-xl">
+                <Loader2 className="h-4 w-4 animate-spin text-[#0D5C23]" />
                 Loading interactive map...
               </div>
             </div>

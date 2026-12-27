@@ -62,21 +62,21 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
       {/* Compact Header */}
-      <div className="space-y-1.5 pb-4 border-b border-[#E2E8E4]">
-        <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#0B5D2A]">
+      <div className="space-y-1.5 pb-4 border-b border-[#E1EAE1]">
+        <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#0D5C23]">
           Support
         </span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111814] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C15] tracking-tight">
           Contact {BRAND.name}
         </h1>
-        <p className="text-xs sm:text-sm text-[#5A655E] max-w-2xl">
+        <p className="text-xs sm:text-sm text-[#5B6B60] max-w-2xl">
           Questions about a kit, wiring issue, order status, or institutional bulk order? Reach our hardware team below.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Deep Emerald Direct Contact Card */}
-        <div className="bg-gradient-to-br from-[#062C15] to-[#0E4D24] text-white p-6 rounded-2xl border border-[#145C2E] space-y-6 h-fit shadow-xs">
+        <div className="bg-gradient-to-br from-[#062811] to-[#0E4D24] text-white p-6 rounded-2xl border border-[#145C2E] space-y-6 h-fit shadow-xs">
           <h2 className="text-base font-bold text-white tracking-tight">
             Direct Contact Channels
           </h2>
@@ -173,20 +173,20 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
         </div>
 
         {/* Contact Form */}
-        <div className="lg:col-span-2 bg-white p-5 sm:p-6 rounded-xl border border-[#E2E8E4]">
+        <div className="lg:col-span-2 bg-white p-5 sm:p-6 rounded-xl border border-[#E1EAE1]">
           {submitted ? (
             <div className="text-center py-10 space-y-4">
-              <div className="w-12 h-12 bg-[#E8F5EC] border border-[#C6E6D0] text-[#0B5D2A] rounded-xl flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 bg-[#E3F4E0] border border-[#C6E6D0] text-[#0D5C23] rounded-xl flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-lg font-bold text-[#111814]">Inquiry Received</h3>
-                <p className="text-xs text-[#5A655E] max-w-md mx-auto leading-relaxed">
+                <h3 className="text-lg font-bold text-[#111C15]">Inquiry Received</h3>
+                <p className="text-xs text-[#5B6B60] max-w-md mx-auto leading-relaxed">
                   Your message has been logged. Our support team will respond to your email shortly.
                 </p>
                 {submittedTicket && (
-                  <div className="inline-block bg-[#EDF1EE] border border-[#E2E8E4] px-3 py-1.5 rounded-lg text-xs text-[#5A655E] mt-2 font-mono">
-                    Ticket: <span className="font-bold text-[#111814]">{submittedTicket.id}</span>
+                  <div className="inline-block bg-[#EEF4EE] border border-[#E1EAE1] px-3 py-1.5 rounded-lg text-xs text-[#5B6B60] mt-2 font-mono">
+                    Ticket: <span className="font-bold text-[#111C15]">{submittedTicket.id}</span>
                   </div>
                 )}
               </div>
@@ -194,14 +194,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
-                  className="h-9 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  className="h-9 px-4 bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                 >
                   Send Another
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/projects')}
-                  className="h-9 px-4 bg-white border border-[#E2E8E4] hover:border-[#0B5D2A]/40 text-[#111814] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  className="h-9 px-4 bg-white border border-[#E1EAE1] hover:border-[#0D5C23]/40 text-[#111C15] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                 >
                   Explore Kits
                 </button>
@@ -218,7 +218,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-mono font-semibold text-[#111814] uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-mono font-semibold text-[#111C15] uppercase tracking-wider mb-1.5">
                     Name *
                   </label>
                   <input
@@ -227,12 +227,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="Rahul Sharma"
-                    className="w-full h-10 px-3 bg-[#F5F7F6] border border-[#E2E8E4] rounded-lg text-sm focus:outline-hidden focus:border-[#0B5D2A] focus:bg-white transition-colors text-[#111814]"
+                    className="w-full h-10 px-3 bg-[#F7FAF6] border border-[#E1EAE1] rounded-lg text-sm focus:outline-hidden focus:border-[#0D5C23] focus:bg-white transition-colors text-[#111C15]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono font-semibold text-[#111814] uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-mono font-semibold text-[#111C15] uppercase tracking-wider mb-1.5">
                     Email *
                   </label>
                   <input
@@ -241,20 +241,20 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="rahul@example.com"
-                    className="w-full h-10 px-3 bg-[#F5F7F6] border border-[#E2E8E4] rounded-lg text-sm focus:outline-hidden focus:border-[#0B5D2A] focus:bg-white transition-colors text-[#111814]"
+                    className="w-full h-10 px-3 bg-[#F7FAF6] border border-[#E1EAE1] rounded-lg text-sm focus:outline-hidden focus:border-[#0D5C23] focus:bg-white transition-colors text-[#111C15]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-mono font-semibold text-[#111814] uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-mono font-semibold text-[#111C15] uppercase tracking-wider mb-1.5">
                     Category
                   </label>
                   <select
                     value={formData.inquiryType}
                     onChange={(e) => setFormData({ ...formData, inquiryType: e.target.value })}
-                    className="w-full h-10 px-3 bg-[#F5F7F6] border border-[#E2E8E4] rounded-lg text-sm focus:outline-hidden focus:border-[#0B5D2A] focus:bg-white transition-colors text-[#111814]"
+                    className="w-full h-10 px-3 bg-[#F7FAF6] border border-[#E1EAE1] rounded-lg text-sm focus:outline-hidden focus:border-[#0D5C23] focus:bg-white transition-colors text-[#111C15]"
                   >
                     <option value="general">General Support</option>
                     <option value="kit">Kit Technical Help &amp; Wiring</option>
@@ -265,7 +265,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono font-semibold text-[#111814] uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-mono font-semibold text-[#111C15] uppercase tracking-wider mb-1.5">
                     Subject *
                   </label>
                   <input
@@ -274,13 +274,13 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                     value={formData.subject}
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                     placeholder="Brief topic"
-                    className="w-full h-10 px-3 bg-[#F5F7F6] border border-[#E2E8E4] rounded-lg text-sm focus:outline-hidden focus:border-[#0B5D2A] focus:bg-white transition-colors text-[#111814]"
+                    className="w-full h-10 px-3 bg-[#F7FAF6] border border-[#E1EAE1] rounded-lg text-sm focus:outline-hidden focus:border-[#0D5C23] focus:bg-white transition-colors text-[#111C15]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono font-semibold text-[#111814] uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-mono font-semibold text-[#111C15] uppercase tracking-wider mb-1.5">
                   Message *
                 </label>
                 <textarea
@@ -289,7 +289,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                   placeholder="Describe your question, order ID, or kit issue..."
-                  className="w-full p-3 bg-[#F5F7F6] border border-[#E2E8E4] rounded-lg text-sm focus:outline-hidden focus:border-[#0B5D2A] focus:bg-white transition-colors text-[#111814]"
+                  className="w-full p-3 bg-[#F7FAF6] border border-[#E1EAE1] rounded-lg text-sm focus:outline-hidden focus:border-[#0D5C23] focus:bg-white transition-colors text-[#111C15]"
                 />
               </div>
 
@@ -297,7 +297,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="h-10 px-6 bg-[#0B5D2A] hover:bg-[#07421D] text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="h-10 px-6 bg-[#0D5C23] hover:bg-[#084218] text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {submitting ? (
                     <span>Sending...</span>
@@ -309,8 +309,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                   )}
                 </button>
                 {!isPhonePlaceholder && (
-                  <p className="text-[11px] font-mono text-[#5A655E]">
-                    Phone: <span className="font-semibold text-[#111814]">{BRAND.supportPhone}</span>
+                  <p className="text-[11px] font-mono text-[#5B6B60]">
+                    Phone: <span className="font-semibold text-[#111C15]">{BRAND.supportPhone}</span>
                   </p>
                 )}
               </div>

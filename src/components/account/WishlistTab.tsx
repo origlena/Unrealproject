@@ -96,7 +96,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
         <div className="h-8 skeleton-shimmer rounded-lg w-1/4" />
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden">
+            <div key={i} className="bg-white border border-[#E1EAE1] rounded-2xl overflow-hidden">
               <div className="aspect-[4/3] skeleton-shimmer" />
               <div className="p-4 space-y-2">
                 <div className="h-4 w-3/4 rounded skeleton-shimmer" />
@@ -238,7 +238,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                       </div>
                     )}
 
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0B5D2A] text-white shadow-xs">
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0D5C23] text-white shadow-xs">
                       STEM Project Kit
                     </span>
 
@@ -260,7 +260,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                       )}
                     </div>
 
-                    <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#111814] transition-colors">
+                    <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#111C15] transition-colors">
                       {project.title}
                     </h4>
 
@@ -274,7 +274,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/projects/${project.slug}`)}
-                    className="text-xs font-bold text-[#111814] hover:text-[#0B5D2A] inline-flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-bold text-[#111C15] hover:text-[#0D5C23] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>View Project Kit</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -283,7 +283,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/order-kit/${project.slug}`)}
-                    className="px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                    className="px-3 py-1.5 rounded-lg bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
                   >
                     Order Kit
                   </button>
@@ -355,7 +355,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                       <span className="font-extrabold text-stone-900 text-sm">₹{product.price}</span>
                     </div>
 
-                    <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#111814] transition-colors">
+                    <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#111C15] transition-colors">
                       {product.name}
                     </h4>
 
@@ -379,7 +379,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/products/${product.slug}`)}
-                    className="text-xs font-bold text-[#111814] hover:text-[#0B5D2A] inline-flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-bold text-[#111C15] hover:text-[#0D5C23] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>View Component</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -389,7 +389,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                     <button
                       type="button"
                       onClick={() => handleAddToCart(product)}
-                      className="px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] text-white text-xs font-bold transition-[background-color,transform] duration-150 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      className="px-3 py-1.5 rounded-lg bg-[#0D5C23] hover:bg-[#084218] active:scale-[0.97] text-white text-xs font-bold transition-[background-color,transform] duration-150 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       <span>Add to Cart</span>

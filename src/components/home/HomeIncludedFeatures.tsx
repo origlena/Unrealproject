@@ -44,8 +44,8 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
     {
       id: 'stat-rating',
       icon: Star,
-      iconColor: 'text-orange-600',
-      iconBg: 'bg-orange-50',
+      iconColor: 'text-[#0D5C23]',
+      iconBg: 'bg-[#EEF6EC]',
       value: statsData.averageRating ? statsData.averageRating.toFixed(1) : '4.8',
       hasStar: true,
       label: 'Average rating',
@@ -57,8 +57,8 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
     {
       id: 'stat-customers',
       icon: Users,
-      iconColor: 'text-orange-600',
-      iconBg: 'bg-orange-50',
+      iconColor: 'text-[#0D5C23]',
+      iconBg: 'bg-[#EEF6EC]',
       value: `${statsData.happyCustomers.toLocaleString()}+`,
       label: 'Happy customers',
       actionable: false,
@@ -67,8 +67,8 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
     {
       id: 'stat-projects',
       icon: Hammer,
-      iconColor: 'text-orange-600',
-      iconBg: 'bg-orange-50',
+      iconColor: 'text-[#0D5C23]',
+      iconBg: 'bg-[#EEF6EC]',
       value: `${statsData.projectsBuilt.toLocaleString()}+`,
       label: 'Projects built',
       actionable: Boolean(navigate),
@@ -78,8 +78,8 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
     {
       id: 'stat-categories',
       icon: Rocket,
-      iconColor: 'text-orange-600',
-      iconBg: 'bg-orange-50',
+      iconColor: 'text-[#0D5C23]',
+      iconBg: 'bg-[#EEF6EC]',
       value: `${statsData.projectCategories}+`,
       label: 'Project categories',
       actionable: Boolean(navigate),
@@ -131,9 +131,9 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
               key={item.id}
               onClick={item.onClick}
               title={item.title}
-              className={`flex items-center gap-3.5 p-4 sm:p-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-2xs hover:shadow-xs transition-all ${
+              className={`flex items-center gap-3.5 p-4 sm:p-5 rounded-2xl bg-white border border-[#E1EAE1] shadow-botanical hover:shadow-botanical-hover transition-all ${
                 isClickable
-                  ? 'cursor-pointer hover:border-orange-300 hover:scale-[1.015] active:scale-[0.99] group'
+                  ? 'cursor-pointer hover:border-[#0D5C23]/40 hover:scale-[1.015] active:scale-[0.99] group'
                   : ''
               }`}
             >
@@ -146,17 +146,17 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1">
-                  <span className="text-lg sm:text-2xl font-bold font-mono text-[#18181B] tracking-tight">
+                  <span className="text-lg sm:text-2xl font-bold font-mono text-[#111C15] tracking-tight tabular-nums">
                     {item.value}
                   </span>
-                  {item.hasStar && <span className="text-orange-500 font-bold text-base">★</span>}
+                  {item.hasStar && <span className="text-[#F59E0B] font-bold text-base">★</span>}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <p className="text-xs sm:text-sm text-[#52525B] font-medium leading-tight truncate">
+                  <p className="text-xs sm:text-sm text-[#5B6B60] font-medium leading-tight truncate">
                     {item.label}
                   </p>
                   {item.actionable && item.id === 'stat-rating' && (
-                    <span className="inline-flex items-center text-[10px] font-bold text-orange-600 opacity-80 group-hover:opacity-100 underline decoration-orange-300">
+                    <span className="inline-flex items-center text-[10px] font-bold text-[#0D5C23] opacity-85 group-hover:opacity-100 underline decoration-[#0D5C23]/40">
                       Rate
                     </span>
                   )}
@@ -171,10 +171,10 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
       {/* 2. What's included with every project */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1">
-          <h2 className="text-lg sm:text-xl font-bold text-[#111814] tracking-tight">
+          <h2 className="text-lg sm:text-xl font-bold text-[#111C15] tracking-tight">
             Included with every kit
           </h2>
-          <span className="text-[11px] font-mono uppercase tracking-wider text-[#5A655E]">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-[#5B6B60]">
             Hardware + Lab + Credential
           </span>
         </div>
@@ -183,16 +183,16 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
           {includedFeatures.map((feat) => (
             <div
               key={feat.id}
-              className="flex items-start gap-3 p-3.5 sm:p-4 rounded-xl bg-[#F5F7F6] border border-[#E2E8E4] hover:border-[#0B5D2A]/30 transition-colors"
+              className="flex items-start gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#EEF6EC] border border-[#DCEAD8] hover:border-[#0D5C23]/30 transition-colors"
             >
-              <div className="w-8 h-8 rounded-lg bg-[#E8F5EC] border border-[#D4E8DA] text-[#0B5D2A] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-white border border-[#DCEAD8] text-[#0D5C23] flex items-center justify-center shrink-0">
                 <feat.icon className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-xs sm:text-sm font-bold text-[#111814] leading-snug">
+                <h3 className="text-xs sm:text-sm font-bold text-[#111C15] leading-snug">
                   {feat.title}
                 </h3>
-                <p className="text-[11px] text-[#5A655E] leading-snug mt-0.5">{feat.description}</p>
+                <p className="text-[11px] text-[#5B6B60] leading-snug mt-0.5">{feat.description}</p>
               </div>
             </div>
           ))}

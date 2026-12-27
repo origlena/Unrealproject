@@ -751,7 +751,7 @@ export const AdminOrdersView: React.FC = () => {
                     Delivery Address
                   </h4>
                   {selectedOrder.shippingAddress.label && (
-                    <span className="rounded bg-[#E8F5EC] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B5D2A]">
+                    <span className="rounded bg-[#E3F4E0] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0D5C23]">
                       {formatAddressDisplayLabel(selectedOrder.shippingAddress)}
                     </span>
                   )}
@@ -770,7 +770,7 @@ export const AdminOrdersView: React.FC = () => {
                   {selectedOrder.shippingAddress.postalCode}
                 </p>
                 {selectedOrder.shippingAddress.deliveryInstructions && (
-                  <p className="rounded-lg bg-[#F5F7F6] px-2.5 py-1.5 text-[11px] text-stone-600">
+                  <p className="rounded-lg bg-[#F7FAF6] px-2.5 py-1.5 text-[11px] text-stone-600">
                     Note: {selectedOrder.shippingAddress.deliveryInstructions}
                   </p>
                 )}
@@ -785,7 +785,7 @@ export const AdminOrdersView: React.FC = () => {
                       href={mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B5D2A]/25 bg-[#E8F5EC] px-2.5 py-1.5 text-[11px] font-bold text-[#0B5D2A] transition-colors hover:bg-[#D7EDDF]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D5C23]/25 bg-[#E3F4E0] px-2.5 py-1.5 text-[11px] font-bold text-[#0D5C23] transition-colors hover:bg-[#D7EDDF]"
                     >
                       <MapPin className="h-3.5 w-3.5" />
                       Open in Google Maps

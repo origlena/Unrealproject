@@ -65,25 +65,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     },
   ];
 
-  const activeIndex = tabs.findIndex((t) => t.active);
-
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#EAECEB] z-40 pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#E1EAE1] shadow-[0_-4px_16px_-4px_rgba(13,92,35,0.06)] z-40 pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="relative grid grid-cols-5 items-center h-[60px]">
-        {/* Sliding GPU translateX active indicator */}
-        {activeIndex >= 0 && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 w-1/5 flex justify-center transition-transform duration-200 ease-out will-change-transform"
-            style={{ transform: `translateX(${activeIndex * 100}%)` }}
-          >
-            <span className="w-8 h-[2.5px] rounded-b-full bg-[#0B5D2A]" />
-          </div>
-        )}
-
+      <div className="relative grid grid-cols-5 items-center h-[64px] px-1">
         {tabs.map((tab) => (
           <button
             key={tab.label}
@@ -93,16 +80,22 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             aria-current={tab.active ? 'page' : undefined}
             className="relative flex flex-col items-center justify-center h-full gap-1 active:scale-[0.95] transition-transform duration-150 cursor-pointer min-w-0"
           >
-            <tab.icon
-              className={`w-[20px] h-[20px] transition-colors ${
-                tab.active
-                  ? 'stroke-[2.2] text-[#0B5D2A] fill-[#EEF6F1]'
-                  : 'stroke-[1.7] text-[#647068]'
+            <span
+              className={`flex items-center justify-center px-3.5 py-1 rounded-full transition-colors duration-200 ${
+                tab.active ? 'bg-[#E3F4E0]' : 'bg-transparent'
               }`}
-            />
+            >
+              <tab.icon
+                className={`w-[19px] h-[19px] transition-colors ${
+                  tab.active
+                    ? 'stroke-[2.25] text-[#0D5C23]'
+                    : 'stroke-[1.7] text-[#5B6B60]'
+                }`}
+              />
+            </span>
             <span
               className={`text-[10px] leading-none tracking-tight ${
-                tab.active ? 'font-bold text-[#0B5D2A]' : 'font-medium text-[#647068]'
+                tab.active ? 'font-bold text-[#0D5C23]' : 'font-medium text-[#5B6B60]'
               }`}
             >
               {tab.label}

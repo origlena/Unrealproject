@@ -359,7 +359,7 @@ export const STATIC_PAGE_META_MAP: Record<
     learningResource: true,
   },
   '/about': {
-    title: 'About CraftoLearn — Hands-On STEM Labs by Origlena Labs',
+    title: 'About CraftoLearn — Hands-On STEM Labs by Origlena',
     description:
       'Learn how CraftoLearn empowers Indian students, schools & makers with bench-tested electronics kits, spare parts, and interactive Digital Labs.',
   },

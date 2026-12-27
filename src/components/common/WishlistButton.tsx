@@ -45,15 +45,15 @@ export const WishlistButton: React.FC<WishlistButtonProps> = ({
         type="button"
         onClick={handleClick}
         aria-label={isSaved ? `Remove ${itemTitle} from Wishlist` : `Save ${itemTitle} to Wishlist`}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shadow-2xs ${
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shadow-botanical ${
           isSaved
-            ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
-            : 'bg-white/90 hover:bg-white text-stone-700 border border-stone-200 hover:text-rose-600'
+            ? 'bg-[#FDE6E6] text-[#C81E1E] border border-[#F8C9C9] hover:bg-[#fbd5d5]'
+            : 'bg-white/95 hover:bg-white text-[#111C15] border border-[#E1EAE1] hover:text-[#C81E1E]'
         } ${className}`}
       >
         <Heart
           className={`${sizeClass} ${
-            isSaved ? 'fill-rose-600 text-rose-600' : 'text-stone-500'
+            isSaved ? 'fill-[#C81E1E] text-[#C81E1E]' : 'text-[#5B6B60]'
           } ${isAnimating ? 'scale-125' : ''} transition-transform`}
         />
         <span>{isSaved ? 'Saved' : 'Save for Later'}</span>
@@ -69,13 +69,13 @@ export const WishlistButton: React.FC<WishlistButtonProps> = ({
         aria-label={isSaved ? `Remove ${itemTitle} from Wishlist` : `Save ${itemTitle} to Wishlist`}
         className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
           isSaved
-            ? 'bg-rose-50 text-rose-700 border border-rose-300 hover:bg-rose-100 shadow-xs'
-            : 'bg-white border border-stone-200 text-stone-700 hover:border-rose-300 hover:text-rose-600 hover:bg-rose-50/50 shadow-2xs'
+            ? 'bg-[#FDE6E6] text-[#C81E1E] border border-[#F8C9C9] hover:bg-[#fbd5d5] shadow-botanical'
+            : 'bg-white border border-[#E1EAE1] text-[#111C15] hover:border-[#F8C9C9] hover:text-[#C81E1E] hover:bg-[#FEF2F2] shadow-botanical'
         } ${className}`}
       >
         <Heart
           className={`${sizeClass} ${
-            isSaved ? 'fill-rose-600 text-rose-600' : 'text-stone-500'
+            isSaved ? 'fill-[#C81E1E] text-[#C81E1E]' : 'text-[#5B6B60]'
           } ${isAnimating ? 'scale-125' : ''} transition-transform`}
         />
         <span>{isSaved ? 'Saved in Wishlist' : 'Add to Wishlist'}</span>
@@ -90,15 +90,15 @@ export const WishlistButton: React.FC<WishlistButtonProps> = ({
       onClick={handleClick}
       aria-label={isSaved ? `Remove ${itemTitle} from Wishlist` : `Save ${itemTitle} to Wishlist`}
       title={isSaved ? 'Remove from Wishlist' : 'Save to Wishlist'}
-      className={`p-2 rounded-full backdrop-blur-xs transition-all cursor-pointer flex items-center justify-center shadow-xs ${
+      className={`p-2 rounded-full backdrop-blur-xs transition-all cursor-pointer flex items-center justify-center shadow-[0_2px_8px_rgba(13,92,35,0.1)] ${
         isSaved
-          ? 'bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 ring-1 ring-rose-300'
-          : 'bg-white/90 hover:bg-white text-stone-600 hover:text-rose-600 border border-stone-200/80 hover:border-rose-300'
+          ? 'bg-white text-[#C81E1E] border border-[#F8C9C9] hover:bg-[#FEF2F2]'
+          : 'bg-white/95 hover:bg-white text-[#5B6B60] hover:text-[#C81E1E] border border-[#E1EAE1] hover:border-[#F8C9C9]'
       } ${className}`}
     >
       <Heart
         className={`${sizeClass} ${
-          isSaved ? 'fill-rose-600 text-rose-600' : 'text-stone-600'
+          isSaved ? 'fill-[#C81E1E] text-[#C81E1E]' : 'text-[#5B6B60]'
         } ${isAnimating ? 'scale-125' : ''} transition-transform`}
       />
     </button>

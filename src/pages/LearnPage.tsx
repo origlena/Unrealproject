@@ -300,19 +300,19 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
             {/* 1. Payment Confirmation In Progress */}
             {projectOrderStatus?.isVerificationPending ? (
               <>
-                <div className="w-12 h-12 rounded-xl bg-[#EDF1EE] border border-[#E2E8E4] text-[#111814] flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-xl bg-[#EEF4EE] border border-[#E1EAE1] text-[#111C15] flex items-center justify-center mx-auto">
                   <Clock className="w-5 h-5 text-amber-600" />
                 </div>
 
                 <div className="space-y-2 max-w-lg mx-auto">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EDF1EE] border border-[#E2E8E4] text-[#111814] text-[11px] font-mono font-semibold">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EEF4EE] border border-[#E1EAE1] text-[#111C15] text-[11px] font-mono font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                     Payment Confirmation Pending
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#111814] tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#111C15] tracking-tight">
                     {selectedProject.title} Access Pending
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#5A655E] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
                     Your order is awaiting final confirmation from Razorpay. Once confirmed, this interactive lab guide, pinout schematics, and firmware unlock automatically.
                   </p>
                 </div>
@@ -321,14 +321,14 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(projectOrderStatus.orderId ? `/payment/confirmed/${projectOrderStatus.orderId}` : '/account/orders')}
-                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-6 bg-[#0D5C23] hover:bg-[#084218] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Check Order Status
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('/account/orders')}
-                    className="w-full sm:w-auto h-10 px-5 border border-[#E2E8E4] hover:border-[#C8C8C0] bg-white text-[#111814] rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-5 border border-[#E1EAE1] hover:border-[#C8C8C0] bg-white text-[#111C15] rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                   >
                     View My Orders
                   </button>
@@ -342,14 +342,14 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                 </div>
 
                 <div className="space-y-2 max-w-lg mx-auto">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EDF1EE] border border-[#E2E8E4] text-[#111814] text-[11px] font-mono font-semibold">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EEF4EE] border border-[#E1EAE1] text-[#111C15] text-[11px] font-mono font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                     Payment Incomplete
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#111814] tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#111C15] tracking-tight">
                     Payment Could Not Be Confirmed
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#5A655E] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
                     {projectOrderStatus.rejectionReason
                       ? `Reason: ${projectOrderStatus.rejectionReason}`
                       : 'The previous payment attempt could not be confirmed. Complete checkout securely via Razorpay to unlock this lab.'}
@@ -360,14 +360,14 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(projectOrderStatus.orderId ? `/payment/${projectOrderStatus.orderId}` : '/account/orders')}
-                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-6 bg-[#0D5C23] hover:bg-[#084218] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Retry Payment
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('/contact')}
-                    className="w-full sm:w-auto h-10 px-5 border border-[#E2E8E4] hover:border-[#C8C8C0] bg-white text-[#111814] rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-5 border border-[#E1EAE1] hover:border-[#C8C8C0] bg-white text-[#111C15] rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Contact Support
                   </button>
@@ -376,19 +376,19 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
             ) : projectOrderStatus?.isPendingPayment ? (
               /* 3. Order Placed but Payment Not Yet Completed */
               <>
-                <div className="w-12 h-12 rounded-xl bg-[#EDF1EE] border border-[#E2E8E4] text-[#111814] flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-xl bg-[#EEF4EE] border border-[#E1EAE1] text-[#111C15] flex items-center justify-center mx-auto">
                   <Lock className="w-5 h-5" />
                 </div>
 
                 <div className="space-y-2 max-w-lg mx-auto">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EDF1EE] border border-[#E2E8E4] text-[#111814] text-[11px] font-mono font-semibold">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EEF4EE] border border-[#E1EAE1] text-[#111C15] text-[11px] font-mono font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                     Payment Pending
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#111814] tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#111C15] tracking-tight">
                     Complete Payment to Unlock Lab
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#5A655E] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
                     You have an open order for this project kit. Complete checkout via Razorpay to unlock the interactive digital lab immediately.
                   </p>
                 </div>
@@ -397,14 +397,14 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(projectOrderStatus.orderId ? `/payment/${projectOrderStatus.orderId}` : '/account/orders')}
-                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-6 bg-[#0D5C23] hover:bg-[#084218] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Complete Payment
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate(`/projects/${selectedProject.slug}`)}
-                    className="w-full sm:w-auto h-10 px-5 border border-[#E2E8E4] hover:border-[#C8C8C0] bg-white text-[#111814] rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-5 border border-[#E1EAE1] hover:border-[#C8C8C0] bg-white text-[#111C15] rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                   >
                     View Project Details
                   </button>
@@ -444,7 +444,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/order-kit/${selectedProject.slug}`)}
-                    className="w-full sm:w-auto px-8 py-3.5 bg-[#0B5D2A] text-white rounded-xl text-xs font-bold hover:bg-[#07421D] transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                    className="w-full sm:w-auto px-8 py-3.5 bg-[#0D5C23] text-white rounded-xl text-xs font-bold hover:bg-[#084218] transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                   >
                     <ShoppingBag className="w-4 h-4" />
                     Buy Project Kit (Direct Order)
@@ -491,8 +491,8 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                 <Unlock className="w-3.5 h-3.5" /> UNLOCKED
               </span>
               {offlineSavedSlugs.includes(selectedProject.slug) && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EEF6F1] border border-[#C6E6D0] text-[#0B5D2A] text-xs font-bold">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A1D]" /> Offline Ready
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EEF6EC] border border-[#C6E6D0] text-[#0D5C23] text-xs font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#4E9E18]" /> Offline Ready
                 </span>
               )}
               {isUsingOfflineCopy && (
@@ -531,18 +531,18 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
               onClick={() => void handleToggleSaveOffline(selectedProject)}
               className={`px-4 py-2 border rounded-xl text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                 offlineSavedSlugs.includes(selectedProject.slug)
-                  ? 'bg-[#EEF6F1] border-[#0B5D2A]/40 text-[#0B5D2A] hover:bg-[#E1F0E7]'
+                  ? 'bg-[#EEF6EC] border-[#0D5C23]/40 text-[#0D5C23] hover:bg-[#E1F0E7]'
                   : 'border-stone-200 text-stone-700 bg-white hover:bg-stone-50'
               }`}
             >
               {offlineSavedSlugs.includes(selectedProject.slug) ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A1D]" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#4E9E18]" />
                   <span>Offline Ready</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-3.5 h-3.5 text-[#0B5D2A]" />
+                  <Download className="w-3.5 h-3.5 text-[#0D5C23]" />
                   <span>{savingOffline ? 'Saving...' : 'Save Lab Offline'}</span>
                 </>
               )}
@@ -649,8 +649,8 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                             <Unlock className="w-3 h-3 text-emerald-300" /> UNLOCKED
                           </span>
                           {offlineSavedSlugs.includes(proj.slug) && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 text-[#0B5D2A] text-[10px] font-bold shadow-xs">
-                              <CheckCircle2 className="w-3 h-3 text-[#4D9A1D]" /> Offline Ready
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 text-[#0D5C23] text-[10px] font-bold shadow-xs">
+                              <CheckCircle2 className="w-3 h-3 text-[#4E9E18]" /> Offline Ready
                             </span>
                           )}
                         </div>
@@ -736,7 +736,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                       <button
                         type="button"
                         onClick={() => navigate(`/learn/${proj.slug}`)}
-                        className="w-full py-3 bg-[#0B5D2A] text-white rounded-xl text-xs font-bold hover:bg-[#07421D] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                        className="w-full py-3 bg-[#0D5C23] text-white rounded-xl text-xs font-bold hover:bg-[#084218] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                       >
                         <span>Continue Learning</span>
                         <ArrowRight className="w-4 h-4" />
@@ -761,7 +761,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                 <button
                   type="button"
                   onClick={() => navigate('/projects')}
-                  className="px-6 py-2.5 bg-[#0B5D2A] text-white rounded-xl text-xs font-bold hover:bg-[#07421D] transition-colors cursor-pointer shadow-xs"
+                  className="px-6 py-2.5 bg-[#0D5C23] text-white rounded-xl text-xs font-bold hover:bg-[#084218] transition-colors cursor-pointer shadow-xs"
                 >
                   Explore Projects →
                 </button>
@@ -785,7 +785,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="px-6 py-2.5 bg-[#0B5D2A] text-white rounded-xl text-xs font-bold hover:bg-[#07421D] transition-colors cursor-pointer shadow-xs"
+                className="px-6 py-2.5 bg-[#0D5C23] text-white rounded-xl text-xs font-bold hover:bg-[#084218] transition-colors cursor-pointer shadow-xs"
               >
                 Sign In
               </button>
@@ -897,7 +897,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/order-kit/${proj.slug}`)}
-                    className="py-2.5 bg-[#0B5D2A] text-white rounded-xl text-xs font-bold hover:bg-[#07421D] transition-colors flex items-center justify-center gap-1 cursor-pointer shadow-xs"
+                    className="py-2.5 bg-[#0D5C23] text-white rounded-xl text-xs font-bold hover:bg-[#084218] transition-colors flex items-center justify-center gap-1 cursor-pointer shadow-xs"
                   >
                     <ShoppingBag className="w-3.5 h-3.5" />
                     <span>Order Kit</span>

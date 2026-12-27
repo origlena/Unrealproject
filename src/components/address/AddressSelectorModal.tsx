@@ -39,16 +39,16 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-[#062C15]/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-[#062811]/50 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Select delivery address"
     >
-      <div className="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[#E2E8E4] bg-white shadow-2xl sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-[#E2E8E4] px-5 py-3.5">
+      <div className="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[#E1EAE1] bg-white shadow-2xl sm:rounded-2xl">
+        <div className="flex items-center justify-between border-b border-[#E1EAE1] px-5 py-3.5">
           <div>
-            <h2 className="text-base font-bold text-[#111814]">Select Delivery Address</h2>
-            <p className="text-xs text-[#5A655E]">
+            <h2 className="text-base font-bold text-[#111C15]">Select Delivery Address</h2>
+            <p className="text-xs text-[#5B6B60]">
               Choose where we should ship your CraftoLearn kit
             </p>
           </div>
@@ -56,7 +56,7 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close address selector"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8E4] bg-[#F5F7F6] text-[#111814] transition-colors hover:bg-[#EDF1EE]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E1EAE1] bg-[#F7FAF6] text-[#111C15] transition-colors hover:bg-[#EEF4EE]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -84,8 +84,8 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
                 }}
                 className={`cursor-pointer rounded-xl border p-3.5 transition-all ${
                   isSelected
-                    ? 'border-[#0B5D2A] bg-[#E8F5EC]/60 ring-1 ring-[#0B5D2A]/20'
-                    : 'border-[#E2E8E4] bg-white hover:border-[#0B5D2A]/40'
+                    ? 'border-[#0D5C23] bg-[#E3F4E0]/60 ring-1 ring-[#0D5C23]/20'
+                    : 'border-[#E1EAE1] bg-white hover:border-[#0D5C23]/40'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -93,7 +93,7 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
                     <span
                       className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
                         isSelected
-                          ? 'border-[#0B5D2A] bg-[#0B5D2A] text-white'
+                          ? 'border-[#0D5C23] bg-[#0D5C23] text-white'
                           : 'border-[#B6C0B9] bg-white'
                       }`}
                     >
@@ -101,26 +101,26 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-sm font-bold text-[#111814]">{addr.fullName}</span>
-                        <span className="rounded bg-[#EDF1EE] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5A655E]">
+                        <span className="text-sm font-bold text-[#111C15]">{addr.fullName}</span>
+                        <span className="rounded bg-[#EEF4EE] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5B6B60]">
                           {formatAddressDisplayLabel(addr)}
                         </span>
                         {addr.isDefault && (
-                          <span className="rounded bg-[#E8F5EC] px-1.5 py-0.5 text-[10px] font-bold text-[#0B5D2A]">
+                          <span className="rounded bg-[#E3F4E0] px-1.5 py-0.5 text-[10px] font-bold text-[#0D5C23]">
                             Default
                           </span>
                         )}
                         {hasValidGpsCoords(addr) && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-[#E8F5EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#0B5D2A]">
+                          <span className="inline-flex items-center gap-0.5 rounded bg-[#E3F4E0] px-1.5 py-0.5 text-[10px] font-semibold text-[#0D5C23]">
                             <MapPin className="h-2.5 w-2.5" />
                             GPS Pin
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[#5A655E]">
+                      <p className="mt-1 text-xs leading-relaxed text-[#5B6B60]">
                         {formatAddressOneLine(addr)}
                       </p>
-                      <p className="mt-1 text-xs font-medium text-[#111814]">
+                      <p className="mt-1 text-xs font-medium text-[#111C15]">
                         Phone: +91 {addr.phone}
                       </p>
                     </div>
@@ -131,7 +131,7 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
                       e.stopPropagation();
                       onEdit(addr);
                     }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E2E8E4] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0B5D2A] transition-colors hover:bg-[#E8F5EC]"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E1EAE1] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0D5C23] transition-colors hover:bg-[#E3F4E0]"
                   >
                     <Edit3 className="h-3 w-3" />
                     Edit
@@ -142,11 +142,11 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
           })}
         </div>
 
-        <div className="border-t border-[#E2E8E4] bg-[#F5F7F6] px-5 py-3.5">
+        <div className="border-t border-[#E1EAE1] bg-[#F7FAF6] px-5 py-3.5">
           <button
             type="button"
             onClick={onAddNew}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#0B5D2A]/50 bg-white px-4 py-2.5 text-xs font-bold text-[#0B5D2A] transition-all hover:bg-[#E8F5EC] active:scale-[0.98]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#0D5C23]/50 bg-white px-4 py-2.5 text-xs font-bold text-[#0D5C23] transition-all hover:bg-[#E3F4E0] active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             Add New Address

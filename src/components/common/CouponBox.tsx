@@ -63,8 +63,8 @@ export const CouponBox: React.FC<CouponBoxProps> = ({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-1.5 text-xs font-bold text-[#111613]">
-        <Ticket className="w-4 h-4 text-[#0B5D2A]" />
+      <div className="flex items-center gap-1.5 text-xs font-bold text-[#111C15]">
+        <Ticket className="w-4 h-4 text-[#0D5C23]" />
         <span>{label}</span>
       </div>
 
@@ -72,14 +72,14 @@ export const CouponBox: React.FC<CouponBoxProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="px-3 py-2 bg-[#EEF6F1] border border-[#DCE9E1] rounded-lg flex items-center justify-between gap-2 text-xs"
+          className="px-3 py-2.5 bg-[#E2F7D6] border border-[#C6EBB2] rounded-xl flex items-center justify-between gap-2 text-xs"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <CheckCircle2 className="w-4 h-4 text-[#0B5D2A] shrink-0" />
-            <span className="text-[#111613] font-semibold truncate">
+            <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+            <span className="text-[#111C15] font-semibold truncate">
               <span className="font-mono font-bold">{appliedCoupon.code}</span>
               {' applied — Save '}
-              <span className="font-mono font-bold text-[#0B5D2A] tabular-nums">
+              <span className="font-mono font-bold text-[#15803D] tabular-nums">
                 ₹{appliedCoupon.discountAmount.toLocaleString('en-IN')}
               </span>
             </span>
@@ -87,7 +87,7 @@ export const CouponBox: React.FC<CouponBoxProps> = ({
           <button
             type="button"
             onClick={removeFn}
-            className="text-[11px] font-bold text-[#0B5D2A] hover:text-[#DC2626] transition-colors shrink-0 cursor-pointer px-1.5 py-0.5 rounded hover:bg-white"
+            className="text-[11px] font-bold text-[#0D5C23] hover:text-[#C81E1E] transition-colors shrink-0 cursor-pointer px-2 py-0.5 rounded-lg hover:bg-white"
             aria-label={`Remove coupon ${appliedCoupon.code}`}
           >
             Remove
@@ -108,13 +108,13 @@ export const CouponBox: React.FC<CouponBoxProps> = ({
             disabled={loading}
             autoCapitalize="characters"
             autoComplete="off"
-            className="flex-1 h-9 px-3 bg-[#F6F7F6] border border-[#EAECEB] rounded-lg text-xs font-mono uppercase font-bold text-[#111613] placeholder:text-[#8A948E] placeholder:font-sans placeholder:normal-case placeholder:font-medium focus:outline-hidden focus:border-[#0B5D2A] focus:bg-white disabled:opacity-60 transition-colors"
+            className="flex-1 h-10 px-3 bg-[#F7FAF6] border border-[#E1EAE1] rounded-xl text-xs font-mono uppercase font-bold text-[#111C15] placeholder:text-[#8A998E] placeholder:font-sans placeholder:normal-case placeholder:font-medium focus:outline-hidden focus:border-[#0D5C23] focus:bg-white disabled:opacity-60 transition-colors"
           />
           <button
             type="button"
             onClick={() => void handleApply()}
             disabled={loading}
-            className="h-9 px-4 bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs rounded-lg cursor-pointer transition-[background-color,transform] duration-150 inline-flex items-center justify-center gap-1.5 shrink-0 min-w-[72px]"
+            className="h-10 px-4 bg-[#0D5C23] hover:bg-[#084218] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl cursor-pointer transition-[background-color,transform] duration-150 inline-flex items-center justify-center gap-1.5 shrink-0 min-w-[76px]"
           >
             {loading ? (
               <>
@@ -129,11 +129,11 @@ export const CouponBox: React.FC<CouponBoxProps> = ({
       )}
 
       {appliedCoupon && hint && (
-        <p className="text-[11px] font-medium text-[#647068]">{hint}</p>
+        <p className="text-[11px] font-medium text-[#5B6B60]">{hint}</p>
       )}
 
       {!appliedCoupon && error && (
-        <p role="alert" className="text-[11px] font-semibold text-[#DC2626]">
+        <p role="alert" className="text-[11px] font-semibold text-[#C81E1E]">
           {error}
         </p>
       )}

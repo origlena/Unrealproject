@@ -15,6 +15,7 @@ import { buildAuthUrl, CheckoutPaymentMode } from '../utils/storefront';
 import { SavedAddress } from '../types';
 import { EmptyState } from '../components/common/EmptyState';
 import { CouponBox } from '../components/common/CouponBox';
+import { CheckoutStepper } from '../components/common/CheckoutStepper';
 import { AddressFormModal } from '../components/address/AddressFormModal';
 import { AddressSelectorModal } from '../components/address/AddressSelectorModal';
 import {
@@ -122,7 +123,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
 
   if (items.length === 0) {
     return (
-      <div className="bg-white min-h-[75vh] py-16 px-4">
+      <div className="bg-[#F7FAF6] min-h-[75vh] py-16 px-4">
         <div className="max-w-3xl mx-auto">
           <EmptyState
             icon={ShoppingBag}
@@ -290,22 +291,28 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
       : `Pay ₹${total.toLocaleString('en-IN')} [UPI]`;
 
   return (
-    <div className="bg-white min-h-screen">
+    <div className="bg-[#F7FAF6] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5">
+        {/* Stepper */}
+        <CheckoutStepper currentStep={1} className="pt-1 pb-2" />
+
         {/* Header */}
-        <div className="pb-4 border-b border-[#EAECEB] space-y-1">
+        <div className="pb-4 border-b border-[#E1EAE1] space-y-1">
           <button
             type="button"
             onClick={() => navigate('/cart')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#647068] hover:text-[#0B5D2A] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B6B60] hover:text-[#0D5C23] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Cart
           </button>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#111613] tracking-[-0.02em]">
-            Checkout
-          </h1>
-          <p className="text-xs sm:text-sm text-[#647068]">
+          <div className="flex items-center gap-2.5">
+            <span className="w-1 h-6 rounded-full bg-[#0D5C23] shrink-0" aria-hidden="true" />
+            <h1 className="text-xl sm:text-2xl font-bold text-[#111C15] tracking-[-0.02em]">
+              Checkout
+            </h1>
+          </div>
+          <p className="text-xs sm:text-sm text-[#5B6B60] pl-3.5">
             Confirm delivery details and select your preferred UPI payment mode.
           </p>
         </div>
@@ -314,17 +321,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
           {/* Left Column */}
           <div className="lg:col-span-7 space-y-5">
             {/* Delivery Address Card */}
-            <div ref={addressSectionRef} className="bg-white border border-[#EAECEB] rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#F2F4F3]">
-                <h2 className="text-base font-bold text-[#111613] flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#0B5D2A]" />
+            <div ref={addressSectionRef} className="bg-white border border-[#E1EAE1] rounded-2xl shadow-botanical p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#EEF4EE]">
+                <h2 className="text-base font-bold text-[#111C15] flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-[#0D5C23]" />
                   {selectedAddress ? 'Delivering to' : 'Delivery Address'}
                 </h2>
                 {selectedAddress && (
                   <button
                     type="button"
                     onClick={() => setShowAddressSelector(true)}
-                    className="rounded-lg border border-[#DCE9E1] bg-[#EEF6F1] px-3 py-1 text-xs font-semibold text-[#0B5D2A] hover:bg-[#E1F0E7] transition-colors cursor-pointer"
+                    className="rounded-xl border border-[#DCEAD8] bg-[#E3F4E0] px-3 py-1 text-xs font-semibold text-[#0D5C23] hover:bg-[#D7F0CE] transition-colors cursor-pointer"
                   >
                     Change
                   </button>
@@ -332,74 +339,74 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               </div>
 
               {addressesLoading ? (
-                <div className="space-y-2 rounded-xl border border-[#E2E8E4] bg-[#F5F7F6] p-4">
-                  <div className="h-4 w-1/3 animate-pulse rounded bg-[#DCE5DF]" />
-                  <div className="h-3 w-4/5 animate-pulse rounded bg-[#E4ECE6]" />
-                  <div className="h-3 w-1/2 animate-pulse rounded bg-[#E4ECE6]" />
+                <div className="space-y-2 rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] p-4">
+                  <div className="h-4 w-1/3 animate-pulse rounded bg-[#DCEAD8]" />
+                  <div className="h-3 w-4/5 animate-pulse rounded bg-[#E3F4E0]" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-[#E3F4E0]" />
                 </div>
               ) : selectedAddress ? (
                 <div className="space-y-3">
-                  <div className="rounded-xl border border-[#E2E8E4] bg-[#F5F7F6] p-4 space-y-1.5">
+                  <div className="rounded-xl border-[1.5px] border-[#0D5C23] bg-[#EEF6EC] p-4 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-[#111814]">
+                      <span className="text-sm font-bold text-[#111C15]">
                         {selectedAddress.fullName}
                       </span>
-                      <span className="rounded bg-[#EDF1EE] border border-[#DCE5DF] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5A655E]">
+                      <span className="rounded-full bg-white border border-[#DCEAD8] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5B6B60]">
                         {formatAddressDisplayLabel(selectedAddress)}
                       </span>
                       {selectedAddress.isDefault && (
-                        <span className="rounded bg-[#E8F5EC] px-1.5 py-0.5 text-[10px] font-bold text-[#0B5D2A]">
+                        <span className="rounded-full bg-[#E2F7D6] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
                           Default
                         </span>
                       )}
                       {hasValidGpsCoords(selectedAddress) && (
-                        <span className="inline-flex items-center gap-1 rounded bg-[#E8F5EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#0B5D2A]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#0D5C23]">
                           <CheckCircle2 className="h-3 w-3" />
                           GPS Pin Attached
                         </span>
                       )}
                     </div>
-                    <p className="text-xs leading-relaxed text-[#5A655E]">
+                    <p className="text-xs leading-relaxed text-[#5B6B60]">
                       {formatAddressOneLine(selectedAddress)}
                     </p>
-                    <p className="text-xs font-semibold text-[#111814]">
+                    <p className="text-xs font-semibold text-[#111C15]">
                       Phone: +91 {selectedAddress.phone}
                     </p>
                     {selectedAddress.deliveryInstructions && (
-                      <p className="text-[11px] text-[#5A655E] pt-0.5">
+                      <p className="text-[11px] text-[#5B6B60] pt-0.5">
                         Note: {selectedAddress.deliveryInstructions}
                       </p>
                     )}
                   </div>
 
                   {selectedPinCheck && !selectedPinCheck.serviceable && (
-                    <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-[#FEF3C7] p-3 text-xs font-semibold text-[#B45309]">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" />
                       <span>{selectedPinCheck.reason}</span>
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-xs font-bold text-[#111814] mb-1">
-                      Order Note <span className="font-normal text-[#5A655E]">(Optional)</span>
+                    <label className="block text-xs font-bold text-[#111C15] mb-1">
+                      Order Note <span className="font-normal text-[#5B6B60]">(Optional)</span>
                     </label>
                     <input
                       type="text"
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}
                       placeholder="Leave with security gate if unavailable"
-                      className="w-full h-10 px-3.5 border border-[#E2E8E4] bg-[#F5F7F6] rounded-xl focus:bg-white text-[#111814] placeholder:text-[#8A948E] focus:outline-hidden focus:border-[#0B5D2A] text-xs font-medium"
+                      className="w-full h-10 px-3.5 border border-[#E1EAE1] bg-[#F7FAF6] rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0D5C23]/10 text-[#111C15] placeholder:text-[#8A998E] focus:outline-hidden focus:border-[#0D5C23] text-xs font-medium"
                     />
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-[#0B5D2A]/40 bg-[#F5F7F6] p-5 text-center space-y-3">
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F5EC] text-[#0B5D2A]">
+                <div className="rounded-xl border border-dashed border-[#0D5C23]/40 bg-[#F7FAF6] p-5 text-center space-y-3">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F4E0] text-[#0D5C23]">
                     <MapPin className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-[#111814]">Add Delivery Address</p>
-                    <p className="mt-0.5 text-xs text-[#5A655E]">
+                    <p className="text-sm font-bold text-[#111C15]">Add Delivery Address</p>
+                    <p className="mt-0.5 text-xs text-[#5B6B60]">
                       Save your address once with GPS pin for fast courier dispatch.
                     </p>
                   </div>
@@ -411,7 +418,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                         setFormInitialAction('gps');
                         setShowAddressForm(true);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#E8F5EC] border border-[#0B5D2A]/25 px-3.5 py-2 text-xs font-bold text-[#0B5D2A] hover:bg-[#D7EDDF] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#E3F4E0] border border-[#0D5C23]/25 px-3.5 py-2 text-xs font-bold text-[#0D5C23] hover:bg-[#D7F0CE] transition-colors cursor-pointer"
                     >
                       <Crosshair className="h-3.5 w-3.5" />
                       Use Current Location
@@ -423,9 +430,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                         setFormInitialAction('map');
                         setShowAddressForm(true);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E2E8E4] px-3.5 py-2 text-xs font-bold text-[#111814] hover:border-[#0B5D2A]/40 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E1EAE1] px-3.5 py-2 text-xs font-bold text-[#111C15] hover:border-[#0D5C23]/40 transition-colors cursor-pointer"
                     >
-                      <MapIcon className="h-3.5 w-3.5 text-[#0B5D2A]" />
+                      <MapIcon className="h-3.5 w-3.5 text-[#0D5C23]" />
                       Select on Map
                     </button>
                     <button
@@ -435,7 +442,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                         setFormInitialAction(null);
                         setShowAddressForm(true);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B5D2A] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#07421D] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D5C23] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#084218] transition-colors cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add Address Manually
@@ -446,8 +453,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
             </div>
 
             {/* Payment Method Radio Card */}
-            <div className="bg-white border border-[#EAECEB] rounded-xl p-5 space-y-3.5">
-              <h2 className="text-base font-bold text-[#111613] pb-3 border-b border-[#F2F4F3]">
+            <div className="bg-white border border-[#E1EAE1] rounded-2xl shadow-botanical p-5 space-y-3.5">
+              <h2 className="text-base font-bold text-[#111C15] pb-3 border-b border-[#EEF4EE]">
                 Payment Method
               </h2>
 
@@ -464,21 +471,21 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                       onClick={() => setPaymentMode(opt.id)}
                       className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center gap-3 cursor-pointer ${
                         active
-                          ? 'bg-[#EEF6F1]/70 border-[#0B5D2A]'
-                          : 'bg-white border-[#EAECEB] hover:border-[#0B5D2A]/40'
+                          ? 'bg-[#EEF6EC] border-[1.5px] border-[#0D5C23]'
+                          : 'bg-white border-[#E1EAE1] hover:border-[#0D5C23]/40'
                       }`}
                     >
                       <span
                         className={`w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                          active ? 'border-[#0B5D2A]' : 'border-[#CBD5CF]'
+                          active ? 'border-[#0D5C23]' : 'border-[#CBD8CC]'
                         }`}
                       >
-                        {active && <span className="w-2.5 h-2.5 rounded-full bg-[#0B5D2A]" />}
+                        {active && <span className="w-2.5 h-2.5 rounded-full bg-[#0D5C23]" />}
                       </span>
 
                       <div
-                        className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                          active ? 'bg-[#0B5D2A] text-white' : 'bg-[#F6F7F6] text-[#647068]'
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                          active ? 'bg-[#0D5C23] text-white' : 'bg-[#F7FAF6] text-[#5B6B60]'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
@@ -486,14 +493,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold text-[#111613]">{opt.title}</span>
+                          <span className="text-sm font-bold text-[#111C15]">{opt.title}</span>
                           {opt.badge && (
-                            <span className="px-2 py-0.5 rounded-md bg-[#EEF6F1] text-[#0B5D2A] text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#8EE23E] text-[#0D3B18] text-[10px] font-bold">
                               {opt.badge}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-[#647068] mt-0.5 leading-snug">
+                        <p className="text-[11px] text-[#5B6B60] mt-0.5 leading-snug">
                           {opt.subtitle}
                         </p>
                       </div>
@@ -506,17 +513,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
 
           {/* Right Column: Order Summary */}
           <div className="lg:col-span-5">
-            <div className="p-5 border border-[#EAECEB] bg-[#F6F7F6] rounded-xl space-y-4 sticky top-24">
+            <div className="p-5 border border-[#E1EAE1] bg-white rounded-2xl shadow-botanical space-y-4 sticky top-24">
               <div>
-                <h3 className="text-base font-bold text-[#111613] mb-3 pb-3 border-b border-[#EAECEB]">
+                <h3 className="text-base font-bold text-[#111C15] mb-3 pb-3 border-b border-[#E1EAE1]">
                   Order Summary ({items.reduce((s, i) => s + i.quantity, 0)} Items)
                 </h3>
 
-                <div className="space-y-3 max-h-64 overflow-y-auto pr-1 divide-y divide-[#EAECEB]">
+                <div className="space-y-3 max-h-64 overflow-y-auto pr-1 divide-y divide-[#EEF4EE]">
                   {items.map(({ product, quantity }) => (
                     <div key={product.id} className="pt-3 first:pt-0 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-lg border border-[#EAECEB] bg-white flex items-center justify-center font-bold text-[10px] text-[#647068] shrink-0 overflow-hidden">
+                        <div className="w-11 h-11 rounded-xl border border-[#E1EAE1] bg-[#F5F8F4] flex items-center justify-center font-bold text-[10px] text-[#5B6B60] shrink-0 overflow-hidden">
                           {product.thumbnail ? (
                             <img
                               src={product.thumbnail}
@@ -529,15 +536,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <span className="font-semibold text-[#111613] text-xs truncate block">
+                          <span className="font-semibold text-[#111C15] text-xs truncate block">
                             {product.name}
                           </span>
-                          <span className="text-[11px] font-mono text-[#647068] tabular-nums">
+                          <span className="text-[11px] font-mono text-[#5B6B60] tabular-nums">
                             {quantity} × ₹{product.price.toLocaleString('en-IN')}
                           </span>
                         </div>
                       </div>
-                      <span className="font-mono font-bold text-[#111613] shrink-0 text-xs tabular-nums">
+                      <span className="font-mono font-bold text-[#111C15] shrink-0 text-xs tabular-nums">
                         ₹{(product.price * quantity).toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -546,18 +553,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               </div>
 
               {/* Coupon */}
-              <div className="pt-3 border-t border-[#EAECEB]">
+              <div className="pt-3 border-t border-[#E1EAE1]">
                 <CouponBox label="Promo Code" />
               </div>
 
               {/* Totals */}
-              <div className="pt-3 border-t border-[#EAECEB] space-y-2 text-xs text-[#647068]">
+              <div className="pt-3 border-t border-[#E1EAE1] space-y-2 text-xs text-[#5B6B60]">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-mono font-bold text-[#111613] tabular-nums">₹{subtotal.toLocaleString('en-IN')}</span>
+                  <span className="font-mono font-bold text-[#111C15] tabular-nums">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
                 {appliedCoupon && (
-                  <div className="flex justify-between text-[#0B5D2A] font-semibold">
+                  <div className="flex justify-between text-[#0D5C23] font-semibold">
                     <span>Coupon ({appliedCoupon.code})</span>
                     <span className="font-mono tabular-nums">-₹{discount.toLocaleString('en-IN')}</span>
                   </div>
@@ -565,19 +572,19 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                 <div className="flex justify-between items-center">
                   <span>Delivery</span>
                   {shipping === 0 ? (
-                    <span className="font-bold text-[#0B5D2A]">Free</span>
+                    <span className="font-bold text-[#15803D]">Free</span>
                   ) : (
-                    <span className="font-mono font-bold text-[#111613] tabular-nums">₹{shipping}</span>
+                    <span className="font-mono font-bold text-[#111C15] tabular-nums">₹{shipping}</span>
                   )}
                 </div>
-                <div className="pt-3 flex justify-between items-baseline text-base font-bold text-[#111613] border-t border-[#EAECEB]">
+                <div className="pt-3 flex justify-between items-baseline text-base font-bold text-[#111C15] border-t border-[#E1EAE1]">
                   <span>Total</span>
-                  <span className="text-lg font-mono text-[#0B5D2A] tabular-nums">₹{total.toLocaleString('en-IN')}</span>
+                  <span className="text-lg font-mono text-[#0E6624] tabular-nums">₹{total.toLocaleString('en-IN')}</span>
                 </div>
               </div>
 
               {upiConfigIssue && !error && (
-                <div className="p-3 bg-[#FEF3C7] border border-[#FDE68A] rounded-lg text-xs font-semibold text-[#B45309] flex items-start gap-2">
+                <div className="p-3 bg-[#FEF3C7] border border-[#FDE68A] rounded-xl text-xs font-semibold text-[#B45309] flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     {upiConfigIssue === 'missing'
@@ -588,7 +595,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               )}
 
               {error && (
-                <div className="p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-lg text-xs font-bold text-[#DC2626] flex items-start gap-2">
+                <div className="p-3 bg-[#FDE6E6] border border-[#F8C9C9] rounded-xl text-xs font-bold text-[#C81E1E] flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
@@ -597,7 +604,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full h-11 text-sm font-bold text-white bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed transition-[background-color,transform] duration-150 rounded-lg flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-11 text-sm font-bold text-white bg-[#0D5C23] hover:bg-[#084218] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed transition-[background-color,transform] duration-150 rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
               >
                 {submitting ? (
                   <>
@@ -609,8 +616,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                 )}
               </button>
 
-              <div className="p-3 bg-[#EEF6F1] border border-[#DCE9E1] rounded-lg text-[11px] text-[#082E17] flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#0B5D2A] shrink-0 mt-0.5" />
+              <div className="p-3 bg-[#EEF6EC] border border-[#DCEAD8] rounded-xl text-[11px] text-[#0D3B18] flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#0D5C23] shrink-0 mt-0.5" />
                 <p>
                   Prices and stock are verified server-side before locking your exact UPI amount.
                 </p>

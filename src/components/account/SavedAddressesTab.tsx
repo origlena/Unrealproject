@@ -85,8 +85,8 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-lg font-bold text-[#111814]">Saved Addresses</h2>
-          <p className="text-xs text-[#5A655E]">
+          <h2 className="text-lg font-bold text-[#111C15]">Saved Addresses</h2>
+          <p className="text-xs text-[#5B6B60]">
             Manage delivery addresses and GPS pins for faster checkout (up to 10 addresses).
           </p>
         </div>
@@ -96,7 +96,7 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
             setEditingAddress(null);
             setModalOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B5D2A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#07421D] active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0D5C23] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#084218] active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           Add New Address
@@ -114,25 +114,25 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
           {[0, 1].map((idx) => (
             <div
               key={idx}
-              className="rounded-2xl border border-[#E2E8E4] bg-white p-5 space-y-3"
+              className="rounded-2xl border border-[#E1EAE1] bg-white p-5 space-y-3"
             >
               <div className="flex gap-2">
-                <div className="h-5 w-16 animate-pulse rounded bg-[#EDF1EE]" />
-                <div className="h-5 w-20 animate-pulse rounded bg-[#E8F5EC]" />
+                <div className="h-5 w-16 animate-pulse rounded bg-[#EEF4EE]" />
+                <div className="h-5 w-20 animate-pulse rounded bg-[#E3F4E0]" />
               </div>
-              <div className="h-4 w-1/2 animate-pulse rounded bg-[#EDF1EE]" />
-              <div className="h-3 w-full animate-pulse rounded bg-[#F5F7F6]" />
-              <div className="h-3 w-2/3 animate-pulse rounded bg-[#F5F7F6]" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-[#EEF4EE]" />
+              <div className="h-3 w-full animate-pulse rounded bg-[#F7FAF6]" />
+              <div className="h-3 w-2/3 animate-pulse rounded bg-[#F7FAF6]" />
             </div>
           ))}
         </div>
       ) : addresses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#CBD5CF] bg-white px-6 py-12 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8F5EC] text-[#0B5D2A]">
+        <div className="rounded-2xl border border-dashed border-[#CBD8CC] bg-white px-6 py-12 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E3F4E0] text-[#0D5C23]">
             <MapPin className="h-6 w-6" />
           </div>
-          <h3 className="mt-4 text-base font-bold text-[#111814]">No saved addresses yet</h3>
-          <p className="mx-auto mt-1 max-w-sm text-xs text-[#5A655E]">
+          <h3 className="mt-4 text-base font-bold text-[#111C15]">No saved addresses yet</h3>
+          <p className="mx-auto mt-1 max-w-sm text-xs text-[#5B6B60]">
             Add your home, school, or hostel address with GPS pinning for one-tap checkout on every STEM kit order.
           </p>
           <button
@@ -141,7 +141,7 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
               setEditingAddress(null);
               setModalOpen(true);
             }}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#0B5D2A] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#07421D] active:scale-[0.98]"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#0D5C23] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#084218] active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             Add Your First Address
@@ -156,51 +156,51 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
               <div
                 key={addr.id}
                 className={`flex flex-col justify-between rounded-xl border bg-white p-5 transition-colors ${
-                  addr.isDefault ? 'border-[#0B5D2A]/45 ring-1 ring-[#0B5D2A]/10' : 'border-[#EAECEB]'
+                  addr.isDefault ? 'border-[#0D5C23]/45 ring-1 ring-[#0D5C23]/10' : 'border-[#E1EAE1]'
                 }`}
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-[#F6F7F6] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#111613]">
+                    <span className="rounded bg-[#F7FAF6] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#111C15]">
                       {formatAddressDisplayLabel(addr)}
                     </span>
                     {addr.isDefault && (
-                      <span className="inline-flex items-center gap-1 rounded bg-[#EEF6F1] px-2 py-0.5 text-[10px] font-bold text-[#0B5D2A]">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#EEF6EC] px-2 py-0.5 text-[10px] font-bold text-[#0D5C23]">
                         <CheckCircle2 className="h-3 w-3" />
                         Default
                       </span>
                     )}
                     {hasValidGpsCoords(addr) && (
-                      <span className="inline-flex items-center gap-1 rounded bg-[#EEF6F1] px-2 py-0.5 text-[10px] font-semibold text-[#0B5D2A]">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#EEF6EC] px-2 py-0.5 text-[10px] font-semibold text-[#0D5C23]">
                         <MapPin className="h-3 w-3" />
                         GPS Verified
                       </span>
                     )}
                   </div>
 
-                  <div className="mt-3 text-sm font-bold text-[#111613]">
+                  <div className="mt-3 text-sm font-bold text-[#111C15]">
                     {addr.fullName}
-                    <span className="ml-2 text-xs font-medium text-[#647068]">
+                    <span className="ml-2 text-xs font-medium text-[#5B6B60]">
                       +91 {addr.phone}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#647068]">
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#5B6B60]">
                     {formatAddressOneLine(addr)}
                   </p>
                   {addr.deliveryInstructions && (
-                    <p className="mt-2 rounded-lg bg-[#F6F7F6] px-2.5 py-1.5 text-[11px] text-[#647068]">
+                    <p className="mt-2 rounded-lg bg-[#F7FAF6] px-2.5 py-1.5 text-[11px] text-[#5B6B60]">
                       Note: {addr.deliveryInstructions}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#EAECEB] pt-3">
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E1EAE1] pt-3">
                   {!addr.isDefault && (
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleSetDefault(addr.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#EAECEB] bg-[#F6F7F6] px-2.5 py-1.5 text-[11px] font-semibold text-[#111613] transition-colors hover:bg-[#EEF6F1] hover:text-[#0B5D2A] disabled:opacity-60"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#E1EAE1] bg-[#F7FAF6] px-2.5 py-1.5 text-[11px] font-semibold text-[#111C15] transition-colors hover:bg-[#EEF6EC] hover:text-[#0D5C23] disabled:opacity-60"
                     >
                       {isBusy ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -218,7 +218,7 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
                       setEditingAddress(addr);
                       setModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#EAECEB] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0B5D2A] transition-colors hover:bg-[#EEF6F1] disabled:opacity-60"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#E1EAE1] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0D5C23] transition-colors hover:bg-[#EEF6EC] disabled:opacity-60"
                   >
                     <Edit3 className="h-3 w-3" />
                     Edit
@@ -238,7 +238,7 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-lg border border-[#EAECEB] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#647068] hover:bg-[#F6F7F6]"
+                        className="rounded-lg border border-[#E1EAE1] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#5B6B60] hover:bg-[#F7FAF6]"
                       >
                         Cancel
                       </button>
@@ -248,7 +248,7 @@ export const SavedAddressesTab: React.FC<SavedAddressesTabProps> = ({
                       type="button"
                       disabled={isBusy}
                       onClick={() => setConfirmDeleteId(addr.id)}
-                      className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#647068] transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
+                      className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#5B6B60] transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
                     >
                       <Trash2 className="h-3 w-3" />
                       Delete

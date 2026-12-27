@@ -1,6 +1,6 @@
 import React, { memo, useState } from 'react';
 import { Product } from '../../types';
-import { Minus, Package, Plus } from 'lucide-react';
+import { Minus, Package, Plus, ShoppingCart } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { WishlistButton } from '../common/WishlistButton';
 import { computeDiscountPercent } from '../../utils/storefront';
@@ -15,6 +15,7 @@ interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = memo(({
   product,
   onView,
+  badgeOverride,
 }) => {
   const { items, addToCart, updateQuantity } = useCart();
   const [imgError, setImgError] = useState(false);
@@ -27,9 +28,13 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
   const currentQty = cartItem?.quantity || 0;
 
   const topBadge = isOutOfStock
-    ? { label: 'Out of Stock', className: 'bg-[#FEF2F2] text-[#DC2626]' }
+    ? { label: 'Out of Stock', className: 'bg-[#FDE6E6] text-[#C81E1E]' }
     : hasDiscount
-    ? { label: `${discountPercent}% OFF`, className: 'bg-[#EEF6F1] text-[#0B5D2A]' }
+    ? { label: `${discountPercent}% OFF`, className: 'bg-[#FDE6E6] text-[#C81E1E]' }
+    : badgeOverride === 'TRENDING'
+    ? { label: 'Bestseller', className: 'bg-[#FEF3C7] text-[#B45309]' }
+    : badgeOverride === 'NEW'
+    ? { label: 'New', className: 'bg-[#E2F7D6] text-[#15803D]' }
     : null;
 
   const subtitleText =
@@ -58,10 +63,10 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
       id={`product-card-${product.id}`}
       onClick={() => onView(product.slug)}
       {...getPrefetchHandlers(`/product/${product.slug}`, product.thumbnail)}
-      className="group flex flex-col bg-white rounded-xl border border-[#EAECEB] hover:border-[#0B5D2A]/35 hover:-translate-y-0.5 transition-[border-color,transform] duration-150 overflow-hidden cursor-pointer h-full will-change-transform"
+      className="group flex flex-col bg-white rounded-2xl border border-[#E1EAE1] shadow-botanical hover:shadow-botanical-hover hover:border-[#0D5C23]/30 hover:-translate-y-0.5 transition-[border-color,box-shadow,transform] duration-200 overflow-hidden cursor-pointer h-full will-change-transform"
     >
       {/* Clean 4:3 Product Image */}
-      <div className="relative aspect-[4/3] w-full bg-[#F6F7F6] overflow-hidden">
+      <div className="relative aspect-[4/3] w-full bg-[#F5F8F4] overflow-hidden">
         {product.thumbnail && !imgError ? (
           <img
             src={product.thumbnail}
@@ -73,11 +78,11 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
             decoding="async"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center gap-1.5">
-            <div className="w-9 h-9 rounded-lg bg-white border border-[#EAECEB] flex items-center justify-center text-[#0B5D2A]">
+          <div className="w-full h-full technical-grid flex flex-col items-center justify-center p-4 text-center gap-1.5">
+            <div className="w-9 h-9 rounded-xl bg-white border border-[#E1EAE1] flex items-center justify-center text-[#0D5C23] shadow-2xs">
               <Package className="w-4.5 h-4.5" />
             </div>
-            <span className="text-[10px] font-medium uppercase tracking-wider text-[#8A948E]">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A998E]">
               {product.categoryName || 'Hardware'}
             </span>
           </div>
@@ -85,7 +90,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
 
         {topBadge && (
           <span
-            className={`absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-tight ${topBadge.className}`}
+            className={`absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-tight ${topBadge.className}`}
           >
             {topBadge.label}
           </span>
@@ -97,28 +102,27 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
             id={product.id}
             itemTitle={product.name}
             size="sm"
-            className="bg-white/95 border border-[#EAECEB] text-[#647068]"
           />
         </div>
       </div>
 
-      {/* Minimal Body */}
-      <div className="flex flex-col flex-1 p-3 gap-1">
-        <h3 className="text-[13px] sm:text-sm font-semibold text-[#111613] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#0B5D2A] transition-colors">
+      {/* Clean Body */}
+      <div className="flex flex-col flex-1 p-3 sm:p-3.5 gap-1">
+        <h3 className="text-[13px] sm:text-sm font-bold text-[#111C15] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#0D5C23] transition-colors">
           {product.name}
         </h3>
 
-        <p className="text-[11px] text-[#647068] line-clamp-1">
+        <p className="text-[11px] text-[#5B6B60] line-clamp-1">
           {subtitleText}
         </p>
 
         <div className="pt-2.5 mt-auto flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
-            <span className="text-sm sm:text-[15px] font-mono font-bold text-[#111613] tabular-nums leading-none">
+            <span className="text-sm sm:text-[15px] font-mono font-extrabold text-[#0E6624] tabular-nums leading-none">
               {product.currency || '₹'}{product.price.toLocaleString('en-IN')}
             </span>
             {hasDiscount && product.compareAtPrice && (
-              <span className="text-[11px] font-mono text-[#8A948E] line-through tabular-nums leading-none">
+              <span className="text-[11px] font-mono text-[#8A998E] line-through tabular-nums leading-none">
                 {product.currency || '₹'}{product.compareAtPrice.toLocaleString('en-IN')}
               </span>
             )}
@@ -128,13 +132,13 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
             {currentQty > 0 ? (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center h-8 rounded-lg bg-[#0B5D2A] text-white overflow-hidden"
+                className="inline-flex items-center h-9 rounded-xl bg-[#0D5C23] text-white overflow-hidden"
               >
                 <button
                   type="button"
                   onClick={handleDecrement}
                   aria-label={`Decrease quantity of ${product.name}`}
-                  className="w-7 h-8 flex items-center justify-center hover:bg-[#07421D] active:scale-95 transition-colors cursor-pointer"
+                  className="w-7 h-9 flex items-center justify-center hover:bg-[#084218] active:scale-95 transition-colors cursor-pointer"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -146,7 +150,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
                   onClick={handleIncrement}
                   disabled={currentQty >= maxStock}
                   aria-label={`Increase quantity of ${product.name}`}
-                  className="w-7 h-8 flex items-center justify-center hover:bg-[#07421D] disabled:opacity-45 disabled:cursor-not-allowed active:scale-95 transition-colors cursor-pointer"
+                  className="w-7 h-9 flex items-center justify-center hover:bg-[#084218] disabled:opacity-45 disabled:cursor-not-allowed active:scale-95 transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -157,13 +161,19 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
                 id={`add-to-cart-btn-${product.id}`}
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
-                className={`h-8 px-3 rounded-lg text-xs font-semibold transition-[background-color,transform] duration-150 inline-flex items-center justify-center whitespace-nowrap ${
+                aria-label={isOutOfStock ? `${product.name} is out of stock` : `Add ${product.name} to cart`}
+                title={isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+                className={`h-9 min-w-[36px] px-2.5 rounded-xl text-xs font-bold transition-[background-color,transform] duration-150 inline-flex items-center justify-center whitespace-nowrap ${
                   isOutOfStock
-                    ? 'bg-[#F2F4F3] text-[#8A948E] cursor-not-allowed'
-                    : 'bg-[#0B5D2A] hover:bg-[#07421D] text-white active:scale-[0.97] cursor-pointer'
+                    ? 'bg-[#EEF4EE] text-[#8A998E] cursor-not-allowed'
+                    : 'bg-[#0D5C23] hover:bg-[#084218] text-white active:scale-[0.95] cursor-pointer'
                 }`}
               >
-                {isOutOfStock ? 'Sold Out' : 'Add'}
+                {isOutOfStock ? (
+                  <span className="text-[10px]">Sold</span>
+                ) : (
+                  <ShoppingCart className="w-4 h-4" />
+                )}
               </button>
             )}
           </div>

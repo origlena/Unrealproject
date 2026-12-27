@@ -51,7 +51,7 @@ export const NetworkStatusPill: React.FC = () => {
           <span>Offline — showing cached data</span>
         </div>
       ) : (
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#082E17] text-white border border-[#145C2E] shadow-lg text-[11px] font-semibold whitespace-nowrap">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#062811] text-white border border-[#145C2E] shadow-lg text-[11px] font-semibold whitespace-nowrap">
           <RefreshCw className="w-3.5 h-3.5 text-[#86EFAC] animate-spin shrink-0" />
           <span>Back online · Syncing...</span>
         </div>

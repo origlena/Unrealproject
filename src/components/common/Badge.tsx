@@ -15,24 +15,34 @@ export const Badge: React.FC<BadgeProps> = ({
   dot = true,
   className = '',
 }) => {
+  const variantStyles = {
+    emerald: 'bg-[#E2F7D6] text-[#15803D] border-[#C6EBB2]',
+    orange: 'bg-[#8EE23E] text-[#0D3B18] border-[#78CD2B]',
+    amber: 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]',
+    blue: 'bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]',
+    indigo: 'bg-[#EEF6EC] text-[#0D5C23] border-[#CBE3C7]',
+    rose: 'bg-[#FDE6E6] text-[#C81E1E] border-[#F8C9C9]',
+    stone: 'bg-[#EEF6EC] text-[#5B6B60] border-[#E1EAE1]',
+  };
+
   const dotColors = {
-    orange: 'bg-[#4D9A1D]',
-    emerald: 'bg-[#0B5D2A]',
-    amber: 'bg-amber-500',
+    orange: 'bg-[#0D3B18]',
+    emerald: 'bg-[#15803D]',
+    amber: 'bg-[#B45309]',
     blue: 'bg-[#1D4ED8]',
-    indigo: 'bg-[#062C15]',
-    rose: 'bg-[#DC2626]',
-    stone: 'bg-[#8A948E]',
+    indigo: 'bg-[#0D5C23]',
+    rose: 'bg-[#C81E1E]',
+    stone: 'bg-[#5B6B60]',
   };
 
   const sizeStyles = {
-    sm: 'text-[11px] px-2 py-0.5 font-mono font-semibold tracking-tight',
-    md: 'text-xs px-2.5 py-1 font-mono font-semibold tracking-tight',
+    sm: 'text-[11px] px-2 py-0.5 font-semibold tracking-tight',
+    md: 'text-xs px-2.5 py-1 font-semibold tracking-tight',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-lg bg-[#E8F5EC] text-[#111814] border border-[#D4E8DA] whitespace-nowrap ${sizeStyles[size]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border whitespace-nowrap ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
     >
       {dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColors[variant]}`} />}
       {children}

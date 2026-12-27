@@ -97,7 +97,7 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
         <button
           type="button"
           onClick={() => navigate('/shop')}
-          className="px-6 py-2.5 bg-[#0B5D2A] text-white font-bold text-xs rounded-xl hover:bg-[#07421D] transition-colors cursor-pointer"
+          className="px-6 py-2.5 bg-[#0D5C23] text-white font-bold text-xs rounded-xl hover:bg-[#084218] transition-colors cursor-pointer"
         >
           Return to Shop
         </button>

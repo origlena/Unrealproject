@@ -157,18 +157,18 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-3xl bg-white border border-[#E2E8E4] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+      <div className="relative w-full max-w-lg rounded-3xl bg-white border border-[#E1EAE1] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-[#E2E8E4] bg-[#FAFAF7] flex items-center justify-between shrink-0">
+        <div className="px-6 py-5 border-b border-[#E1EAE1] bg-[#FAFAF7] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#E8F5EC] text-[#0B5D2A] border border-teal-200 flex items-center justify-center shadow-2xs">
+            <div className="w-10 h-10 rounded-2xl bg-[#E3F4E0] text-[#0D5C23] border border-teal-200 flex items-center justify-center shadow-2xs">
               <Star className="w-5 h-5 fill-[#0F766E]" />
             </div>
             <div>
-              <h2 className="text-lg font-display font-extrabold text-[#111814] tracking-tight">
+              <h2 className="text-lg font-display font-extrabold text-[#111C15] tracking-tight">
                 {existingReview ? 'Update Your Review' : 'Leave Feedback & Review'}
               </h2>
-              <p className="text-xs text-[#5A655E]">
+              <p className="text-xs text-[#5B6B60]">
                 {existingReview
                   ? 'Update your rating and build notes (1 review per account)'
                   : 'Share your STEM build experience with the CraftoLearn maker community'}
@@ -178,7 +178,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#5A655E] hover:text-[#111814] hover:bg-stone-200/60 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#5B6B60] hover:text-[#111C15] hover:bg-stone-200/60 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -191,10 +191,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto animate-bounce">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h3 className="text-lg font-display font-bold text-[#111814]">
+              <h3 className="text-lg font-display font-bold text-[#111C15]">
                 {successMessage}
               </h3>
-              <p className="text-xs text-[#5A655E] max-w-sm mx-auto">
+              <p className="text-xs text-[#5B6B60] max-w-sm mx-auto">
                 Your rating and review has been stored in the live database. We value your input to engineer even better hardware kits.
               </p>
             </div>
@@ -202,10 +202,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Existing Review Policy Alert */}
               {existingReview && (
-                <div className="p-3.5 rounded-2xl bg-[#E8F5EC]/80 border border-teal-200 text-xs text-[#0B5D2A] flex items-start gap-2.5 shadow-2xs">
-                  <Info className="w-4 h-4 text-[#0B5D2A] shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-2xl bg-[#E3F4E0]/80 border border-teal-200 text-xs text-[#0D5C23] flex items-start gap-2.5 shadow-2xs">
+                  <Info className="w-4 h-4 text-[#0D5C23] shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold text-[#0B5D2A] block">1 Review Per Account Policy</span>
+                    <span className="font-bold text-[#0D5C23] block">1 Review Per Account Policy</span>
                     <p className="text-[11px] text-teal-800 leading-relaxed mt-0.5">
                       You already submitted a review on{' '}
                       <strong>
@@ -225,8 +225,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               )}
 
               {/* 1. Interactive Star Rating Selector */}
-              <div className="p-4 rounded-2xl bg-[#FAFAF7] border border-[#E2E8E4] text-center space-y-2">
-                <label className="block text-xs font-extrabold uppercase tracking-wider text-[#5A655E]">
+              <div className="p-4 rounded-2xl bg-[#FAFAF7] border border-[#E1EAE1] text-center space-y-2">
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-[#5B6B60]">
                   Your Overall Rating
                 </label>
                 <div className="flex items-center justify-center gap-2">
@@ -253,7 +253,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     );
                   })}
                 </div>
-                <p className="text-xs font-bold text-[#0B5D2A] transition-all">
+                <p className="text-xs font-bold text-[#0D5C23] transition-all">
                   {getRatingLabel(hoverRating !== null ? hoverRating : rating)}
                 </p>
               </div>
@@ -261,7 +261,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               {/* 2. User Name and Email Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#5A655E] mb-1">
+                  <label className="block text-xs font-bold text-[#5B6B60] mb-1">
                     Your Name / Handle
                   </label>
                   <input
@@ -269,11 +269,11 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Alex Rivera"
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E2E8E4] text-[#111814] focus:border-[#0B5D2A] focus:outline-none"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E1EAE1] text-[#111C15] focus:border-[#0D5C23] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#5A655E] mb-1">
+                  <label className="block text-xs font-bold text-[#5B6B60] mb-1">
                     Email Address (1 review / account)
                   </label>
                   <input
@@ -282,20 +282,20 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     onChange={(e) => setEmail(e.target.value)}
                     onBlur={handleEmailBlur}
                     placeholder="e.g. alex@example.com"
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E2E8E4] text-[#111814] focus:border-[#0B5D2A] focus:outline-none"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E1EAE1] text-[#111C15] focus:border-[#0D5C23] focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* 3. Project / Kit Built (Optional) */}
               <div>
-                <label className="block text-xs font-bold text-[#5A655E] mb-1">
+                <label className="block text-xs font-bold text-[#5B6B60] mb-1">
                   Project Kit Built / Focus Area
                 </label>
                 <select
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E2E8E4] text-[#111814] bg-white focus:border-[#0B5D2A] focus:outline-none"
+                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E1EAE1] text-[#111C15] bg-white focus:border-[#0D5C23] focus:outline-none"
                 >
                   <option value="">General Hardware / Store Experience</option>
                   <option value="Obstacle Avoiding Robot Car">Obstacle Avoiding Robot Car</option>
@@ -311,7 +311,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
               {/* 4. Subject / Headline */}
               <div>
-                <label className="block text-xs font-bold text-[#5A655E] mb-1">
+                <label className="block text-xs font-bold text-[#5B6B60] mb-1">
                   Headline / Summary (Optional)
                 </label>
                 <input
@@ -319,13 +319,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="e.g. Great components and easy-to-follow diagrams"
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E2E8E4] text-[#111814] focus:border-[#0B5D2A] focus:outline-none"
+                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E1EAE1] text-[#111C15] focus:border-[#0D5C23] focus:outline-none"
                 />
               </div>
 
               {/* 5. Detailed Review Message */}
               <div>
-                <label className="block text-xs font-bold text-[#5A655E] mb-1">
+                <label className="block text-xs font-bold text-[#5B6B60] mb-1">
                   Your Review & Suggestions *
                 </label>
                 <textarea
@@ -334,23 +334,23 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="What did you like about the hardware, circuit schematics, or software tutorial? Any ideas for improvement?"
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E2E8E4] text-[#111814] focus:border-[#0B5D2A] focus:outline-none"
+                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E1EAE1] text-[#111C15] focus:border-[#0D5C23] focus:outline-none"
                 />
               </div>
 
               {/* Submit CTA */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E2E8E4]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E1EAE1]">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8E4] text-xs font-bold text-[#5A655E] hover:bg-stone-50 cursor-pointer transition-colors"
+                  className="px-4 py-2.5 rounded-xl border border-[#E1EAE1] text-xs font-bold text-[#5B6B60] hover:bg-stone-50 cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#0B5D2A] hover:bg-[#115E59] text-white text-xs font-bold transition-all shadow-md disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#0D5C23] hover:bg-[#115E59] text-white text-xs font-bold transition-all shadow-md disabled:opacity-50 cursor-pointer"
                 >
                   {submitting ? (
                     'Saving Review...'

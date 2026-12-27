@@ -62,51 +62,68 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center text-center space-y-2">
-          <Logo variant="icon" size="lg" onClick={() => navigate('/')} className="mb-2" />
-          <h1 className="text-2xl font-display font-bold text-ori-primary tracking-tight">
+    <div className="relative min-h-[80vh] overflow-hidden bg-gradient-to-b from-[#EEF6EC] via-[#F7FAF6] to-[#FFFFFF] flex items-center justify-center px-4 py-12">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 220"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36 w-full opacity-90"
+      >
+        <path
+          d="M0,128 C240,190 480,60 760,120 C1040,180 1240,90 1440,118 L1440,220 L0,220 Z"
+          fill="#E3F4E0"
+        />
+        <path
+          d="M0,164 C300,110 560,206 900,152 C1140,114 1320,160 1440,148 L1440,220 L0,220 Z"
+          fill="#0D5C23"
+          fillOpacity="0.08"
+        />
+      </svg>
+
+      <div className="relative z-10 w-full max-w-md space-y-6">
+        <div className="flex flex-col items-center text-center space-y-2.5">
+          <Logo variant="full" size="md" subtitle="by Origlena" onClick={() => navigate('/')} className="mb-1" />
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#111C15] tracking-tight">
             Set a new password
           </h1>
-          <p className="text-xs text-ori-muted max-w-xs">
+          <p className="text-xs text-[#5B6B60] max-w-xs">
             Choose a strong password to secure your CraftoLearn account.
           </p>
         </div>
 
         {authLoading ? (
-          <div className="p-8 border border-stone-200 bg-white rounded-3xl shadow-xs flex flex-col items-center justify-center gap-3 text-center">
-            <Loader2 className="w-6 h-6 animate-spin text-stone-800" />
-            <p className="text-xs font-medium text-stone-600">Verifying your recovery link...</p>
+          <div className="p-8 border border-[#E1EAE1] bg-white rounded-2xl shadow-botanical flex flex-col items-center justify-center gap-3 text-center">
+            <Loader2 className="w-6 h-6 animate-spin text-[#0D5C23]" />
+            <p className="text-xs font-medium text-[#5B6B60]">Verifying your recovery link...</p>
           </div>
         ) : updated ? (
-          <div className="p-7 sm:p-8 border border-stone-200 bg-white rounded-3xl shadow-xs space-y-5 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
+          <div className="p-7 sm:p-8 border border-[#E1EAE1] bg-white rounded-2xl shadow-botanical space-y-5 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#E3F4E0] border border-[#C6E6D0] text-[#0D5C23] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-lg font-bold text-stone-900">Password updated</h2>
-              <p className="text-xs text-stone-600 leading-relaxed">
+              <h2 className="text-lg font-extrabold text-[#111C15]">Password updated</h2>
+              <p className="text-xs text-[#5B6B60] leading-relaxed">
                 Your new password is active. You can now continue to your account dashboard.
               </p>
             </div>
             <button
               type="button"
               onClick={() => navigate(currentUser ? '/account' : '/login')}
-              className="w-full py-3 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="w-full h-11 px-4 bg-[#0D5C23] hover:bg-[#084218] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-botanical"
             >
               <span>{currentUser ? 'Go to My Account' : 'Proceed to Sign In'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         ) : !canReset ? (
-          <div className="p-7 sm:p-8 border border-stone-200 bg-white rounded-3xl shadow-xs space-y-5 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+          <div className="p-7 sm:p-8 border border-[#E1EAE1] bg-white rounded-2xl shadow-botanical space-y-5 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-lg font-bold text-stone-900">Reset link missing or expired</h2>
-              <p className="text-xs text-stone-600 leading-relaxed">
+              <h2 className="text-lg font-extrabold text-[#111C15]">Reset link missing or expired</h2>
+              <p className="text-xs text-[#5B6B60] leading-relaxed">
                 {authConfigured
                   ? 'Please open the latest password reset link from your email, or request a new one below.'
                   : 'Supabase authentication is not configured yet. Configure your Supabase keys and request a reset link.'}
@@ -115,7 +132,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
             <button
               type="button"
               onClick={() => navigate('/forgot-password')}
-              className="w-full py-3 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="w-full h-11 px-4 bg-[#0D5C23] hover:bg-[#084218] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-botanical"
             >
               <span>Request a New Reset Link</span>
               <ArrowRight className="w-4 h-4" />
@@ -123,7 +140,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="text-xs font-semibold text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[#5B6B60] hover:text-[#111C15] transition-colors cursor-pointer"
             >
               Back to Sign In
             </button>
@@ -132,24 +149,24 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="p-7 sm:p-8 border border-stone-200 bg-white rounded-3xl shadow-xs space-y-5"
+            className="p-7 sm:p-8 border border-[#E1EAE1] bg-white rounded-2xl shadow-botanical space-y-5"
           >
             {formError && (
               <div
                 role="alert"
-                className="p-3.5 border border-rose-200 bg-rose-50 rounded-xl text-xs text-rose-800 flex items-start gap-2.5"
+                className="p-3.5 border border-[#F8C9C9] bg-[#FDE6E6] rounded-xl text-xs text-[#C81E1E] flex items-start gap-2.5"
               >
-                <AlertCircle className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
+                <AlertCircle className="w-4 h-4 text-[#C81E1E] mt-0.5 shrink-0" />
                 <span>{formError}</span>
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="reset-password" className="block text-xs font-semibold text-stone-800">
+              <label htmlFor="reset-password" className="block text-xs font-bold text-[#111C15]">
                 New password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="reset-password"
                   type={showNewPassword ? 'text' : 'password'}
@@ -163,34 +180,34 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
                   placeholder="Minimum 8 characters"
                   disabled={submitting}
                   aria-invalid={Boolean(passwordError)}
-                  className={`w-full pl-10 pr-10 py-2.5 rounded-xl border bg-stone-50/60 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white transition-colors disabled:opacity-60 ${
+                  className={`w-full h-11 pl-10 pr-10 rounded-xl border bg-[#EEF4EE]/60 text-sm text-[#111C15] placeholder:text-[#8A998E] focus:outline-hidden focus:bg-white focus:ring-2 transition-colors disabled:opacity-60 ${
                     passwordError
-                      ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
-                      : 'border-stone-200 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10'
+                      ? 'border-[#C81E1E] focus:border-[#C81E1E] focus:ring-[#C81E1E]/15'
+                      : 'border-[#E1EAE1] focus:border-[#0D5C23] focus:ring-[#0D5C23]/12'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((prev) => !prev)}
                   aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#8A998E] hover:text-[#111C15] transition-colors cursor-pointer"
                 >
                   {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               {passwordError ? (
-                <p className="text-[11px] font-medium text-rose-600">{passwordError}</p>
+                <p className="text-[11px] font-semibold text-[#C81E1E]">{passwordError}</p>
               ) : (
-                <p className="text-[11px] text-stone-400">Use at least 8 characters.</p>
+                <p className="text-[11px] text-[#8A998E]">Use at least 8 characters.</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="reset-confirm-password" className="block text-xs font-semibold text-stone-800">
+              <label htmlFor="reset-confirm-password" className="block text-xs font-bold text-[#111C15]">
                 Confirm new password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="reset-confirm-password"
                   type={showConfirmPassword ? 'text' : 'password'}
@@ -204,28 +221,28 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
                   placeholder="Re-enter your new password"
                   disabled={submitting}
                   aria-invalid={Boolean(confirmError)}
-                  className={`w-full pl-10 pr-10 py-2.5 rounded-xl border bg-stone-50/60 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white transition-colors disabled:opacity-60 ${
+                  className={`w-full h-11 pl-10 pr-10 rounded-xl border bg-[#EEF4EE]/60 text-sm text-[#111C15] placeholder:text-[#8A998E] focus:outline-hidden focus:bg-white focus:ring-2 transition-colors disabled:opacity-60 ${
                     confirmError
-                      ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
-                      : 'border-stone-200 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10'
+                      ? 'border-[#C81E1E] focus:border-[#C81E1E] focus:ring-[#C81E1E]/15'
+                      : 'border-[#E1EAE1] focus:border-[#0D5C23] focus:ring-[#0D5C23]/12'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#8A998E] hover:text-[#111C15] transition-colors cursor-pointer"
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {confirmError && <p className="text-[11px] font-medium text-rose-600">{confirmError}</p>}
+              {confirmError && <p className="text-[11px] font-semibold text-[#C81E1E]">{confirmError}</p>}
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-11 px-4 bg-[#0D5C23] hover:bg-[#084218] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-botanical disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {submitting ? (
                 <>

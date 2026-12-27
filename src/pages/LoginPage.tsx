@@ -75,15 +75,32 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
   };
 
   return (
-    <div className="min-h-[82vh] bg-white flex items-center justify-center px-4 py-10 sm:py-14">
-      <div className="w-full max-w-md space-y-6">
+    <div className="relative min-h-[82vh] overflow-hidden bg-gradient-to-b from-[#EEF6EC] via-[#F7FAF6] to-[#FFFFFF] flex items-center justify-center px-4 py-10 sm:py-14">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 220"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36 w-full opacity-90"
+      >
+        <path
+          d="M0,128 C240,190 480,60 760,120 C1040,180 1240,90 1440,118 L1440,220 L0,220 Z"
+          fill="#E3F4E0"
+        />
+        <path
+          d="M0,164 C300,110 560,206 900,152 C1140,114 1320,160 1440,148 L1440,220 L0,220 Z"
+          fill="#0D5C23"
+          fillOpacity="0.08"
+        />
+      </svg>
+
+      <div className="relative z-10 w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center space-y-3">
-          <Logo variant="full" size="lg" onClick={() => navigate('/')} />
+          <Logo variant="full" size="lg" subtitle="by Origlena" onClick={() => navigate('/')} />
           <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#111814] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#111C15] tracking-tight">
               Welcome Back
             </h1>
-            <p className="text-xs text-[#5A655E] max-w-xs mx-auto">
+            <p className="text-xs text-[#5B6B60] max-w-xs mx-auto">
               Sign in to track your kit orders, manage addresses, and open your Digital Labs.
             </p>
           </div>
@@ -92,7 +109,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="p-6 sm:p-8 border border-[#E2E8E4] bg-white rounded-[20px] shadow-[0_8px_28px_rgba(6,44,21,0.05)] space-y-4"
+          className="p-6 sm:p-8 border border-[#E1EAE1] bg-white rounded-2xl shadow-botanical space-y-4"
         >
           {!authConfigured && (
             <div className="p-3 border border-[#FDE68A] bg-[#FEF3C7] rounded-xl text-xs text-[#92400E] flex items-start gap-2">
@@ -112,7 +129,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
           {formError && (
             <div
               role="alert"
-              className="p-3 border border-[#FECACA] bg-[#FEE2E2] rounded-xl text-xs text-[#DC2626] flex items-start gap-2"
+              className="p-3 border border-[#F8C9C9] bg-[#FDE6E6] rounded-xl text-xs text-[#C81E1E] flex items-start gap-2"
             >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{formError}</span>
@@ -120,11 +137,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="login-email" className="block text-xs font-bold text-[#111814]">
+            <label htmlFor="login-email" className="block text-xs font-bold text-[#111C15]">
               Email address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Mail className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="login-email"
                 type="email"
@@ -138,31 +155,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
                 placeholder="you@example.com"
                 disabled={loading}
                 aria-invalid={Boolean(emailError)}
-                className={`w-full h-11 pl-10 pr-3.5 rounded-xl border bg-[#EDF1EE] text-sm text-[#111814] placeholder:text-[#8A948E] focus:outline-hidden focus:bg-white transition-colors disabled:opacity-60 ${
+                className={`w-full h-11 pl-10 pr-3.5 rounded-xl border bg-[#EEF4EE]/60 text-sm text-[#111C15] placeholder:text-[#8A998E] focus:outline-hidden focus:bg-white focus:ring-2 transition-colors disabled:opacity-60 ${
                   emailError
-                    ? 'border-[#DC2626] focus:border-[#DC2626]'
-                    : 'border-[#E2E8E4] focus:border-[#0B5D2A]'
+                    ? 'border-[#C81E1E] focus:border-[#C81E1E] focus:ring-[#C81E1E]/15'
+                    : 'border-[#E1EAE1] focus:border-[#0D5C23] focus:ring-[#0D5C23]/12'
                 }`}
               />
             </div>
-            {emailError && <p className="text-[11px] font-semibold text-[#DC2626]">{emailError}</p>}
+            {emailError && <p className="text-[11px] font-semibold text-[#C81E1E]">{emailError}</p>}
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label htmlFor="login-password" className="block text-xs font-bold text-[#111814]">
+              <label htmlFor="login-password" className="block text-xs font-bold text-[#111C15]">
                 Password
               </label>
               <button
                 type="button"
                 onClick={() => navigate('/forgot-password')}
-                className="text-[11px] font-bold text-[#0B5D2A] hover:underline cursor-pointer"
+                className="text-[11px] font-bold text-[#0D5C23] hover:underline cursor-pointer"
               >
                 Forgot password?
               </button>
             </div>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Lock className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
@@ -176,28 +193,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
                 placeholder="Enter your password"
                 disabled={loading}
                 aria-invalid={Boolean(passwordError)}
-                className={`w-full h-11 pl-10 pr-10 rounded-xl border bg-[#EDF1EE] text-sm text-[#111814] placeholder:text-[#8A948E] focus:outline-hidden focus:bg-white transition-colors disabled:opacity-60 ${
+                className={`w-full h-11 pl-10 pr-10 rounded-xl border bg-[#EEF4EE]/60 text-sm text-[#111C15] placeholder:text-[#8A998E] focus:outline-hidden focus:bg-white focus:ring-2 transition-colors disabled:opacity-60 ${
                   passwordError
-                    ? 'border-[#DC2626] focus:border-[#DC2626]'
-                    : 'border-[#E2E8E4] focus:border-[#0B5D2A]'
+                    ? 'border-[#C81E1E] focus:border-[#C81E1E] focus:ring-[#C81E1E]/15'
+                    : 'border-[#E1EAE1] focus:border-[#0D5C23] focus:ring-[#0D5C23]/12'
                 }`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#8A948E] hover:text-[#111814] transition-colors cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#8A998E] hover:text-[#111C15] transition-colors cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            {passwordError && <p className="text-[11px] font-semibold text-[#DC2626]">{passwordError}</p>}
+            {passwordError && <p className="text-[11px] font-semibold text-[#C81E1E]">{passwordError}</p>}
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 px-4 bg-[#0B5D2A] hover:bg-[#07421D] active:scale-[0.97] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 cursor-pointer disabled:opacity-60"
+            className="w-full h-11 px-4 bg-[#0D5C23] hover:bg-[#084218] active:scale-[0.97] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 cursor-pointer disabled:opacity-60 shadow-botanical"
           >
             {loading ? (
               <>
@@ -212,18 +229,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
             )}
           </button>
 
-          <div className="pt-3 border-t border-[#EDF1EE] flex items-center justify-center gap-1.5 text-[11px] text-[#5A655E]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#0B5D2A] shrink-0" />
+          <div className="pt-3 border-t border-[#EEF4EE] flex items-center justify-center gap-1.5 text-[11px] text-[#5B6B60]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#0D5C23] shrink-0" />
             <span>Protected by encrypted Supabase Auth sessions</span>
           </div>
         </form>
 
-        <p className="text-center text-xs text-[#5A655E]">
+        <p className="text-center text-xs text-[#5B6B60]">
           New to CraftoLearn?{' '}
           <button
             type="button"
             onClick={() => navigate(signupPath)}
-            className="font-bold text-[#0B5D2A] hover:underline cursor-pointer"
+            className="font-bold text-[#0D5C23] hover:underline cursor-pointer"
           >
             Create an account
           </button>

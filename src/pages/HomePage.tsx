@@ -49,8 +49,9 @@ interface HomePageProps {
 const HERO_SLIDES = [
   {
     id: 'diy-kits',
-    eyebrow: 'ORIGLENA LABS',
-    title: 'Build Real Electronics.',
+    eyebrow: 'ORIGLENA',
+    titleLead: 'Build Real ',
+    titleAccent: 'Electronics.',
     subtitle: 'Pre-tested kits, code & spare parts.',
     ctaLabel: 'Explore Kits',
     href: '/kits',
@@ -60,7 +61,8 @@ const HERO_SLIDES = [
   {
     id: 'robotics-iot',
     eyebrow: 'BENCH TESTED',
-    title: 'Genuine Parts, Ready to Ship.',
+    titleLead: 'Genuine Parts, ',
+    titleAccent: 'Ready to Ship.',
     subtitle: 'Microcontrollers, sensors & motor modules.',
     ctaLabel: 'Shop Parts',
     href: '/parts',
@@ -138,73 +140,76 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   }, [kitCategories, partCategories]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-white text-[#111613] font-sans animate-fade-slide-in">
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-10 space-y-6 sm:space-y-8">
-        {/* 1. COMPACT HORIZONTAL HERO CARD (~190-220px mobile, ~260-280px desktop) */}
-        <section className="relative rounded-xl bg-[#082E17] overflow-hidden">
-          <div className="grid grid-cols-12 gap-3 sm:gap-6 items-center px-4 pt-4 pb-5 sm:px-7 sm:py-6">
-            {/* Left Copy (60%) */}
-            <div className="col-span-7 space-y-2 sm:space-y-3 text-left min-w-0">
-              <div className="inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#4D9A1D]" aria-hidden="true" />
-                <span className="text-[10px] sm:text-[11px] font-mono font-semibold uppercase tracking-[0.12em] text-[#B8D4C2]">
-                  {currentHero.eyebrow}
-                </span>
+    <div className="flex flex-col min-h-screen bg-[#F7FAF6] text-[#111C15] font-sans animate-fade-slide-in">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-12 space-y-6 sm:space-y-8">
+        {/* 1. COMPACT BOTANICAL-TECH HERO CARD */}
+        <div className="space-y-2.5">
+          <section className="relative rounded-[20px] hero-botanical-gradient overflow-hidden shadow-[0_12px_32px_-10px_rgba(6,40,17,0.38)]">
+            <div className="grid grid-cols-12 gap-3 sm:gap-6 items-center px-4 py-5 sm:px-8 sm:py-7">
+              {/* Left Copy (60%) */}
+              <div className="col-span-7 space-y-2 sm:space-y-3 text-left min-w-0">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur-xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#A8F04B]" aria-hidden="true" />
+                  <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.14em] text-[#D8F2D1]">
+                    {currentHero.eyebrow}
+                  </span>
+                </div>
+
+                <h1 className="text-lg sm:text-3xl lg:text-[2.25rem] font-extrabold text-white tracking-[-0.025em] leading-[1.12] text-balance">
+                  {currentHero.titleLead}
+                  <span className="text-[#A8F04B]">{currentHero.titleAccent}</span>
+                </h1>
+
+                <p className="text-[11px] sm:text-sm text-[#C9DFCB] leading-snug line-clamp-2 max-w-md">
+                  {currentHero.subtitle}
+                </p>
+
+                <div className="pt-0.5 sm:pt-1">
+                  <button
+                    type="button"
+                    onClick={() => navigate(currentHero.href)}
+                    {...getPrefetchHandlers(currentHero.href)}
+                    className="h-9 sm:h-10 px-4 sm:px-5 rounded-xl bg-[#A8F04B] hover:bg-[#98E43C] active:scale-[0.97] text-[#0D3B18] text-xs sm:text-[13px] font-extrabold inline-flex items-center gap-1.5 shadow-sm transition-[background-color,transform] duration-150 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>{currentHero.ctaLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
-              <h1 className="text-lg sm:text-3xl lg:text-[2.15rem] font-bold text-white tracking-[-0.02em] leading-[1.12] text-balance">
-                {currentHero.title}
-              </h1>
-
-              <p className="text-[11px] sm:text-sm text-[#C8E0D1] leading-snug line-clamp-2">
-                {currentHero.subtitle}
-              </p>
-
-              <div className="pt-0.5 sm:pt-1">
-                <button
-                  type="button"
-                  onClick={() => navigate(currentHero.href)}
-                  {...getPrefetchHandlers(currentHero.href)}
-                  className="h-8 sm:h-10 px-3.5 sm:px-5 rounded-full bg-white hover:bg-[#EEF6F1] active:scale-[0.97] text-[#082E17] text-[11px] sm:text-xs font-bold inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 cursor-pointer whitespace-nowrap"
-                >
-                  <span>{currentHero.ctaLabel}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+              {/* Right Clean Cropped Photo (40%) */}
+              <div className="col-span-5">
+                <div className="rounded-2xl overflow-hidden aspect-[4/3] max-h-[150px] sm:max-h-[228px] w-full bg-[#062811] ring-1 ring-white/15 shadow-lg">
+                  <img
+                    src={currentHero.image}
+                    alt={currentHero.alt}
+                    referrerPolicy="no-referrer"
+                    fetchPriority="high"
+                    decoding="sync"
+                    className="w-full h-full object-cover transition-opacity duration-300"
+                  />
+                </div>
               </div>
             </div>
+          </section>
 
-            {/* Right Clean Cropped Photo (40%) */}
-            <div className="col-span-5">
-              <div className="rounded-xl overflow-hidden aspect-[4/3] max-h-[145px] sm:max-h-[220px] w-full bg-[#062C15]">
-                <img
-                  src={currentHero.image}
-                  alt={currentHero.alt}
-                  referrerPolicy="no-referrer"
-                  fetchPriority="high"
-                  decoding="sync"
-                  className="w-full h-full object-cover transition-opacity duration-300"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Subtle Carousel Dots */}
-          <div className="flex items-center justify-center gap-1.5 pb-2.5 sm:pb-3">
+          {/* Elongated Botanical-Tech Slider Dots */}
+          <div className="flex items-center justify-center gap-1.5">
             {HERO_SLIDES.map((slide, idx) => (
               <button
                 key={slide.id}
                 type="button"
                 onClick={() => setActiveSlide(idx)}
-                aria-label={`Show slide ${idx + 1}: ${slide.title}`}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                aria-label={`Show slide ${idx + 1}: ${slide.titleLead}${slide.titleAccent}`}
+                className={`h-1.5 rounded-full transition-all duration-200 cursor-pointer ${
                   idx === activeSlide
-                    ? 'w-4 bg-white'
-                    : 'w-1.5 bg-white/35 hover:bg-white/60'
+                    ? 'w-6 bg-[#0D5C23]'
+                    : 'w-2 bg-[#D1DDD2] hover:bg-[#9EB7A1]'
                 }`}
               />
             ))}
           </div>
-        </section>
+        </div>
 
         {/* 2. COMPACT SIDE-BY-SIDE STOREFRONT SWITCHER (Always 2 columns) */}
         <section aria-label="Storefront tracks" className="grid grid-cols-2 gap-3">
@@ -214,14 +219,14 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             id="storefront-switcher-kits"
             onClick={() => navigate('/kits')}
             {...getPrefetchHandlers('/kits')}
-            className="group text-left p-3.5 sm:p-4 rounded-xl bg-white border border-[#EAECEB] hover:border-[#0B5D2A]/40 active:scale-[0.99] transition-all duration-150 cursor-pointer flex flex-col justify-between gap-2.5 min-h-[104px] sm:min-h-[112px]"
+            className="group text-left p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E1EAE1] shadow-botanical hover:shadow-botanical-hover hover:border-[#0D5C23]/35 active:scale-[0.99] transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2.5 min-h-[104px] sm:min-h-[112px]"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#EEF6F1] text-[#0B5D2A] flex items-center justify-center shrink-0">
-                <Layers className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-xl bg-[#EEF6EC] text-[#0D5C23] flex items-center justify-center shrink-0">
+                <Layers className="w-4.5 h-4.5" />
               </div>
               {kits.length > 0 && (
-                <span className="px-2 py-0.5 rounded-md bg-[#EEF6F1] text-[#0B5D2A] text-[10px] font-mono font-bold tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#E2F7D6] text-[#15803D] text-[10px] font-mono font-bold tabular-nums">
                   {kits.length} Live
                 </span>
               )}
@@ -229,14 +234,14 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-[13px] sm:text-sm font-bold text-[#111613] group-hover:text-[#0B5D2A] transition-colors leading-tight truncate">
+                <h2 className="text-[13px] sm:text-sm font-bold text-[#111C15] group-hover:text-[#0D5C23] transition-colors leading-tight truncate">
                   Project Kits
                 </h2>
-                <p className="text-[11px] text-[#647068] leading-tight mt-0.5 truncate">
+                <p className="text-[11px] text-[#5B6B60] leading-tight mt-0.5 truncate">
                   Hardware + Code + Lab
                 </p>
               </div>
-              <ArrowRight className="w-3.5 h-3.5 text-[#647068] group-hover:text-[#0B5D2A] group-hover:translate-x-0.5 transition-all shrink-0" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#5B6B60] group-hover:text-[#0D5C23] group-hover:translate-x-0.5 transition-all shrink-0" />
             </div>
           </button>
 
@@ -246,14 +251,14 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             id="storefront-switcher-parts"
             onClick={() => navigate('/parts')}
             {...getPrefetchHandlers('/parts')}
-            className="group text-left p-3.5 sm:p-4 rounded-xl bg-white border border-[#EAECEB] hover:border-[#0B5D2A]/40 active:scale-[0.99] transition-all duration-150 cursor-pointer flex flex-col justify-between gap-2.5 min-h-[104px] sm:min-h-[112px]"
+            className="group text-left p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E1EAE1] shadow-botanical hover:shadow-botanical-hover hover:border-[#0D5C23]/35 active:scale-[0.99] transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2.5 min-h-[104px] sm:min-h-[112px]"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#EEF6F1] text-[#0B5D2A] flex items-center justify-center shrink-0">
-                <Cpu className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-xl bg-[#EEF6EC] text-[#0D5C23] flex items-center justify-center shrink-0">
+                <Cpu className="w-4.5 h-4.5" />
               </div>
               {parts.length > 0 && (
-                <span className="px-2 py-0.5 rounded-md bg-[#F6F7F6] text-[#111613] text-[10px] font-mono font-bold tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#EEF6EC] text-[#0D5C23] text-[10px] font-mono font-bold tabular-nums">
                   {parts.length} Live
                 </span>
               )}
@@ -261,35 +266,47 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-[13px] sm:text-sm font-bold text-[#111613] group-hover:text-[#0B5D2A] transition-colors leading-tight truncate">
+                <h2 className="text-[13px] sm:text-sm font-bold text-[#111C15] group-hover:text-[#0D5C23] transition-colors leading-tight truncate">
                   Spare Parts
                 </h2>
-                <p className="text-[11px] text-[#647068] leading-tight mt-0.5 truncate">
+                <p className="text-[11px] text-[#5B6B60] leading-tight mt-0.5 truncate">
                   Boards, Sensors &amp; Modules
                 </p>
               </div>
-              <ArrowRight className="w-3.5 h-3.5 text-[#647068] group-hover:text-[#0B5D2A] group-hover:translate-x-0.5 transition-all shrink-0" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#5B6B60] group-hover:text-[#0D5C23] group-hover:translate-x-0.5 transition-all shrink-0" />
             </div>
           </button>
         </section>
 
-        {/* 2B. FIND MY KIT IN 3 TAPS TRIGGER STRIP */}
+        {/* 2B. FIND MY KIT IN 3 TAPS — LIGHT SAGE PROMO BANNER */}
         <button
           type="button"
           id="find-my-kit-trigger"
           onClick={() => setKitFinderOpen(true)}
-          className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl bg-[#F6F7F6] hover:bg-[#EEF6F1] border border-[#EAECEB] hover:border-[#0B5D2A]/35 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer group"
+          className="w-full px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl sage-promo-gradient border border-[#CBE3BE] shadow-botanical hover:shadow-botanical-hover flex items-center justify-between gap-3 text-left transition-all cursor-pointer group"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-white border border-[#EAECEB] text-[#0B5D2A] flex items-center justify-center shrink-0">
-              <Compass className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-white border border-[#CBE3BE] text-[#0D5C23] flex items-center justify-center shrink-0 shadow-2xs">
+              <Compass className="w-4.5 h-4.5" />
             </div>
-            <p className="text-xs sm:text-[13px] font-semibold text-[#111613] truncate">
-              Not sure where to start?{' '}
-              <span className="text-[#0B5D2A] font-bold">Find My Kit in 3 Taps</span>
-            </p>
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2 py-0.5 rounded-full bg-[#8EE23E] text-[#0D3B18] text-[9px] font-extrabold uppercase tracking-wider shrink-0">
+                  3 Taps
+                </span>
+                <p className="text-xs sm:text-sm font-bold text-[#111C15] truncate">
+                  Find My Kit
+                </p>
+              </div>
+              <p className="text-[11px] text-[#5B6B60] truncate">
+                Not sure where to start? Match by level, budget &amp; project goal.
+              </p>
+            </div>
           </div>
-          <ArrowRight className="w-3.5 h-3.5 text-[#0B5D2A] group-hover:translate-x-0.5 transition-transform shrink-0" />
+          <span className="h-9 px-3.5 rounded-xl bg-[#0D5C23] group-hover:bg-[#084218] text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 transition-colors">
+            <span className="hidden sm:inline">Start</span>
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+          </span>
         </button>
 
         {/* 3A. PROJECT KITS IMMEDIATELY NEXT */}
@@ -297,7 +314,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           <section id="featured-kits-section" className="space-y-3.5">
             <SectionHeader
               title="Project Kits"
-              actionLabel="View all"
+              subtitle="Complete hardware, tested firmware & Digital Lab"
+              actionLabel="See All"
               onAction={() => navigate('/kits')}
             />
 
@@ -306,13 +324,13 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 {[1, 2, 3, 4].map((i) => (
                   <div
                     key={i}
-                    className="bg-white border border-[#EAECEB] rounded-xl overflow-hidden"
+                    className="bg-white border border-[#E1EAE1] rounded-2xl overflow-hidden shadow-botanical"
                   >
                     <div className="aspect-[4/3] skeleton-shimmer" />
-                    <div className="p-3 space-y-2">
+                    <div className="p-3.5 space-y-2">
                       <div className="h-3.5 w-4/5 skeleton-shimmer rounded" />
                       <div className="h-2.5 w-3/5 skeleton-shimmer rounded" />
-                      <div className="h-8 w-full skeleton-shimmer rounded-lg mt-2" />
+                      <div className="h-9 w-full skeleton-shimmer rounded-xl mt-2" />
                     </div>
                   </div>
                 ))}
@@ -332,7 +350,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           <section id="popular-parts-section" className="space-y-3.5">
             <SectionHeader
               title="Electronic Parts"
-              actionLabel="View all"
+              subtitle="Genuine boards, sensors & modules"
+              actionLabel="See All"
               onAction={() => navigate('/parts')}
             />
 
@@ -341,12 +360,12 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 {[1, 2, 3, 4].map((i) => (
                   <div
                     key={i}
-                    className="bg-white border border-[#EAECEB] rounded-xl overflow-hidden"
+                    className="bg-white border border-[#E1EAE1] rounded-2xl overflow-hidden shadow-botanical"
                   >
                     <div className="aspect-[4/3] skeleton-shimmer" />
-                    <div className="p-3 space-y-2">
+                    <div className="p-3.5 space-y-2">
                       <div className="h-3.5 w-4/5 skeleton-shimmer rounded" />
-                      <div className="h-8 w-full skeleton-shimmer rounded-lg mt-2" />
+                      <div className="h-9 w-full skeleton-shimmer rounded-xl mt-2" />
                     </div>
                   </div>
                 ))}
@@ -367,7 +386,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
         {/* 4. SMART CONDITIONAL CATEGORY STRIP (Hidden when < 3 distinct categories) */}
         {smartQuickFilters.length >= 3 && (
-          <section aria-label="Categories" className="space-y-2.5">
+          <section aria-label="Categories" className="space-y-3">
             <SectionHeader
               title="Browse by Category"
               actionLabel="All Store"
@@ -380,25 +399,30 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                   type="button"
                   onClick={() => navigate(pill.href)}
                   {...getPrefetchHandlers(pill.href)}
-                  className="h-8 px-3 rounded-lg bg-[#F6F7F6] hover:bg-[#EEF6F1] border border-[#EAECEB] hover:border-[#0B5D2A]/35 text-xs font-medium text-[#111613] hover:text-[#0B5D2A] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                  className="h-9 px-3.5 rounded-full bg-white hover:bg-[#E3F4E0] border border-[#E1EAE1] hover:border-[#0D5C23]/35 text-xs font-semibold text-[#111C15] hover:text-[#0D5C23] inline-flex items-center gap-1.5 whitespace-nowrap shadow-[0_2px_8px_-4px_rgba(13,92,35,0.08)] transition-colors cursor-pointer shrink-0"
                 >
                   <span>{pill.label}</span>
-                  <span className="text-[10px] font-mono text-[#647068]">{pill.count}</span>
+                  <span className="text-[10px] font-mono text-[#5B6B60]">{pill.count}</span>
                 </button>
               ))}
             </div>
           </section>
         )}
 
-        {/* 5. SINGLE ULTRA-SLIM HORIZONTAL TRUST STRIP */}
+        {/* 5. COMPACT TRUST MINI-TILES */}
         <section
           aria-label="Store highlights"
-          className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 px-4 rounded-xl bg-[#F6F7F6] border border-[#EAECEB]"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3"
         >
           {TRUST_STRIP.map(({ icon: Icon, label }) => (
-            <div key={label} className="flex items-center justify-center sm:justify-start gap-2">
-              <Icon className="w-4 h-4 text-[#0B5D2A] shrink-0" strokeWidth={1.9} />
-              <span className="text-xs font-semibold text-[#111613] whitespace-nowrap">{label}</span>
+            <div
+              key={label}
+              className="flex items-center justify-center sm:justify-start gap-2.5 py-3 px-3.5 rounded-2xl bg-[#EEF6EC] border border-[#DCEAD8]"
+            >
+              <div className="w-7 h-7 rounded-lg bg-white text-[#0D5C23] flex items-center justify-center shrink-0 shadow-2xs">
+                <Icon className="w-4 h-4" strokeWidth={2} />
+              </div>
+              <span className="text-xs font-bold text-[#111C15] whitespace-nowrap">{label}</span>
             </div>
           ))}
         </section>
@@ -462,24 +486,24 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
       role="dialog"
       aria-modal="true"
       aria-labelledby="find-my-kit-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#082E17]/60 backdrop-blur-xs animate-fade-slide-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#062811]/60 backdrop-blur-xs animate-fade-slide-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-white rounded-2xl border border-[#EAECEB] shadow-2xl overflow-hidden"
+        className="w-full max-w-lg bg-white rounded-2xl border border-[#E1EAE1] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#EAECEB] flex items-center justify-between bg-[#F6F7F6]">
+        <div className="px-5 py-4 border-b border-[#E1EAE1] flex items-center justify-between bg-[#F7FAF6]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#EEF6F1] text-[#0B5D2A] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#E3F4E0] text-[#0D5C23] flex items-center justify-center">
               <Compass className="w-4.5 h-4.5" />
             </div>
             <div>
-              <h2 id="find-my-kit-title" className="text-sm font-bold text-[#111613] leading-none">
+              <h2 id="find-my-kit-title" className="text-sm font-bold text-[#111C15] leading-none">
                 Find My Kit in 3 Taps
               </h2>
-              <p className="text-[11px] text-[#647068] mt-0.5 leading-none">
+              <p className="text-[11px] text-[#5B6B60] mt-0.5 leading-none">
                 {step <= 3 ? `Step ${step} of 3` : 'Your Recommended Kits'}
               </p>
             </div>
@@ -489,7 +513,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 rounded-lg text-[#647068] hover:text-[#111613] hover:bg-white cursor-pointer"
+            className="p-1.5 rounded-xl text-[#5B6B60] hover:text-[#111C15] hover:bg-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -499,8 +523,8 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
         {step === 1 && (
           <div className="p-5 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-[#111613]">Who is this kit for?</h3>
-              <p className="text-xs text-[#647068] mt-0.5">Select the builder&apos;s experience level.</p>
+              <h3 className="text-base font-bold text-[#111C15]">Who is this kit for?</h3>
+              <p className="text-xs text-[#5B6B60] mt-0.5">Select the builder&apos;s experience level.</p>
             </div>
 
             <div className="space-y-2">
@@ -533,16 +557,16 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                   }}
                   className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
                     level === opt.id
-                      ? 'bg-[#EEF6F1] border-[#0B5D2A] text-[#0B5D2A]'
-                      : 'bg-white border-[#EAECEB] hover:border-[#0B5D2A]/40 text-[#111613]'
+                      ? 'bg-[#EEF6EC] border-[#0D5C23] text-[#0D5C23]'
+                      : 'bg-white border-[#E1EAE1] hover:border-[#0D5C23]/40 text-[#111C15]'
                   }`}
                 >
-                  <opt.icon className="w-5 h-5 mt-0.5 text-[#0B5D2A] shrink-0" />
+                  <opt.icon className="w-5 h-5 mt-0.5 text-[#0D5C23] shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold">{opt.title}</p>
-                    <p className="text-[11px] text-[#647068] mt-0.5 leading-snug">{opt.desc}</p>
+                    <p className="text-[11px] text-[#5B6B60] mt-0.5 leading-snug">{opt.desc}</p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#8A948E] mt-1 shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#8A998E] mt-1 shrink-0" />
                 </button>
               ))}
             </div>
@@ -553,8 +577,8 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
         {step === 2 && (
           <div className="p-5 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-[#111613]">What is your budget?</h3>
-              <p className="text-xs text-[#647068] mt-0.5">All kits include pre-tested parts and free code.</p>
+              <h3 className="text-base font-bold text-[#111C15]">What is your budget?</h3>
+              <p className="text-xs text-[#5B6B60] mt-0.5">All kits include pre-tested parts and free code.</p>
             </div>
 
             <div className="space-y-2">
@@ -584,15 +608,15 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                   }}
                   className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                     budget === opt.id
-                      ? 'bg-[#EEF6F1] border-[#0B5D2A] text-[#0B5D2A]'
-                      : 'bg-white border-[#EAECEB] hover:border-[#0B5D2A]/40 text-[#111613]'
+                      ? 'bg-[#EEF6EC] border-[#0D5C23] text-[#0D5C23]'
+                      : 'bg-white border-[#E1EAE1] hover:border-[#0D5C23]/40 text-[#111C15]'
                   }`}
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold">{opt.title}</p>
-                    <p className="text-[11px] text-[#647068] mt-0.5">{opt.desc}</p>
+                    <p className="text-[11px] text-[#5B6B60] mt-0.5">{opt.desc}</p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#8A948E] shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#8A998E] shrink-0" />
                 </button>
               ))}
             </div>
@@ -601,7 +625,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="text-xs font-semibold text-[#647068] hover:text-[#111613] cursor-pointer"
+                className="text-xs font-semibold text-[#5B6B60] hover:text-[#111C15] cursor-pointer"
               >
                 ← Back to Level
               </button>
@@ -613,8 +637,8 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
         {step === 3 && (
           <div className="p-5 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-[#111613]">What do you want to build?</h3>
-              <p className="text-xs text-[#647068] mt-0.5">Pick the project theme or school topic.</p>
+              <h3 className="text-base font-bold text-[#111C15]">What do you want to build?</h3>
+              <p className="text-xs text-[#5B6B60] mt-0.5">Pick the project theme or school topic.</p>
             </div>
 
             <div className="space-y-2">
@@ -644,15 +668,15 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                   }}
                   className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                     goal === opt.id
-                      ? 'bg-[#EEF6F1] border-[#0B5D2A] text-[#0B5D2A]'
-                      : 'bg-white border-[#EAECEB] hover:border-[#0B5D2A]/40 text-[#111613]'
+                      ? 'bg-[#EEF6EC] border-[#0D5C23] text-[#0D5C23]'
+                      : 'bg-white border-[#E1EAE1] hover:border-[#0D5C23]/40 text-[#111C15]'
                   }`}
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold">{opt.title}</p>
-                    <p className="text-[11px] text-[#647068] mt-0.5">{opt.desc}</p>
+                    <p className="text-[11px] text-[#5B6B60] mt-0.5">{opt.desc}</p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#8A948E] shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#8A998E] shrink-0" />
                 </button>
               ))}
             </div>
@@ -661,7 +685,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="text-xs font-semibold text-[#647068] hover:text-[#111613] cursor-pointer"
+                className="text-xs font-semibold text-[#5B6B60] hover:text-[#111C15] cursor-pointer"
               >
                 ← Back to Budget
               </button>
@@ -674,18 +698,18 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
           <div className="p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-[#111613] flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[#0B5D2A]" />
+                <h3 className="text-base font-bold text-[#111C15] flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#0D5C23]" />
                   Best Match for You
                 </h3>
-                <p className="text-[11px] text-[#647068] mt-0.5">
+                <p className="text-[11px] text-[#5B6B60] mt-0.5">
                   {level.toUpperCase()} · {budget === 'any' ? 'ALL BUDGETS' : budget.toUpperCase()} · {goal.toUpperCase()}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B5D2A] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D5C23] hover:underline cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Restart
@@ -703,30 +727,30 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                   return (
                     <div
                       key={kit.id}
-                      className="p-3.5 rounded-xl border border-[#EAECEB] bg-[#F6F7F6] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                      className="p-3.5 rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {kit.image ? (
                           <img
                             src={kit.image}
                             alt={kit.title}
-                            className="w-14 h-14 rounded-lg object-cover bg-white border border-[#EAECEB] shrink-0"
+                            className="w-14 h-14 rounded-xl object-cover bg-white border border-[#E1EAE1] shrink-0"
                             referrerPolicy="no-referrer"
                           />
                         ) : (
-                          <div className="w-14 h-14 rounded-lg bg-white border border-[#EAECEB] flex items-center justify-center font-bold text-xs text-[#0B5D2A] shrink-0">
+                          <div className="w-14 h-14 rounded-xl bg-white border border-[#E1EAE1] flex items-center justify-center font-bold text-xs text-[#0D5C23] shrink-0">
                             KIT
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#111613] leading-snug line-clamp-1">
+                          <p className="text-xs font-bold text-[#111C15] leading-snug line-clamp-1">
                             {kit.title}
                           </p>
-                          <p className="text-[11px] text-[#647068] mt-0.5 line-clamp-1">
+                          <p className="text-[11px] text-[#5B6B60] mt-0.5 line-clamp-1">
                             {kit.shortDescription || kit.category || 'Hardware + Code + Lab'}
                           </p>
                           {safePrice !== undefined && (
-                            <p className="text-xs font-mono font-bold text-[#0B5D2A] mt-1 tabular-nums">
+                            <p className="text-xs font-mono font-bold text-[#0E6624] mt-1 tabular-nums">
                               ₹{safePrice.toLocaleString('en-IN')}
                             </p>
                           )}
@@ -740,7 +764,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                             onClose();
                             navigate(detailPath);
                           }}
-                          className="flex-1 sm:flex-none h-8 px-3 rounded-lg border border-[#EAECEB] bg-white text-xs font-semibold text-[#111613] hover:border-[#0B5D2A]/40 transition-colors cursor-pointer"
+                          className="flex-1 sm:flex-none h-8 px-3 rounded-xl border border-[#E1EAE1] bg-white text-xs font-semibold text-[#111C15] hover:border-[#0D5C23]/40 transition-colors cursor-pointer"
                         >
                           View Kit →
                         </button>
@@ -748,7 +772,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                           <button
                             type="button"
                             onClick={() => handleAdd(kit)}
-                            className="flex-1 sm:flex-none h-8 px-3 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                            className="flex-1 sm:flex-none h-8 px-3 rounded-xl bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                           >
                             {isAdded ? (
                               <>
@@ -769,9 +793,9 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                 })}
               </div>
             ) : (
-              <div className="p-6 text-center space-y-2 bg-[#F6F7F6] rounded-xl border border-[#EAECEB]">
-                <p className="text-xs font-semibold text-[#111613]">No exact match found.</p>
-                <p className="text-[11px] text-[#647068]">
+              <div className="p-6 text-center space-y-2 bg-[#F7FAF6] rounded-xl border border-[#E1EAE1]">
+                <p className="text-xs font-semibold text-[#111C15]">No exact match found.</p>
+                <p className="text-[11px] text-[#5B6B60]">
                   Browse our full list of Project Kits or try another combination.
                 </p>
                 <button
@@ -780,7 +804,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                     onClose();
                     navigate('/kits');
                   }}
-                  className="px-4 py-2 bg-[#0B5D2A] text-white text-xs font-bold rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
                 >
                   Browse All Kits
                 </button>

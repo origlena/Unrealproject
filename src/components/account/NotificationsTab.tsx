@@ -83,17 +83,17 @@ export const NotificationsTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-[#EAECEB] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white border border-[#E1EAE1] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-[#111613] flex items-center gap-2">
+          <h2 className="text-base sm:text-lg font-bold text-[#111C15] flex items-center gap-2">
             <span>Notifications</span>
             {unreadCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-[#0B5D2A] text-white text-[10px] font-mono font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-[#0D5C23] text-white text-[10px] font-mono font-bold">
                 {unreadCount} new
               </span>
             )}
           </h2>
-          <p className="text-xs text-[#647068] mt-0.5">
+          <p className="text-xs text-[#5B6B60] mt-0.5">
             Real-time order confirmations, UPI status, shipping updates, and kit alerts.
           </p>
         </div>
@@ -103,9 +103,9 @@ export const NotificationsTab: React.FC = () => {
             <button
               type="button"
               onClick={() => void handleEnableBrowserAlerts()}
-              className="h-8 px-3 rounded-lg border border-[#EAECEB] hover:border-[#0B5D2A]/40 bg-[#F6F7F6] text-[#111613] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-8 px-3 rounded-lg border border-[#E1EAE1] hover:border-[#0D5C23]/40 bg-[#F7FAF6] text-[#111C15] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <BellRing className="w-3.5 h-3.5 text-[#0B5D2A]" />
+              <BellRing className="w-3.5 h-3.5 text-[#0D5C23]" />
               <span>Enable Browser Alerts</span>
             </button>
           )}
@@ -113,7 +113,7 @@ export const NotificationsTab: React.FC = () => {
             <button
               type="button"
               onClick={() => void markAllRead()}
-              className="h-8 px-3 rounded-lg bg-[#EEF6F1] hover:bg-[#DCE9E1] text-[#0B5D2A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-8 px-3 rounded-lg bg-[#EEF6EC] hover:bg-[#DCE9E1] text-[#0D5C23] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <CheckCheck className="w-3.5 h-3.5" />
               <span>Mark all read</span>
@@ -137,8 +137,8 @@ export const NotificationsTab: React.FC = () => {
               onClick={() => setFilter(pill.id)}
               className={`h-8 px-3.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
-                  : 'bg-white text-[#5A655E] border-[#EAECEB] hover:border-[#0B5D2A]/40'
+                  ? 'bg-[#0D5C23] text-white border-[#0D5C23]'
+                  : 'bg-white text-[#5B6B60] border-[#E1EAE1] hover:border-[#0D5C23]/40'
               }`}
             >
               {pill.label}
@@ -148,19 +148,19 @@ export const NotificationsTab: React.FC = () => {
       </div>
 
       {/* List */}
-      <div className="bg-white border border-[#EAECEB] rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#E1EAE1] rounded-xl overflow-hidden">
         {loading && notifications.length === 0 ? (
-          <div className="p-10 flex flex-col items-center justify-center gap-2 text-[#647068]">
-            <Loader2 className="w-5 h-5 animate-spin text-[#0B5D2A]" />
+          <div className="p-10 flex flex-col items-center justify-center gap-2 text-[#5B6B60]">
+            <Loader2 className="w-5 h-5 animate-spin text-[#0D5C23]" />
             <span className="text-xs font-medium">Loading notifications…</span>
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-10 text-center space-y-2">
-            <div className="w-10 h-10 rounded-full bg-[#F6F7F6] text-[#8A948E] mx-auto flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-[#F7FAF6] text-[#8A998E] mx-auto flex items-center justify-center">
               <Bell className="w-5 h-5" />
             </div>
-            <p className="text-sm font-bold text-[#111613]">You&apos;re all caught up</p>
-            <p className="text-xs text-[#647068]">
+            <p className="text-sm font-bold text-[#111C15]">You&apos;re all caught up</p>
+            <p className="text-xs text-[#5B6B60]">
               {filter === 'all'
                 ? 'Order updates, dispatch tracking, and announcements will appear here live.'
                 : 'No notifications match this filter.'}
@@ -174,7 +174,7 @@ export const NotificationsTab: React.FC = () => {
                 <li
                   key={n.id}
                   className={`flex items-start gap-3 p-4 transition-colors ${
-                    n.isRead ? 'bg-white' : 'bg-[#EEF6F1]/45'
+                    n.isRead ? 'bg-white' : 'bg-[#EEF6EC]/45'
                   }`}
                 >
                   <button
@@ -187,27 +187,27 @@ export const NotificationsTab: React.FC = () => {
                   >
                     <div
                       className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                        n.isRead ? 'bg-[#F6F7F6] text-[#5A655E]' : 'bg-[#0B5D2A] text-white'
+                        n.isRead ? 'bg-[#F7FAF6] text-[#5B6B60]' : 'bg-[#0D5C23] text-white'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs sm:text-sm font-bold text-[#111613] leading-snug">
+                        <p className="text-xs sm:text-sm font-bold text-[#111C15] leading-snug">
                           {n.title}
                         </p>
-                        <span className="text-[10px] font-mono text-[#8A948E] shrink-0">
+                        <span className="text-[10px] font-mono text-[#8A998E] shrink-0">
                           {formatRelativeTime(n.createdAt)}
                         </span>
                       </div>
-                      <p className="text-xs text-[#5A655E] mt-0.5 leading-relaxed">{n.body}</p>
+                      <p className="text-xs text-[#5B6B60] mt-0.5 leading-relaxed">{n.body}</p>
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => void removeNotification(n.id)}
-                    className="p-1.5 rounded-lg text-[#8A948E] hover:text-[#DC2626] hover:bg-[#FEE2E2]/60 transition-colors cursor-pointer shrink-0"
+                    className="p-1.5 rounded-lg text-[#8A998E] hover:text-[#DC2626] hover:bg-[#FDE6E6]/60 transition-colors cursor-pointer shrink-0"
                     aria-label="Delete notification"
                     title="Delete"
                   >

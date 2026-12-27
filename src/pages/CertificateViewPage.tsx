@@ -131,29 +131,29 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F7F6] py-5 sm:py-8 px-3 sm:px-6 lg:px-8 print:p-0 print:bg-white print:min-h-0">
+    <div className="min-h-screen bg-[#F7FAF6] py-5 sm:py-8 px-3 sm:px-6 lg:px-8 print:p-0 print:bg-white print:min-h-0">
       <div className="max-w-[1160px] mx-auto space-y-5 print:max-w-none print:space-y-0">
         {/* Top Navigation & Action Controls (Hidden in Print) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-white border border-[#E2E8E4] rounded-xl print:hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-white border border-[#E1EAE1] rounded-xl print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate('/account')}
-              className="p-2 border border-[#E2E8E4] hover:border-[#C8C8C0] hover:bg-[#F5F7F6] rounded-lg text-[#111814] transition-colors cursor-pointer shrink-0"
+              className="p-2 border border-[#E1EAE1] hover:border-[#C8C8C0] hover:bg-[#F7FAF6] rounded-lg text-[#111C15] transition-colors cursor-pointer shrink-0"
               title="Back to Account"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#111814] flex items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#111C15] flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#059669]" />
                 <ShieldCheck className="w-3.5 h-3.5 text-[#059669]" />
                 Verified STEM Credential
               </span>
-              <h2 className="text-sm font-bold text-[#111814] truncate">
+              <h2 className="text-sm font-bold text-[#111C15] truncate">
                 {certificate.projectNameSnapshot}
               </h2>
-              <p className="text-[11px] font-mono text-[#5A655E]">
+              <p className="text-[11px] font-mono text-[#5B6B60]">
                 {certificate.certificateId}
               </p>
             </div>
@@ -163,7 +163,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E2E8E4] hover:border-[#C8C8C0] bg-white hover:bg-[#F5F7F6] text-[#111814] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E1EAE1] hover:border-[#C8C8C0] bg-white hover:bg-[#F7FAF6] text-[#111C15] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
               {copiedLink ? (
                 <>
@@ -172,7 +172,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5 text-[#5A655E]" />
+                  <Copy className="w-3.5 h-3.5 text-[#5B6B60]" />
                   <span>Copy Verify Link</span>
                 </>
               )}
@@ -181,9 +181,9 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
             <button
               type="button"
               onClick={() => navigate(`/verify-certificate/${certificate.certificateId}`)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E2E8E4] hover:border-[#C8C8C0] bg-[#EDF1EE] hover:bg-[#EAEAE5] text-[#111814] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E1EAE1] hover:border-[#C8C8C0] bg-[#EEF4EE] hover:bg-[#EAEAE5] text-[#111C15] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-[#5A655E]" />
+              <ExternalLink className="w-3.5 h-3.5 text-[#5B6B60]" />
               <span>Public Verification</span>
             </button>
 
@@ -191,7 +191,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
               type="button"
               disabled={downloadingPdf}
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
               {downloadingPdf ? (
                 <>
@@ -209,7 +209,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print</span>
@@ -218,7 +218,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
         </div>
 
         {/* Responsive Scaled A4 Landscape Certificate Display */}
-        <div className="certificate-print-wrapper bg-white border border-[#E2E8E4] rounded-xl p-2 sm:p-5 print:border-none print:rounded-none print:p-0 print:bg-white">
+        <div className="certificate-print-wrapper bg-white border border-[#E1EAE1] rounded-xl p-2 sm:p-5 print:border-none print:rounded-none print:p-0 print:bg-white">
           <ScaledCertificatePreview>
             <CertificateTemplate
               elementId={certElementId}

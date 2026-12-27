@@ -1,6 +1,6 @@
 # CraftoLearn
 
-> CraftoLearn (https://www.craftolearn.in) by Origlena Labs is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, genuine Arduino/ESP32/sensor spare parts, step-by-step interactive Digital Lab guides, and verified STEM certificates.
+> CraftoLearn (https://www.craftolearn.in) by Origlena is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, genuine Arduino/ESP32/sensor spare parts, step-by-step interactive Digital Lab guides, and verified STEM certificates.
 
 ## Storefront Architecture
 

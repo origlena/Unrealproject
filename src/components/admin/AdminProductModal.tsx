@@ -454,13 +454,13 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         </div>
 
         {/* Store Section Switcher (Dual Storefront Routing) */}
-        <div className="p-4 bg-[#E8F5EC]/60 border border-[#0B5D2A]/20 rounded-2xl space-y-3">
+        <div className="p-4 bg-[#E3F4E0]/60 border border-[#0D5C23]/20 rounded-2xl space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <span className="text-xs font-extrabold text-[#111814] block">
+              <span className="text-xs font-extrabold text-[#111C15] block">
                 Storefront Placement (Store Section)
               </span>
-              <span className="text-[11px] text-[#5A655E]">
+              <span className="text-[11px] text-[#5B6B60]">
                 Choose whether this item appears in Spare Parts &amp; Components (/parts) or Project Kits (/kits).
               </span>
             </div>
@@ -479,14 +479,14 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
               }
               className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 (formData.productType || 'part') === 'part'
-                  ? 'bg-[#0B5D2A] text-white border-[#0B5D2A] shadow-xs'
-                  : 'bg-white text-[#111814] border-[#E2E8E4] hover:border-[#0B5D2A]/40'
+                  ? 'bg-[#0D5C23] text-white border-[#0D5C23] shadow-xs'
+                  : 'bg-white text-[#111C15] border-[#E1EAE1] hover:border-[#0D5C23]/40'
               }`}
             >
               <p className="text-xs font-extrabold">Spare Part / Component (part)</p>
               <p
                 className={`text-[11px] mt-0.5 ${
-                  (formData.productType || 'part') === 'part' ? 'text-[#D1FAE5]' : 'text-[#5A655E]'
+                  (formData.productType || 'part') === 'part' ? 'text-[#D1FAE5]' : 'text-[#5B6B60]'
                 }`}
               >
                 Sensors, boards, wires &amp; modules with quick cart steppers
@@ -498,14 +498,14 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
               onClick={() => setFormData((prev) => ({ ...prev, productType: 'kit' }))}
               className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 formData.productType === 'kit'
-                  ? 'bg-[#0B5D2A] text-white border-[#0B5D2A] shadow-xs'
-                  : 'bg-white text-[#111814] border-[#E2E8E4] hover:border-[#0B5D2A]/40'
+                  ? 'bg-[#0D5C23] text-white border-[#0D5C23] shadow-xs'
+                  : 'bg-white text-[#111C15] border-[#E1EAE1] hover:border-[#0D5C23]/40'
               }`}
             >
               <p className="text-xs font-extrabold">Full Project Kit with Code &amp; Lab (kit)</p>
               <p
                 className={`text-[11px] mt-0.5 ${
-                  formData.productType === 'kit' ? 'text-[#D1FAE5]' : 'text-[#5A655E]'
+                  formData.productType === 'kit' ? 'text-[#D1FAE5]' : 'text-[#5B6B60]'
                 }`}
               >
                 Featured in /kits with Code + Lab Included badge
@@ -517,7 +517,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
           {formData.productType === 'kit' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block text-[11px] font-bold text-[#111814] mb-1">
+                <label className="block text-[11px] font-bold text-[#111C15] mb-1">
                   Linked Project (Optional)
                 </label>
                 <select
@@ -531,7 +531,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                       linkedProjectSlug: proj?.slug || prev.linkedProjectSlug || '',
                     }));
                   }}
-                  className="w-full px-3 py-2 text-xs border border-[#E2E8E4] rounded-xl bg-white text-[#111814] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] cursor-pointer"
+                  className="w-full px-3 py-2 text-xs border border-[#E1EAE1] rounded-xl bg-white text-[#111C15] focus:outline-hidden focus:ring-2 focus:ring-[#0D5C23] cursor-pointer"
                 >
                   <option value="">None (Standalone kit)</option>
                   {projects.map((proj) => (
@@ -543,7 +543,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#111814] mb-1">
+                <label className="block text-[11px] font-bold text-[#111C15] mb-1">
                   Linked Digital Lab Slug
                 </label>
                 <input
@@ -553,7 +553,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                     setFormData((prev) => ({ ...prev, linkedProjectSlug: e.target.value }))
                   }
                   placeholder="e.g. esp32-smart-irrigation-kit"
-                  className="w-full px-3 py-2 text-xs font-mono border border-[#E2E8E4] rounded-xl bg-white text-[#111814] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A]"
+                  className="w-full px-3 py-2 text-xs font-mono border border-[#E1EAE1] rounded-xl bg-white text-[#111C15] focus:outline-hidden focus:ring-2 focus:ring-[#0D5C23]"
                 />
               </div>
             </div>
@@ -655,7 +655,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
               <button
                 type="button"
                 onClick={addSpecChip}
-                className="px-3.5 py-2 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold rounded-xl cursor-pointer"
+                className="px-3.5 py-2 bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold rounded-xl cursor-pointer"
               >
                 Add Spec
               </button>
@@ -665,13 +665,13 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                 {formData.specs.map((spec, idx) => (
                   <span
                     key={`${spec}-${idx}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EDF1EE] text-[#111814] font-mono text-[11px] font-semibold rounded-lg"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EEF4EE] text-[#111C15] font-mono text-[11px] font-semibold rounded-lg"
                   >
                     <span>{spec}</span>
                     <button
                       type="button"
                       onClick={() => removeSpecChip(idx)}
-                      className="text-[#5A655E] hover:text-[#DC2626] cursor-pointer"
+                      className="text-[#5B6B60] hover:text-[#DC2626] cursor-pointer"
                     >
                       ×
                     </button>
@@ -753,7 +753,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         </div>
 
         {/* Section 3: Direct File Upload & Media Gallery (catalog-media pipeline) */}
-        <div className="p-4 bg-white border border-[#EAECEB] rounded-2xl">
+        <div className="p-4 bg-white border border-[#E1EAE1] rounded-2xl">
           <ImageUploader
             folder={formData.productType === 'kit' ? 'kits' : 'products'}
             images={formData.images || []}

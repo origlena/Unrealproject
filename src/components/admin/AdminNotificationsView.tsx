@@ -82,33 +82,33 @@ export const AdminNotificationsView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-[#EAECEB] rounded-xl p-5 flex items-center justify-between gap-3">
+      <div className="bg-white border border-[#E1EAE1] rounded-xl p-5 flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#111613] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#111C15] tracking-tight">
             Notifications &amp; Broadcasts
           </h1>
-          <p className="text-xs text-[#647068] mt-0.5">
+          <p className="text-xs text-[#5B6B60] mt-0.5">
             Send real-time in-app alerts to all makers or a specific customer email, and audit recent system events.
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadRecent()}
-          className="h-9 w-9 rounded-lg border border-[#EAECEB] bg-[#F6F7F6] hover:bg-[#EEF6F1] text-[#111613] flex items-center justify-center cursor-pointer"
+          className="h-9 w-9 rounded-lg border border-[#E1EAE1] bg-[#F7FAF6] hover:bg-[#EEF6EC] text-[#111C15] flex items-center justify-center cursor-pointer"
           title="Refresh log"
         >
-          <RefreshCw className={`w-4 h-4 ${loadingLog ? 'animate-spin text-[#0B5D2A]' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loadingLog ? 'animate-spin text-[#0D5C23]' : ''}`} />
         </button>
       </div>
 
       {/* Broadcast Form */}
       <form
         onSubmit={handleBroadcast}
-        className="bg-white border border-[#EAECEB] rounded-xl p-5 space-y-4"
+        className="bg-white border border-[#E1EAE1] rounded-xl p-5 space-y-4"
       >
         <div className="flex items-center gap-2">
-          <Send className="w-4 h-4 text-[#0B5D2A]" />
-          <h2 className="text-sm font-bold text-[#111613]">Send New Notification</h2>
+          <Send className="w-4 h-4 text-[#0D5C23]" />
+          <h2 className="text-sm font-bold text-[#111C15]">Send New Notification</h2>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -117,8 +117,8 @@ export const AdminNotificationsView: React.FC = () => {
             onClick={() => setTarget('all')}
             className={`h-9 px-3.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer ${
               target === 'all'
-                ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
-                : 'bg-white text-[#5A655E] border-[#EAECEB] hover:border-[#0B5D2A]/40'
+                ? 'bg-[#0D5C23] text-white border-[#0D5C23]'
+                : 'bg-white text-[#5B6B60] border-[#E1EAE1] hover:border-[#0D5C23]/40'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -129,8 +129,8 @@ export const AdminNotificationsView: React.FC = () => {
             onClick={() => setTarget('user')}
             className={`h-9 px-3.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer ${
               target === 'user'
-                ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
-                : 'bg-white text-[#5A655E] border-[#EAECEB] hover:border-[#0B5D2A]/40'
+                ? 'bg-[#0D5C23] text-white border-[#0D5C23]'
+                : 'bg-white text-[#5B6B60] border-[#E1EAE1] hover:border-[#0D5C23]/40'
             }`}
           >
             <User className="w-3.5 h-3.5" />
@@ -141,23 +141,23 @@ export const AdminNotificationsView: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {target === 'user' && (
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-[#111613] mb-1">Recipient Email</label>
+              <label className="block text-xs font-bold text-[#111C15] mb-1">Recipient Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@example.com"
-                className="w-full h-10 px-3 rounded-lg border border-[#EAECEB] text-xs text-[#111613] focus:outline-none focus:border-[#0B5D2A]"
+                className="w-full h-10 px-3 rounded-lg border border-[#E1EAE1] text-xs text-[#111C15] focus:outline-none focus:border-[#0D5C23]"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-[#111613] mb-1">Type</label>
+            <label className="block text-xs font-bold text-[#111C15] mb-1">Type</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value as NotificationType)}
-              className="w-full h-10 px-3 rounded-lg border border-[#EAECEB] text-xs text-[#111613] bg-white focus:outline-none focus:border-[#0B5D2A]"
+              className="w-full h-10 px-3 rounded-lg border border-[#E1EAE1] text-xs text-[#111C15] bg-white focus:outline-none focus:border-[#0D5C23]"
             >
               <option value="promo">Promo / Announcement</option>
               <option value="order">Order Update</option>
@@ -168,41 +168,41 @@ export const AdminNotificationsView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#111613] mb-1">Action URL (Optional)</label>
+            <label className="block text-xs font-bold text-[#111C15] mb-1">Action URL (Optional)</label>
             <input
               type="text"
               value={actionUrl}
               onChange={(e) => setActionUrl(e.target.value)}
               placeholder="/kits or /orders/..."
-              className="w-full h-10 px-3 rounded-lg border border-[#EAECEB] text-xs font-mono text-[#111613] focus:outline-none focus:border-[#0B5D2A]"
+              className="w-full h-10 px-3 rounded-lg border border-[#E1EAE1] text-xs font-mono text-[#111C15] focus:outline-none focus:border-[#0D5C23]"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-[#111613] mb-1">Title</label>
+            <label className="block text-xs font-bold text-[#111C15] mb-1">Title</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Weekend Lab Drop: ESP32 Smart Car Kits Restocked"
-              className="w-full h-10 px-3 rounded-lg border border-[#EAECEB] text-xs font-semibold text-[#111613] focus:outline-none focus:border-[#0B5D2A]"
+              className="w-full h-10 px-3 rounded-lg border border-[#E1EAE1] text-xs font-semibold text-[#111C15] focus:outline-none focus:border-[#0D5C23]"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-[#111613] mb-1">Message Body</label>
+            <label className="block text-xs font-bold text-[#111C15] mb-1">Message Body</label>
             <textarea
               rows={3}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Short, clear announcement shown inside the notification bell and live toast..."
-              className="w-full p-3 rounded-lg border border-[#EAECEB] text-xs text-[#111613] focus:outline-none focus:border-[#0B5D2A]"
+              className="w-full p-3 rounded-lg border border-[#E1EAE1] text-xs text-[#111C15] focus:outline-none focus:border-[#0D5C23]"
             />
           </div>
         </div>
 
         {successMsg && (
-          <p className="text-xs font-semibold text-[#0B5D2A] flex items-center gap-1.5">
+          <p className="text-xs font-semibold text-[#0D5C23] flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
           </p>
@@ -218,7 +218,7 @@ export const AdminNotificationsView: React.FC = () => {
           <button
             type="submit"
             disabled={sending}
-            className="h-10 px-5 rounded-lg bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+            className="h-10 px-5 rounded-lg bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             <span>{target === 'all' ? 'Send Broadcast' : 'Send to User'}</span>
@@ -227,31 +227,31 @@ export const AdminNotificationsView: React.FC = () => {
       </form>
 
       {/* Recent Sent Log */}
-      <div className="bg-white border border-[#EAECEB] rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#EAECEB] flex items-center gap-2">
-          <Bell className="w-4 h-4 text-[#0B5D2A]" />
-          <h2 className="text-sm font-bold text-[#111613]">Recent Notifications Log</h2>
-          <span className="text-[11px] font-mono text-[#647068]">({recent.length})</span>
+      <div className="bg-white border border-[#E1EAE1] rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#E1EAE1] flex items-center gap-2">
+          <Bell className="w-4 h-4 text-[#0D5C23]" />
+          <h2 className="text-sm font-bold text-[#111C15]">Recent Notifications Log</h2>
+          <span className="text-[11px] font-mono text-[#5B6B60]">({recent.length})</span>
         </div>
 
         {loadingLog && recent.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#647068]">Loading log…</div>
+          <div className="p-8 text-center text-xs text-[#5B6B60]">Loading log…</div>
         ) : recent.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#647068]">No notifications recorded yet.</div>
+          <div className="p-8 text-center text-xs text-[#5B6B60]">No notifications recorded yet.</div>
         ) : (
           <div className="divide-y divide-[#F2F4F3] max-h-96 overflow-y-auto">
             {recent.map((n) => (
               <div key={n.id} className="px-5 py-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded bg-[#F6F7F6] border border-[#EAECEB] text-[10px] font-bold uppercase text-[#5A655E]">
+                    <span className="px-2 py-0.5 rounded bg-[#F7FAF6] border border-[#E1EAE1] text-[10px] font-bold uppercase text-[#5B6B60]">
                       {n.type}
                     </span>
-                    <span className="text-xs font-bold text-[#111613] truncate">{n.title}</span>
+                    <span className="text-xs font-bold text-[#111C15] truncate">{n.title}</span>
                   </div>
-                  <p className="text-[11px] text-[#5A655E] mt-0.5 line-clamp-2">{n.body}</p>
+                  <p className="text-[11px] text-[#5B6B60] mt-0.5 line-clamp-2">{n.body}</p>
                 </div>
-                <span className="text-[10px] font-mono text-[#8A948E] shrink-0">
+                <span className="text-[10px] font-mono text-[#8A998E] shrink-0">
                   {new Date(n.createdAt).toLocaleDateString('en-IN', {
                     day: 'numeric',
                     month: 'short',

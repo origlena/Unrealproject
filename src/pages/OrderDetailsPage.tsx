@@ -75,10 +75,10 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
 
   if (loading) {
     return (
-      <div className="bg-[#F5F7F6] min-h-screen py-10 px-4">
+      <div className="bg-[#F7FAF6] min-h-screen py-10 px-4">
         <div className="max-w-4xl mx-auto space-y-5 animate-pulse">
-          <div className="h-5 w-32 bg-[#EDF1EE] rounded-lg" />
-          <div className="h-72 bg-white rounded-2xl border border-[#E2E8E4]" />
+          <div className="h-5 w-32 bg-[#EEF4EE] rounded-lg" />
+          <div className="h-72 bg-white rounded-2xl border border-[#E1EAE1]" />
         </div>
       </div>
     );
@@ -86,7 +86,7 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
 
   if (error || !order) {
     return (
-      <div className="bg-[#F5F7F6] min-h-screen py-16 px-4">
+      <div className="bg-[#F7FAF6] min-h-screen py-16 px-4">
         <div className="max-w-3xl mx-auto">
           <EmptyState
             title="Order Not Found"
@@ -146,22 +146,22 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
   const whatsappHelp = getWhatsAppHref(`Hi CraftoLearn! I need help with Order ${displayRef}.`);
 
   const statusBadge = isDelivered
-    ? { label: 'Delivered', className: 'bg-[#E8F5EC] text-[#0B5D2A]' }
+    ? { label: 'Delivered', className: 'bg-[#E2F7D6] text-[#15803D]' }
     : isShipped
     ? { label: 'Shipped', className: 'bg-[#DBEAFE] text-[#1D4ED8]' }
     : order.orderStatus === 'cancelled'
-    ? { label: 'Cancelled', className: 'bg-[#FEE2E2] text-[#DC2626]' }
+    ? { label: 'Cancelled', className: 'bg-[#FDE6E6] text-[#C81E1E]' }
     : { label: 'Processing', className: 'bg-[#FEF3C7] text-[#B45309]' };
 
   return (
-    <div className="bg-[#F5F7F6] min-h-screen py-6 sm:py-10 px-4 sm:px-6 print:bg-white print:p-0">
+    <div className="bg-[#F7FAF6] min-h-screen py-6 sm:py-10 px-4 sm:px-6 print:bg-white print:p-0">
       <div className="max-w-4xl mx-auto space-y-5">
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           <button
             type="button"
             onClick={() => navigate('/account?tab=orders')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5A655E] hover:text-[#0B5D2A] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5B6B60] hover:text-[#0D5C23] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to My Orders
@@ -170,19 +170,19 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
           <button
             type="button"
             onClick={() => window.print()}
-            className="h-9 px-4 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-4 bg-[#0D5C23] hover:bg-[#084218] text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Print Receipt</span>
           </button>
         </div>
 
-        {/* Vertical #0B5D2A Order Timeline (Screen only) */}
-        <div className="bg-white border border-[#E2E8E4] rounded-2xl p-5 sm:p-6 space-y-4 print:hidden">
+        {/* Vertical #0D5C23 Order Timeline (Screen only) */}
+        <div className="bg-white border border-[#E1EAE1] rounded-2xl shadow-botanical p-5 sm:p-6 space-y-4 print:hidden">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="w-1 h-5 rounded-full bg-[#0B5D2A]" />
-              <h2 className="text-base font-extrabold text-[#111814]">Order Progress</h2>
+              <span aria-hidden="true" className="w-1 h-5 rounded-full bg-[#0D5C23]" />
+              <h2 className="text-base font-extrabold text-[#111C15]">Order Progress</h2>
             </div>
             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusBadge.className}`}>
               {statusBadge.label}
@@ -198,22 +198,22 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                     <span
                       aria-hidden="true"
                       className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${
-                        step.done ? 'bg-[#0B5D2A]' : 'bg-[#E2E8E4]'
+                        step.done ? 'bg-[#0D5C23]' : 'bg-[#E1EAE1]'
                       }`}
                     />
                   )}
                   <div className="relative z-10 shrink-0 mt-0.5">
                     {step.done ? (
-                      <CheckCircle2 className="w-6 h-6 text-[#0B5D2A] fill-[#E8F5EC]" />
+                      <CheckCircle2 className="w-6 h-6 text-[#0D5C23] fill-[#E3F4E0]" />
                     ) : (
-                      <Circle className="w-6 h-6 text-[#CBD5CF] fill-white" />
+                      <Circle className="w-6 h-6 text-[#CBD8CC] fill-white" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
-                    <span className={`text-sm font-bold ${step.done ? 'text-[#111814]' : 'text-[#8A948E]'}`}>
+                    <span className={`text-sm font-bold ${step.done ? 'text-[#111C15]' : 'text-[#8A998E]'}`}>
                       {step.label}
                     </span>
-                    <span className="text-[11px] font-medium text-[#5A655E] shrink-0">
+                    <span className="text-[11px] font-medium text-[#5B6B60] shrink-0">
                       {step.time}
                     </span>
                   </div>
@@ -227,7 +227,7 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
             <button
               type="button"
               onClick={() => navigate(`/track-order/${displayRef}`)}
-              className="h-11 px-4 rounded-xl bg-[#E8F5EC] hover:bg-[#D5EEDD] text-[#0B5D2A] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="h-11 px-4 rounded-xl bg-[#E3F4E0] hover:bg-[#D7F0CE] text-[#0D5C23] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Truck className="w-4 h-4" />
               <span>Track Order</span>
@@ -237,7 +237,7 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                 href={whatsappHelp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-11 px-4 rounded-xl bg-[#E8F5EC] hover:bg-[#D5EEDD] text-[#0B5D2A] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="h-11 px-4 rounded-xl bg-[#E3F4E0] hover:bg-[#D7F0CE] text-[#0D5C23] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Need Help?</span>
@@ -246,7 +246,7 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
               <button
                 type="button"
                 onClick={() => navigate('/contact')}
-                className="h-11 px-4 rounded-xl bg-[#E8F5EC] hover:bg-[#D5EEDD] text-[#0B5D2A] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="h-11 px-4 rounded-xl bg-[#E3F4E0] hover:bg-[#D7F0CE] text-[#0D5C23] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Need Help?</span>
@@ -256,54 +256,54 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
         </div>
 
         {/* Printable Receipt Container */}
-        <div className="bg-white border border-[#E2E8E4] rounded-2xl p-5 sm:p-8 space-y-6 print:border-none print:shadow-none print:p-0">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#E2E8E4]">
+        <div className="bg-white border border-[#E1EAE1] rounded-2xl shadow-botanical p-5 sm:p-8 space-y-6 print:border-none print:shadow-none print:p-0">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#E1EAE1]">
             <div className="space-y-1.5">
               <div className="flex items-center gap-3">
                 <Logo variant="full" size="sm" preferPng />
-                <span className="text-[10px] font-bold text-[#0B5D2A] bg-[#E8F5EC] px-2 py-0.5 rounded-full">
-                  By Origlena Labs
+                <span className="text-[10px] font-bold text-[#0D5C23] bg-[#E3F4E0] px-2.5 py-0.5 rounded-full">
+                  by Origlena
                 </span>
               </div>
-              <p className="text-xs font-semibold text-[#111814]">{BRAND.legalName}</p>
-              <p className="text-[11px] text-[#5A655E]">
+              <p className="text-xs font-semibold text-[#111C15]">{BRAND.legalName}</p>
+              <p className="text-[11px] text-[#5B6B60]">
                 {BRAND.address}
                 {hasActiveGstInvoice() ? ` · GSTIN: ${BRAND.gstin}` : ''}
               </p>
-              <p className="text-[11px] text-[#8A948E]">
+              <p className="text-[11px] text-[#8A998E]">
                 www.craftolearn.in · {BRAND.supportEmail}
                 {BRAND.whatsappNumber ? ` · ${BRAND.whatsappNumber}` : ''}
               </p>
             </div>
 
             <div className="sm:text-right space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A655E] block">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B6B60] block">
                 {hasActiveGstInvoice() ? 'Tax Invoice' : 'Bill of Supply'}
               </span>
               <div className="flex items-center sm:justify-end gap-1.5">
-                <span className="font-mono text-xs sm:text-sm font-bold text-[#111814] select-all">
+                <span className="font-mono text-xs sm:text-sm font-bold text-[#111C15] select-all">
                   {displayRef}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopyOrderId(displayRef)}
-                  className="p-1 rounded text-[#8A948E] hover:text-[#0B5D2A] hover:bg-[#F5F7F6] cursor-pointer print:hidden"
+                  className="p-1 rounded-lg text-[#8A998E] hover:text-[#0D5C23] hover:bg-[#F7FAF6] cursor-pointer print:hidden"
                   title="Copy Order ID"
                 >
-                  {copiedId ? <Check className="w-3.5 h-3.5 text-[#0B5D2A]" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedId ? <Check className="w-3.5 h-3.5 text-[#0D5C23]" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
-              <span className="text-xs text-[#5A655E] block">Date: {orderDate}</span>
+              <span className="text-xs text-[#5B6B60] block">Date: {orderDate}</span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
             <div className="space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A948E] block">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A998E] block">
                 Shipped To
               </span>
-              <p className="font-bold text-sm text-[#111814]">{order.shippingAddress.fullName}</p>
-              <p className="text-[#5A655E] leading-relaxed">
+              <p className="font-bold text-sm text-[#111C15]">{order.shippingAddress.fullName}</p>
+              <p className="text-[#5B6B60] leading-relaxed">
                 {order.shippingAddress.addressLine1}
                 {order.shippingAddress.addressLine2 ? `, ${order.shippingAddress.addressLine2}` : ''}
                 <br />
@@ -311,28 +311,28 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                 <br />
                 {order.shippingAddress.country}
               </p>
-              <p className="text-[#5A655E]">
-                <span className="font-semibold text-[#111814]">Phone:</span> {order.shippingAddress.phone}
+              <p className="text-[#5B6B60]">
+                <span className="font-semibold text-[#111C15]">Phone:</span> {order.shippingAddress.phone}
                 <br />
-                <span className="font-semibold text-[#111814]">Email:</span> {order.userEmail || order.shippingAddress.email}
+                <span className="font-semibold text-[#111C15]">Email:</span> {order.userEmail || order.shippingAddress.email}
               </p>
             </div>
 
-            <div className="space-y-2.5 bg-[#F5F7F6] p-4 rounded-xl border border-[#E2E8E4]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A655E] block">
+            <div className="space-y-2.5 bg-[#F7FAF6] p-4 rounded-xl border border-[#E1EAE1]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B6B60] block">
                 Payment Summary
               </span>
               <div className="flex items-center justify-between">
-                <span className="text-[#5A655E]">Payment Status</span>
+                <span className="text-[#5B6B60]">Payment Status</span>
                 <span
                   className={`font-bold text-[11px] px-2.5 py-0.5 rounded-full ${
                     isPaid
-                      ? 'bg-[#E8F5EC] text-[#0B5D2A]'
+                      ? 'bg-[#E2F7D6] text-[#15803D]'
                       : order.paymentStatus === 'verification_pending'
                       ? 'bg-[#FEF3C7] text-[#B45309]'
                       : order.paymentStatus === 'rejected'
-                      ? 'bg-[#FEE2E2] text-[#DC2626]'
-                      : 'bg-white text-[#5A655E] border border-[#E2E8E4]'
+                      ? 'bg-[#FDE6E6] text-[#C81E1E]'
+                      : 'bg-white text-[#5B6B60] border border-[#E1EAE1]'
                   }`}
                 >
                   {order.paymentStatus === 'verification_pending'
@@ -345,20 +345,20 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#5A655E]">Method</span>
-                <span className="font-bold text-[#111814]">UPI Instant Verify</span>
+                <span className="text-[#5B6B60]">Method</span>
+                <span className="font-bold text-[#111C15]">UPI Instant Verify</span>
               </div>
               {order.trackingNumber && (
                 <div className="flex items-center justify-between">
-                  <span className="text-[#5A655E]">AWB Tracking</span>
-                  <span className="font-mono font-bold text-[#111814]">{order.trackingNumber}</span>
+                  <span className="text-[#5B6B60]">AWB Tracking</span>
+                  <span className="font-mono font-bold text-[#111C15]">{order.trackingNumber}</span>
                 </div>
               )}
 
               {!isPaid && order.paymentStatus !== 'refunded' && (
-                <div className="pt-2 border-t border-[#E2E8E4] space-y-2 print:hidden">
+                <div className="pt-2 border-t border-[#E1EAE1] space-y-2 print:hidden">
                   {payError && (
-                    <p className="text-[11px] font-semibold text-[#DC2626] flex items-center gap-1">
+                    <p className="text-[11px] font-semibold text-[#C81E1E] flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       {payError}
                     </p>
@@ -367,7 +367,7 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                     type="button"
                     disabled={retryingPay}
                     onClick={() => void handleCompletePayment()}
-                    className="w-full h-9 bg-[#0B5D2A] hover:bg-[#07421D] text-white rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    className="w-full h-9 bg-[#0D5C23] hover:bg-[#084218] text-white rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     {retryingPay && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>Complete UPI Payment</span>
@@ -380,18 +380,18 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[#E2E8E4] text-[#5A655E] uppercase tracking-wider text-[10px]">
+                <tr className="border-b border-[#E1EAE1] text-[#5B6B60] uppercase tracking-wider text-[10px]">
                   <th className="py-3 px-2">Item</th>
                   <th className="py-3 px-2 text-center">Qty</th>
                   <th className="py-3 px-2 text-right">Price</th>
                   <th className="py-3 px-2 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EDF1EE]">
+              <tbody className="divide-y divide-[#EEF4EE]">
                 {order.items.map((item, idx) => (
                   <tr key={idx}>
                     <td className="py-3 px-2">
-                      <div className="font-bold text-[#111814] text-sm">{item.productName}</div>
+                      <div className="font-bold text-[#111C15] text-sm">{item.productName}</div>
                       {(() => {
                         const labSlug = getOrderItemDigitalLabSlug(item);
                         if (labSlug) {
@@ -401,13 +401,13 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                                 <button
                                   type="button"
                                   onClick={() => navigate(`/learn/${labSlug}`)}
-                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B5D2A] hover:underline cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0D5C23] hover:underline cursor-pointer"
                                 >
                                   <GraduationCap className="w-3.5 h-3.5" />
                                   <span>Open Digital Lab</span>
                                 </button>
                               ) : (
-                                <span className="text-[11px] text-[#8A948E]">
+                                <span className="text-[11px] text-[#8A998E]">
                                   Digital Lab unlocks upon payment verification
                                 </span>
                               )}
@@ -415,15 +415,15 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                           );
                         }
                         return (
-                          <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded-full bg-[#F6F7F6] border border-[#EAECEB] text-[10px] font-bold text-[#5A655E] print:hidden">
+                          <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded-full bg-[#F7FAF6] border border-[#E1EAE1] text-[10px] font-bold text-[#5B6B60] print:hidden">
                             Spare Part
                           </span>
                         );
                       })()}
                     </td>
-                    <td className="py-3 px-2 text-center font-bold text-[#111814]">{item.quantity}</td>
-                    <td className="py-3 px-2 text-right text-[#5A655E] tabular-nums">₹{item.price.toLocaleString('en-IN')}</td>
-                    <td className="py-3 px-2 text-right font-extrabold text-[#111814] tabular-nums">
+                    <td className="py-3 px-2 text-center font-bold text-[#111C15]">{item.quantity}</td>
+                    <td className="py-3 px-2 text-right text-[#5B6B60] font-mono tabular-nums">₹{item.price.toLocaleString('en-IN')}</td>
+                    <td className="py-3 px-2 text-right font-extrabold font-mono text-[#111C15] tabular-nums">
                       ₹{(item.price * item.quantity).toLocaleString('en-IN')}
                     </td>
                   </tr>
@@ -432,33 +432,33 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
             </table>
           </div>
 
-          <div className="pt-4 border-t border-[#E2E8E4] flex justify-end">
+          <div className="pt-4 border-t border-[#E1EAE1] flex justify-end">
             <div className="w-full sm:w-72 space-y-2 text-xs">
-              <div className="flex justify-between text-[#5A655E]">
+              <div className="flex justify-between text-[#5B6B60]">
                 <span>Subtotal</span>
-                <span className="font-bold text-[#111814] tabular-nums">₹{order.subtotal.toLocaleString('en-IN')}</span>
+                <span className="font-bold font-mono text-[#111C15] tabular-nums">₹{order.subtotal.toLocaleString('en-IN')}</span>
               </div>
               {order.discount > 0 && (
-                <div className="flex justify-between text-[#0B5D2A] font-bold">
+                <div className="flex justify-between text-[#0D5C23] font-bold">
                   <span>Discount</span>
-                  <span className="tabular-nums">-₹{order.discount.toLocaleString('en-IN')}</span>
+                  <span className="font-mono tabular-nums">-₹{order.discount.toLocaleString('en-IN')}</span>
                 </div>
               )}
-              <div className="flex justify-between text-[#5A655E]">
+              <div className="flex justify-between text-[#5B6B60]">
                 <span>Delivery</span>
-                <span className={`font-bold ${order.shipping === 0 ? 'text-[#0B5D2A]' : 'text-[#111814]'}`}>
+                <span className={`font-bold ${order.shipping === 0 ? 'text-[#15803D]' : 'text-[#111C15]'}`}>
                   {order.shipping === 0 ? 'Free' : `₹${order.shipping}`}
                 </span>
               </div>
-              <div className="pt-3 border-t border-[#E2E8E4] flex justify-between text-base font-extrabold text-[#111814]">
+              <div className="pt-3 border-t border-[#E1EAE1] flex justify-between text-base font-extrabold text-[#111C15]">
                 <span>Total</span>
-                <span className="text-[#0B5D2A] tabular-nums">₹{order.total.toLocaleString('en-IN')}</span>
+                <span className="font-mono text-[#0E6624] tabular-nums">₹{order.total.toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
 
-          <div className="pt-5 border-t border-[#EDF1EE] text-center text-[11px] text-[#8A948E] space-y-1">
-            <p>Thank you for building with {BRAND.name} · By Origlena Labs.</p>
+          <div className="pt-5 border-t border-[#EEF4EE] text-center text-[11px] text-[#8A998E] space-y-1">
+            <p>Thank you for building with {BRAND.name} · by Origlena.</p>
             <p>Support: {BRAND.supportEmail}</p>
           </div>
         </div>

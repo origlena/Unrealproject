@@ -83,34 +83,34 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ navigate }) =>
   return (
     <div
       id="top-announcement-bar"
-      className="bg-[#EEF6F1] text-[#0B5D2A] border-b border-[#DCE9E1] select-none z-40"
+      className="bg-[#EEF6EC] text-[#0D5C23] border-b border-[#E1EAE1] select-none z-40"
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-7 flex items-center justify-center">
         <div
           onClick={handleItemClick}
           className={`inline-flex items-center justify-center gap-1.5 text-[11px] font-medium truncate max-w-full ${
-            currentItem.linkUrl || currentItem.couponCode ? 'cursor-pointer hover:text-[#07421D] transition-colors' : ''
+            currentItem.linkUrl || currentItem.couponCode ? 'cursor-pointer hover:text-[#084218] transition-colors' : ''
           }`}
         >
           {showTitle && (
-            <span className="font-bold uppercase tracking-wide text-[10px] text-[#09361A] shrink-0">
+            <span className="font-bold uppercase tracking-wide text-[10px] text-[#0D3B18] shrink-0">
               {title}
             </span>
           )}
-          {showTitle && message && <span className="text-[#0B5D2A]/40 shrink-0">·</span>}
+          {showTitle && message && <span className="text-[#0D5C23]/40 shrink-0">·</span>}
           {message && <span className="truncate">{message}</span>}
 
           {currentItem.couponCode && (
             <button
               type="button"
               onClick={(e) => handleCopyCoupon(currentItem.couponCode!, e)}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white text-[#0B5D2A] text-[10px] font-mono font-bold rounded border border-[#C6E6D0] hover:border-[#0B5D2A] transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#8EE23E] text-[#0D3B18] text-[10px] font-mono font-bold rounded-full hover:bg-[#A8F04B] transition-colors cursor-pointer shrink-0"
             >
               <span>{currentItem.couponCode}</span>
               {copiedCoupon === currentItem.couponCode ? (
-                <Check className="w-2.5 h-2.5 text-[#0B5D2A]" />
+                <Check className="w-2.5 h-2.5 text-[#0D3B18]" />
               ) : (
-                <Copy className="w-2.5 h-2.5 text-[#647068]" />
+                <Copy className="w-2.5 h-2.5 text-[#0D3B18]/80" />
               )}
             </button>
           )}

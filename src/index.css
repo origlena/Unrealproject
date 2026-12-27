@@ -6,108 +6,124 @@
   --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* V5 Minimalist Hardware Store Design Tokens */
-  --color-pcb-primary: #0B5D2A;
-  --color-pcb-primary-hover: #07421D;
-  --color-pcb-hero-start: #082E17;
-  --color-pcb-hero-end: #0B3D1F;
-  --color-pcb-accent: #4D9A1D;
-  --color-pcb-mint: #EEF6F1;
+  /* Botanical-Tech Hardware Brand Design Tokens */
+  --color-pcb-primary: #0D5C23;
+  --color-pcb-primary-hover: #084218;
+  --color-pcb-price: #0E6624;
+  --color-pcb-hero-start: #062811;
+  --color-pcb-hero-mid: #0D4B20;
+  --color-pcb-hero-end: #155E29;
+  --color-pcb-accent: #4E9E18;
+  --color-pcb-lime: #A8F04B;
+  --color-pcb-lime-hover: #98E43C;
+  --color-pcb-lime-badge: #8EE23E;
+  --color-pcb-lime-ink: #0D3B18;
+  --color-pcb-mint: #EEF6EC;
+  --color-pcb-mint-active: #E3F4E0;
 
-  --color-pcb-bg: #FFFFFF;
+  --color-pcb-bg: #F7FAF6;
   --color-pcb-card: #FFFFFF;
-  --color-pcb-input: #F6F7F6;
-  --color-pcb-border: #EAECEB;
-  --color-pcb-border-strong: #D6DCD8;
+  --color-pcb-input: #F5F8F4;
+  --color-pcb-border: #E1EAE1;
+  --color-pcb-border-strong: #CBD8CC;
 
-  --color-pcb-text: #111613;
-  --color-pcb-secondary: #647068;
-  --color-pcb-muted: #8A948E;
+  --color-pcb-text: #111C15;
+  --color-pcb-secondary: #5B6B60;
+  --color-pcb-muted: #8A998E;
 
   --color-pcb-rating: #F59E0B;
-  --color-pcb-discount-bg: #FEE2E2;
-  --color-pcb-discount-text: #DC2626;
+  --color-pcb-discount-bg: #FDE6E6;
+  --color-pcb-discount-text: #C81E1E;
   --color-pcb-processing-bg: #FEF3C7;
   --color-pcb-processing-text: #B45309;
+  --color-pcb-success-bg: #E2F7D6;
+  --color-pcb-success-text: #15803D;
   --color-pcb-shipped-bg: #DBEAFE;
   --color-pcb-shipped-text: #1D4ED8;
   --color-pcb-danger: #DC2626;
+  --color-pcb-danger-border: #F8C9C9;
   --color-pcb-danger-soft: #FEF2F2;
 
-  /* Backwards-compatible aliases mapped to PCB Forest palette */
-  --color-cl-canvas: #F5F7F6;
+  /* Backwards-compatible aliases mapped to Botanical-Tech palette */
+  --color-cl-canvas: #F7FAF6;
   --color-cl-card: #FFFFFF;
-  --color-cl-surface: #EDF1EE;
-  --color-cl-border: #E2E8E4;
-  --color-cl-border-strong: #CBD5CF;
-  --color-cl-slate: #111814;
-  --color-cl-slate-hover: #07421D;
-  --color-cl-body: #5A655E;
-  --color-cl-muted: #8A948E;
-  --color-cl-cobalt: #0B5D2A;
-  --color-cl-cobalt-soft: #E8F5EC;
-  --color-cl-orange: #0B5D2A;
-  --color-cl-orange-hover: #07421D;
-  --color-cl-orange-soft: #E8F5EC;
-  --color-cl-emerald: #0B5D2A;
-  --color-cl-emerald-soft: #E8F5EC;
-  --color-cl-crimson: #DC2626;
-  --color-cl-crimson-soft: #FEE2E2;
+  --color-cl-surface: #EEF6EC;
+  --color-cl-border: #E1EAE1;
+  --color-cl-border-strong: #CBD8CC;
+  --color-cl-slate: #111C15;
+  --color-cl-slate-hover: #084218;
+  --color-cl-body: #5B6B60;
+  --color-cl-muted: #8A998E;
+  --color-cl-cobalt: #0D5C23;
+  --color-cl-cobalt-soft: #EEF6EC;
+  --color-cl-orange: #0D5C23;
+  --color-cl-orange-hover: #084218;
+  --color-cl-orange-soft: #EEF6EC;
+  --color-cl-emerald: #0D5C23;
+  --color-cl-emerald-soft: #E2F7D6;
+  --color-cl-crimson: #C81E1E;
+  --color-cl-crimson-soft: #FDE6E6;
 
-  --color-ori-bg: #F5F7F6;
+  --color-ori-bg: #F7FAF6;
   --color-ori-surface: #FFFFFF;
-  --color-ori-primary: #0B5D2A;
-  --color-ori-primary-hover: #07421D;
-  --color-ori-accent: #0B5D2A;
-  --color-ori-accent-dark: #07421D;
-  --color-ori-accent-light: #E8F5EC;
-  --color-ori-text: #111814;
-  --color-ori-muted: #5A655E;
-  --color-ori-border: #E2E8E4;
-  --color-ori-border-hover: #CBD5CF;
-  --color-ori-pill: #EDF1EE;
+  --color-ori-primary: #0D5C23;
+  --color-ori-primary-hover: #084218;
+  --color-ori-accent: #0D5C23;
+  --color-ori-accent-dark: #084218;
+  --color-ori-accent-light: #EEF6EC;
+  --color-ori-text: #111C15;
+  --color-ori-muted: #5B6B60;
+  --color-ori-border: #E1EAE1;
+  --color-ori-border-hover: #CBD8CC;
+  --color-ori-pill: #EEF6EC;
 }
 
 :root {
-  --pcb-primary: #0B5D2A;
-  --pcb-primary-hover: #07421D;
-  --pcb-hero-start: #062C15;
-  --pcb-hero-end: #0E4D24;
-  --pcb-accent: #4D9A1D;
-  --pcb-mint: #E8F5EC;
-  --pcb-bg: #F5F7F6;
+  --pcb-primary: #0D5C23;
+  --pcb-primary-hover: #084218;
+  --pcb-price: #0E6624;
+  --pcb-hero-start: #062811;
+  --pcb-hero-end: #155E29;
+  --pcb-accent: #4E9E18;
+  --pcb-lime: #A8F04B;
+  --pcb-lime-hover: #98E43C;
+  --pcb-lime-badge: #8EE23E;
+  --pcb-lime-ink: #0D3B18;
+  --pcb-mint: #EEF6EC;
+  --pcb-mint-active: #E3F4E0;
+  --pcb-bg: #F7FAF6;
   --pcb-card: #FFFFFF;
-  --pcb-input: #EDF1EE;
-  --pcb-border: #E2E8E4;
-  --pcb-text: #111814;
-  --pcb-secondary: #5A655E;
-  --pcb-muted: #8A948E;
+  --pcb-input: #F5F8F4;
+  --pcb-border: #E1EAE1;
+  --pcb-text: #111C15;
+  --pcb-secondary: #5B6B60;
+  --pcb-muted: #8A998E;
   --pcb-rating: #F59E0B;
-  --pcb-discount-bg: #FEE2E2;
-  --pcb-discount-text: #DC2626;
+  --pcb-discount-bg: #FDE6E6;
+  --pcb-discount-text: #C81E1E;
 }
 
 [data-theme="marketplace"] {
-  --color-ori-bg: #F5F7F6;
+  --color-ori-bg: #F7FAF6;
   --color-ori-surface: #FFFFFF;
-  --color-ori-primary: #0B5D2A;
-  --color-ori-primary-hover: #07421D;
-  --color-ori-accent: #0B5D2A;
-  --color-ori-accent-dark: #07421D;
-  --color-ori-accent-light: #E8F5EC;
-  --color-ori-text: #111814;
-  --color-ori-muted: #5A655E;
-  --color-ori-border: #E2E8E4;
-  --color-ori-border-hover: #CBD5CF;
-  --color-ori-pill: #EDF1EE;
+  --color-ori-primary: #0D5C23;
+  --color-ori-primary-hover: #084218;
+  --color-ori-accent: #0D5C23;
+  --color-ori-accent-dark: #084218;
+  --color-ori-accent-light: #EEF6EC;
+  --color-ori-text: #111C15;
+  --color-ori-muted: #5B6B60;
+  --color-ori-border: #E1EAE1;
+  --color-ori-border-hover: #CBD8CC;
+  --color-ori-pill: #EEF6EC;
 }
 
 @layer base {
   body {
-    @apply bg-white text-[#111613] font-sans antialiased selection:bg-[#0B5D2A]/12 selection:text-[#111613];
+    @apply bg-[#F7FAF6] text-[#111C15] font-sans antialiased selection:bg-[#0D5C23]/15 selection:text-[#111C15];
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-sans tracking-[-0.02em] text-[#111613] font-bold;
+    @apply font-sans tracking-[-0.02em] text-[#111C15] font-bold;
   }
   code, pre {
     @apply font-mono;
@@ -125,16 +141,31 @@
   scrollbar-width: none;
 }
 
-/* Clean Lab dot matrix fallback for missing hardware photos */
+/* Soft Botanical dot matrix fallback for missing hardware photos */
 .technical-grid {
-  background-color: #F6F7F6;
-  background-image: radial-gradient(#D4DBD7 1px, transparent 1px);
+  background-color: #F5F8F4;
+  background-image: radial-gradient(#CFDDCF 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
-/* Matte deep forest hero surface */
-.hero-pcb-surface {
-  background-color: #082E17;
+/* Deep emerald Botanical-Tech hero surface */
+.hero-pcb-surface,
+.hero-botanical-gradient {
+  background: linear-gradient(135deg, #062811 0%, #0D4B20 62%, #155E29 100%);
+}
+
+/* Light sage promo gradient surface */
+.sage-promo-gradient {
+  background: linear-gradient(135deg, #E2F2D5 0%, #F2F9EB 100%);
+}
+
+/* Soft green-tinted card elevation */
+.shadow-botanical {
+  box-shadow: 0 4px 16px -4px rgba(13, 92, 35, 0.08);
+}
+
+.shadow-botanical-hover {
+  box-shadow: 0 8px 24px -6px rgba(13, 92, 35, 0.13);
 }
 
 .tabular-nums {
@@ -241,7 +272,7 @@
 .skeleton-shimmer {
   position: relative;
   overflow: hidden;
-  background-color: #F2F4F3;
+  background-color: #EEF4EE;
 }
 
 .skeleton-shimmer::after {

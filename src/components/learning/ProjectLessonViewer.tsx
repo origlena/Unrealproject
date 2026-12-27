@@ -332,11 +332,11 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
               onClick={() => void handleToggleWakeLock()}
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                 wakeLockActive
-                  ? 'bg-[#EEF6F1] border-[#0B5D2A] text-[#0B5D2A]'
-                  : 'bg-white border-stone-200 text-stone-700 hover:border-[#0B5D2A]/40 hover:text-[#0B5D2A]'
+                  ? 'bg-[#EEF6EC] border-[#0D5C23] text-[#0D5C23]'
+                  : 'bg-white border-stone-200 text-stone-700 hover:border-[#0D5C23]/40 hover:text-[#0D5C23]'
               }`}
             >
-              <Sun className={`w-3.5 h-3.5 ${wakeLockActive ? 'text-[#4D9A1D]' : 'text-stone-500'}`} />
+              <Sun className={`w-3.5 h-3.5 ${wakeLockActive ? 'text-[#4E9E18]' : 'text-stone-500'}`} />
               <span>
                 {wakeLockActive ? 'Workbench Mode: Screen Awake' : 'Keep Screen Awake'}
               </span>
@@ -703,26 +703,26 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
               {wiringChecklist.length > 0 && (
                 <div
                   id="wiring-verification-checklist"
-                  className="p-5 bg-[#F6F7F6] border border-[#EAECEB] rounded-xl space-y-3.5"
+                  className="p-5 bg-[#F7FAF6] border border-[#E1EAE1] rounded-xl space-y-3.5"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#111613]">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#111C15]">
                         Pinout &amp; Wiring Verification Checklist
                       </h4>
-                      <p className="text-[11px] text-[#647068]">
+                      <p className="text-[11px] text-[#5B6B60]">
                         Check off each jumper wire after double-checking polarity before powering on.
                       </p>
                     </div>
-                    <span className="font-mono text-xs font-bold text-[#0B5D2A] bg-[#EEF6F1] border border-[#C6E6D0] px-2.5 py-1 rounded-lg tabular-nums shrink-0 self-start sm:self-center">
+                    <span className="font-mono text-xs font-bold text-[#0D5C23] bg-[#EEF6EC] border border-[#C6E6D0] px-2.5 py-1 rounded-lg tabular-nums shrink-0 self-start sm:self-center">
                       {checkedWireCount}/{wiringChecklist.length} verified ({wiringChecklistPct}%)
                     </span>
                   </div>
 
-                  {/* #4D9A1D Live Completion Bar */}
-                  <div className="w-full h-2 bg-[#EAECEB] rounded-full overflow-hidden">
+                  {/* #4E9E18 Live Completion Bar */}
+                  <div className="w-full h-2 bg-[#E1EAE1] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#4D9A1D] rounded-full transition-[width] duration-300 ease-out"
+                      className="h-full bg-[#4E9E18] rounded-full transition-[width] duration-300 ease-out"
                       style={{ width: `${wiringChecklistPct}%` }}
                     />
                   </div>
@@ -738,33 +738,33 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
                           aria-pressed={isChecked}
                           className={`w-full text-left p-3 rounded-lg border transition-colors flex items-start gap-3 cursor-pointer ${
                             isChecked
-                              ? 'bg-[#EEF6F1] border-[#4D9A1D]/45'
-                              : 'bg-white border-[#EAECEB] hover:border-[#0B5D2A]/40'
+                              ? 'bg-[#EEF6EC] border-[#4E9E18]/45'
+                              : 'bg-white border-[#E1EAE1] hover:border-[#0D5C23]/40'
                           }`}
                         >
                           {isChecked ? (
-                            <CheckSquare className="w-4 h-4 text-[#4D9A1D] shrink-0 mt-0.5" />
+                            <CheckSquare className="w-4 h-4 text-[#4E9E18] shrink-0 mt-0.5" />
                           ) : (
-                            <Square className="w-4 h-4 text-[#8A948E] shrink-0 mt-0.5" />
+                            <Square className="w-4 h-4 text-[#8A998E] shrink-0 mt-0.5" />
                           )}
                           <div className="min-w-0 flex-1 space-y-1">
                             {(wire.fromPin || wire.toPin) && (
                               <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-bold">
                                 {wire.fromPin && (
-                                  <span className="px-2 py-0.5 rounded bg-[#F6F7F6] border border-[#EAECEB] text-[#111613]">
+                                  <span className="px-2 py-0.5 rounded bg-[#F7FAF6] border border-[#E1EAE1] text-[#111C15]">
                                     {wire.fromPin}
                                   </span>
                                 )}
                                 {wire.fromPin && wire.toPin && (
-                                  <span className="text-[#0B5D2A]">→</span>
+                                  <span className="text-[#0D5C23]">→</span>
                                 )}
                                 {wire.toPin && (
-                                  <span className="px-2 py-0.5 rounded bg-[#EEF6F1] border border-[#C6E6D0] text-[#0B5D2A]">
+                                  <span className="px-2 py-0.5 rounded bg-[#EEF6EC] border border-[#C6E6D0] text-[#0D5C23]">
                                     {wire.toPin}
                                   </span>
                                 )}
                                 {wire.wireColor && (
-                                  <span className="text-[10px] font-semibold uppercase tracking-wide text-[#647068] ml-1">
+                                  <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5B6B60] ml-1">
                                     ({wire.wireColor})
                                   </span>
                                 )}
@@ -772,7 +772,7 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
                             )}
                             <p
                               className={`text-xs font-medium leading-snug ${
-                                isChecked ? 'text-[#0B5D2A] line-through' : 'text-[#111613]'
+                                isChecked ? 'text-[#0D5C23] line-through' : 'text-[#111C15]'
                               }`}
                             >
                               {wire.label}

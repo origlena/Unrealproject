@@ -261,8 +261,8 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
                             p.productType === 'kit' ||
                             p.product_type === 'kit' ||
                             Boolean(p.linkedProjectSlug?.trim())
-                              ? 'bg-[#E8F5EC] text-[#0B5D2A]'
-                              : 'bg-[#EDF1EE] text-[#5A655E]'
+                              ? 'bg-[#E3F4E0] text-[#0D5C23]'
+                              : 'bg-[#EEF4EE] text-[#5B6B60]'
                           }`}
                         >
                           {p.productType === 'kit' ||
