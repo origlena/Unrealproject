@@ -106,7 +106,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       try {
         new window.Notification(notif.title, {
           body: notif.body,
-          icon: '/logo-mark.png',
+          icon: '/brand/logo-mark.png',
         });
       } catch {
         // Ignore browser notification errors

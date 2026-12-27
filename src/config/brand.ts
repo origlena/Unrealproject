@@ -25,7 +25,7 @@ export const BRAND = {
   gstRegistered,
   gstin: gstRegistered ? rawGstin : '',
   shippingScope,
-  siteUrl: (import.meta.env.VITE_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : '')).replace(
+  siteUrl: (import.meta.env.VITE_SITE_URL || 'https://www.craftolearn.in').replace(
     /\/+$/,
     ''
   ),

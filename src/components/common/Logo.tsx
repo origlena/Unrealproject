@@ -4,6 +4,7 @@ interface LogoProps {
   variant?: 'full' | 'horizontal' | 'icon';
   size?: 'sm' | 'md' | 'lg' | 'xl';
   inverted?: boolean;
+  preferPng?: boolean;
   className?: string;
   onClick?: () => void;
 }
@@ -52,11 +53,13 @@ export const Logo: React.FC<LogoProps> = ({
   variant = 'horizontal',
   size = 'md',
   inverted = false,
+  preferPng = true,
   className = '',
   onClick,
 }) => {
-  const [markError, setMarkError] = useState(false);
-  const [fullError, setFullError] = useState(false);
+  // 0 = primary asset, 1 = secondary fallback, 2 = inline SVG fallback
+  const [markStep, setMarkStep] = useState<number>(0);
+  const [fullStep, setFullStep] = useState<number>(0);
 
   const iconSizes = {
     sm: 'h-7 w-7',
@@ -79,6 +82,13 @@ export const Logo: React.FC<LogoProps> = ({
     xl: 'text-[26px]',
   };
 
+  const fullSrcs = preferPng
+    ? ['/brand/logo-full.png', '/brand/logo-full.svg']
+    : ['/brand/logo-full.svg', '/brand/logo-full.png'];
+  const markSrcs = preferPng
+    ? ['/brand/logo-mark.png', '/brand/logo-mark.svg']
+    : ['/brand/logo-mark.svg', '/brand/logo-mark.png'];
+
   if (variant === 'full') {
     return (
       <div
@@ -87,11 +97,11 @@ export const Logo: React.FC<LogoProps> = ({
           onClick ? 'cursor-pointer' : ''
         } ${inverted ? 'bg-white px-3.5 py-2.5 rounded-xl' : ''} ${className}`}
       >
-        {!fullError ? (
+        {fullStep < fullSrcs.length ? (
           <img
-            src="/brand/logo-full.png"
-            alt="CraftoLearn — Learn · Build · Innovate"
-            onError={() => setFullError(true)}
+            src={fullSrcs[fullStep]}
+            alt="CraftoLearn — DIY Electronics Kits | Learn · Build · Innovate"
+            onError={() => setFullStep((s) => s + 1)}
             className={`${fullHeights[size]} w-auto object-contain`}
             decoding="async"
           />
@@ -123,11 +133,11 @@ export const Logo: React.FC<LogoProps> = ({
           inverted ? 'bg-white p-1.5 rounded-xl' : ''
         }`}
       >
-        {!markError ? (
+        {markStep < markSrcs.length ? (
           <img
-            src="/brand/logo-mark.png"
+            src={markSrcs[markStep]}
             alt="CraftoLearn"
-            onError={() => setMarkError(true)}
+            onError={() => setMarkStep((s) => s + 1)}
             className={`${iconSizes[size]} object-contain`}
             decoding="async"
           />

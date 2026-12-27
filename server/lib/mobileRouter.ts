@@ -251,7 +251,7 @@ export function createMobileRouter(
   // 1. Bootstrap configuration & public storefront metadata
   router.get('/bootstrap', requireMobileAppKey, async (_req: MobileRequest, res: Response) => {
     const activeBaseUrl = String(
-      process.env.SITE_URL || process.env.APP_URL || 'https://unrealproject.vercel.app'
+      process.env.SITE_URL || process.env.APP_URL || 'https://www.craftolearn.in'
     )
       .trim()
       .replace(/\/+$/, '');

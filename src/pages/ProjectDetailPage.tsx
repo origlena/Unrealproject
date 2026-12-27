@@ -11,6 +11,7 @@ import { SmartBomCustomizer } from '../components/smart/SmartBomCustomizer';
 import { SmartCompatibilityWidget } from '../components/smart/SmartCompatibilityWidget';
 import { WishlistButton } from '../components/common/WishlistButton';
 import { ProjectShopParts } from '../components/projects/ProjectShopParts';
+import { applyProductStructuredData } from '../utils/seoManager';
 import {
   ArrowLeft,
   Clock,
@@ -94,6 +95,29 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
     };
     loadProject();
   }, [slug]);
+
+  useEffect(() => {
+    if (!project) return;
+    const effectivePrice = connectedProduct?.price ?? project.price;
+    const effectiveStock =
+      connectedProduct !== null
+        ? (connectedProduct.stock ?? 0) > 0
+        : typeof project.stock === 'number'
+          ? project.stock > 0
+          : undefined;
+    applyProductStructuredData({
+      name: project.metaTitle || project.title,
+      description: project.metaDescription || project.shortDescription || project.description || project.title,
+      slug: project.slug || slug,
+      pathPrefix: '/projects',
+      categoryLabel: 'Projects',
+      categoryPath: '/projects',
+      sku: connectedProduct?.sku || project.sku || project.id,
+      image: project.coverImage || project.thumbnail || connectedProduct?.thumbnail,
+      price: effectivePrice,
+      inStock: effectiveStock,
+    });
+  }, [project, connectedProduct, slug]);
 
   // Check purchase and verification status whenever user or project/connectedProduct changes
   useEffect(() => {

@@ -126,6 +126,7 @@ test('shouldShowFooter renders footer only on homepage and static informational/
   const allowed = [
     '/',
     '/?ref=nav',
+    '/about',
     '/contact',
     '/privacy',
     '/terms',

@@ -1983,4 +1983,56 @@ describe('V7: Strict Kit-Only Digital Lab Unlock, Storage Validation & Notificat
   });
 });
 
+describe('Production SEO Endpoints (/sitemap.xml & /robots.txt)', () => {
+  it('serves canonical sitemap.xml and robots.txt for https://www.craftolearn.in', async () => {
+    const { createApp } = await import('../server');
+    const prevSiteUrl = process.env.SITE_URL;
+    const prevAppUrl = process.env.APP_URL;
+    delete process.env.SITE_URL;
+    delete process.env.APP_URL;
+
+    const app = createApp();
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. /sitemap.xml
+      const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+      assert.equal(sitemapRes.status, 200);
+      assert.match(sitemapRes.headers.get('content-type') || '', /application\/xml/i);
+      const xml = await sitemapRes.text();
+      assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+      assert.match(xml, /<urlset /);
+      assert.match(xml, /<\/urlset>\s*$/);
+      assert.ok(xml.includes('<loc>https://www.craftolearn.in/</loc>'));
+      assert.ok(xml.includes('<loc>https://www.craftolearn.in/kits</loc>'));
+      assert.ok(xml.includes('<loc>https://www.craftolearn.in/parts</loc>'));
+      assert.ok(xml.includes('<loc>https://www.craftolearn.in/about</loc>'));
+      assert.ok(xml.includes('<loc>https://www.craftolearn.in/faq</loc>'));
+
+      // 2. /robots.txt
+      const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+      assert.equal(robotsRes.status, 200);
+      assert.match(robotsRes.headers.get('content-type') || '', /text\/plain/i);
+      const robots = await robotsRes.text();
+      assert.ok(robots.includes('Disallow: /admin'));
+      assert.ok(robots.includes('Disallow: /checkout'));
+      assert.ok(robots.includes('Disallow: /account'));
+      assert.ok(robots.includes('Sitemap: https://www.craftolearn.in/sitemap.xml'));
+    } finally {
+      if (prevSiteUrl === undefined) delete process.env.SITE_URL;
+      else process.env.SITE_URL = prevSiteUrl;
+      if (prevAppUrl === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = prevAppUrl;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
+
 

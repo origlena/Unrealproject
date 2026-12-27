@@ -1,0 +1,23 @@
+{
+  "name": "CraftoLearn — DIY Electronics Kits & STEM Lab",
+  "short_name": "CraftoLearn",
+  "description": "Pre-tested DIY electronics project kits, Arduino, ESP32, sensors & spare parts in India with Digital Lab guides and verified STEM certificates.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0B5D2A",
+  "icons": [
+    {
+      "src": "/brand/favicon-48x48.png",
+      "sizes": "48x48",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/logo-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

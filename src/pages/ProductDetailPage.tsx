@@ -13,6 +13,7 @@ import { BRAND } from '../config/brand';
 import { checkShippingServiceability } from '../utils/shipping';
 import { buildAuthUrl } from '../utils/storefront';
 import { buildParentShareMessage, triggerShareWithParent } from '../utils/shareParent';
+import { applyProductStructuredData } from '../utils/seoManager';
 import {
   ShoppingBag,
   CheckCircle2,
@@ -288,6 +289,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
       setQuantity(1);
     }
   }, [productStock, slug]);
+
+  useEffect(() => {
+    if (!product) return;
+    const isPart = product.productType === 'part' || product.product_type === 'part';
+    applyProductStructuredData({
+      name: product.name,
+      description: product.shortDescription || product.description || product.name,
+      slug: product.slug || slug,
+      pathPrefix: '/product',
+      categoryLabel: isPart ? 'Spare Parts' : 'Project Kits',
+      categoryPath: isPart ? '/parts' : '/kits',
+      sku: product.sku || product.id,
+      image: product.thumbnail || product.images?.[0],
+      price: product.price,
+      inStock: (product.stock ?? 0) > 0,
+    });
+  }, [product, slug]);
 
   if (loading) {
     return <PageSkeleton variant="detail" />;

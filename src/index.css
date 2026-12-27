@@ -141,12 +141,17 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media print {
-  @page {
-    size: A4 landscape;
-    margin: 0;
-  }
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
 
+@page certificate-page {
+  size: A4 landscape;
+  margin: 0;
+}
+
+@media print {
   html, body {
     margin: 0 !important;
     padding: 0 !important;
@@ -160,6 +165,7 @@
   }
 
   .certificate-print-wrapper {
+    page: certificate-page;
     width: 297mm !important;
     height: 210mm !important;
     display: flex !important;

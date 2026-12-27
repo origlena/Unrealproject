@@ -13,6 +13,7 @@ import { NetworkStatusPill } from './components/common/NetworkStatusPill';
 import { PageSkeleton } from './components/common/PageSkeleton';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { shouldHideMobileBottomNav, shouldShowFooter, shouldShowMiniCart } from './utils/storefront';
+import { applyRouteSeo } from './utils/seoManager';
 
 // Core first-paint route (eagerly loaded for instant /)
 import { HomePage } from './pages/HomePage';
@@ -142,6 +143,10 @@ export function AppContent() {
       document.documentElement.style.overflow = '';
     }
   }, [currentPath, currentSearch]);
+
+  useEffect(() => {
+    applyRouteSeo(currentPath);
+  }, [currentPath]);
 
   const navigate = useCallback((path: string, options?: NavigateOptions) => {
     const nextPathname = normalizePathname(path);

@@ -3,6 +3,7 @@ import { FaqItem } from '../types';
 import { contentService } from '../services/contentService';
 import { BRAND } from '../config/brand';
 import { EmptyState } from '../components/common/EmptyState';
+import { applyFaqStructuredData } from '../utils/seoManager';
 import { HelpCircle, ChevronDown, RefreshCw } from 'lucide-react';
 
 interface FaqPageProps {
@@ -29,6 +30,12 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
   useEffect(() => {
     loadFaqs();
   }, []);
+
+  useEffect(() => {
+    if (faqs.length > 0) {
+      applyFaqStructuredData(faqs);
+    }
+  }, [faqs]);
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">

@@ -264,6 +264,7 @@ export function shouldShowMiniCart(pathname: string): boolean {
 
 const FOOTER_ALLOWED_EXACT_PATHS = new Set([
   '/',
+  '/about',
   '/contact',
   '/privacy',
   '/terms',

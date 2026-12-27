@@ -260,7 +260,7 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#E2E8E4]">
             <div className="space-y-1.5">
               <div className="flex items-center gap-3">
-                <Logo variant="full" size="sm" />
+                <Logo variant="full" size="sm" preferPng />
                 <span className="text-[10px] font-bold text-[#0B5D2A] bg-[#E8F5EC] px-2 py-0.5 rounded-full">
                   By Origlena Labs
                 </span>

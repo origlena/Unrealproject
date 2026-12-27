@@ -1,7 +1,16 @@
 import "dotenv/config";
 import express from "express";
+import fs from "fs";
 import path from "path";
 import { GoogleGenAI } from "@google/genai";
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  CANONICAL_SITE_URL,
+  injectRouteMetaIntoHtml,
+  resolveSiteBaseUrl,
+  SitemapRecord,
+} from "./server/lib/seoHtml.js";
 import {
   AuthenticatedRequest,
   createRateLimiter,
@@ -2887,63 +2896,71 @@ Return pure JSON matching this exact schema:
     });
   });
 
-  app.get("/sitemap.xml", (req, res) => {
-    const baseUrl = (process.env.SITE_URL || process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
-    const currentDate = new Date().toISOString().split('T')[0];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <url>
-    <loc>${baseUrl}/</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/shop</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/projects</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/track-order</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/verify-certificate</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/about</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-</urlset>`;
-    res.header('Content-Type', 'application/xml');
-    res.send(xml);
+  app.get("/sitemap.xml", async (_req, res) => {
+    const baseUrl = resolveSiteBaseUrl();
+    const products: SitemapRecord[] = [];
+    const projects: SitemapRecord[] = [];
+
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = getSupabaseAdmin();
+        const [prodRes, projRes] = await Promise.all([
+          supabase
+            .from("products")
+            .select("slug, updated_at, name, data")
+            .eq("status", "published")
+            .limit(1000),
+          supabase
+            .from("projects")
+            .select("slug, updated_at, title, data")
+            .eq("status", "published")
+            .limit(1000),
+        ]);
+
+        if (!prodRes.error && Array.isArray(prodRes.data)) {
+          for (const row of prodRes.data) {
+            const dataObj = (row as any)?.data || {};
+            const image =
+              dataObj.thumbnail ||
+              (Array.isArray(dataObj.images) && dataObj.images[0]) ||
+              null;
+            products.push({
+              slug: (row as any)?.slug,
+              updatedAt: (row as any)?.updated_at,
+              title: (row as any)?.name || dataObj.name || null,
+              image,
+            });
+          }
+        }
+
+        if (!projRes.error && Array.isArray(projRes.data)) {
+          for (const row of projRes.data) {
+            const dataObj = (row as any)?.data || {};
+            const image = dataObj.coverImage || dataObj.thumbnail || null;
+            projects.push({
+              slug: (row as any)?.slug,
+              updatedAt: (row as any)?.updated_at,
+              title: (row as any)?.title || dataObj.title || null,
+              image,
+            });
+          }
+        }
+      } catch (err) {
+        console.warn("Sitemap Supabase lookup skipped:", (err as Error)?.message || err);
+      }
+    }
+
+    const xml = buildSitemapXml({ baseUrl, products, projects });
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    res.status(200).send(xml);
   });
 
-  app.get("/robots.txt", (req, res) => {
-    const baseUrl = (process.env.SITE_URL || process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
-    const robots = `User-agent: *
-Allow: /
-Sitemap: ${baseUrl}/sitemap.xml
-
-# CraftoLearn Official SEO Robots Directives
-`;
-    res.header('Content-Type', 'text/plain');
-    res.send(robots);
+  app.get("/robots.txt", (_req, res) => {
+    const robots = buildRobotsTxt(resolveSiteBaseUrl());
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    res.status(200).send(robots);
   });
 
   app.get("/api/health", (_req, res) => {
@@ -2988,9 +3005,139 @@ async function startServer() {
     app.use(vite.middlewares);
   } else if (!process.env.VERCEL) {
     const distPath = path.join(process.cwd(), "dist");
+    const indexHtmlPath = path.join(distPath, "index.html");
     app.use(express.static(distPath));
-    app.get(/.*/, (_req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+    app.get(/.*/, async (req, res) => {
+      try {
+        const cleanPath = (req.path || "/").replace(/\/+$/, "") || "/";
+        const baseUrl = resolveSiteBaseUrl() || CANONICAL_SITE_URL;
+        const isPrivate =
+          cleanPath === "/admin" ||
+          cleanPath.startsWith("/admin/") ||
+          cleanPath === "/account" ||
+          cleanPath.startsWith("/account/") ||
+          cleanPath === "/cart" ||
+          cleanPath === "/checkout" ||
+          cleanPath.startsWith("/pay/") ||
+          cleanPath.startsWith("/orders/") ||
+          cleanPath.startsWith("/order-confirmation/") ||
+          cleanPath === "/login" ||
+          cleanPath === "/signup" ||
+          cleanPath === "/forgot-password" ||
+          cleanPath === "/reset-password";
+
+        if (!fs.existsSync(indexHtmlPath)) {
+          res.sendFile(indexHtmlPath);
+          return;
+        }
+
+        const rawHtml = fs.readFileSync(indexHtmlPath, "utf-8");
+
+        if (isPrivate) {
+          res.send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: "CraftoLearn",
+              description: "CraftoLearn account, cart, and order management.",
+              canonicalUrl: `${baseUrl}${cleanPath}`,
+              noindex: true,
+            })
+          );
+          return;
+        }
+
+        const staticMeta: Record<string, { title: string; description: string }> = {
+          "/kits": {
+            title: "Complete Project Kits — Arduino, ESP32 & Robotics | CraftoLearn",
+            description:
+              "Shop pre-tested DIY STEM project kits with included Digital Lab access, wiring diagrams, working code & verified certificates across India.",
+          },
+          "/parts": {
+            title: "Electronics Spare Parts & Sensors — Arduino, ESP32 & Modules | CraftoLearn",
+            description:
+              "Order genuine electronics components, sensors, microcontrollers, breadboards, motors & jumper wires for student projects and robotics labs.",
+          },
+          "/shop": {
+            title: "Shop DIY Electronics Kits & Spare Parts | CraftoLearn",
+            description:
+              "Browse CraftoLearn complete STEM project kits, development boards, sensors, actuators & genuine hardware spare parts.",
+          },
+        };
+
+        if (staticMeta[cleanPath]) {
+          res.send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: staticMeta[cleanPath].title,
+              description: staticMeta[cleanPath].description,
+              canonicalUrl: `${baseUrl}${cleanPath}`,
+            })
+          );
+          return;
+        }
+
+        const prodMatch = cleanPath.match(/^\/(?:product|products)\/([^/]+)$/);
+        if (prodMatch && isSupabaseConfigured()) {
+          const slug = decodeURIComponent(prodMatch[1]);
+          const { data } = await getSupabaseAdmin()
+            .from("products")
+            .select("name, slug, data")
+            .eq("slug", slug)
+            .eq("status", "published")
+            .maybeSingle();
+          if (data) {
+            const d = (data as any).data || {};
+            const img = d.thumbnail || (Array.isArray(d.images) && d.images[0]) || undefined;
+            const fullImg = img
+              ? /^https?:\/\//i.test(img)
+                ? img
+                : `${baseUrl}${img.startsWith("/") ? img : `/${img}`}`
+              : undefined;
+            res.send(
+              injectRouteMetaIntoHtml(rawHtml, {
+                title: `${(data as any).name || d.name || slug} | CraftoLearn`,
+                description: String(d.shortDescription || d.description || "").slice(0, 160),
+                canonicalUrl: `${baseUrl}/product/${encodeURIComponent(slug)}`,
+                ogImage: fullImg,
+                ogType: "product",
+              })
+            );
+            return;
+          }
+        }
+
+        const projMatch = cleanPath.match(/^\/projects\/([^/]+)$/);
+        if (projMatch && isSupabaseConfigured()) {
+          const slug = decodeURIComponent(projMatch[1]);
+          const { data } = await getSupabaseAdmin()
+            .from("projects")
+            .select("title, slug, data")
+            .eq("slug", slug)
+            .eq("status", "published")
+            .maybeSingle();
+          if (data) {
+            const d = (data as any).data || {};
+            const img = d.coverImage || d.thumbnail || undefined;
+            const fullImg = img
+              ? /^https?:\/\//i.test(img)
+                ? img
+                : `${baseUrl}${img.startsWith("/") ? img : `/${img}`}`
+              : undefined;
+            res.send(
+              injectRouteMetaIntoHtml(rawHtml, {
+                title: `${d.metaTitle || (data as any).title || slug} | CraftoLearn`,
+                description: String(d.metaDescription || d.shortDescription || d.description || "").slice(0, 160),
+                canonicalUrl: `${baseUrl}/projects/${encodeURIComponent(slug)}`,
+                ogImage: fullImg,
+                ogType: "article",
+              })
+            );
+            return;
+          }
+        }
+
+        res.sendFile(indexHtmlPath);
+      } catch {
+        res.sendFile(indexHtmlPath);
+      }
     });
   }
 
