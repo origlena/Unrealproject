@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import { Project, Product } from '../../types';
 import { ArrowRight, Cpu, Sparkles } from 'lucide-react';
 import { WishlistButton } from '../common/WishlistButton';
 import { computeDiscountPercent } from '../../utils/storefront';
+import { getPrefetchHandlers } from '../../utils/prefetch';
 
 interface ProjectCardProps {
   project: Project;
@@ -11,7 +12,7 @@ interface ProjectCardProps {
   onOrderKit?: (slug: string) => void;
 }
 
-export const ProjectCard: React.FC<ProjectCardProps> = ({ project, connectedProduct, onView }) => {
+export const ProjectCard: React.FC<ProjectCardProps> = memo(({ project, connectedProduct, onView }) => {
   const [imgError, setImgError] = useState(false);
   const imageUrl = project.coverImage || project.thumbnail;
   const price = connectedProduct ? connectedProduct.price : undefined;
@@ -39,6 +40,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, connectedProd
     <article
       id={`project-card-${project.id}`}
       onClick={() => onView(project.slug)}
+      {...getPrefetchHandlers(`/projects/${project.slug}`)}
       className="group flex flex-col bg-white rounded-2xl border border-[#E2E8E4] hover:border-[#0B5D2A]/35 hover:shadow-[0_10px_28px_rgba(6,44,21,0.08)] active:scale-[0.985] transition-[border-color,box-shadow,transform] duration-150 overflow-hidden cursor-pointer h-full"
     >
       {/* Clean 4:3 Image */}
@@ -160,4 +162,6 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, connectedProd
       </div>
     </article>
   );
-};
+});
+
+ProjectCard.displayName = 'ProjectCard';

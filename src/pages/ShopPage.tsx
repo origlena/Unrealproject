@@ -1,144 +1,209 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { Product, Category } from '../types';
-import { productService } from '../services/productService';
-import { categoryService } from '../services/categoryService';
-import { ProductCard } from '../components/shop/ProductCard';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Cpu, Layers, Package, RefreshCw, Search } from 'lucide-react';
+import { useCatalog } from '../context/CatalogContext';
+import { KitCard } from '../components/shop/KitCard';
+import { PartCard } from '../components/shop/PartCard';
 import { EmptyState } from '../components/common/EmptyState';
 import { getInitialQueryParam } from '../utils/storefront';
-import { Search, Package, RefreshCw } from 'lucide-react';
 
 interface ShopPageProps {
   navigate: (path: string) => void;
 }
 
-export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
-  const [products, setProducts] = useState<Product[]>(
-    () => productService.getCachedPublishedProducts() || []
-  );
-  const [categories, setCategories] = useState<Category[]>(
-    () => categoryService.getCachedCategories() || []
-  );
-  const [loading, setLoading] = useState(
-    () => !productService.getCachedPublishedProducts()
-  );
+type ShopTab = 'kits' | 'parts';
 
-  const [searchQuery, setSearchQuery] = useState(() => getInitialQueryParam(window.location.search, 'q'));
+function resolveTabFromSearch(search: string): ShopTab {
+  const param = getInitialQueryParam(search, 'tab').toLowerCase();
+  return param === 'parts' ? 'parts' : 'kits';
+}
+
+export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
+  const { kits, parts, partCategories, kitCategories, loading, refreshing, refresh } = useCatalog();
+  const [activeTab, setActiveTab] = useState<ShopTab>(() =>
+    resolveTabFromSearch(window.location.search)
+  );
+  const [searchQuery, setSearchQuery] = useState(() =>
+    getInitialQueryParam(window.location.search, 'q')
+  );
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'price-low' | 'price-high'>('newest');
 
   const urlQueryParam = getInitialQueryParam(window.location.search, 'q');
+  const urlTabParam = getInitialQueryParam(window.location.search, 'tab');
+
   useEffect(() => {
     setSearchQuery(urlQueryParam);
   }, [urlQueryParam]);
 
-  const loadData = async (forceRefresh = false) => {
-    try {
-      if (forceRefresh || !productService.getCachedPublishedProducts()) {
-        setLoading(true);
-      }
-      const [prods, cats] = await Promise.all([
-        productService.getPublishedProducts({ forceRefresh }),
-        categoryService.getCategories({ forceRefresh }),
-      ]);
-      setProducts(prods);
-      setCategories(cats);
-    } catch (err) {
-      console.error('Error loading shop data:', err);
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (urlTabParam === 'kits' || urlTabParam === 'parts') {
+      setActiveTab(urlTabParam);
+      setSelectedCategory('all');
     }
+  }, [urlTabParam]);
+
+  const handleSwitchTab = (tab: ShopTab) => {
+    setActiveTab(tab);
+    setSelectedCategory('all');
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', tab);
+    if (searchQuery.trim()) {
+      params.set('q', searchQuery.trim());
+    } else {
+      params.delete('q');
+    }
+    const nextUrl = `/shop?${params.toString()}`;
+    window.history.replaceState({}, '', nextUrl);
   };
 
-  useEffect(() => {
-    void loadData(false);
-  }, []);
+  const filteredKits = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = kits.filter((kit) => {
+      const matchesQ =
+        !q ||
+        kit.title.toLowerCase().includes(q) ||
+        kit.shortDescription.toLowerCase().includes(q) ||
+        kit.category.toLowerCase().includes(q) ||
+        kit.tags.some((t) => t.toLowerCase().includes(q));
 
-  const filteredProducts = useMemo(() => {
-    let list = [...products];
+      const matchesCat =
+        selectedCategory === 'all' ||
+        kit.category.toLowerCase() === selectedCategory.toLowerCase();
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.shortDescription.toLowerCase().includes(q) ||
-          p.categoryName?.toLowerCase().includes(q)
-      );
+      return matchesQ && matchesCat;
+    });
+
+    if (sortBy === 'price-low') {
+      return [...list].sort((a, b) => (a.price ?? 999999) - (b.price ?? 999999));
     }
-
-    if (selectedCategory !== 'all') {
-      list = list.filter((p) => p.categoryId === selectedCategory);
+    if (sortBy === 'price-high') {
+      return [...list].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
     }
+    return [...list].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [kits, searchQuery, selectedCategory, sortBy]);
 
-    if (selectedDifficulty !== 'all') {
-      list = list.filter((p) => p.difficulty === selectedDifficulty);
+  const filteredParts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = parts.filter((part) => {
+      const matchesQ =
+        !q ||
+        part.name.toLowerCase().includes(q) ||
+        (part.shortDescription || '').toLowerCase().includes(q) ||
+        (part.categoryName || '').toLowerCase().includes(q);
+
+      const matchesCat =
+        selectedCategory === 'all' ||
+        part.categoryId === selectedCategory ||
+        (selectedCategory.startsWith('name:') &&
+          (part.categoryName || '').toLowerCase() === selectedCategory.slice(5).toLowerCase()) ||
+        (part.categoryName || '').toLowerCase() === selectedCategory.toLowerCase();
+
+      return matchesQ && matchesCat;
+    });
+
+    if (sortBy === 'price-low') {
+      return [...list].sort((a, b) => a.price - b.price);
     }
-
-    if (sortBy === 'newest') {
-      list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    } else if (sortBy === 'price-low') {
-      list.sort((a, b) => a.price - b.price);
-    } else if (sortBy === 'price-high') {
-      list.sort((a, b) => b.price - a.price);
+    if (sortBy === 'price-high') {
+      return [...list].sort((a, b) => b.price - a.price);
     }
+    return [...list].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [parts, searchQuery, selectedCategory, sortBy]);
 
-    return list;
-  }, [products, searchQuery, selectedCategory, selectedDifficulty, sortBy]);
-
-  const hasFilters = Boolean(searchQuery || selectedCategory !== 'all' || selectedDifficulty !== 'all');
+  const activeCategories = activeTab === 'kits' ? kitCategories : partCategories;
+  const activeCount = activeTab === 'kits' ? filteredKits.length : filteredParts.length;
+  const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all');
 
   return (
-    <div className="bg-[#F5F7F6] min-h-screen">
+    <div className="bg-[#F5F7F6] min-h-screen animate-fade-slide-in">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-9 space-y-5">
-        {/* Header */}
-        <div className="flex items-end justify-between gap-3 pb-4 border-b border-[#E2E8E4]">
+        {/* Header + Animated Segmented Store Switcher */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E2E8E4]">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <span aria-hidden="true" className="w-1 h-6 rounded-full bg-[#0B5D2A] shrink-0" />
               <h1 className="text-xl sm:text-3xl font-extrabold text-[#111814] tracking-tight">
-                Shop Hardware &amp; Kits
+                CraftoLearn Hardware Store
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-[#5A655E] pl-3.5">
-              Tested microcontrollers, sensors, enclosures, and replacement components.
+              Switch seamlessly between full guided Project Kits and individual electronic parts.
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#5A655E] tabular-nums shrink-0">
-            {filteredProducts.length} {filteredProducts.length === 1 ? 'item' : 'items'}
-          </span>
+
+          {/* Segmented Control with GPU Sliding Indicator */}
+          <div
+            role="tablist"
+            aria-label="Storefront section switcher"
+            className="relative grid grid-cols-2 p-1 rounded-2xl bg-[#EDF1EE] border border-[#E2E8E4] w-full sm:w-[360px] shrink-0"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl bg-[#0B5D2A] shadow-xs transition-transform duration-200 ease-out will-change-transform"
+              style={{
+                transform: activeTab === 'parts' ? 'translateX(100%)' : 'translateX(0%)',
+              }}
+            />
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'kits'}
+              onClick={() => handleSwitchTab('kits')}
+              className={`relative z-10 h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                activeTab === 'kits' ? 'text-white' : 'text-[#5A655E] hover:text-[#111814]'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Project Kits ({kits.length})</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'parts'}
+              onClick={() => handleSwitchTab('parts')}
+              className={`relative z-10 h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                activeTab === 'parts' ? 'text-white' : 'text-[#5A655E] hover:text-[#111814]'
+              }`}
+            >
+              <Cpu className="w-3.5 h-3.5" />
+              <span>Parts ({parts.length})</span>
+            </button>
+          </div>
         </div>
 
-        {/* Search + Controls */}
+        {/* Search + Sort */}
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
-              type="text"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter components, boards, sensors..."
+              placeholder={
+                activeTab === 'kits'
+                  ? 'Search Project Kits...'
+                  : 'Search microcontrollers, sensors, jumper wires...'
+              }
+              aria-label="Filter hardware store items"
               className="w-full h-10 pl-10 pr-3 bg-white border border-[#E2E8E4] focus:border-[#0B5D2A] rounded-xl text-sm text-[#111814] placeholder:text-[#8A948E] outline-hidden transition-colors"
             />
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <select
-              value={selectedDifficulty}
-              onChange={(e) => setSelectedDifficulty(e.target.value)}
-              aria-label="Filter by difficulty"
-              className="h-10 px-3 bg-white border border-[#E2E8E4] focus:border-[#0B5D2A] rounded-xl text-xs font-semibold text-[#111814] outline-hidden cursor-pointer flex-1 sm:flex-none"
-            >
-              <option value="all">All Levels</option>
-              <option value="Beginner">Beginner</option>
-              <option value="Intermediate">Intermediate</option>
-              <option value="Advanced">Advanced</option>
-            </select>
+            <span className="text-xs font-semibold text-[#5A655E] tabular-nums hidden sm:inline">
+              {activeCount} {activeCount === 1 ? 'result' : 'results'}
+            </span>
 
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'newest' | 'price-low' | 'price-high')}
-              aria-label="Sort products"
+              onChange={(e) => setSortBy(e.target.value as any)}
+              aria-label="Sort items"
               className="h-10 px-3 bg-white border border-[#E2E8E4] focus:border-[#0B5D2A] rounded-xl text-xs font-semibold text-[#111814] outline-hidden cursor-pointer flex-1 sm:flex-none"
             >
               <option value="newest">Newest</option>
@@ -148,18 +213,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
 
             <button
               type="button"
-              onClick={() => void loadData(true)}
+              onClick={() => void refresh(true)}
+              disabled={refreshing}
               className="h-10 w-10 bg-white border border-[#E2E8E4] hover:border-[#0B5D2A]/40 active:scale-[0.97] rounded-xl text-[#5A655E] hover:text-[#0B5D2A] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0"
               title="Refresh"
-              aria-label="Refresh Products"
+              aria-label="Refresh Store"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
           </div>
         </div>
 
-        {/* Category Strip */}
-        {categories.length > 0 && (
+        {/* Non-empty Dynamic Category Strip */}
+        {activeCategories.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             <button
               type="button"
@@ -170,22 +236,25 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
                   : 'bg-white text-[#5A655E] border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
               }`}
             >
-              All ({products.length})
+              All ({activeTab === 'kits' ? kits.length : parts.length})
             </button>
-            {categories.map((c) => {
-              const isActive = selectedCategory === c.id;
+            {activeCategories.map((c) => {
+              const target = activeTab === 'kits' ? c.name : c.id;
+              const isActive =
+                selectedCategory === target ||
+                selectedCategory.toLowerCase() === c.name.toLowerCase();
               return (
                 <button
                   key={c.id}
                   type="button"
-                  onClick={() => setSelectedCategory(c.id)}
+                  onClick={() => setSelectedCategory(target)}
                   className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                     isActive
                       ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
                       : 'bg-white text-[#5A655E] border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
                   }`}
                 >
-                  {c.name}
+                  {c.name} ({c.count})
                 </button>
               );
             })}
@@ -196,7 +265,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
                 onClick={() => {
                   setSearchQuery('');
                   setSelectedCategory('all');
-                  setSelectedDifficulty('all');
                 }}
                 className="h-8 px-2.5 text-xs font-bold text-[#0B5D2A] hover:underline whitespace-nowrap cursor-pointer shrink-0"
               >
@@ -206,8 +274,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
           </div>
         )}
 
-        {/* Grid (2-col mobile, 4-col desktop) */}
-        {loading ? (
+        {/* Active Tab Grid */}
+        {loading && kits.length === 0 && parts.length === 0 ? (
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <div key={i} className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden">
@@ -220,12 +288,40 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
               </div>
             ))}
           </div>
-        ) : filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-            {filteredProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
+        ) : activeTab === 'kits' ? (
+          filteredKits.length > 0 ? (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 content-auto-grid">
+              {filteredKits.map((kit) => (
+                <KitCard key={kit.key} kit={kit} navigate={navigate} />
+              ))}
+            </div>
+          ) : (
+            <div className="max-w-lg mx-auto py-8">
+              <EmptyState
+                icon={Layers}
+                title={
+                  filteredParts.length > 0 && searchQuery.trim()
+                    ? `No Project Kits for "${searchQuery.trim()}"`
+                    : 'No matching Project Kits'
+                }
+                description={
+                  filteredParts.length > 0
+                    ? `Found ${filteredParts.length} matching component(s) in Spare Parts & Components.`
+                    : 'Try another search query or browse individual electronic components.'
+                }
+                actionText={
+                  filteredParts.length > 0 ? `View ${filteredParts.length} Parts` : 'Switch to Parts'
+                }
+                onAction={() => handleSwitchTab('parts')}
+              />
+            </div>
+          )
+        ) : filteredParts.length > 0 ? (
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 content-auto-grid">
+            {filteredParts.map((part) => (
+              <PartCard
+                key={part.id}
+                product={part}
                 onView={(slug) => navigate(`/product/${slug}`)}
               />
             ))}
@@ -234,22 +330,20 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate }) => {
           <div className="max-w-lg mx-auto py-8">
             <EmptyState
               icon={Package}
-              title={products.length === 0 ? 'Catalog is updating' : 'No matching kits found'}
-              description={
-                products.length === 0
-                  ? 'Inventory is being refreshed. Check back soon or explore our Digital Lab guides.'
-                  : 'Try clearing your search term or switching categories to see available hardware.'
+              title={
+                filteredKits.length > 0 && searchQuery.trim()
+                  ? `No Spare Parts for "${searchQuery.trim()}"`
+                  : 'No matching Spare Parts'
               }
-              actionText={hasFilters ? 'Reset Filters' : 'Explore Projects'}
-              onAction={() => {
-                if (hasFilters) {
-                  setSearchQuery('');
-                  setSelectedCategory('all');
-                  setSelectedDifficulty('all');
-                } else {
-                  navigate('/projects');
-                }
-              }}
+              description={
+                filteredKits.length > 0
+                  ? `Found ${filteredKits.length} matching Project Kit(s).`
+                  : 'Inventory is updating. Explore our complete guided Project Kits.'
+              }
+              actionText={
+                filteredKits.length > 0 ? `View ${filteredKits.length} Kits` : 'Switch to Kits'
+              }
+              onAction={() => handleSwitchTab('kits')}
             />
           </div>
         )}

@@ -407,19 +407,19 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
       <div className="flex flex-wrap items-center justify-between gap-4 pt-4 print:hidden">
         <button
           type="button"
-          onClick={() => navigate('/projects')}
-          className="px-5 py-2.5 border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+          onClick={() => navigate('/kits')}
+          className="px-5 py-2.5 border border-[#E2E8E4] hover:bg-[#EDF1EE] text-[#111814] rounded-xl text-xs font-bold transition-colors cursor-pointer"
         >
-          Explore More Projects
+          Explore More Kits
         </button>
 
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate(`/track-order/${order.id}`)}
-            className="px-5 py-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 bg-[#111814] hover:bg-[#062C15] text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
           >
-            <Truck className="w-4 h-4 text-emerald-400" />
+            <Truck className="w-4 h-4 text-[#86EFAC]" />
             <span>Track Delivery Status</span>
           </button>
 

@@ -1,9 +1,19 @@
 import React from 'react';
-import { LayoutDashboard, Package, Award, Heart, ShoppingCart, UserCog, MapPin } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Package,
+  Cpu,
+  MapPin,
+  Heart,
+  Award,
+  ShoppingCart,
+  UserCog,
+} from 'lucide-react';
 
 export type AccountTabKey =
   | 'dashboard'
   | 'orders'
+  | 'labs'
   | 'addresses'
   | 'certificates'
   | 'wishlist'
@@ -28,13 +38,14 @@ export const ProfileTabsNav: React.FC<ProfileTabsNavProps> = ({
   cartCount,
 }) => {
   const tabs = [
-    { key: 'dashboard' as AccountTabKey, label: 'Account', icon: LayoutDashboard, badge: null },
+    { key: 'dashboard' as AccountTabKey, label: 'Overview', icon: LayoutDashboard, badge: null },
     { key: 'orders' as AccountTabKey, label: 'Orders', icon: Package, badge: ordersCount },
+    { key: 'labs' as AccountTabKey, label: 'Digital Labs', icon: Cpu, badge: null },
     { key: 'addresses' as AccountTabKey, label: 'Addresses', icon: MapPin, badge: null },
     { key: 'wishlist' as AccountTabKey, label: 'Wishlist', icon: Heart, badge: wishlistCount },
     { key: 'certificates' as AccountTabKey, label: 'Certificates', icon: Award, badge: certificatesCount },
     { key: 'cart' as AccountTabKey, label: 'Cart', icon: ShoppingCart, badge: cartCount },
-    { key: 'edit-profile' as AccountTabKey, label: 'Profile', icon: UserCog, badge: null },
+    { key: 'edit-profile' as AccountTabKey, label: 'Profile & Security', icon: UserCog, badge: null },
   ];
 
   return (

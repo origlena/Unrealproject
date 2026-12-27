@@ -1,4 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  ChevronRight,
+  Cpu,
+  CreditCard,
+  Edit3,
+  Headphones,
+  Heart,
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  MapPin,
+  Package,
+  RefreshCw,
+  ShieldCheck,
+  ShoppingCart,
+  Truck,
+  User,
+  UserCog,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -6,33 +28,33 @@ import { orderService } from '../services/orderService';
 import { userService } from '../services/userService';
 import { certificateService } from '../services/certificateService';
 import { addressService } from '../services/addressService';
-import { Order, Certificate, SavedAddress, ShippingAddress } from '../types';
-import { ProfileHeader } from '../components/account/ProfileHeader';
-import { ProfileTabsNav, AccountTabKey } from '../components/account/ProfileTabsNav';
+import { paymentService } from '../services/paymentService';
+import { Certificate, Order, SavedAddress, ShippingAddress } from '../types';
+import { AccountTabKey } from '../components/account/ProfileTabsNav';
 import { StudentDashboardTab } from '../components/account/StudentDashboardTab';
-import { OrdersTab } from '../components/account/OrdersTab';
+import { OrdersTab, getOrderMilestoneIndex } from '../components/account/OrdersTab';
 import { CertificatesTab } from '../components/account/CertificatesTab';
 import { WishlistTab } from '../components/account/WishlistTab';
 import { CartTab } from '../components/account/CartTab';
 import { EditProfileTab } from '../components/account/EditProfileTab';
 import { SavedAddressesTab } from '../components/account/SavedAddressesTab';
 import { EmptyState } from '../components/common/EmptyState';
-import {
-  User,
-  RefreshCw,
-  Package,
-  Heart,
-  MapPin,
-  Cpu,
-  Headphones,
-  ChevronRight,
-  LogOut,
-} from 'lucide-react';
 
 interface AccountPageProps {
   navigate: (path: string) => void;
   subview?: string;
 }
+
+const SUBVIEW_TITLES: Record<AccountTabKey, string> = {
+  dashboard: 'Account Hub',
+  orders: 'My Orders',
+  labs: 'My Digital Labs',
+  addresses: 'Saved Addresses',
+  wishlist: 'Wishlist',
+  certificates: 'Certificates & Credentials',
+  cart: 'Shopping Cart',
+  'edit-profile': 'Profile & Security',
+};
 
 export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'dashboard' }) => {
   const { currentUser, userProfile, logout, isAdmin, loading: authLoading, refreshProfile } = useAuth();
@@ -45,8 +67,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
   const [loadingCertificates, setLoadingCertificates] = useState(true);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
 
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [spotlightError, setSpotlightError] = useState<string | null>(null);
+
   const parseTabFromSubview = (sub: string): AccountTabKey => {
     if (sub === 'orders') return 'orders';
+    if (sub === 'labs') return 'labs';
     if (sub === 'addresses') return 'addresses';
     if (sub === 'certificates') return 'certificates';
     if (sub === 'wishlist' || sub === 'saved') return 'wishlist';
@@ -106,6 +133,21 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     void loadUserData();
   }, [currentUser]);
 
+  const handleSelectTab = (tab: AccountTabKey) => {
+    setActiveTab(tab);
+    setConfirmLogout(false);
+    const targetPath =
+      tab === 'dashboard'
+        ? '/account'
+        : tab === 'edit-profile'
+        ? '/account/edit-profile'
+        : `/account/${tab}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.replaceState({}, '', targetPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSaveProfile = async (profileData: {
     name: string;
     phone: string;
@@ -151,6 +193,33 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     }
   };
 
+  const spotlightOrder = useMemo(() => {
+    const unpaid = orders.find(
+      (o) =>
+        o.orderStatus !== 'cancelled' &&
+        o.paymentStatus !== 'paid' &&
+        o.paymentStatus !== 'verified' &&
+        o.paymentStatus !== 'refunded'
+    );
+    if (unpaid) return unpaid;
+    return orders.find(
+      (o) => o.orderStatus !== 'delivered' && o.orderStatus !== 'cancelled'
+    ) || null;
+  }, [orders]);
+
+  const handleSpotlightPay = async (orderId: string) => {
+    try {
+      setSpotlightError(null);
+      setPayingOrderId(orderId);
+      const session = await paymentService.initiateUpiPayment(orderId);
+      navigate(`/pay/${session.sessionId}`);
+    } catch (err: any) {
+      setSpotlightError(err?.message || 'Unable to launch UPI session. Try from My Orders.');
+    } finally {
+      setPayingOrderId(null);
+    }
+  };
+
   if (authLoading) {
     return (
       <div className="bg-[#F5F7F6] min-h-[75vh] flex flex-col items-center justify-center gap-3">
@@ -176,169 +245,565 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     );
   }
 
-  const QUICK_MENU = [
+  const displayName = userProfile?.name || currentUser.displayName || 'Maker';
+  const initial =
+    displayName.charAt(0).toUpperCase() || currentUser.email?.charAt(0).toUpperCase() || 'M';
+
+  const defaultAddr = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
+  const addressCountLabel =
+    savedAddresses.length > 0
+      ? `${savedAddresses.length} saved${defaultAddr ? ` · ${defaultAddr.city}` : ''}`
+      : 'Add delivery address';
+
+  const BENTO_CARDS: Array<{
+    tab: AccountTabKey;
+    label: string;
+    value: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
     {
-      icon: Package,
+      tab: 'orders',
       label: 'My Orders',
-      sub: `${orders.length} total order${orders.length === 1 ? '' : 's'}`,
-      onClick: () => setActiveTab('orders'),
+      value: `${orders.length} ${orders.length === 1 ? 'Order' : 'Orders'}`,
+      icon: Package,
     },
     {
-      icon: Heart,
-      label: 'Wishlist',
-      sub: `${wishlistCount} saved item${wishlistCount === 1 ? '' : 's'}`,
-      onClick: () => setActiveTab('wishlist'),
-    },
-    {
-      icon: MapPin,
-      label: 'Saved Addresses',
-      sub: (() => {
-        const def = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
-        if (def) {
-          return `${def.label}: ${def.city}, ${def.pincode} (${savedAddresses.length} saved)`;
-        }
-        return userProfile?.shippingAddress?.city
-          ? `${userProfile.shippingAddress.city}, ${userProfile.shippingAddress.postalCode || ''}`
-          : 'Add a default shipping address';
-      })(),
-      onClick: () => setActiveTab('addresses'),
-    },
-    {
+      tab: 'labs',
+      label: 'My Digital Labs',
+      value: 'Guides & Progress',
       icon: Cpu,
-      label: 'Digital Lab',
-      sub: 'Step-by-step wiring guides & code',
-      onClick: () => navigate('/learn'),
+    },
+    {
+      tab: 'addresses',
+      label: 'Saved Addresses',
+      value: addressCountLabel,
+      icon: MapPin,
+    },
+    {
+      tab: 'wishlist',
+      label: 'Wishlist',
+      value: `${wishlistCount} ${wishlistCount === 1 ? 'Saved' : 'Saved'}`,
+      icon: Heart,
+    },
+  ];
+
+  const GROUPED_MENU = [
+    {
+      icon: Award,
+      label: 'Certificates & Credentials',
+      sub: `${certificates.length} earned certificate${certificates.length === 1 ? '' : 's'}`,
+      onClick: () => handleSelectTab('certificates'),
+    },
+    {
+      icon: Truck,
+      label: 'Track an Order',
+      sub: 'Live courier & delivery lookup',
+      onClick: () => navigate('/track-order'),
+    },
+    {
+      icon: ShoppingCart,
+      label: 'Shopping Cart',
+      sub: `${itemCount} item${itemCount === 1 ? '' : 's'} ready for checkout`,
+      onClick: () => handleSelectTab('cart'),
+    },
+    {
+      icon: UserCog,
+      label: 'Profile & Security',
+      sub: 'Edit name, phone & change password',
+      onClick: () => handleSelectTab('edit-profile'),
     },
     {
       icon: Headphones,
-      label: 'Help & Support',
-      sub: 'Contact CraftoLearn team',
+      label: 'Help & WhatsApp Support',
+      sub: 'Talk directly to CraftoLearn team',
       onClick: () => navigate('/contact'),
     },
   ];
 
-  return (
-    <div className="bg-[#F5F7F6] min-h-screen">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5">
-        <ProfileHeader
+  const SIDEBAR_ITEMS: Array<{
+    tab: AccountTabKey;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }> = [
+    { tab: 'dashboard', label: 'Account Overview', icon: LayoutDashboard },
+    { tab: 'orders', label: 'My Orders', icon: Package, badge: orders.length },
+    { tab: 'labs', label: 'My Digital Labs', icon: Cpu },
+    { tab: 'addresses', label: 'Saved Addresses', icon: MapPin, badge: savedAddresses.length },
+    { tab: 'wishlist', label: 'Wishlist', icon: Heart, badge: wishlistCount },
+    { tab: 'certificates', label: 'Certificates', icon: Award, badge: certificates.length },
+    { tab: 'cart', label: 'Shopping Cart', icon: ShoppingCart, badge: itemCount },
+    { tab: 'edit-profile', label: 'Profile & Security', icon: UserCog },
+  ];
+
+  const renderProfileCard = (compact = false) => (
+    <div className="rounded-2xl bg-gradient-to-br from-[#062C15] to-[#0E4D24] text-white p-4 sm:p-5 border border-[#145C2E] shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 text-white font-extrabold text-lg flex items-center justify-center shrink-0">
+            {initial}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-base sm:text-lg font-extrabold text-white truncate">
+                {displayName}
+              </h1>
+              <span className="px-2 py-0.5 rounded-full bg-[#4D9A1D] text-white text-[10px] font-bold">
+                {isAdmin ? 'Admin' : 'Verified Maker'}
+              </span>
+            </div>
+            <p className="text-xs font-mono text-[#C8E0D1] truncate mt-0.5">
+              {currentUser.email}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => handleSelectTab('edit-profile')}
+          aria-label="Edit profile"
+          className="h-8 w-8 rounded-xl bg-white/12 hover:bg-white/22 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+        >
+          <Edit3 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {!compact && (
+        <div className="mt-4 pt-3.5 border-t border-white/12 grid grid-cols-3 gap-2 text-center">
+          <button
+            type="button"
+            onClick={() => handleSelectTab('orders')}
+            className="p-2 rounded-xl bg-white/8 hover:bg-white/14 transition-colors cursor-pointer"
+          >
+            <span className="text-sm font-mono font-extrabold text-white tabular-nums block">
+              {orders.length}
+            </span>
+            <span className="text-[10px] text-[#C8E0D1]">Orders</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTab('certificates')}
+            className="p-2 rounded-xl bg-white/8 hover:bg-white/14 transition-colors cursor-pointer"
+          >
+            <span className="text-sm font-mono font-extrabold text-white tabular-nums block">
+              {certificates.length}
+            </span>
+            <span className="text-[10px] text-[#C8E0D1]">Certificates</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTab('wishlist')}
+            className="p-2 rounded-xl bg-white/8 hover:bg-white/14 transition-colors cursor-pointer"
+          >
+            <span className="text-sm font-mono font-extrabold text-white tabular-nums block">
+              {wishlistCount}
+            </span>
+            <span className="text-[10px] text-[#C8E0D1]">Wishlist</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderActiveSpotlight = () => {
+    if (!spotlightOrder) return null;
+    const isPaid =
+      spotlightOrder.paymentStatus === 'paid' || spotlightOrder.paymentStatus === 'verified';
+    const needsPayment =
+      !isPaid &&
+      spotlightOrder.paymentStatus !== 'refunded' &&
+      spotlightOrder.orderStatus !== 'cancelled';
+    const displayRef =
+      (spotlightOrder as Order & { orderNumber?: string }).orderNumber || spotlightOrder.id;
+    const stepIdx = getOrderMilestoneIndex(spotlightOrder);
+    const progressPercent = Math.round(((stepIdx + 1) / 5) * 100);
+
+    return (
+      <div
+        className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${
+          needsPayment
+            ? 'bg-[#FEF3C7]/60 border-[#FDE68A]'
+            : 'bg-white border-[#E2E8E4] shadow-2xs'
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="space-y-0.5 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  needsPayment
+                    ? 'bg-[#FEF3C7] text-[#92400E]'
+                    : 'bg-[#E8F5EC] text-[#0B5D2A]'
+                }`}
+              >
+                {needsPayment ? 'Payment Action Needed' : 'Active Order Spotlight'}
+              </span>
+              <span className="text-xs font-mono font-bold text-[#111814]">
+                #{displayRef}
+              </span>
+            </div>
+            <p className="text-sm font-extrabold text-[#111814] truncate">
+              {spotlightOrder.items[0]?.productName || 'Hardware Order'}
+              {spotlightOrder.items.length > 1 ? ` + ${spotlightOrder.items.length - 1} more` : ''}
+            </p>
+          </div>
+
+          {needsPayment ? (
+            <button
+              type="button"
+              disabled={payingOrderId === spotlightOrder.id}
+              onClick={() => void handleSpotlightPay(spotlightOrder.id)}
+              className="h-9 px-4 rounded-xl bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              {payingOrderId === spotlightOrder.id ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <CreditCard className="w-3.5 h-3.5" />
+              )}
+              <span>Complete UPI Payment</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate(`/track-order/${displayRef}`)}
+              className="h-9 px-4 rounded-xl bg-[#E8F5EC] hover:bg-[#D5ECDC] text-[#0B5D2A] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <span>Track Order</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-1">
+          <div className="h-2 w-full rounded-full bg-[#EDF1EE] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#0B5D2A] transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <div className="flex justify-between text-[10px] font-semibold text-[#5A655E]">
+            <span>Placed</span>
+            <span>Paid</span>
+            <span>Packed</span>
+            <span>Shipped</span>
+            <span>Delivered</span>
+          </div>
+        </div>
+
+        {spotlightError && (
+          <p className="text-xs font-semibold text-[#DC2626]">{spotlightError}</p>
+        )}
+      </div>
+    );
+  };
+
+  const renderLogoutRow = () => (
+    <div className="bg-white rounded-2xl border border-[#FEE2E2] overflow-hidden">
+      {!confirmLogout ? (
+        <button
+          type="button"
+          onClick={() => setConfirmLogout(true)}
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left bg-[#FEF2F2]/70 hover:bg-[#FEE2E2]/70 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0">
+              <LogOut className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#DC2626]">Logout</p>
+              <p className="text-[11px] text-[#5A655E]">Sign out of this device</p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[#DC2626]" />
+        </button>
+      ) : (
+        <div className="p-3.5 bg-[#FEF2F2] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p className="text-xs font-bold text-[#DC2626]">
+            Sign out of {currentUser.email}?
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setConfirmLogout(false)}
+              className="h-8 px-3 rounded-lg bg-white border border-[#E2E8E4] text-xs font-bold text-[#111814] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="h-8 px-3 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-xs font-bold text-white cursor-pointer"
+            >
+              Confirm Logout
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderActiveContent = () => {
+    if (activeTab === 'orders') {
+      return <OrdersTab orders={orders} loading={loadingOrders} navigate={navigate} />;
+    }
+
+    if (activeTab === 'labs') {
+      return userProfile ? (
+        <StudentDashboardTab
+          userProfile={userProfile}
+          navigate={navigate}
+          setActiveTab={(t) => handleSelectTab(t as AccountTabKey)}
+        />
+      ) : null;
+    }
+
+    if (activeTab === 'addresses') {
+      return (
+        <SavedAddressesTab
+          defaultUserName={userProfile?.name || currentUser.displayName || ''}
+          defaultUserPhone={userProfile?.phone || ''}
+          onAddressesChanged={setSavedAddresses}
+        />
+      );
+    }
+
+    if (activeTab === 'certificates') {
+      return (
+        <CertificatesTab
+          certificates={certificates}
+          loading={loadingCertificates}
+          navigate={navigate}
+        />
+      );
+    }
+
+    if (activeTab === 'wishlist') {
+      return <WishlistTab navigate={navigate} />;
+    }
+
+    if (activeTab === 'cart') {
+      return (
+        <CartTab
+          items={cartItems}
+          itemCount={itemCount}
+          subtotal={cartSubtotal}
+          isSyncing={isSyncing}
+          onSync={syncWithAccount}
+          navigate={navigate}
+        />
+      );
+    }
+
+    if (activeTab === 'edit-profile') {
+      return (
+        <EditProfileTab
           currentUser={currentUser}
           userProfile={userProfile}
           isAdmin={isAdmin}
-          ordersCount={orders.length}
-          certificatesCount={certificates.length}
-          wishlistCount={wishlistCount}
-          cartCount={itemCount}
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          onLogout={handleLogout}
-          navigate={navigate}
+          onSaveProfile={handleSaveProfile}
+          saving={savingProfile}
+          saveSuccess={profileSaveSuccess}
+          saveError={profileSaveError}
         />
+      );
+    }
 
-        <ProfileTabsNav
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          ordersCount={orders.length}
-          certificatesCount={certificates.length}
-          wishlistCount={wishlistCount}
-          cartCount={itemCount}
-        />
+    // Overview Hub
+    return (
+      <div className="space-y-5 animate-fade-slide-in">
+        {renderActiveSpotlight()}
 
-        {activeTab === 'dashboard' && (
-          <div className="space-y-5">
-            {/* Clean Icon Menu Rows */}
-            <div className="bg-white rounded-2xl border border-[#E2E8E4] divide-y divide-[#EDF1EE] overflow-hidden">
-              {QUICK_MENU.map(({ icon: Icon, label, sub, onClick }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={onClick}
-                  className="w-full px-4 py-3.5 sm:px-5 flex items-center gap-3.5 text-left hover:bg-[#F5F7F6] transition-colors cursor-pointer"
-                >
-                  <div className="w-9 h-9 rounded-xl bg-[#E8F5EC] text-[#0B5D2A] flex items-center justify-center shrink-0">
-                    <Icon className="w-4.5 h-4.5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-[#111814]">{label}</p>
-                    <p className="text-[11px] text-[#5A655E] truncate">{sub}</p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-[#8A948E] shrink-0" />
-                </button>
-              ))}
+        {/* 2x2 Quick Bento Grid */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          {BENTO_CARDS.map(({ tab, label, value, icon: Icon }) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => handleSelectTab(tab)}
+              className="group p-4 rounded-2xl bg-white border border-[#E2E8E4] hover:border-[#0B5D2A]/45 text-left transition-all active:scale-[0.985] cursor-pointer flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="w-9 h-9 rounded-xl bg-[#E8F5EC] text-[#0B5D2A] flex items-center justify-center shrink-0">
+                  <Icon className="w-4.5 h-4.5" />
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#8A948E] group-hover:text-[#0B5D2A] transition-colors" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-[#111814] group-hover:text-[#0B5D2A] transition-colors">
+                  {label}
+                </p>
+                <p className="text-[11px] text-[#5A655E] truncate mt-0.5">{value}</p>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* Clean Grouped Menu (visible cleanly on mobile overview & helpful on desktop) */}
+        <div className="bg-white rounded-2xl border border-[#E2E8E4] divide-y divide-[#EDF1EE] overflow-hidden lg:hidden">
+          {GROUPED_MENU.map(({ icon: Icon, label, sub, onClick }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={onClick}
+              className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F5F7F6] transition-colors cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#EDF1EE] text-[#0B5D2A] flex items-center justify-center shrink-0">
+                <Icon className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-[#111814]">{label}</p>
+                <p className="text-[11px] text-[#5A655E] truncate">{sub}</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#8A948E] shrink-0" />
+            </button>
+          ))}
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => navigate('/admin')}
+              className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left bg-[#E8F5EC]/60 hover:bg-[#E8F5EC] transition-colors cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#0B5D2A] text-white flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-extrabold text-[#0B5D2A]">Admin Dashboard</p>
+                <p className="text-[11px] text-[#5A655E]">Manage inventory, UPI &amp; orders</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#0B5D2A] shrink-0" />
+            </button>
+          )}
+        </div>
+
+        <div className="lg:hidden">{renderLogoutRow()}</div>
+
+        {/* Desktop inline learning summary */}
+        <div className="hidden lg:block">
+          {userProfile && (
+            <StudentDashboardTab
+              userProfile={userProfile}
+              navigate={navigate}
+              setActiveTab={(t) => handleSelectTab(t as AccountTabKey)}
+            />
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="bg-[#F5F7F6] min-h-screen animate-fade-slide-in">
+      {/* Mobile Sub-view Sticky Back Header */}
+      {activeTab !== 'dashboard' && (
+        <div className="lg:hidden sticky top-14 z-30 bg-white/95 backdrop-blur-xs border-b border-[#E2E8E4] px-4 h-12 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => handleSelectTab('dashboard')}
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0B5D2A] cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Account</span>
+          </button>
+          <span className="text-[#CBD5CF]">/</span>
+          <span className="text-xs font-bold text-[#111814] truncate">
+            {SUBVIEW_TITLES[activeTab]}
+          </span>
+        </div>
+      )}
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+        {/* Mobile Profile Banner when in Hub Overview */}
+        {activeTab === 'dashboard' && <div className="lg:hidden mb-5">{renderProfileCard(false)}</div>}
+
+        <div className="lg:grid lg:grid-cols-12 lg:gap-6 items-start">
+          {/* Desktop Sticky Sidebar */}
+          <aside className="hidden lg:block lg:col-span-4 space-y-4 sticky top-20">
+            {renderProfileCard(false)}
+
+            <nav
+              aria-label="Account sections"
+              className="bg-white rounded-2xl border border-[#E2E8E4] p-2 space-y-0.5"
+            >
+              {SIDEBAR_ITEMS.map(({ tab, label, icon: Icon, badge }) => {
+                const isActive = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => handleSelectTab(tab)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[#E8F5EC] text-[#0B5D2A]'
+                        : 'text-[#5A655E] hover:bg-[#F5F7F6] hover:text-[#111814]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{label}</span>
+                    </span>
+                    {typeof badge === 'number' && badge > 0 && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold tabular-nums ${
+                          isActive
+                            ? 'bg-[#0B5D2A] text-white'
+                            : 'bg-[#EDF1EE] text-[#111814]'
+                        }`}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              <div className="my-1.5 border-t border-[#EDF1EE]" />
+
               <button
                 type="button"
-                onClick={handleLogout}
-                className="w-full px-4 py-3.5 sm:px-5 flex items-center gap-3.5 text-left hover:bg-[#FEE2E2]/40 transition-colors cursor-pointer"
+                onClick={() => navigate('/track-order')}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-[#5A655E] hover:bg-[#F5F7F6] hover:text-[#111814] transition-colors cursor-pointer"
               >
-                <div className="w-9 h-9 rounded-xl bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0">
-                  <LogOut className="w-4.5 h-4.5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-[#DC2626]">Logout</p>
-                  <p className="text-[11px] text-[#5A655E]">Sign out from this device</p>
-                </div>
+                <span className="inline-flex items-center gap-2.5">
+                  <Truck className="w-4 h-4" />
+                  <span>Track an Order</span>
+                </span>
+                <ChevronRight className="w-3.5 h-3.5 text-[#8A948E]" />
               </button>
-            </div>
 
-            {userProfile && (
-              <StudentDashboardTab
-                userProfile={userProfile}
-                navigate={navigate}
-                setActiveTab={setActiveTab as (tab: string) => void}
-              />
-            )}
-          </div>
-        )}
+              <button
+                type="button"
+                onClick={() => navigate('/contact')}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-[#5A655E] hover:bg-[#F5F7F6] hover:text-[#111814] transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <Headphones className="w-4 h-4" />
+                  <span>Help &amp; Support</span>
+                </span>
+                <ChevronRight className="w-3.5 h-3.5 text-[#8A948E]" />
+              </button>
 
-        {activeTab === 'orders' && (
-          <OrdersTab
-            orders={orders}
-            loading={loadingOrders}
-            navigate={navigate}
-          />
-        )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/admin')}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-extrabold text-[#0B5D2A] bg-[#E8F5EC]/70 hover:bg-[#E8F5EC] transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Admin Dashboard</span>
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </nav>
 
-        {activeTab === 'addresses' && (
-          <SavedAddressesTab
-            defaultUserName={userProfile?.name || currentUser.displayName || ''}
-            defaultUserPhone={userProfile?.phone || ''}
-            onAddressesChanged={setSavedAddresses}
-          />
-        )}
+            {renderLogoutRow()}
+          </aside>
 
-        {activeTab === 'certificates' && (
-          <CertificatesTab
-            certificates={certificates}
-            loading={loadingCertificates}
-            navigate={navigate}
-          />
-        )}
-
-        {activeTab === 'wishlist' && (
-          <WishlistTab navigate={navigate} />
-        )}
-
-        {activeTab === 'cart' && (
-          <CartTab
-            items={cartItems}
-            itemCount={itemCount}
-            subtotal={cartSubtotal}
-            isSyncing={isSyncing}
-            onSync={syncWithAccount}
-            navigate={navigate}
-          />
-        )}
-
-        {activeTab === 'edit-profile' && (
-          <EditProfileTab
-            currentUser={currentUser}
-            userProfile={userProfile}
-            isAdmin={isAdmin}
-            onSaveProfile={handleSaveProfile}
-            saving={savingProfile}
-            saveSuccess={profileSaveSuccess}
-            saveError={profileSaveError}
-          />
-        )}
+          {/* Right Main Pane */}
+          <div className="lg:col-span-8 animate-fade-slide-in">{renderActiveContent()}</div>
+        </div>
       </div>
     </div>
   );

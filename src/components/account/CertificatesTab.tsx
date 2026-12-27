@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Certificate } from '../../types';
-import { CertificateModal } from '../certificate/CertificateModal';
 import { Award, ShieldCheck, ExternalLink, RefreshCw, Calendar, User, ArrowRight } from 'lucide-react';
+
+const CertificateModal = lazy(() =>
+  import('../certificate/CertificateModal').then((m) => ({ default: m.CertificateModal }))
+);
 
 interface CertificatesTabProps {
   certificates: Certificate[];
@@ -143,12 +146,14 @@ export const CertificatesTab: React.FC<CertificatesTabProps> = ({
 
       {/* Certificate Viewer Modal */}
       {selectedCertForModal && (
-        <CertificateModal
-          isOpen={!!selectedCertForModal}
-          onClose={() => setSelectedCertForModal(null)}
-          certificate={selectedCertForModal}
-          navigate={navigate}
-        />
+        <Suspense fallback={null}>
+          <CertificateModal
+            isOpen={!!selectedCertForModal}
+            onClose={() => setSelectedCertForModal(null)}
+            certificate={selectedCertForModal}
+            navigate={navigate}
+          />
+        </Suspense>
       )}
     </div>
   );

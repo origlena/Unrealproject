@@ -1,7 +1,12 @@
 import React from 'react';
 import { MessageCircle } from 'lucide-react';
 import { getWhatsAppHref } from '../../config/brand';
-import { shouldHideMobileBottomNav, shouldShowWhatsAppFab } from '../../utils/storefront';
+import { useCart } from '../../context/CartContext';
+import {
+  shouldHideMobileBottomNav,
+  shouldShowMiniCart,
+  shouldShowWhatsAppFab,
+} from '../../utils/storefront';
 
 interface WhatsAppFabProps {
   currentPath: string;
@@ -12,6 +17,8 @@ const DEFAULT_WHATSAPP_MESSAGE =
   'Hi CraftoLearn! I need help choosing a DIY STEM hardware kit.';
 
 export const WhatsAppFab: React.FC<WhatsAppFabProps> = ({ currentPath, navigate }) => {
+  const { itemCount } = useCart();
+
   if (!shouldShowWhatsAppFab(currentPath)) {
     return null;
   }
@@ -21,8 +28,11 @@ export const WhatsAppFab: React.FC<WhatsAppFabProps> = ({ currentPath, navigate 
   const isProductDetail =
     normalizedPath.startsWith('/products/') || normalizedPath.startsWith('/product/');
   const hasBottomNav = !shouldHideMobileBottomNav(currentPath);
+  const hasMiniCartBar = itemCount > 0 && shouldShowMiniCart(currentPath);
   const mobileBottomClass = isProductDetail
     ? 'bottom-[140px]'
+    : hasMiniCartBar
+    ? 'bottom-[142px]'
     : hasBottomNav
     ? 'bottom-[76px]'
     : 'bottom-5';

@@ -1,7 +1,8 @@
 import React from 'react';
-import { Home, LayoutGrid, BookOpen, Package, User } from 'lucide-react';
+import { Home, Layers, Cpu, BookOpen, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { buildAuthUrl, shouldHideMobileBottomNav } from '../../utils/storefront';
+import { shouldHideMobileBottomNav } from '../../utils/storefront';
+import { getPrefetchHandlers } from '../../utils/prefetch';
 
 interface MobileBottomNavProps {
   currentPath: string;
@@ -20,23 +21,32 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     return null;
   }
 
-  const isOrdersRoute =
-    currentPath.startsWith('/account/orders') ||
-    currentPath.startsWith('/orders/') ||
-    currentPath.startsWith('/order/') ||
-    (currentPath === '/account' && new URLSearchParams(currentSearch).get('tab') === 'orders');
+  const searchTab = new URLSearchParams(currentSearch).get('tab');
+
+  const isKitsRoute =
+    currentPath.startsWith('/kits') ||
+    currentPath.startsWith('/projects') ||
+    (currentPath === '/shop' && searchTab !== 'parts');
+
+  const isPartsRoute =
+    currentPath.startsWith('/parts') ||
+    currentPath.startsWith('/products') ||
+    currentPath.startsWith('/product/') ||
+    (currentPath === '/shop' && searchTab === 'parts');
 
   const tabs = [
     { label: 'Home', path: '/', icon: Home, active: currentPath === '/' },
     {
-      label: 'Categories',
-      path: '/shop',
-      icon: LayoutGrid,
-      active:
-        currentPath.startsWith('/shop') ||
-        currentPath.startsWith('/products') ||
-        currentPath.startsWith('/product/') ||
-        currentPath.startsWith('/projects'),
+      label: 'Kits',
+      path: '/kits',
+      icon: Layers,
+      active: isKitsRoute,
+    },
+    {
+      label: 'Parts',
+      path: '/parts',
+      icon: Cpu,
+      active: isPartsRoute,
     },
     {
       label: 'Learn',
@@ -45,18 +55,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       active: currentPath.startsWith('/learn') || currentPath.startsWith('/lab/'),
     },
     {
-      label: 'Orders',
-      path: currentUser ? '/account?tab=orders' : buildAuthUrl('/login', '/account?tab=orders'),
-      icon: Package,
-      active: isOrdersRoute,
-    },
-    {
       label: 'Account',
       path: currentUser ? '/account' : '/login',
       icon: User,
       active:
-        !isOrdersRoute &&
-        (currentPath.startsWith('/account') || currentPath === '/login' || currentPath === '/signup'),
+        currentPath.startsWith('/account') ||
+        currentPath === '/login' ||
+        currentPath === '/signup',
     },
   ];
 
@@ -84,6 +89,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             key={tab.label}
             type="button"
             onClick={() => navigate(tab.path)}
+            {...getPrefetchHandlers(tab.path)}
             aria-current={tab.active ? 'page' : undefined}
             className="relative flex flex-col items-center justify-center h-full gap-1 active:scale-[0.95] transition-transform duration-150 cursor-pointer min-w-0"
           >

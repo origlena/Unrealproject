@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import { Product } from '../../types';
 import { ShoppingBag, Check, Package, Sparkles } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { WishlistButton } from '../common/WishlistButton';
 import { computeDiscountPercent } from '../../utils/storefront';
+import { getPrefetchHandlers } from '../../utils/prefetch';
 
 interface ProductCardProps {
   product: Product;
@@ -11,7 +12,7 @@ interface ProductCardProps {
   badgeOverride?: 'TRENDING' | 'NEW' | null;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
+export const ProductCard: React.FC<ProductCardProps> = memo(({
   product,
   onView,
   badgeOverride = null,
@@ -49,6 +50,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     <article
       id={`product-card-${product.id}`}
       onClick={() => onView(product.slug)}
+      {...getPrefetchHandlers(`/product/${product.slug}`)}
       className="group flex flex-col bg-white rounded-2xl border border-[#E2E8E4] hover:border-[#0B5D2A]/35 hover:shadow-[0_10px_28px_rgba(6,44,21,0.08)] active:scale-[0.985] transition-[border-color,box-shadow,transform] duration-150 overflow-hidden cursor-pointer h-full"
     >
       {/* Clean 4:3 Product Image */}
@@ -175,4 +177,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
     </article>
   );
-};
+});
+
+ProductCard.displayName = 'ProductCard';

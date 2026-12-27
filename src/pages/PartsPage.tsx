@@ -1,0 +1,248 @@
+import React, { useMemo, useState, useEffect } from 'react';
+import { Cpu, RefreshCw, Search } from 'lucide-react';
+import { useCatalog } from '../context/CatalogContext';
+import { PartCard } from '../components/shop/PartCard';
+import { EmptyState } from '../components/common/EmptyState';
+import { getInitialQueryParam } from '../utils/storefront';
+import { getPrefetchHandlers } from '../utils/prefetch';
+
+interface PartsPageProps {
+  navigate: (path: string) => void;
+}
+
+export const PartsPage: React.FC<PartsPageProps> = ({ navigate }) => {
+  const { parts, partCategories, loading, refreshing, refresh } = useCatalog();
+  const [searchQuery, setSearchQuery] = useState(() =>
+    getInitialQueryParam(window.location.search, 'q')
+  );
+  const [selectedCategory, setSelectedCategory] = useState<string>(
+    () => getInitialQueryParam(window.location.search, 'category') || 'all'
+  );
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<'newest' | 'price-low' | 'price-high'>('newest');
+
+  const urlQueryParam = getInitialQueryParam(window.location.search, 'q');
+  useEffect(() => {
+    setSearchQuery(urlQueryParam);
+  }, [urlQueryParam]);
+
+  const filteredParts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = parts.filter((part) => {
+      const matchesQuery =
+        !q ||
+        part.name.toLowerCase().includes(q) ||
+        (part.shortDescription || '').toLowerCase().includes(q) ||
+        (part.categoryName || '').toLowerCase().includes(q) ||
+        (part.sku || '').toLowerCase().includes(q);
+
+      const matchesCategory =
+        selectedCategory === 'all' ||
+        part.categoryId === selectedCategory ||
+        (selectedCategory.startsWith('name:') &&
+          (part.categoryName || '').toLowerCase() === selectedCategory.slice(5).toLowerCase()) ||
+        (part.categoryName || '').toLowerCase() === selectedCategory.toLowerCase();
+
+      const matchesStock = !inStockOnly || (part.stock ?? 0) > 0;
+
+      return matchesQuery && matchesCategory && matchesStock;
+    });
+
+    if (sortBy === 'newest') {
+      return [...list].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    }
+    if (sortBy === 'price-low') {
+      return [...list].sort((a, b) => a.price - b.price);
+    }
+    return [...list].sort((a, b) => b.price - a.price);
+  }, [parts, searchQuery, selectedCategory, inStockOnly, sortBy]);
+
+  const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all' || inStockOnly);
+
+  return (
+    <div className="bg-[#F5F7F6] min-h-screen animate-fade-slide-in">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-9 space-y-5">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#E2E8E4]">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="w-1 h-6 rounded-full bg-[#0B5D2A] shrink-0" />
+              <h1 className="text-xl sm:text-3xl font-extrabold text-[#111814] tracking-tight">
+                Spare Parts &amp; Components
+              </h1>
+            </div>
+            <p className="text-xs sm:text-sm text-[#5A655E] pl-3.5">
+              Microcontrollers, sensors, motor drivers, jumper wires, and batteries — add straight to cart with live stock.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 pl-3.5 sm:pl-0 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('/kits')}
+              {...getPrefetchHandlers('/kits')}
+              className="h-8 px-3 rounded-full bg-[#E8F5EC] hover:bg-[#D5ECDC] text-[#0B5D2A] text-xs font-bold transition-colors cursor-pointer"
+            >
+              Browse Complete Kits →
+            </button>
+            <span className="text-xs font-semibold text-[#5A655E] tabular-nums">
+              {filteredParts.length} {filteredParts.length === 1 ? 'part' : 'parts'}
+            </span>
+          </div>
+        </div>
+
+        {/* Search + In Stock + Sort */}
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-[#8A948E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search ESP32, ultrasonic sensor, L298N, jumper wires..."
+              aria-label="Search spare parts and components"
+              className="w-full h-10 pl-10 pr-3 bg-white border border-[#E2E8E4] focus:border-[#0B5D2A] rounded-xl text-sm text-[#111814] placeholder:text-[#8A948E] outline-hidden transition-colors"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setInStockOnly((v) => !v)}
+              aria-pressed={inStockOnly}
+              className={`h-10 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                inStockOnly
+                  ? 'bg-[#E8F5EC] border-[#0B5D2A]/40 text-[#0B5D2A]'
+                  : 'bg-white border-[#E2E8E4] text-[#5A655E] hover:text-[#111814]'
+              }`}
+            >
+              In Stock Only
+            </button>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              aria-label="Sort components"
+              className="h-10 px-3 bg-white border border-[#E2E8E4] focus:border-[#0B5D2A] rounded-xl text-xs font-semibold text-[#111814] outline-hidden cursor-pointer flex-1 sm:flex-none"
+            >
+              <option value="newest">Newest</option>
+              <option value="price-low">Price ↑</option>
+              <option value="price-high">Price ↓</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => void refresh(true)}
+              disabled={refreshing}
+              className="h-10 w-10 bg-white border border-[#E2E8E4] hover:border-[#0B5D2A]/40 active:scale-[0.97] rounded-xl text-[#5A655E] hover:text-[#0B5D2A] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0"
+              title="Refresh Parts"
+              aria-label="Refresh Parts"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* Non-empty dynamic category pills */}
+        {partCategories.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('all')}
+              className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+                selectedCategory === 'all'
+                  ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
+                  : 'bg-white text-[#5A655E] border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
+              }`}
+            >
+              All Parts ({parts.length})
+            </button>
+
+            {partCategories.map((cat) => {
+              const isActive =
+                selectedCategory === cat.id ||
+                selectedCategory.toLowerCase() === cat.name.toLowerCase();
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+                    isActive
+                      ? 'bg-[#0B5D2A] text-white border-[#0B5D2A]'
+                      : 'bg-white text-[#5A655E] border-[#E2E8E4] hover:border-[#0B5D2A]/40 hover:text-[#111814]'
+                  }`}
+                >
+                  {cat.name} ({cat.count})
+                </button>
+              );
+            })}
+
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('all');
+                  setInStockOnly(false);
+                }}
+                className="h-8 px-2.5 text-xs font-bold text-[#0B5D2A] hover:underline whitespace-nowrap cursor-pointer shrink-0"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Dense 2-col mobile / 4-col desktop grid */}
+        {loading && parts.length === 0 ? (
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+              <div key={i} className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden">
+                <div className="aspect-[4/3] skeleton-shimmer" />
+                <div className="p-3.5 space-y-2">
+                  <div className="h-3.5 w-3/4 skeleton-shimmer rounded" />
+                  <div className="h-2.5 w-1/2 skeleton-shimmer rounded" />
+                  <div className="h-8 w-full skeleton-shimmer rounded-xl mt-2" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredParts.length > 0 ? (
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 content-auto-grid">
+            {filteredParts.map((part) => (
+              <PartCard
+                key={part.id}
+                product={part}
+                onView={(slug) => navigate(`/product/${slug}`)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="max-w-lg mx-auto py-8">
+            <EmptyState
+              icon={Cpu}
+              title={parts.length === 0 ? 'Spare Parts inventory updating' : 'No matching parts found'}
+              description={
+                parts.length === 0
+                  ? 'Standalone electronic components are being stocked. Explore complete Project Kits in the meantime.'
+                  : 'Try clearing your search query or toggling off filters.'
+              }
+              actionText={hasFilters ? 'Reset Filters' : 'Explore Project Kits'}
+              onAction={() => {
+                if (hasFilters) {
+                  setSearchQuery('');
+                  setSelectedCategory('all');
+                  setInStockOnly(false);
+                } else {
+                  navigate('/kits');
+                }
+              }}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

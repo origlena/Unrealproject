@@ -44,6 +44,11 @@ export interface Product {
   learningOutcomes?: string[];
   includedItems?: string[];
   projectId?: string;
+  linkedProjectSlug?: string;
+  productType?: 'kit' | 'part';
+  product_type?: 'kit' | 'part';
+  specs?: string[];
+  tags?: string[];
   featured?: boolean;
   createdAt: string;
   updatedAt: string;

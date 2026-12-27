@@ -3,16 +3,16 @@ import { Order } from '../../types';
 import { paymentService } from '../../services/paymentService';
 import { EmptyState } from '../common/EmptyState';
 import {
+  AlertCircle,
+  BookOpen,
+  Check,
+  ChevronRight,
+  Copy,
+  CreditCard,
+  FileText,
+  Loader2,
   Package,
   Truck,
-  FileText,
-  BookOpen,
-  Copy,
-  Check,
-  CreditCard,
-  Loader2,
-  ChevronRight,
-  AlertCircle,
 } from 'lucide-react';
 
 interface OrdersTabProps {
@@ -21,7 +21,18 @@ interface OrdersTabProps {
   navigate: (path: string) => void;
 }
 
-type OrderFilter = 'all' | 'processing' | 'shipped' | 'delivered';
+type OrderFilter = 'all' | 'active' | 'delivered' | 'pending_payment';
+
+const TIMELINE_STEPS = ['Placed', 'Paid', 'Packed', 'Shipped', 'Delivered'] as const;
+
+export function getOrderMilestoneIndex(order: Order): number {
+  const isPaid = order.paymentStatus === 'paid' || order.paymentStatus === 'verified';
+  if (order.orderStatus === 'delivered') return 4;
+  if (order.orderStatus === 'shipped') return 3;
+  if (order.orderStatus === 'processing') return isPaid ? 2 : 0;
+  if (order.orderStatus === 'confirmed' || isPaid) return 1;
+  return 0;
+}
 
 export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate }) => {
   const [filter, setFilter] = useState<OrderFilter>('all');
@@ -50,12 +61,24 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
     }
   };
 
+  const isOrderPendingPayment = (order: Order) => {
+    if (order.orderStatus === 'cancelled') return false;
+    const isPaid = order.paymentStatus === 'paid' || order.paymentStatus === 'verified';
+    return !isPaid && order.paymentStatus !== 'refunded';
+  };
+
+  const isOrderActive = (order: Order) => {
+    return (
+      order.orderStatus !== 'delivered' &&
+      order.orderStatus !== 'cancelled' &&
+      !isOrderPendingPayment(order)
+    );
+  };
+
   const filteredOrders = orders.filter((order) => {
     if (filter === 'delivered') return order.orderStatus === 'delivered';
-    if (filter === 'shipped') return order.orderStatus === 'shipped';
-    if (filter === 'processing') {
-      return order.orderStatus !== 'delivered' && order.orderStatus !== 'shipped' && order.orderStatus !== 'cancelled';
-    }
+    if (filter === 'pending_payment') return isOrderPendingPayment(order);
+    if (filter === 'active') return isOrderActive(order);
     return true;
   });
 
@@ -72,34 +95,38 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
       return { label: 'Cancelled', className: 'bg-[#FEE2E2] text-[#DC2626]' };
     }
     if (isFailed) {
-      return { label: 'Payment Failed', className: 'bg-[#FEE2E2] text-[#DC2626]' };
+      return { label: 'Payment Rejected', className: 'bg-[#FEE2E2] text-[#DC2626]' };
     }
-    if (isPaid) {
-      return { label: 'Processing', className: 'bg-[#FEF3C7] text-[#B45309]' };
+    if (order.paymentStatus === 'verification_pending') {
+      return { label: 'Verification Pending', className: 'bg-[#FEF3C7] text-[#B45309]' };
     }
-    return { label: 'Processing', className: 'bg-[#FEF3C7] text-[#B45309]' };
+    if (!isPaid) {
+      return { label: 'Pending Payment', className: 'bg-[#FEF3C7] text-[#B45309]' };
+    }
+    if (order.orderStatus === 'processing') {
+      return { label: 'Packing Kit', className: 'bg-[#E8F5EC] text-[#0B5D2A]' };
+    }
+    return { label: 'Confirmed', className: 'bg-[#E8F5EC] text-[#0B5D2A]' };
   };
 
-  const processingCount = orders.filter(
-    (o) => o.orderStatus !== 'delivered' && o.orderStatus !== 'shipped' && o.orderStatus !== 'cancelled'
-  ).length;
-  const shippedCount = orders.filter((o) => o.orderStatus === 'shipped').length;
+  const activeCount = orders.filter(isOrderActive).length;
   const deliveredCount = orders.filter((o) => o.orderStatus === 'delivered').length;
+  const pendingPayCount = orders.filter(isOrderPendingPayment).length;
 
   const FILTER_ITEMS: Array<{ key: OrderFilter; label: string }> = [
     { key: 'all', label: `All (${orders.length})` },
-    { key: 'processing', label: `Processing (${processingCount})` },
-    { key: 'shipped', label: `Shipped (${shippedCount})` },
+    { key: 'active', label: `Active (${activeCount})` },
     { key: 'delivered', label: `Delivered (${deliveredCount})` },
+    { key: 'pending_payment', label: `Pending Payment (${pendingPayCount})` },
   ];
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-extrabold text-[#111814]">My Orders</h2>
+          <h2 className="text-base sm:text-lg font-extrabold text-[#111814]">My Orders</h2>
           <p className="text-xs text-[#5A655E]">
-            Track dispatches, open digital labs, and download receipts.
+            Track milestone progress, finish pending UPI payments, and open Digital Labs.
           </p>
         </div>
 
@@ -152,17 +179,20 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
           ))}
         </div>
       ) : filteredOrders.length > 0 ? (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {filteredOrders.map((order) => {
             const isPaid = order.paymentStatus === 'paid' || order.paymentStatus === 'verified';
             const isFailed = order.paymentStatus === 'failed' || order.paymentStatus === 'rejected';
-            const isPending = !isPaid && !isFailed && order.paymentStatus !== 'refunded';
+            const isPending =
+              !isPaid && !isFailed && order.paymentStatus !== 'refunded' && order.orderStatus !== 'cancelled';
             const displayRef = (order as Order & { orderNumber?: string }).orderNumber || order.id;
             const currency = order.currency || '₹';
             const statusStyle = getStatusStyle(order);
             const firstItem = order.items[0];
-            const firstThumb = (firstItem as { thumbnail?: string; image?: string } | undefined)?.thumbnail ||
-              (firstItem as { thumbnail?: string; image?: string } | undefined)?.image;
+            const milestoneIdx = getOrderMilestoneIndex(order);
+            const kitItem = order.items.find(
+              (item) => item.linkedProjectSlug || item.projectId || item.productSlug
+            );
 
             return (
               <div
@@ -190,7 +220,12 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                       )}
                     </button>
                     <span className="text-[11px] text-[#5A655E] hidden sm:inline">
-                      · {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      ·{' '}
+                      {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </span>
                   </div>
 
@@ -198,6 +233,38 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                     {statusStyle.label}
                   </span>
                 </div>
+
+                {/* Milestone Progress Bar */}
+                {order.orderStatus !== 'cancelled' && (
+                  <div className="px-4 py-2.5 border-b border-[#F0F3F1] bg-white">
+                    <div className="grid grid-cols-5 gap-1">
+                      {TIMELINE_STEPS.map((step, idx) => {
+                        const reached = idx <= milestoneIdx;
+                        const current = idx === milestoneIdx;
+                        return (
+                          <div key={step} className="space-y-1">
+                            <div
+                              className={`h-1.5 rounded-full transition-colors ${
+                                reached ? 'bg-[#0B5D2A]' : 'bg-[#EDF1EE]'
+                              }`}
+                            />
+                            <p
+                              className={`text-[10px] leading-none truncate ${
+                                current
+                                  ? 'font-extrabold text-[#0B5D2A]'
+                                  : reached
+                                  ? 'font-semibold text-[#111814]'
+                                  : 'font-medium text-[#8A948E]'
+                              }`}
+                            >
+                              {step}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Pending / Failed UPI Action Strip */}
                 {(isPending || isFailed) && (
@@ -208,32 +275,49 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                     <p className="text-[#92400E] font-medium">
                       {isFailed
                         ? order.paymentRejectionReason || 'Payment was not completed. Retry via UPI.'
-                        : `Payment of ${currency}${order.total.toLocaleString('en-IN')} pending. Complete UPI payment to confirm dispatch.`}
+                        : `Complete ${currency}${order.total.toLocaleString('en-IN')} UPI payment to confirm dispatch.`}
                     </p>
                     <button
                       type="button"
                       disabled={payingOrderId === order.id}
                       onClick={(e) => void handleCompletePayment(order.id, e)}
-                      className="h-8 px-3 bg-[#0B5D2A] hover:bg-[#07421D] text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                      className="h-8 px-3.5 bg-[#0B5D2A] hover:bg-[#07421D] text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
                     >
                       {payingOrderId === order.id ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
                         <CreditCard className="w-3.5 h-3.5" />
                       )}
-                      <span>Pay via UPI</span>
+                      <span>Complete UPI Payment</span>
                     </button>
                   </div>
                 )}
 
-                {/* Item Summary */}
+                {/* Item Thumbnails + Summary */}
                 <div className="px-4 py-3.5 flex items-center gap-3.5">
-                  <div className="w-14 h-14 rounded-xl bg-[#EDF1EE] border border-[#E2E8E4] overflow-hidden shrink-0 flex items-center justify-center">
-                    {firstThumb ? (
-                      <img src={firstThumb} alt={firstItem?.productName || 'Order item'} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                    ) : (
-                      <Package className="w-5 h-5 text-[#0B5D2A]" />
-                    )}
+                  <div className="flex items-center -space-x-2 shrink-0">
+                    {order.items.slice(0, 3).map((item, idx) => {
+                      const thumb = (item as { thumbnail?: string; image?: string }).thumbnail ||
+                        (item as { thumbnail?: string; image?: string }).image;
+                      return (
+                        <div
+                          key={`${item.productId}-${idx}`}
+                          className="w-12 h-12 rounded-xl bg-[#EDF1EE] border-2 border-white shadow-2xs overflow-hidden flex items-center justify-center"
+                        >
+                          {thumb ? (
+                            <img
+                              src={thumb}
+                              alt={item.productName}
+                              className="w-full h-full object-cover"
+                              referrerPolicy="no-referrer"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <Package className="w-4 h-4 text-[#0B5D2A]" />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-0.5">
@@ -244,21 +328,12 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5A655E]">
                       <span>{order.items.reduce((s, i) => s + i.quantity, 0)} item(s)</span>
                       <span className="sm:hidden">
-                        · {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        ·{' '}
+                        {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
                       </span>
-                      {firstItem?.productSlug && isPaid && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/learn/${firstItem.productSlug}`);
-                          }}
-                          className="inline-flex items-center gap-1 font-bold text-[#0B5D2A] hover:underline cursor-pointer"
-                        >
-                          <BookOpen className="w-3 h-3" />
-                          Open Lab
-                        </button>
-                      )}
                     </div>
                   </div>
 
@@ -267,8 +342,9 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                       <span className="text-[10px] uppercase tracking-wider text-[#8A948E] block leading-none">
                         Total
                       </span>
-                      <span className="text-sm sm:text-base font-extrabold text-[#111814] tabular-nums">
-                        {currency}{order.total.toLocaleString('en-IN')}
+                      <span className="text-sm sm:text-base font-mono font-extrabold text-[#111814] tabular-nums">
+                        {currency}
+                        {order.total.toLocaleString('en-IN')}
                       </span>
                     </div>
                     <ChevronRight className="w-4 h-4 text-[#8A948E]" />
@@ -278,7 +354,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                 {/* Footer Actions */}
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="px-4 py-2.5 border-t border-[#EDF1EE] flex items-center gap-2"
+                  className="px-4 py-2.5 border-t border-[#EDF1EE] flex flex-wrap items-center gap-2"
                 >
                   <button
                     type="button"
@@ -288,14 +364,30 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                     <Truck className="w-3.5 h-3.5" />
                     <span>Track</span>
                   </button>
+
                   <button
                     type="button"
                     onClick={() => navigate(`/orders/${order.id}`)}
                     className="h-8 px-3 bg-white hover:bg-[#F5F7F6] border border-[#E2E8E4] text-[#111814] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5 text-[#5A655E]" />
-                    <span>View Details</span>
+                    <span>Invoice &amp; Details</span>
                   </button>
+
+                  {kitItem && isPaid && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/learn/${kitItem.linkedProjectSlug || kitItem.projectId || kitItem.productSlug}`
+                        )
+                      }
+                      className="h-8 px-3 bg-[#111814] hover:bg-[#062C15] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer ml-auto"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 text-[#86EFAC]" />
+                      <span>Open Lab</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -307,11 +399,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
           title="No orders found"
           description={
             filter !== 'all'
-              ? `No ${filter} orders in your history.`
+              ? `No ${filter.replace('_', ' ')} orders in your history.`
               : "You haven't placed any hardware orders yet."
           }
           actionText="Explore Kits"
-          onAction={() => navigate('/shop')}
+          onAction={() => navigate('/kits')}
         />
       )}
     </div>

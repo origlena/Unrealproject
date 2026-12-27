@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Certificate } from '../../types';
 import { CertificateTemplate, ScaledCertificatePreview } from './CertificateTemplate';
-import { downloadCertificatePdf } from '../../utils/pdfExport';
 import {
   X,
   Printer,
@@ -45,6 +44,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
     try {
       setDownloadingPdf(true);
       const filename = `CraftoLearn-Certificate-${certificate.certificateId}.pdf`;
+      const { downloadCertificatePdf } = await import('../../utils/pdfExport');
       await downloadCertificatePdf(certElementId, filename);
     } catch (err) {
       console.error('Error downloading PDF:', err);

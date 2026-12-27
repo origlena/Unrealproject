@@ -123,13 +123,18 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               </h4>
               <ul className="space-y-2 text-[#B8D4C2]">
                 <li>
-                  <button type="button" onClick={() => navigate('/projects')} className="hover:text-white transition-colors cursor-pointer">
-                    Projects
+                  <button type="button" onClick={() => navigate('/kits')} className="hover:text-white transition-colors cursor-pointer">
+                    Project Kits
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigate('/parts')} className="hover:text-white transition-colors cursor-pointer">
+                    Spare Parts
                   </button>
                 </li>
                 <li>
                   <button type="button" onClick={() => navigate('/shop')} className="hover:text-white transition-colors cursor-pointer">
-                    Shop
+                    All Store
                   </button>
                 </li>
                 <li>

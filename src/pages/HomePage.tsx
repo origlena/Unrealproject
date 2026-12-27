@@ -1,34 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  BadgeCheck,
+  BookOpen,
   Cpu,
   Headphones,
+  Layers,
+  QrCode,
   ShieldCheck,
   Sparkles,
   Truck,
-  BadgeCheck,
-  QrCode,
-  BookOpen,
 } from 'lucide-react';
-import { Product, Project } from '../types';
-import { productService } from '../services/productService';
-import { projectService } from '../services/projectService';
-import { ProductCard } from '../components/shop/ProductCard';
-import { ProjectCard } from '../components/projects/ProjectCard';
+import { useCatalog } from '../context/CatalogContext';
+import { KitCard } from '../components/shop/KitCard';
+import { PartCard } from '../components/shop/PartCard';
 import { SectionHeader } from '../components/home/SectionHeader';
 import { HomeReviewsSection } from '../components/home/HomeReviewsSection';
-import {
-  UnifiedKitItem,
-  buildUnifiedCatalog,
-  partitionHomepageSections,
-} from '../utils/storefront';
+import { getPrefetchHandlers } from '../utils/prefetch';
 
 import heroForestKit from '../assets/images/hero_pcb_forest_kit_1798305333142.jpg';
 import heroRoboticsKit from '../assets/images/hero_pcb_robotics_kit_1798305332052.jpg';
-import catDevBoards from '../assets/images/cat_dev_boards_1798305331703.jpg';
-import catSensors from '../assets/images/cat_sensors_1798305334553.jpg';
-import catComponents from '../assets/images/cat_components_1798305334408.jpg';
-import catToolsKits from '../assets/images/cat_tools_kits_1798305335308.jpg';
 
 interface HomePageProps {
   navigate: (path: string) => void;
@@ -39,30 +30,26 @@ const HERO_SLIDES = [
     id: 'diy-kits',
     pill: 'New Arrival',
     title: 'DIY Electronics Project Kits',
-    subtitle: 'Build • Learn • Experiment',
-    ctaLabel: 'Shop Now',
-    href: '/shop',
+    subtitle: 'Hardware Box • Code • Digital Lab',
+    ctaLabel: 'Explore Kits',
+    href: '/kits',
+    secondaryLabel: 'Shop Spare Parts',
+    secondaryHref: '/parts',
     image: heroForestKit,
     alt: 'CraftoLearn green PCB and ESP32 DIY electronics project kit on dark emerald studio surface',
   },
   {
     id: 'robotics-iot',
     pill: 'Lab Tested',
-    title: 'Robotics & Smart IoT Kits',
-    subtitle: 'Sensors • Code • Wiring Lab',
-    ctaLabel: 'Explore Projects',
-    href: '/projects',
+    title: 'Bench-Tested Parts & Modules',
+    subtitle: 'ESP32 • Arduino • Sensors • Motor Drivers',
+    ctaLabel: 'Shop Spare Parts',
+    href: '/parts',
+    secondaryLabel: 'Project Kits',
+    secondaryHref: '/kits',
     image: heroRoboticsKit,
     alt: 'CraftoLearn robotics and smart IoT hardware kit on dark emerald studio backdrop',
   },
-];
-
-const SHOP_CATEGORIES = [
-  { id: 'dev-boards', label: 'Dev Boards', image: catDevBoards, href: '/shop?q=Arduino' },
-  { id: 'sensors', label: 'Sensors', image: catSensors, href: '/shop?q=Sensor' },
-  { id: 'components', label: 'Components', image: catComponents, href: '/shop?q=LED' },
-  { id: 'modules', label: 'Modules', image: null, href: '/shop?q=Module' },
-  { id: 'tools-kits', label: 'Tools & Kits', image: catToolsKits, href: '/projects' },
 ];
 
 const TRUST_ITEMS = [
@@ -73,45 +60,8 @@ const TRUST_ITEMS = [
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
-  const [projects, setProjects] = useState<Project[]>(
-    () => projectService.getCachedPublishedProjects() || []
-  );
-  const [products, setProducts] = useState<Product[]>(
-    () => productService.getCachedPublishedProducts() || []
-  );
-  const [loading, setLoading] = useState(
-    () =>
-      !productService.getCachedPublishedProducts() ||
-      !projectService.getCachedPublishedProjects()
-  );
+  const { kits, parts, kitCategories, partCategories, loading } = useCatalog();
   const [activeSlide, setActiveSlide] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    const loadHomeData = async () => {
-      try {
-        if (!productService.getCachedPublishedProducts() || !projectService.getCachedPublishedProjects()) {
-          setLoading(true);
-        }
-        const [projs, prods] = await Promise.all([
-          projectService.getPublishedProjects(),
-          productService.getPublishedProducts(),
-        ]);
-        if (!active) return;
-        setProjects(projs || []);
-        setProducts(prods || []);
-      } catch (err) {
-        console.error('Error loading homepage data:', err);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void loadHomeData();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -120,45 +70,53 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
     return () => window.clearInterval(timer);
   }, []);
 
-  const unifiedCatalog = useMemo(
-    () => buildUnifiedCatalog(products, projects),
-    [products, projects]
-  );
-
-  const { trending, deals } = useMemo(
-    () => partitionHomepageSections(unifiedCatalog, 8),
-    [unifiedCatalog]
-  );
-
   const currentHero = HERO_SLIDES[activeSlide] || HERO_SLIDES[0];
 
-  const renderUnifiedCard = (item: UnifiedKitItem) => {
-    if (item.kind === 'product' && item.rawProduct) {
-      return (
-        <ProductCard
-          key={item.key}
-          product={item.rawProduct}
-          badgeOverride={item.isTrending ? 'TRENDING' : item.isNew ? 'NEW' : null}
-          onView={(slug) => navigate(`/product/${slug}`)}
-        />
-      );
+  const featuredKits = useMemo(() => {
+    return [...kits]
+      .sort((a, b) => {
+        if (a.featured !== b.featured) return a.featured ? -1 : 1;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      })
+      .slice(0, 4);
+  }, [kits]);
+
+  const popularParts = useMemo(() => {
+    return [...parts]
+      .sort((a, b) => {
+        const aInStock = (a.stock ?? 0) > 0 ? 1 : 0;
+        const bInStock = (b.stock ?? 0) > 0 ? 1 : 0;
+        if (aInStock !== bInStock) return bInStock - aInStock;
+        if (Boolean(a.featured) !== Boolean(b.featured)) return a.featured ? -1 : 1;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      })
+      .slice(0, 8);
+  }, [parts]);
+
+  const smartQuickFilters = useMemo(() => {
+    const pills: Array<{ key: string; label: string; count: number; href: string }> = [];
+    for (const kc of kitCategories) {
+      pills.push({
+        key: `kit:${kc.id}`,
+        label: kc.name,
+        count: kc.count,
+        href: `/kits?category=${encodeURIComponent(kc.name)}`,
+      });
     }
-    if (item.rawProject) {
-      return (
-        <ProjectCard
-          key={item.key}
-          project={item.rawProject}
-          connectedProduct={item.rawProduct || null}
-          onView={(slug) => navigate(`/projects/${slug}`)}
-          onOrderKit={(slug) => navigate(`/order-kit/${slug}`)}
-        />
-      );
+    for (const pc of partCategories) {
+      if (pills.some((p) => p.label.toLowerCase() === pc.name.toLowerCase())) continue;
+      pills.push({
+        key: `part:${pc.id}`,
+        label: pc.name,
+        count: pc.count,
+        href: `/parts?category=${encodeURIComponent(pc.id)}`,
+      });
     }
-    return null;
-  };
+    return pills.slice(0, 10);
+  }, [kitCategories, partCategories]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F5F7F6] text-[#111814] font-sans">
+    <div className="flex flex-col min-h-screen bg-[#F5F7F6] text-[#111814] font-sans animate-fade-slide-in">
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-6 sm:space-y-9">
         {/* 1. DARK EMERALD PCB FOREST HERO CAROUSEL */}
         <section className="relative rounded-[20px] hero-pcb-surface overflow-hidden shadow-[0_14px_38px_rgba(6,44,21,0.18)] border border-[#145C2E]/40">
@@ -188,6 +146,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 <button
                   type="button"
                   onClick={() => navigate(currentHero.href)}
+                  {...getPrefetchHandlers(currentHero.href)}
                   className="h-10 sm:h-11 px-5 sm:px-6 rounded-full bg-white hover:bg-[#E8F5EC] active:scale-[0.97] text-[#062C15] text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 shadow-sm cursor-pointer whitespace-nowrap"
                 >
                   <span>{currentHero.ctaLabel}</span>
@@ -196,10 +155,11 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
                 <button
                   type="button"
-                  onClick={() => navigate('/learn')}
+                  onClick={() => navigate(currentHero.secondaryHref)}
+                  {...getPrefetchHandlers(currentHero.secondaryHref)}
                   className="h-10 sm:h-11 px-4 sm:px-5 rounded-full bg-white/10 hover:bg-white/18 active:scale-[0.97] text-white border border-white/20 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150 cursor-pointer whitespace-nowrap"
                 >
-                  <span>Digital Lab</span>
+                  <span>{currentHero.secondaryLabel}</span>
                 </button>
               </div>
             </div>
@@ -237,7 +197,92 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </div>
         </section>
 
-        {/* 2. 4-COLUMN TRUST STRIP (Single White Card with Hairline Vertical Dividers) */}
+        {/* 2. DUAL STOREFRONT SWITCHER (2 Bento Cards: Project Kits vs Spare Parts) */}
+        <section aria-label="Choose your hardware track" className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+          {/* Card 1: Complete Project Kits */}
+          <button
+            type="button"
+            id="storefront-switcher-kits"
+            onClick={() => navigate('/kits')}
+            {...getPrefetchHandlers('/kits')}
+            className="group relative text-left p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#062C15] to-[#0E4D24] text-white border border-[#145C2E] shadow-sm hover:shadow-[0_14px_32px_rgba(6,44,21,0.18)] active:scale-[0.99] transition-all duration-150 cursor-pointer overflow-hidden"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-2 max-w-md">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[#D1FAE5] text-[11px] font-bold">
+                    <Layers className="w-3 h-3" />
+                    Guided Build Track
+                  </span>
+                  {kits.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#4D9A1D] text-white text-[10px] font-mono font-bold tabular-nums">
+                      {kits.length} {kits.length === 1 ? 'Kit' : 'Kits'} Live
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
+                  Complete Project Kits
+                </h2>
+                <p className="text-xs sm:text-sm text-[#C8E0D1] leading-relaxed">
+                  All-in-one hardware boxes with wiring diagrams, tested code &amp; Digital Lab certificate guides.
+                </p>
+              </div>
+
+              <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-[#86EFAC] shrink-0 group-hover:scale-105 transition-transform">
+                <Layers className="w-5 h-5" />
+              </div>
+            </div>
+
+            <div className="mt-4 pt-3.5 border-t border-white/12 flex items-center justify-between text-xs font-extrabold text-white">
+              <span>Explore Kits</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </button>
+
+          {/* Card 2: Spare Parts & Components */}
+          <button
+            type="button"
+            id="storefront-switcher-parts"
+            onClick={() => navigate('/parts')}
+            {...getPrefetchHandlers('/parts')}
+            className="group relative text-left p-5 sm:p-6 rounded-2xl bg-white text-[#111814] border border-[#E2E8E4] hover:border-[#0B5D2A]/45 shadow-2xs hover:shadow-[0_14px_32px_rgba(6,44,21,0.08)] active:scale-[0.99] transition-all duration-150 cursor-pointer overflow-hidden"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-2 max-w-md">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8F5EC] text-[#0B5D2A] text-[11px] font-bold">
+                    <Cpu className="w-3 h-3" />
+                    Direct Component Store
+                  </span>
+                  {parts.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#EDF1EE] text-[#111814] text-[10px] font-mono font-bold tabular-nums">
+                      {parts.length} {parts.length === 1 ? 'Part' : 'Parts'} Live
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#111814] tracking-tight group-hover:text-[#0B5D2A] transition-colors">
+                  Spare Parts &amp; Components
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5A655E] leading-relaxed">
+                  Microcontrollers, sensors, motor drivers, jumper wires &amp; power modules — 1-tap instant cart add.
+                </p>
+              </div>
+
+              <div className="w-11 h-11 rounded-2xl bg-[#E8F5EC] border border-[#0B5D2A]/15 flex items-center justify-center text-[#0B5D2A] shrink-0 group-hover:scale-105 transition-transform">
+                <Cpu className="w-5 h-5" />
+              </div>
+            </div>
+
+            <div className="mt-4 pt-3.5 border-t border-[#E2E8E4] flex items-center justify-between text-xs font-extrabold text-[#0B5D2A]">
+              <span>Shop Parts</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </button>
+        </section>
+
+        {/* 3. 4-COLUMN TRUST STRIP (Single White Card with Hairline Vertical Dividers) */}
         <section className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-[#E2E8E4] divide-y sm:divide-y-0">
             {TRUST_ITEMS.map(({ icon: Icon, label, sub }) => (
@@ -261,103 +306,111 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </div>
         </section>
 
-        {/* 3. SHOP BY CATEGORY */}
-        <section className="space-y-3.5">
-          <SectionHeader
-            title="Shop by Category"
-            actionLabel="View All"
-            onAction={() => navigate('/shop')}
-          />
-
-          <div className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-5">
-            {SHOP_CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => navigate(cat.href)}
-                className="group w-[96px] sm:w-auto shrink-0 flex flex-col items-center gap-2 text-center active:scale-[0.97] transition-transform duration-150 cursor-pointer"
-              >
-                <div className="w-full aspect-[4/3] rounded-2xl bg-[#EDF1EE] border border-[#E2E8E4] group-hover:border-[#0B5D2A]/45 overflow-hidden flex items-center justify-center transition-colors">
-                  {cat.image ? (
-                    <img
-                      src={cat.image}
-                      alt={cat.label}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-2xl bg-white border border-[#E2E8E4] flex items-center justify-center text-[#0B5D2A] shadow-2xs group-hover:scale-105 transition-transform duration-300">
-                      <Cpu className="w-6 h-6" strokeWidth={1.8} />
-                    </div>
-                  )}
-                </div>
-                <span className="text-[11px] sm:text-xs font-bold text-[#111814] group-hover:text-[#0B5D2A] transition-colors leading-tight">
-                  {cat.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* 4. FEATURED KITS (Left 4px #0B5D2A accent bar + 2-col mobile / 4-col desktop) */}
-        <section id="featured-kits-section" className="space-y-4">
-          <SectionHeader
-            accentBar
-            title="Featured Kits"
-            actionLabel="View All"
-            onAction={() => navigate('/shop')}
-          />
-
-          {loading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden"
-                >
-                  <div className="aspect-[4/3] skeleton-shimmer" />
-                  <div className="p-3.5 space-y-2">
-                    <div className="h-3.5 w-4/5 skeleton-shimmer rounded" />
-                    <div className="h-2.5 w-3/5 skeleton-shimmer rounded" />
-                    <div className="h-4 w-16 skeleton-shimmer rounded mt-2" />
-                    <div className="h-9 w-full skeleton-shimmer rounded-xl" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : trending.length > 0 ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {trending.map((item) => renderUnifiedCard(item))}
-            </div>
-          ) : (
-            <div className="p-8 text-center bg-white border border-[#E2E8E4] rounded-2xl space-y-2">
-              <p className="text-sm font-bold text-[#111814]">Catalog is updating</p>
-              <p className="text-xs text-[#5A655E]">
-                Check back shortly for newly bench-tested STEM kits and hardware spares.
-              </p>
-            </div>
-          )}
-        </section>
-
-        {/* 5. VALUE DEALS (When discounted bundles exist) */}
-        {deals.length > 0 && (
-          <section className="rounded-2xl border border-[#DCE8E0] bg-gradient-to-br from-[#E8F5EC] via-white to-[#F5F7F6] p-4 sm:p-6 space-y-4">
+        {/* 4. SMART QUICK FILTERS (Only non-empty live categories) */}
+        {smartQuickFilters.length > 0 && (
+          <section aria-label="Quick catalog filters" className="space-y-3">
             <SectionHeader
-              accentBar
-              title="Value Savings"
-              subtitle="Instant minus-paise UPI discount applied automatically at checkout."
-              actionLabel="Shop All"
+              title="Browse by Topic & Category"
+              actionLabel="All Store"
               onAction={() => navigate('/shop')}
             />
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {deals.map((item) => renderUnifiedCard(item))}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+              {smartQuickFilters.map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => navigate(pill.href)}
+                  {...getPrefetchHandlers(pill.href)}
+                  className="h-9 px-3.5 rounded-full bg-white hover:bg-[#E8F5EC] border border-[#E2E8E4] hover:border-[#0B5D2A]/40 text-xs font-semibold text-[#111814] hover:text-[#0B5D2A] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                >
+                  <span>{pill.label}</span>
+                  <span className="text-[10px] font-mono text-[#5A655E]">({pill.count})</span>
+                </button>
+              ))}
             </div>
           </section>
         )}
 
-        {/* 6. DIGITAL LAB & CERTIFICATE BANNER */}
+        {/* 5. FEATURED PROJECT KITS (Horizontal scroll/snap on mobile, 4-col grid on desktop) */}
+        {(loading || featuredKits.length > 0) && (
+          <section id="featured-kits-section" className="space-y-4">
+            <SectionHeader
+              accentBar
+              title="Featured Project Kits"
+              subtitle="Complete hardware boxes paired with source code & Digital Lab guides."
+              actionLabel="View All Kits"
+              onAction={() => navigate('/kits')}
+            />
+
+            {loading && featuredKits.length === 0 ? (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden"
+                  >
+                    <div className="aspect-[4/3] skeleton-shimmer" />
+                    <div className="p-3.5 space-y-2">
+                      <div className="h-3.5 w-4/5 skeleton-shimmer rounded" />
+                      <div className="h-2.5 w-3/5 skeleton-shimmer rounded" />
+                      <div className="h-9 w-full skeleton-shimmer rounded-xl mt-2" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 content-auto-grid">
+                {featuredKits.map((kit) => (
+                  <div key={kit.key} className="w-[74vw] sm:w-auto shrink-0 snap-start">
+                    <KitCard kit={kit} navigate={navigate} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 6. POPULAR ELECTRONIC PARTS (High-density 2-col mobile / 4-col desktop with inline steppers) */}
+        {(loading || popularParts.length > 0) && (
+          <section id="popular-parts-section" className="space-y-4">
+            <SectionHeader
+              accentBar
+              title="Popular Electronic Parts"
+              subtitle="Instant add-to-cart bench-tested microcontrollers, sensors & modules."
+              actionLabel="View All Parts"
+              onAction={() => navigate('/parts')}
+            />
+
+            {loading && popularParts.length === 0 ? (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    className="bg-white border border-[#E2E8E4] rounded-2xl overflow-hidden"
+                  >
+                    <div className="aspect-[4/3] skeleton-shimmer" />
+                    <div className="p-3.5 space-y-2">
+                      <div className="h-3.5 w-4/5 skeleton-shimmer rounded" />
+                      <div className="h-8 w-full skeleton-shimmer rounded-xl mt-2" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 content-auto-grid">
+                {popularParts.map((part) => (
+                  <PartCard
+                    key={part.id}
+                    product={part}
+                    onView={(slug) => navigate(`/product/${slug}`)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 7. DIGITAL LAB & CERTIFICATE VALUE CARDS */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
           {[
             {
@@ -389,7 +442,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           ))}
         </section>
 
-        {/* 7. VERIFIED BUILDER REVIEWS */}
+        {/* 8. VERIFIED BUILDER REVIEWS */}
         <HomeReviewsSection navigate={navigate} />
       </div>
     </div>

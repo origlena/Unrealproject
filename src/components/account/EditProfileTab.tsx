@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { UserProfile, ShippingAddress } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 import {
   User,
   Phone,
@@ -9,6 +10,9 @@ import {
   AlertCircle,
   ShieldCheck,
   RefreshCw,
+  Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 interface EditProfileTabProps {
@@ -78,8 +82,40 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
   const [city, setCity] = useState(userProfile?.shippingAddress?.city || '');
   const [state, setState] = useState(userProfile?.shippingAddress?.state || '');
   const [postalCode, setPostalCode] = useState(userProfile?.shippingAddress?.postalCode || '');
+  const { updatePassword } = useAuth();
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [pincodeFeedback, setPincodeFeedback] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const handleChangePassword = async () => {
+    setPasswordMessage(null);
+    if (newPassword.length < 8) {
+      setPasswordMessage({ type: 'error', text: 'Password must be at least 8 characters long.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordMessage({ type: 'error', text: 'Passwords do not match.' });
+      return;
+    }
+    try {
+      setChangingPassword(true);
+      await updatePassword(newPassword);
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordMessage({ type: 'success', text: 'Password updated successfully.' });
+    } catch (err: any) {
+      setPasswordMessage({
+        type: 'error',
+        text: err?.message || 'Unable to update password right now. Please sign in again.',
+      });
+    } finally {
+      setChangingPassword(false);
+    }
+  };
 
   // Auto-fill city/state on 6-digit Indian PIN code lookup
   const handlePincodeChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -359,28 +395,91 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
         </div>
       </div>
 
-      {/* 3. Account Security & Provider Card */}
-      <div className="bg-white border border-[#E2E8E4] rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
+      {/* 3. Account Security & Change Password Card */}
+      <div className="bg-white border border-[#E2E8E4] rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
         <div className="flex items-center gap-2.5 pb-4 border-b border-stone-100">
-          <ShieldCheck className="w-5 h-5 text-emerald-600" />
-          <h2 className="text-base font-bold text-[#111814]">Account Credentials & Security</h2>
+          <ShieldCheck className="w-5 h-5 text-[#0B5D2A]" />
+          <h2 className="text-base font-bold text-[#111814]">Account Credentials &amp; Security</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="p-3.5 bg-stone-50 border border-stone-200/70 rounded-2xl">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block mb-1">
+          <div className="p-3.5 bg-[#F5F7F6] border border-[#E2E8E4] rounded-2xl">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A948E] block mb-1">
               Registered Email
             </span>
-            <span className="font-mono font-bold text-stone-800 text-sm">{currentUser.email}</span>
+            <span className="font-mono font-bold text-[#111814] text-sm">{currentUser.email}</span>
           </div>
 
-          <div className="p-3.5 bg-stone-50 border border-stone-200/70 rounded-2xl">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block mb-1">
+          <div className="p-3.5 bg-[#F5F7F6] border border-[#E2E8E4] rounded-2xl">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A948E] block mb-1">
               Account Role
             </span>
-            <span className="font-bold text-stone-800 text-sm capitalize">
+            <span className="font-bold text-[#111814] text-sm capitalize">
               {isAdmin ? 'Store Administrator (Full Access)' : 'Verified STEM Maker'}
             </span>
+          </div>
+        </div>
+
+        {/* Inline Password Change */}
+        <div className="pt-2 border-t border-[#EDF1EE] space-y-3">
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4 text-[#0B5D2A]" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111814]">
+              Change Account Password
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password (min 8 chars)"
+                aria-label="New password"
+                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] text-xs font-medium bg-white"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A655E] hover:text-[#111814] cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Confirm new password"
+              aria-label="Confirm new password"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8E4] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] text-xs font-medium bg-white"
+            />
+          </div>
+
+          {passwordMessage && (
+            <p
+              className={`text-xs font-semibold px-3 py-2 rounded-xl ${
+                passwordMessage.type === 'success'
+                  ? 'bg-[#E8F5EC] text-[#0B5D2A]'
+                  : 'bg-[#FEE2E2] text-[#DC2626]'
+              }`}
+            >
+              {passwordMessage.text}
+            </p>
+          )}
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={changingPassword || !newPassword}
+              onClick={() => void handleChangePassword()}
+              className="h-9 px-4 rounded-xl bg-[#EDF1EE] hover:bg-[#E8F5EC] hover:text-[#0B5D2A] disabled:opacity-50 text-[#111814] text-xs font-bold transition-colors cursor-pointer"
+            >
+              {changingPassword ? 'Updating...' : 'Update Password'}
+            </button>
           </div>
         </div>
       </div>

@@ -60,11 +60,15 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
     includedItems: [],
     learningOutcomes: [],
     projectId: '',
+    linkedProjectSlug: '',
+    productType: 'part',
+    specs: [],
     currency: '₹',
   });
 
   const [newIncludedItem, setNewIncludedItem] = useState('');
   const [newOutcome, setNewOutcome] = useState('');
+  const [newSpec, setNewSpec] = useState('');
   const [newImageUrl, setNewImageUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -79,8 +83,17 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
 
   useEffect(() => {
     if (productToEdit) {
+      const inferredType =
+        productToEdit.productType === 'kit' ||
+        productToEdit.product_type === 'kit' ||
+        Boolean(productToEdit.linkedProjectSlug?.trim())
+          ? 'kit'
+          : 'part';
       setFormData({
         ...productToEdit,
+        productType: inferredType,
+        linkedProjectSlug: productToEdit.linkedProjectSlug || '',
+        specs: Array.isArray(productToEdit.specs) ? productToEdit.specs : [],
         images: productToEdit.images || (productToEdit.thumbnail ? [productToEdit.thumbnail] : []),
         includedItems: productToEdit.includedItems || [],
         learningOutcomes: productToEdit.learningOutcomes || [],
@@ -109,6 +122,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         includedItems: ['Sensor Module', 'Jumper Wires (10x)', 'Instruction Manual'],
         learningOutcomes: ['Understand sensor pinouts', 'Read sensor values in microcontroller'],
         projectId: '',
+        linkedProjectSlug: '',
+        productType: 'part',
+        specs: [],
         currency: '₹',
       });
     }
@@ -249,6 +265,23 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
     }));
   };
 
+  const addSpecChip = () => {
+    const clean = newSpec.trim();
+    if (!clean) return;
+    setFormData((prev) => ({
+      ...prev,
+      specs: [...(prev.specs || []).filter((s) => s.toLowerCase() !== clean.toLowerCase()), clean],
+    }));
+    setNewSpec('');
+  };
+
+  const removeSpecChip = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      specs: (prev.specs || []).filter((_, i) => i !== index),
+    }));
+  };
+
   // AI Generator
   const handleAiGenerate = async () => {
     if (!aiPrompt.trim()) return;
@@ -338,6 +371,10 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         includedItems: formData.includedItems || [],
         learningOutcomes: formData.learningOutcomes || [],
         projectId: formData.projectId || undefined,
+        linkedProjectSlug: formData.linkedProjectSlug?.trim() || undefined,
+        productType: formData.productType || 'part',
+        product_type: formData.productType || 'part',
+        specs: formData.specs || [],
         currency: '₹',
       };
 
@@ -414,6 +451,105 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
           )}
         </div>
 
+        {/* Store Section Switcher (Dual Storefront Routing) */}
+        <div className="p-4 bg-[#E8F5EC]/60 border border-[#0B5D2A]/20 rounded-2xl space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span className="text-xs font-extrabold text-[#111814] block">
+                Storefront Placement (Store Section)
+              </span>
+              <span className="text-[11px] text-[#5A655E]">
+                Choose whether this item appears in Spare Parts &amp; Components (/parts) or Project Kits (/kits).
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setFormData((prev) => ({ ...prev, productType: 'part' }))}
+              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                (formData.productType || 'part') === 'part'
+                  ? 'bg-[#0B5D2A] text-white border-[#0B5D2A] shadow-xs'
+                  : 'bg-white text-[#111814] border-[#E2E8E4] hover:border-[#0B5D2A]/40'
+              }`}
+            >
+              <p className="text-xs font-extrabold">Spare Part / Component (part)</p>
+              <p
+                className={`text-[11px] mt-0.5 ${
+                  (formData.productType || 'part') === 'part' ? 'text-[#D1FAE5]' : 'text-[#5A655E]'
+                }`}
+              >
+                Sensors, boards, wires &amp; modules with quick cart steppers
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFormData((prev) => ({ ...prev, productType: 'kit' }))}
+              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                formData.productType === 'kit'
+                  ? 'bg-[#0B5D2A] text-white border-[#0B5D2A] shadow-xs'
+                  : 'bg-white text-[#111814] border-[#E2E8E4] hover:border-[#0B5D2A]/40'
+              }`}
+            >
+              <p className="text-xs font-extrabold">Full Project Kit with Code &amp; Lab (kit)</p>
+              <p
+                className={`text-[11px] mt-0.5 ${
+                  formData.productType === 'kit' ? 'text-[#D1FAE5]' : 'text-[#5A655E]'
+                }`}
+              >
+                Featured in /kits with Code + Lab Included badge
+              </p>
+            </button>
+          </div>
+
+          {/* Linked Digital Lab & Project Binding */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label className="block text-[11px] font-bold text-[#111814] mb-1">
+                Linked Project (Optional)
+              </label>
+              <select
+                value={formData.projectId || ''}
+                onChange={(e) => {
+                  const pid = e.target.value;
+                  const proj = projects.find((p) => p.id === pid);
+                  setFormData((prev) => ({
+                    ...prev,
+                    projectId: pid,
+                    linkedProjectSlug: proj?.slug || prev.linkedProjectSlug || '',
+                    productType: pid ? 'kit' : prev.productType,
+                  }));
+                }}
+                className="w-full px-3 py-2 text-xs border border-[#E2E8E4] rounded-xl bg-white text-[#111814] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A] cursor-pointer"
+              >
+                <option value="">None (Standalone item)</option>
+                {projects.map((proj) => (
+                  <option key={proj.id} value={proj.id}>
+                    {proj.title} ({proj.slug})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-[#111814] mb-1">
+                Linked Digital Lab Slug
+              </label>
+              <input
+                type="text"
+                value={formData.linkedProjectSlug || ''}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, linkedProjectSlug: e.target.value }))
+                }
+                placeholder="e.g. esp32-smart-irrigation-kit"
+                className="w-full px-3 py-2 text-xs font-mono border border-[#E2E8E4] rounded-xl bg-white text-[#111814] focus:outline-hidden focus:ring-2 focus:ring-[#0B5D2A]"
+              />
+            </div>
+          </div>
+        </div>
+
         {/* Section 1: Title, Slug, SKU & Category */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
@@ -486,6 +622,53 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
               <option value="published">Published (Visible in Store)</option>
               <option value="draft">Draft (Hidden)</option>
             </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Short Spec Pills (Displayed on Part Cards, e.g. 5V, Wi-Fi, USB-C, I2C)
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newSpec}
+                onChange={(e) => setNewSpec(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addSpecChip();
+                  }
+                }}
+                placeholder="e.g. 3.3V Logic or Wi-Fi + BLE"
+                className="flex-1 px-3 py-2 text-xs border border-stone-200 rounded-xl bg-white text-stone-900"
+              />
+              <button
+                type="button"
+                onClick={addSpecChip}
+                className="px-3.5 py-2 bg-[#0B5D2A] hover:bg-[#07421D] text-white text-xs font-bold rounded-xl cursor-pointer"
+              >
+                Add Spec
+              </button>
+            </div>
+            {formData.specs && formData.specs.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-2">
+                {formData.specs.map((spec, idx) => (
+                  <span
+                    key={`${spec}-${idx}`}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EDF1EE] text-[#111814] font-mono text-[11px] font-semibold rounded-lg"
+                  >
+                    <span>{spec}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeSpecChip(idx)}
+                      className="text-[#5A655E] hover:text-[#DC2626] cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

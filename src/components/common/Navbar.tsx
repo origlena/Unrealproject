@@ -16,16 +16,17 @@ import {
   Menu,
   Heart,
   Layers,
+  Cpu,
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
-import { productService } from '../../services/productService';
-import { projectService } from '../../services/projectService';
+import { useCatalog } from '../../context/CatalogContext';
 import { Product, Project } from '../../types';
-import { buildAuthUrl, shouldHideMobileBottomNav } from '../../utils/storefront';
+import { buildAuthUrl, shouldHideMobileBottomNav, shouldShowMiniCart } from '../../utils/storefront';
+import { getPrefetchHandlers } from '../../utils/prefetch';
 import { Logo } from './Logo';
 import { AnnouncementBar } from './AnnouncementBar';
 
@@ -38,6 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
   const { currentUser, userProfile, isAdmin, logout } = useAuth();
   const { itemCount, lastAddedAt, cartToast, dismissCartToast } = useCart();
   const { totalCount: wishlistCount } = useWishlist();
+  const { products: catalogProducts, projects: catalogProjects } = useCatalog();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -95,38 +97,27 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
       return;
     }
 
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const queryLower = searchQuery.toLowerCase().trim();
-        const [allProds, allProjects] = await Promise.all([
-          productService.getPublishedProducts(),
-          projectService.getPublishedProjects(),
-        ]);
-
-        setSearchResults({
-          products: allProds.filter(
-            (p) =>
-              p.name.toLowerCase().includes(queryLower) ||
-              p.shortDescription?.toLowerCase().includes(queryLower) ||
-              p.categoryName?.toLowerCase().includes(queryLower)
-          ),
-          projects: allProjects.filter(
-            (p) =>
-              p.title.toLowerCase().includes(queryLower) ||
-              p.description.toLowerCase().includes(queryLower) ||
-              p.category?.toLowerCase().includes(queryLower)
-          ),
-        });
-      } catch (err) {
-        console.error('Search error:', err);
-      } finally {
-        setSearching(false);
-      }
-    }, 220);
+    const timer = setTimeout(() => {
+      const queryLower = searchQuery.toLowerCase().trim();
+      setSearchResults({
+        products: catalogProducts.filter(
+          (p) =>
+            p.name.toLowerCase().includes(queryLower) ||
+            p.shortDescription?.toLowerCase().includes(queryLower) ||
+            p.categoryName?.toLowerCase().includes(queryLower)
+        ),
+        projects: catalogProjects.filter(
+          (p) =>
+            p.title.toLowerCase().includes(queryLower) ||
+            p.description.toLowerCase().includes(queryLower) ||
+            p.category?.toLowerCase().includes(queryLower)
+        ),
+      });
+      setSearching(false);
+    }, 120);
 
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, catalogProducts, catalogProjects]);
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -150,10 +141,16 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
     <span className="absolute bottom-0 left-3 right-3 h-[2.5px] bg-[#0B5D2A] rounded-t-full" />
   );
 
-  const isShopActive =
-    currentPath.startsWith('/shop') ||
+  const isKitsActive =
+    currentPath.startsWith('/kits') ||
+    currentPath.startsWith('/projects') ||
+    (currentPath === '/shop' && !window.location.search.includes('tab=parts'));
+
+  const isPartsActive =
+    currentPath.startsWith('/parts') ||
     currentPath.startsWith('/products') ||
-    currentPath.startsWith('/product/');
+    currentPath.startsWith('/product/') ||
+    (currentPath === '/shop' && window.location.search.includes('tab=parts'));
 
   const quickTags = ['Arduino', 'ESP32', 'Sensors', 'Robotics', 'Modules'];
 
@@ -181,6 +178,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                 <button
                   type="button"
                   onClick={() => handleNav('/')}
+                  {...getPrefetchHandlers('/')}
                   className={navLinkClass(currentPath === '/')}
                 >
                   Home
@@ -188,23 +186,26 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleNav('/shop')}
-                  className={navLinkClass(isShopActive)}
+                  onClick={() => handleNav('/kits')}
+                  {...getPrefetchHandlers('/kits')}
+                  className={navLinkClass(isKitsActive)}
                 >
-                  Shop
-                  {isShopActive && activeIndicator}
+                  Kits
+                  {isKitsActive && activeIndicator}
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleNav('/projects')}
-                  className={navLinkClass(currentPath.startsWith('/projects'))}
+                  onClick={() => handleNav('/parts')}
+                  {...getPrefetchHandlers('/parts')}
+                  className={navLinkClass(isPartsActive)}
                 >
-                  Projects
-                  {currentPath.startsWith('/projects') && activeIndicator}
+                  Parts
+                  {isPartsActive && activeIndicator}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNav('/learn')}
+                  {...getPrefetchHandlers('/learn')}
                   className={navLinkClass(currentPath.startsWith('/learn') || currentPath.startsWith('/lab/'))}
                 >
                   Learn
@@ -213,6 +214,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                 <button
                   type="button"
                   onClick={() => handleNav('/track-order')}
+                  {...getPrefetchHandlers('/track-order')}
                   className={navLinkClass(currentPath.startsWith('/track'))}
                 >
                   Track Order
@@ -587,8 +589,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
             <div className="flex-1 overflow-y-auto p-3 space-y-1">
               {[
                 { label: 'Home', path: '/', icon: Layers, active: currentPath === '/' },
-                { label: 'Shop & Categories', path: '/shop', icon: ShoppingCart, active: isShopActive },
-                { label: 'Project Kits', path: '/projects', icon: Layers, active: currentPath.startsWith('/projects') },
+                { label: 'Project Kits', path: '/kits', icon: Layers, active: isKitsActive },
+                { label: 'Spare Parts & Components', path: '/parts', icon: Cpu, active: isPartsActive },
+                { label: 'All Hardware Store', path: '/shop', icon: ShoppingCart, active: currentPath === '/shop' },
                 { label: 'Digital Learn Lab', path: '/learn', icon: BookOpen, active: currentPath.startsWith('/learn') || currentPath.startsWith('/lab/') },
                 { label: 'My Orders', path: currentUser ? '/account?tab=orders' : buildAuthUrl('/login', '/account?tab=orders'), icon: Package, active: false },
                 { label: 'Track Order', path: '/track-order', icon: Truck, active: currentPath.startsWith('/track') },
@@ -604,6 +607,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                   key={item.label}
                   type="button"
                   onClick={() => handleNav(item.path)}
+                  {...getPrefetchHandlers(item.path)}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
                     item.active
                       ? 'bg-[#E8F5EC] text-[#0B5D2A]'
@@ -644,13 +648,15 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
         </div>
       )}
 
-      {/* Non-blocking Cart & Coupon Toast */}
+      {/* Non-blocking Cart & Coupon Toast (hidden on mobile when MobileMiniCartBar already displays live count & View Cart) */}
       {cartToast && (
         <div
           key={cartToast.id}
           role="status"
           aria-live="polite"
-          className="fixed left-4 right-4 sm:left-auto sm:right-24 bottom-[140px] md:bottom-6 z-50 sm:w-auto sm:min-w-[290px] sm:max-w-sm animate-toast-in pointer-events-auto"
+          className={`${
+            cartToast.tone !== 'warning' && shouldShowMiniCart(currentPath) ? 'hidden md:block' : 'block'
+          } fixed left-4 right-4 sm:left-auto sm:right-24 bottom-[142px] md:bottom-6 z-50 sm:w-auto sm:min-w-[290px] sm:max-w-sm animate-toast-in pointer-events-auto`}
         >
           <div
             className={`flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl text-white shadow-[0_12px_32px_rgba(6,44,21,0.28)] border ${

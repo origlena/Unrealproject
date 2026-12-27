@@ -251,6 +251,17 @@ export function shouldShowWhatsAppFab(pathname: string): boolean {
   return true;
 }
 
+export function shouldShowMiniCart(pathname: string): boolean {
+  const path = (pathname || '/').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+  return (
+    path === '/' ||
+    path === '/kits' ||
+    path === '/parts' ||
+    path === '/shop' ||
+    path === '/projects'
+  );
+}
+
 export function getTechPills(specLabel: string, difficulty?: string, hasGuide = true): string[] {
   const pills: string[] = [];
   if (specLabel) pills.push(specLabel);

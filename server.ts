@@ -36,7 +36,7 @@ import {
   SupabaseConfigError,
 } from "./server/lib/supabaseAdmin.js";
 import { createStoreRouter } from "./server/lib/storeRouter.js";
-import { createMobileRouter } from "./server/lib/mobileRouter.js";
+import { createMobileRouter, MobileCatalogFetcher } from "./server/lib/mobileRouter.js";
 import {
   AddressStore,
   createUserAddress,
@@ -737,6 +737,7 @@ export interface AppDependencies {
   lookupCouponByCode?: CouponLookupFn;
   addressStore?: AddressStore;
   geoFetcher?: GeoFetcher;
+  mobileCatalogFetcher?: MobileCatalogFetcher;
 }
 
 export function createApp(deps: AppDependencies = {}) {
@@ -868,7 +869,13 @@ export function createApp(deps: AppDependencies = {}) {
   app.use("/api/store", createStoreRouter(deps.verifyToken));
 
   // --- Dedicated Native Android Mobile App API Layer (/api/mobile/*) ---
-  app.use("/api/mobile", createMobileRouter(deps.verifyToken, { addressStore: deps.addressStore }));
+  app.use(
+    "/api/mobile",
+    createMobileRouter(deps.verifyToken, {
+      addressStore: deps.addressStore,
+      catalogFetcher: deps.mobileCatalogFetcher,
+    })
+  );
 
   // --- Server-Side Admin Role Sync (bridges ADMIN_EMAILS allowlist to Supabase public.profiles & public.users) ---
   app.post("/api/auth/sync-role", requireAuth, async (req: AuthenticatedRequest, res) => {

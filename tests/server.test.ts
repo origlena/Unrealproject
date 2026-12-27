@@ -1567,3 +1567,188 @@ describe('Saved Addresses & Free Geocoding Proxy (/api/addresses, /api/mobile/ad
     }
   });
 });
+
+describe('V4 Dual Storefront Catalog & Mobile API Parity', () => {
+  it('classifies kits vs parts accurately, omits empty categories, and extracts specs', async () => {
+    const { classifyCatalog, extractProductSpecs, resolveProductType } = await import('../src/utils/catalog');
+    const { shouldShowMiniCart } = await import('../src/utils/storefront');
+
+    const rawProducts = [
+      {
+        id: 'prod-part-1',
+        name: 'ESP32 DevKit V1',
+        slug: 'esp32-devkit-v1',
+        description: '3.3V Wi-Fi and Bluetooth USB-C microcontroller',
+        price: 399,
+        stock: 15,
+        status: 'published' as const,
+        categoryId: 'cat-mcu',
+        categoryName: 'Microcontrollers',
+        productType: 'part' as const,
+        specs: ['3.3V', 'Wi-Fi', 'USB-C'],
+        createdAt: '2026-10-01T00:00:00Z',
+        updatedAt: '2026-10-01T00:00:00Z',
+      },
+      {
+        id: 'prod-kit-1',
+        name: 'Smart Irrigation Starter Kit',
+        slug: 'smart-irrigation-kit',
+        description: 'Complete soil moisture pump kit',
+        price: 1499,
+        stock: 8,
+        status: 'published' as const,
+        categoryId: 'cat-iot',
+        categoryName: 'IoT Kits',
+        product_type: 'kit' as const,
+        linkedProjectSlug: 'smart-irrigation-lab',
+        createdAt: '2026-10-02T00:00:00Z',
+        updatedAt: '2026-10-02T00:00:00Z',
+      },
+      {
+        id: 'prod-draft-hidden',
+        name: 'Draft Sensor',
+        slug: 'draft-sensor',
+        description: 'Draft',
+        price: 99,
+        stock: 5,
+        status: 'draft' as const,
+        categoryId: 'cat-empty',
+        categoryName: 'Empty Cat',
+        createdAt: '2026-10-01T00:00:00Z',
+        updatedAt: '2026-10-01T00:00:00Z',
+      },
+    ];
+
+    const rawProjects = [
+      {
+        id: 'proj-radar',
+        title: 'Ultrasonic Radar Scanner',
+        slug: 'ultrasonic-radar',
+        description: 'Build an Arduino radar sonar scanner',
+        status: 'published' as const,
+        difficulty: 'Beginner' as const,
+        category: 'Robotics',
+        skills: ['Arduino', 'Servo'],
+        createdAt: '2026-10-03T00:00:00Z',
+        updatedAt: '2026-10-03T00:00:00Z',
+      },
+    ];
+
+    const rawCategories = [
+      { id: 'cat-mcu', name: 'Microcontrollers', slug: 'microcontrollers', createdAt: '' },
+      { id: 'cat-empty', name: 'Empty Cat', slug: 'empty-cat', createdAt: '' },
+    ];
+
+    assert.equal(resolveProductType(rawProducts[0]), 'part');
+    assert.equal(resolveProductType(rawProducts[1]), 'kit');
+    assert.deepEqual(extractProductSpecs(rawProducts[0], 2), ['3.3V', 'Wi-Fi']);
+
+    const classified = classifyCatalog(rawProducts as any, rawProjects as any, rawCategories as any);
+    assert.equal(classified.parts.length, 1);
+    assert.equal(classified.parts[0].id, 'prod-part-1');
+    assert.equal(classified.kits.length, 2);
+    assert.equal(classified.partCategories.length, 1);
+    assert.equal(classified.partCategories[0].name, 'Microcontrollers');
+    assert.ok(!classified.partCategories.some((c) => c.name === 'Empty Cat'));
+
+    assert.equal(shouldShowMiniCart('/'), true);
+    assert.equal(shouldShowMiniCart('/kits'), true);
+    assert.equal(shouldShowMiniCart('/parts'), true);
+    assert.equal(shouldShowMiniCart('/shop'), true);
+    assert.equal(shouldShowMiniCart('/checkout'), false);
+    assert.equal(shouldShowMiniCart('/cart'), false);
+  });
+
+  it('persists product_type in STORE_POLICIES.products and serves kits/parts parity in /api/mobile/catalog', async () => {
+    const { STORE_POLICIES, rowToDocument } = await import('../server/lib/storePolicy');
+    const { createApp } = await import('../server');
+
+    const cols = STORE_POLICIES.products.toColumns!('p-1', {
+      name: 'Arduino Rover Kit',
+      slug: 'arduino-rover-kit',
+      price: 1299,
+      productType: 'kit',
+      linkedProjectSlug: 'arduino-rover',
+    });
+    assert.equal(cols.product_type, 'kit');
+    assert.equal((cols.data as any).product_type, 'kit');
+
+    const hydrated = rowToDocument({
+      id: 'p-1',
+      slug: 'arduino-rover-kit',
+      name: 'Arduino Rover Kit',
+      price: 1299,
+      product_type: 'kit',
+      data: { name: 'Arduino Rover Kit' },
+    });
+    assert.equal(hydrated.product_type, 'kit');
+    assert.equal(hydrated.productType, 'kit');
+
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    process.env.MOBILE_APP_API_KEY = 'v4-catalog-test-key';
+
+    const app = createApp({
+      mobileCatalogFetcher: async () => ({
+        products: [
+          {
+            id: 'prod-1',
+            name: 'DHT11 Sensor',
+            slug: 'dht11',
+            price: 89,
+            stock: 20,
+            status: 'published',
+            product_type: 'part',
+          },
+          {
+            id: 'prod-2',
+            name: 'IoT Weather Kit',
+            slug: 'iot-weather-kit',
+            price: 1199,
+            stock: 6,
+            status: 'published',
+            productType: 'kit',
+          },
+        ],
+        projects: [
+          {
+            id: 'proj-1',
+            title: 'Bluetooth Car',
+            slug: 'bluetooth-car',
+            status: 'published',
+          },
+        ],
+        categories: [
+          { id: 'c1', name: 'Sensors', slug: 'sensors' },
+        ],
+      }),
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const res = await fetch(`http://127.0.0.1:${port}/api/mobile/catalog`, {
+        headers: { 'X-App-Key': 'v4-catalog-test-key' },
+      });
+      assert.equal(res.status, 200);
+      const body = (await res.json()) as any;
+      assert.equal(body.ok, true);
+      // Preserved legacy arrays
+      assert.equal(body.data.products.length, 2);
+      assert.equal(body.data.projects.length, 1);
+      assert.equal(body.data.categories.length, 1);
+      // New V4 pre-classified arrays
+      assert.equal(body.data.parts.length, 1);
+      assert.equal(body.data.parts[0].id, 'prod-1');
+      assert.equal(body.data.kits.length, 2);
+    } finally {
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+

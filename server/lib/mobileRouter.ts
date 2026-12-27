@@ -9,6 +9,7 @@ import {
 } from './authMiddleware.js';
 import { createServerOrder } from './orders.js';
 import { rowToDocument } from './storePolicy.js';
+import { classifyServerCatalog } from './catalog.js';
 import {
   AddressStore,
   createUserAddress,
@@ -214,9 +215,15 @@ function sendError(res: Response, err: any, fallback: string) {
   });
 }
 
+export type MobileCatalogFetcher = () => Promise<{
+  products: any[];
+  projects: any[];
+  categories: any[];
+}>;
+
 export function createMobileRouter(
   verifyToken?: TokenVerifier,
-  options: { addressStore?: AddressStore } = {}
+  options: { addressStore?: AddressStore; catalogFetcher?: MobileCatalogFetcher } = {}
 ): Router {
   const router = Router();
   const requireMobileUser = createRequireMobileUser(verifyToken);
@@ -492,40 +499,59 @@ export function createMobileRouter(
     }
   );
 
-  // 5. Public Published Catalog
+  // 5. Public Published Catalog (with V4 kits & parts classification alongside legacy keys)
   router.get('/catalog', requireMobileAppKey, async (_req: MobileRequest, res: Response) => {
     try {
-      const supabase = requireSupabaseAdmin();
-      const [productsRes, projectsRes, categoriesRes] = await Promise.all([
-        supabase
-          .from('products')
-          .select('*')
-          .eq('status', 'published')
-          .order('created_at', { ascending: false })
-          .limit(200),
-        supabase
-          .from('projects')
-          .select('*')
-          .eq('status', 'published')
-          .order('created_at', { ascending: false })
-          .limit(200),
-        supabase
-          .from('categories')
-          .select('*')
-          .order('created_at', { ascending: true })
-          .limit(100),
-      ]);
+      let products: any[] = [];
+      let projects: any[] = [];
+      let categories: any[] = [];
 
-      if (productsRes.error) throw productsRes.error;
-      if (projectsRes.error) throw projectsRes.error;
-      if (categoriesRes.error) throw categoriesRes.error;
+      if (options.catalogFetcher) {
+        const fetched = await options.catalogFetcher();
+        products = Array.isArray(fetched.products) ? fetched.products : [];
+        projects = Array.isArray(fetched.projects) ? fetched.projects : [];
+        categories = Array.isArray(fetched.categories) ? fetched.categories : [];
+      } else {
+        const supabase = requireSupabaseAdmin();
+        const [productsRes, projectsRes, categoriesRes] = await Promise.all([
+          supabase
+            .from('products')
+            .select('*')
+            .eq('status', 'published')
+            .order('created_at', { ascending: false })
+            .limit(200),
+          supabase
+            .from('projects')
+            .select('*')
+            .eq('status', 'published')
+            .order('created_at', { ascending: false })
+            .limit(200),
+          supabase
+            .from('categories')
+            .select('*')
+            .order('created_at', { ascending: true })
+            .limit(100),
+        ]);
+
+        if (productsRes.error) throw productsRes.error;
+        if (projectsRes.error) throw projectsRes.error;
+        if (categoriesRes.error) throw categoriesRes.error;
+
+        products = (productsRes.data || []).map((row: any) => rowToDocument(row));
+        projects = (projectsRes.data || []).map((row: any) => rowToDocument(row));
+        categories = (categoriesRes.data || []).map((row: any) => rowToDocument(row));
+      }
+
+      const { kits, parts } = classifyServerCatalog(products, projects, categories);
 
       return res.status(200).json({
         ok: true,
         data: {
-          products: (productsRes.data || []).map((row: any) => rowToDocument(row)),
-          projects: (projectsRes.data || []).map((row: any) => rowToDocument(row)),
-          categories: (categoriesRes.data || []).map((row: any) => rowToDocument(row)),
+          products,
+          projects,
+          categories,
+          kits,
+          parts,
         },
       });
     } catch (err: any) {

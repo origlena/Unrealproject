@@ -67,16 +67,27 @@ export const STORE_POLICIES: Record<StoreCollection, CollectionPolicy> = {
     table: 'products',
     publicRead: true,
     writeMode: 'admin',
-    toColumns: (_id, d) => ({
-      slug: d.slug ? str(d.slug) : null,
-      name: str(d.name),
-      category_id: d.categoryId ? str(d.categoryId) : null,
-      status: str(d.status, 'draft'),
-      price: num(d.price, 0),
-      stock: Math.max(0, Math.floor(num(d.stock, 0))),
-      featured: bool(d.featured, false),
-      data: d,
-    }),
+    toColumns: (_id, d) => {
+      const productType =
+        d.product_type === 'kit' || d.productType === 'kit' || Boolean(d.linkedProjectSlug)
+          ? 'kit'
+          : 'part';
+      return {
+        slug: d.slug ? str(d.slug) : null,
+        name: str(d.name),
+        category_id: d.categoryId ? str(d.categoryId) : null,
+        product_type: productType,
+        status: str(d.status, 'draft'),
+        price: num(d.price, 0),
+        stock: Math.max(0, Math.floor(num(d.stock, 0))),
+        featured: bool(d.featured, false),
+        data: {
+          ...d,
+          productType,
+          product_type: productType,
+        },
+      };
+    },
   },
   projects: {
     table: 'projects',
@@ -261,8 +272,13 @@ export function isValidStoreCollection(name: string): name is StoreCollection {
 
 export function rowToDocument(row: any, stripFields?: string[]): Record<string, any> {
   const payload = row?.data && typeof row.data === 'object' ? { ...row.data } : {};
+  const productType =
+    row?.product_type === 'kit' || row?.product_type === 'part'
+      ? row.product_type
+      : payload.product_type || payload.productType;
   const doc: Record<string, any> = {
     ...payload,
+    ...(productType ? { product_type: productType, productType } : {}),
     id: row.id,
     createdAt: payload.createdAt || row.created_at || nowIso(),
     updatedAt: payload.updatedAt || row.updated_at || nowIso(),

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { certificateService } from '../services/certificateService';
 import { Certificate } from '../types';
 import { CertificateTemplate, ScaledCertificatePreview } from '../components/certificate/CertificateTemplate';
-import { downloadCertificatePdf } from '../utils/pdfExport';
 import { useAuth } from '../context/AuthContext';
 import {
   ShieldCheck,
@@ -66,6 +65,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
     try {
       setDownloadingPdf(true);
       const filename = `CraftoLearn-Certificate-${certificate.certificateId}.pdf`;
+      const { downloadCertificatePdf } = await import('../utils/pdfExport');
       await downloadCertificatePdf(certElementId, filename);
     } catch (err) {
       console.error('Error downloading PDF:', err);

@@ -1,25 +1,45 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { AuthProvider } from './context/AuthContext';
-import { CartProvider } from './context/CartContext';
+import { CartProvider, useCart } from './context/CartContext';
+import { CatalogProvider } from './context/CatalogContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Header } from './components/common/Header';
 import { Footer } from './components/common/Footer';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
+import { MobileMiniCartBar } from './components/common/MobileMiniCartBar';
 import { WhatsAppFab } from './components/common/WhatsAppFab';
 import { PageSkeleton } from './components/common/PageSkeleton';
-import { shouldHideMobileBottomNav } from './utils/storefront';
+import { shouldHideMobileBottomNav, shouldShowMiniCart } from './utils/storefront';
 
-// Core first-paint routes (eagerly loaded for instant navigation)
+// Core first-paint route (eagerly loaded for instant /)
 import { HomePage } from './pages/HomePage';
-import { ShopPage } from './pages/ShopPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { ProjectsPage } from './pages/ProjectsPage';
-import { CartPage } from './pages/CartPage';
-import { LoginPage } from './pages/LoginPage';
-import { SignupPage } from './pages/SignupPage';
 
-// Lazy-loaded heavy secondary & transactional routes
+// Lazy-loaded storefront, secondary & transactional routes
+const KitsPage = lazy(() =>
+  import('./pages/KitsPage').then((m) => ({ default: m.KitsPage }))
+);
+const PartsPage = lazy(() =>
+  import('./pages/PartsPage').then((m) => ({ default: m.PartsPage }))
+);
+const ShopPage = lazy(() =>
+  import('./pages/ShopPage').then((m) => ({ default: m.ShopPage }))
+);
+const ProductDetailPage = lazy(() =>
+  import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))
+);
+const ProjectsPage = lazy(() =>
+  import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage }))
+);
+const CartPage = lazy(() =>
+  import('./pages/CartPage').then((m) => ({ default: m.CartPage }))
+);
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const SignupPage = lazy(() =>
+  import('./pages/SignupPage').then((m) => ({ default: m.SignupPage }))
+);
 const ProjectDetailPage = lazy(() =>
   import('./pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage }))
 );
@@ -153,7 +173,15 @@ export function AppContent() {
       return <HomePage navigate={navigate} />;
     }
 
-    // 2. Shop / Catalog
+    // 2. Dual Storefronts: /kits, /parts, /shop
+    if (path === '/kits') {
+      return <KitsPage navigate={navigate} />;
+    }
+
+    if (path === '/parts') {
+      return <PartsPage navigate={navigate} />;
+    }
+
     if (path === '/shop') {
       return <ShopPage navigate={navigate} />;
     }
@@ -168,7 +196,7 @@ export function AppContent() {
       return <ProductDetailPage slug={slug} navigate={navigate} />;
     }
 
-    // 4. Projects Hub
+    // 4. Projects Hub (preserved alias)
     if (path === '/projects') {
       return <ProjectsPage navigate={navigate} />;
     }
@@ -322,6 +350,14 @@ export function AppContent() {
       return <AccountPage navigate={navigate} subview="dashboard" />;
     }
 
+    if (path === '/account/labs') {
+      return <AccountPage navigate={navigate} subview="labs" />;
+    }
+
+    if (path === '/account/addresses') {
+      return <AccountPage navigate={navigate} subview="addresses" />;
+    }
+
     if (path === '/account/wishlist' || path === '/account/saved') {
       return <AccountPage navigate={navigate} subview="wishlist" />;
     }
@@ -346,6 +382,8 @@ export function AppContent() {
       const tabParam = new URLSearchParams(currentSearch).get('tab');
       const subview =
         tabParam === 'orders' ||
+        tabParam === 'labs' ||
+        tabParam === 'addresses' ||
         tabParam === 'certificates' ||
         tabParam === 'wishlist' ||
         tabParam === 'cart' ||
@@ -410,18 +448,25 @@ export function AppContent() {
     );
   };
 
+  const { itemCount } = useCart();
   const hideBottomNav = shouldHideMobileBottomNav(currentPath);
+  const miniCartVisible = itemCount > 0 && shouldShowMiniCart(currentPath);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F7F6] text-[#111814] font-sans antialiased selection:bg-[#0B5D2A]/15 selection:text-[#111814]">
       <Header currentPath={currentPath} navigate={navigate} />
-      <main className={`flex-1 md:pb-0 ${hideBottomNav ? 'pb-0' : 'pb-[68px]'}`}>
+      <main
+        className={`flex-1 md:pb-0 ${
+          hideBottomNav ? 'pb-0' : miniCartVisible ? 'pb-[136px]' : 'pb-[68px]'
+        }`}
+      >
         <Suspense fallback={<PageSkeleton variant={getFallbackVariant()} />}>
           {renderRoute()}
         </Suspense>
       </main>
       <Footer navigate={navigate} />
       <WhatsAppFab currentPath={currentPath} navigate={navigate} />
+      <MobileMiniCartBar currentPath={currentPath} navigate={navigate} />
       <MobileBottomNav currentPath={currentPath} currentSearch={currentSearch} navigate={navigate} />
     </div>
   );
@@ -431,11 +476,13 @@ export default function App() {
   return (
     <AuthProvider>
       <CartProvider>
-        <WishlistProvider>
-          <ThemeProvider>
-            <AppContent />
-          </ThemeProvider>
-        </WishlistProvider>
+        <CatalogProvider>
+          <WishlistProvider>
+            <ThemeProvider>
+              <AppContent />
+            </ThemeProvider>
+          </WishlistProvider>
+        </CatalogProvider>
       </CartProvider>
     </AuthProvider>
   );

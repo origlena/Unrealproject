@@ -35,6 +35,7 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'kit' | 'part'>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -93,10 +94,15 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
       p.sku?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.slug.toLowerCase().includes(searchQuery.toLowerCase());
 
+    const resolvedType =
+      p.productType === 'kit' || p.product_type === 'kit' || Boolean(p.linkedProjectSlug?.trim())
+        ? 'kit'
+        : 'part';
     const matchesStatus = statusFilter === 'all' || p.status === statusFilter;
+    const matchesType = typeFilter === 'all' || resolvedType === typeFilter;
     const matchesCategory = selectedCategory === 'all' || p.categoryId === selectedCategory;
 
-    return matchesSearch && matchesStatus && matchesCategory;
+    return matchesSearch && matchesStatus && matchesType && matchesCategory;
   });
 
   return (
@@ -155,6 +161,17 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'all' | 'kit' | 'part')}
+            aria-label="Filter by store section"
+            className="px-3 py-2 text-xs font-semibold border border-stone-200 rounded-xl bg-white text-stone-900 cursor-pointer"
+          >
+            <option value="all">All Sections</option>
+            <option value="kit">Project Kits</option>
+            <option value="part">Spare Parts</option>
+          </select>
+
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
@@ -235,10 +252,27 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
                       </div>
                     </td>
 
-                    {/* Category / Level */}
+                    {/* Category / Store Section */}
                     <td className="py-3.5 px-4">
                       <p className="font-bold text-stone-800">{p.categoryName || 'General'}</p>
-                      <span className="text-[11px] text-stone-400">{p.difficulty}</span>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span
+                          className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            p.productType === 'kit' ||
+                            p.product_type === 'kit' ||
+                            Boolean(p.linkedProjectSlug?.trim())
+                              ? 'bg-[#E8F5EC] text-[#0B5D2A]'
+                              : 'bg-[#EDF1EE] text-[#5A655E]'
+                          }`}
+                        >
+                          {p.productType === 'kit' ||
+                          p.product_type === 'kit' ||
+                          Boolean(p.linkedProjectSlug?.trim())
+                            ? 'Kit'
+                            : 'Part'}
+                        </span>
+                        <span className="text-[11px] text-stone-400">{p.difficulty}</span>
+                      </div>
                     </td>
 
                     {/* Price */}
