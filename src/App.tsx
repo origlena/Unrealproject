@@ -59,9 +59,6 @@ const DirectKitOrderPage = lazy(() =>
 const LearnPage = lazy(() =>
   import('./pages/LearnPage').then((m) => ({ default: m.LearnPage }))
 );
-const DigitalLabPage = lazy(() =>
-  import('./pages/DigitalLabPage').then((m) => ({ default: m.DigitalLabPage }))
-);
 const CheckoutPage = lazy(() =>
   import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
 );
@@ -166,6 +163,24 @@ export function AppContent() {
       setCurrentPath(redirectTarget);
       return;
     }
+    if (currentPath.startsWith('/learn/') && currentPath.endsWith('/lab')) {
+      const slug = currentPath.slice('/learn/'.length, -'/lab'.length);
+      if (slug) {
+        const target = `/learn/${slug}`;
+        window.history.replaceState({}, '', `${target}${currentSearch || ''}`);
+        setCurrentPath(target);
+        return;
+      }
+    }
+    if (currentPath.startsWith('/lab/')) {
+      const slug = currentPath.slice('/lab/'.length);
+      if (slug) {
+        const target = `/learn/${slug}`;
+        window.history.replaceState({}, '', `${target}${currentSearch || ''}`);
+        setCurrentPath(target);
+        return;
+      }
+    }
     applyRouteSeo(currentPath);
     trackPageView(currentPath, typeof document !== 'undefined' ? document.title : '');
   }, [currentPath, currentSearch]);
@@ -269,14 +284,14 @@ export function AppContent() {
       return <DirectKitOrderPage slug={slug} navigate={navigate} />;
     }
 
-    // 7. Digital STEM Lab & Learning Guide: /learn/:slug/lab, /lab/:slug, /learn, and /learn/:slug
+    // 7. 5-Step Project Guides: /learn and /learn/:slug (legacy /lab/:slug redirects above)
     if (path.startsWith('/learn/') && path.endsWith('/lab')) {
       const slug = path.slice('/learn/'.length, -'/lab'.length);
-      return <DigitalLabPage slug={slug} navigate={navigate} />;
+      return <LearnPage slug={slug} navigate={navigate} />;
     }
     if (path.startsWith('/lab/')) {
       const slug = path.replace('/lab/', '');
-      return <DigitalLabPage slug={slug} navigate={navigate} />;
+      return <LearnPage slug={slug} navigate={navigate} />;
     }
 
     if (path === '/learn') {

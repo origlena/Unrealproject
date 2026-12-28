@@ -42,7 +42,7 @@ export const ProfileTabsNav: React.FC<ProfileTabsNavProps> = ({
   const tabs = [
     { key: 'dashboard' as AccountTabKey, label: 'Overview', icon: LayoutDashboard, badge: null },
     { key: 'orders' as AccountTabKey, label: 'Orders', icon: Package, badge: ordersCount },
-    { key: 'labs' as AccountTabKey, label: 'Digital Labs', icon: Cpu, badge: null },
+    { key: 'labs' as AccountTabKey, label: 'My Guides', icon: Cpu, badge: null },
     { key: 'addresses' as AccountTabKey, label: 'Addresses', icon: MapPin, badge: null },
     { key: 'wishlist' as AccountTabKey, label: 'Wishlist', icon: Heart, badge: wishlistCount },
     { key: 'notifications' as AccountTabKey, label: 'Notifications', icon: Bell, badge: null },

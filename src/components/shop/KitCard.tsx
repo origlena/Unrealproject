@@ -145,7 +145,7 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
               </>
             ) : (
               <span className="text-xs font-bold text-[#0D5C23]">
-                Digital Lab
+                5-Step Guide
               </span>
             )}
           </div>

@@ -5508,6 +5508,366 @@ describe('Unified Two-Table Cascade Delete (products <-> projects)', () => {
   });
 });
 
+describe('Clean 5-Step Learn Overhaul & Admin Verification Fix', () => {
+  it('normalizeGuideSteps always outputs exact 5 ordered steps and migrates legacy V9 curriculumSteps', async () => {
+    const { normalizeGuideSteps, guideStepsToLegacyCurriculumSteps } = await import(
+      '../server/lib/guideSteps'
+    );
+
+    const migrated = normalizeGuideSteps({
+      title: 'Arduino Ultrasonic Radar Kit',
+      slug: 'arduino-ultrasonic-radar-kit',
+      difficulty: 'Beginner',
+      estimatedBuildTime: '60 mins',
+      curriculumSteps: [
+        {
+          id: 'c1',
+          order: 1,
+          stepType: 'intro',
+          title: 'Intro',
+          contentMarkdown: 'Build your own desktop ultrasonic sonar scanner.',
+          bomItems: [
+            { partName: 'Arduino Uno R3', qty: 1 },
+            { partName: 'HC-SR04 Ultrasonic Sensor', qty: 1 },
+          ],
+        },
+        {
+          id: 'c2',
+          order: 2,
+          stepType: 'pin_config',
+          title: 'Wiring',
+          contentMarkdown: 'Connect trigger and echo pins carefully.',
+          diagramImageUrl: 'https://www.craftolearn.in/diagrams/radar.webp',
+          voltageWarning: 'Use 5V power only on Uno.',
+          pinConnections: [{ from: 'Trig', to: 'D9', notes: 'Orange wire' }],
+        },
+        {
+          id: 'c3',
+          order: 3,
+          stepType: 'code',
+          title: 'Firmware',
+          language: 'arduino',
+          codeSnippet: 'void setup() { Serial.begin(9600); }\nvoid loop() {}',
+          libraries: ['Servo'],
+        },
+        {
+          id: 'c4',
+          order: 4,
+          stepType: 'submission',
+          title: 'Submit',
+          submissionPrompt: 'Upload a photo of your powered radar kit.',
+        },
+      ],
+    });
+
+    assert.equal(migrated.length, 5);
+    assert.deepEqual(
+      migrated.map((s) => s.stepType),
+      ['intro', 'checklist', 'code', 'diagram', 'submit']
+    );
+    assert.equal(migrated[0].stepType, 'intro');
+    assert.equal((migrated[1] as any).items.length, 2);
+    assert.equal((migrated[2] as any).language, 'arduino');
+    assert.equal((migrated[3] as any).diagramImageUrl, 'https://www.craftolearn.in/diagrams/radar.webp');
+    assert.equal((migrated[3] as any).safetyNote, 'Use 5V power only on Uno.');
+    assert.equal((migrated[3] as any).wiringNotes[0].from, 'Trig');
+    assert.equal((migrated[4] as any).submissionPrompt, 'Upload a photo of your powered radar kit.');
+
+    const legacyMirror = guideStepsToLegacyCurriculumSteps(migrated);
+    assert.equal(legacyMirror.length, 4);
+    assert.equal(legacyMirror[0].stepType, 'intro');
+    assert.equal(legacyMirror[1].stepType, 'pin_config');
+    assert.equal(legacyMirror[1].imageUrl, 'https://www.craftolearn.in/diagrams/radar.webp');
+    assert.equal(legacyMirror[2].stepType, 'code');
+    assert.equal(legacyMirror[3].stepType, 'submission');
+  });
+
+  it('sanitizeUploadFolder allows diagrams folder for admin uploads', () => {
+    assert.equal(sanitizeUploadFolder('diagrams'), 'diagrams');
+  });
+
+  it('listAdminSubmissions resolves missing profile/project metadata and handles signed-URL failures without crashing', async () => {
+    const { listAdminSubmissions } = await import('../server/lib/submissions');
+    const signedUrlExpires: number[] = [];
+
+    const tables: Record<string, any[]> = {
+      submissions: [
+        {
+          id: 'sub-live',
+          user_id: 'stu-1',
+          project_id: 'proj-1',
+          project_slug: 'radar-kit',
+          status: 'pending',
+          photo_path: 'stu-1/radar-kit/live.webp',
+          photo_expires_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+          submitted_at: new Date().toISOString(),
+          data: { status: 'pending', projectSlug: 'radar-kit', userId: 'stu-1' },
+        },
+        {
+          id: 'sub-broken',
+          user_id: 'stu-1',
+          project_id: 'proj-1',
+          project_slug: 'radar-kit',
+          status: 'pending',
+          photo_path: 'stu-1/radar-kit/missing.webp',
+          photo_expires_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+          submitted_at: new Date().toISOString(),
+          data: { status: 'pending', projectSlug: 'radar-kit', userId: 'stu-1' },
+        },
+      ],
+      profiles: [{ id: 'stu-1', name: 'Aarav Patel', email: 'aarav@student.in' }],
+      users: [],
+      projects: [{ id: 'proj-1', slug: 'radar-kit', title: 'Arduino Ultrasonic Radar Kit', data: {} }],
+      products: [],
+    };
+
+    const fakeSupabase: any = {
+      from(table: string) {
+        const filters: Array<(row: any) => boolean> = [];
+        const query: any = {
+          select: () => query,
+          eq: (col: string, val: any) => {
+            filters.push((r) => r[col] === val);
+            return query;
+          },
+          in: (col: string, vals: any[]) => {
+            filters.push((r) => vals.includes(r[col]));
+            return query;
+          },
+          order: () => query,
+          limit: () => query,
+          then: (resolve: any) => {
+            const rows = (tables[table] || []).filter((r) => filters.every((fn) => fn(r)));
+            return Promise.resolve({ data: rows, error: null }).then(resolve);
+          },
+        };
+        return query;
+      },
+      storage: {
+        from() {
+          return {
+            async createSignedUrl(path: string, expiresIn: number) {
+              signedUrlExpires.push(expiresIn);
+              if (path.includes('missing')) {
+                return { data: null, error: { message: 'Object not found' } };
+              }
+              return { data: { signedUrl: `https://signed.example/${path}?exp=${expiresIn}` }, error: null };
+            },
+          };
+        },
+      },
+    };
+
+    const items = await listAdminSubmissions({ supabase: fakeSupabase, status: 'all' });
+    assert.equal(items.length, 2);
+    const live = items.find((i) => i.id === 'sub-live')!;
+    const broken = items.find((i) => i.id === 'sub-broken')!;
+    assert.equal(live.studentName, 'Aarav Patel');
+    assert.equal(live.studentEmail, 'aarav@student.in');
+    assert.equal(live.projectTitle, 'Arduino Ultrasonic Radar Kit');
+    assert.ok(live.photoUrl?.includes('live.webp'));
+    assert.equal(live.photoSignedUrl, live.photoUrl);
+    assert.equal(live.photoExpired, false);
+    assert.equal(broken.photoUrl, null);
+    assert.equal(broken.photoSignedUrl, null);
+    assert.equal(broken.photoExpired, false);
+    assert.ok(signedUrlExpires.every((exp) => exp === 30 * 60));
+  });
+
+  it('reviewSubmission approve is idempotent with blank signatures, and reject deep-links to ?step=5', async () => {
+    const { reviewSubmission } = await import('../server/lib/submissions');
+    const tables: Record<string, any[]> = {
+      submissions: [
+        {
+          id: 'sub-approve',
+          user_id: 'stu-2',
+          project_id: 'proj-2',
+          project_slug: 'smart-plant-kit',
+          status: 'pending',
+          photo_path: 'stu-2/smart-plant-kit/build.webp',
+          photo_expires_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+          submitted_at: new Date().toISOString(),
+          data: {
+            id: 'sub-approve',
+            userId: 'stu-2',
+            studentName: 'Meera Nair',
+            studentEmail: 'meera@student.in',
+            projectId: 'proj-2',
+            projectSlug: 'smart-plant-kit',
+            projectTitle: 'Smart Auto Plant Watering Kit',
+            status: 'pending',
+          },
+        },
+        {
+          id: 'sub-reject',
+          user_id: 'stu-2',
+          project_id: 'proj-2',
+          project_slug: 'smart-plant-kit',
+          status: 'pending',
+          photo_path: 'stu-2/smart-plant-kit/blur.webp',
+          photo_expires_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+          submitted_at: new Date().toISOString(),
+          data: {
+            id: 'sub-reject',
+            userId: 'stu-2',
+            studentName: 'Meera Nair',
+            studentEmail: 'meera@student.in',
+            projectId: 'proj-2',
+            projectSlug: 'smart-plant-kit',
+            projectTitle: 'Smart Auto Plant Watering Kit',
+            status: 'pending',
+          },
+        },
+      ],
+      certificates: [],
+      projects: [
+        {
+          id: 'proj-2',
+          slug: 'smart-plant-kit',
+          title: 'Smart Auto Plant Watering Kit',
+          data: { title: 'Smart Auto Plant Watering Kit', category: 'IoT', difficulty: 'Beginner' },
+        },
+      ],
+      site_content: [
+        {
+          id: 'certificate_config',
+          data: {
+            issuerName: 'CraftoLearn by Origlena',
+            certificatePrefix: 'CL-CERT',
+            signatory1: { name: 'P. Sengupta', signatureUrl: '', enabled: true },
+            signatory2: { name: 'Dr. A. Sharma', signatureUrl: '', enabled: true },
+          },
+        },
+      ],
+      user_notifications: [],
+      push_tokens: [],
+    };
+
+    const fakeSupabase: any = {
+      from(table: string) {
+        const filters: Array<(row: any) => boolean> = [];
+        let isSingle = false;
+        let op: 'select' | 'insert' | 'upsert' | 'update' = 'select';
+        let payload: any = null;
+
+        const exec = async () => {
+          const list = tables[table] || (tables[table] = []);
+          if (op === 'insert') {
+            list.push({ ...payload });
+            return { data: isSingle ? payload : [payload], error: null };
+          }
+          if (op === 'upsert') {
+            const idx = list.findIndex((r) => r.id === payload.id);
+            if (idx >= 0) list[idx] = { ...list[idx], ...payload };
+            else list.push({ ...payload });
+            return { data: isSingle ? payload : [payload], error: null };
+          }
+          if (op === 'update') {
+            for (let i = 0; i < list.length; i++) {
+              if (filters.every((fn) => fn(list[i]))) {
+                list[i] = { ...list[i], ...payload };
+              }
+            }
+            return { data: null, error: null };
+          }
+          const matched = list.filter((r) => filters.every((fn) => fn(r)));
+          return { data: isSingle ? matched[0] || null : matched, error: null };
+        };
+
+        const query: any = {
+          select: () => query,
+          insert: (p: any) => {
+            op = 'insert';
+            payload = p;
+            return query;
+          },
+          upsert: (p: any) => {
+            op = 'upsert';
+            payload = p;
+            return query;
+          },
+          update: (p: any) => {
+            op = 'update';
+            payload = p;
+            return query;
+          },
+          eq: (col: string, val: any) => {
+            filters.push((r) => r[col] === val);
+            return query;
+          },
+          in: (col: string, vals: any[]) => {
+            filters.push((r) => vals.includes(r[col]));
+            return query;
+          },
+          order: () => query,
+          limit: () => query,
+          maybeSingle: () => {
+            isSingle = true;
+            return exec();
+          },
+          single: () => {
+            isSingle = true;
+            return exec();
+          },
+          then: (resolve: any) => exec().then(resolve),
+        };
+        return query;
+      },
+      storage: {
+        from() {
+          return {
+            async remove() {
+              return { data: [], error: null };
+            },
+          };
+        },
+      },
+    };
+
+    const sentNotifs: Array<{ userId: string; payload: any }> = [];
+    const firstApprove = await reviewSubmission({
+      supabase: fakeSupabase,
+      submissionId: 'sub-approve',
+      adminUserId: 'admin-1',
+      action: 'approve',
+      note: 'Clean wiring!',
+      notifyStudentFn: async (userId, payload) => {
+        sentNotifs.push({ userId, payload });
+      },
+    });
+    assert.ok(firstApprove.certificate?.certificateId);
+    assert.equal(tables.certificates.length, 1);
+
+    const secondApprove = await reviewSubmission({
+      supabase: fakeSupabase,
+      submissionId: 'sub-approve',
+      adminUserId: 'admin-1',
+      action: 'approve',
+      note: 'Repeat click',
+      notifyStudentFn: async (userId, payload) => {
+        sentNotifs.push({ userId, payload });
+      },
+    });
+    assert.equal((secondApprove as any).alreadyApproved, true);
+    assert.equal(secondApprove.certificate?.certificateId, firstApprove.certificate?.certificateId);
+    assert.equal(tables.certificates.length, 1);
+
+    await reviewSubmission({
+      supabase: fakeSupabase,
+      submissionId: 'sub-reject',
+      adminUserId: 'admin-1',
+      action: 'reject',
+      note: 'Photo is blurry',
+      notifyStudentFn: async (userId, payload) => {
+        sentNotifs.push({ userId, payload });
+      },
+    });
+    const rejectNotif = sentNotifs.find((n) => n.payload?.title === 'Submission Needs Update');
+    assert.ok(rejectNotif);
+    assert.equal(rejectNotif.payload?.actionUrl, '/learn/smart-plant-kit?step=5');
+  });
+});
+
 
 
 

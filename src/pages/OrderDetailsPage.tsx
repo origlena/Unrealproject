@@ -404,11 +404,11 @@ export const OrderDetailsPage: React.FC<OrderDetailsPageProps> = ({ orderId, nav
                                   className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0D5C23] hover:underline cursor-pointer"
                                 >
                                   <GraduationCap className="w-3.5 h-3.5" />
-                                  <span>Open Digital Lab</span>
+                                  <span>Open Project Guide</span>
                                 </button>
                               ) : (
                                 <span className="text-[11px] text-[#8A998E]">
-                                  Digital Lab unlocks upon payment verification
+                                  Project Guide unlocks upon payment verification
                                 </span>
                               )}
                             </div>

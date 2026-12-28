@@ -8,6 +8,7 @@ import {
   storeUpdate,
 } from '../lib/supabaseStore';
 import { UserProjectProgress, ProjectSubmission, SubmissionStatus, CurriculumStep } from '../types';
+import { GuideStep, guideStepsToLegacyCurriculumSteps } from '../utils/guideSteps';
 import { orderService } from './orderService';
 
 const PROGRESS_COLLECTION = 'user_progress';
@@ -351,11 +352,26 @@ export const learningService = {
   },
 
   /**
-   * Fetches V9 Digital Lab payload (normalized steps, submission status, certificate).
+   * Saves clean 5-step guideSteps[] and mirrors them to legacy curriculumSteps[] for backward compatibility.
+   */
+  async saveProjectGuideSteps(projectId: string, guideSteps: GuideStep[]): Promise<void> {
+    if (!projectId) return;
+    const mirroredCurriculum = guideStepsToLegacyCurriculumSteps(guideSteps);
+    await storeUpdate('projects', projectId, {
+      guideSteps,
+      curriculumSteps: mirroredCurriculum,
+      labEnabled: guideSteps.length > 0,
+      updatedAt: new Date().toISOString(),
+    });
+  },
+
+  /**
+   * Fetches 5-step Project Guide payload (guideSteps, submission status, certificate).
    */
   async fetchStudentLearnLab(slug: string): Promise<{
     project: Record<string, any>;
     isUnlocked: boolean;
+    guideSteps?: GuideStep[];
     curriculumSteps: CurriculumStep[];
     totalSteps: number;
     submission: any | null;
@@ -387,7 +403,7 @@ export const learningService = {
   },
 
   /**
-   * Admin: fetches expiring build photo submissions queue with 15-min signed preview URLs.
+   * Admin: fetches expiring build photo submissions queue with 30-min signed preview URLs.
    */
   async fetchAdminSubmissions(status: string = 'all'): Promise<any[]> {
     const res = await apiRequest<{ ok: boolean; data: any[] }>(

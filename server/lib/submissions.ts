@@ -6,6 +6,7 @@ import {
   sanitizePublicCertificate,
 } from './certificates.js';
 import { resolveProjectCurriculumSteps, CurriculumStep } from './curriculum.js';
+import { GuideStep, normalizeGuideSteps } from './guideSteps.js';
 import { createNotification, notifyAdmins } from './notifications.js';
 import { isOrderItemPureSparePart } from './orderLab.js';
 import { STUDENT_UPLOADS_BUCKET } from './storage.js';
@@ -14,7 +15,7 @@ import { requireSupabaseAdmin } from './supabaseAdmin.js';
 export const SUBMISSION_PHOTO_TTL_MS = 5 * 24 * 60 * 60 * 1000; // 5 days
 export const MAX_SUBMISSION_IMAGE_BYTES = Math.floor(1.5 * 1024 * 1024); // 1.5 MB
 export const MAX_BUILD_NOTE_LENGTH = 300;
-export const SIGNED_URL_EXPIRES_SECONDS = 15 * 60; // 15 minutes
+export const SIGNED_URL_EXPIRES_SECONDS = 30 * 60; // 30 minutes
 export const THROTTLED_CLEANUP_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
 export const EXPIRED_REVIEW_NOTE =
   'Photo expired after 5 days before review. Please upload a fresh build photo.';
@@ -82,7 +83,7 @@ function mapSubmissionRow(row: any) {
     reviewNote,
     reviewedBy: row?.reviewed_by ?? data.reviewedBy ?? null,
     reviewedAt: row?.reviewed_at ?? data.reviewedAt ?? null,
-    certificateId: data.certificateId ?? null,
+    certificateId: row?.certificate_id ?? data.certificateId ?? null,
     submittedAt: String(data.submittedAt ?? row.created_at ?? new Date().toISOString()),
     createdAt: String(row.created_at ?? data.createdAt ?? new Date().toISOString()),
     updatedAt: String(row.updated_at ?? data.updatedAt ?? new Date().toISOString()),
@@ -464,7 +465,7 @@ export async function submitBuildPhoto(params: {
       type: 'lab',
       title: `New Project Submission · ${resolvedTitle}`,
       body: `${dataPayload.studentName} submitted a build photo for review (auto-expires in 5 days).`,
-      actionUrl: '/admin/learning',
+      actionUrl: '/admin/submissions',
       metadata: {
         submissionId,
         projectSlug: resolvedSlug,
@@ -598,28 +599,132 @@ export async function listAdminSubmissions(params: {
       ? mapped.filter((s: ReturnType<typeof mapSubmissionRow>) => s.status === filterStatus)
       : mapped;
 
+  // Best-effort profile & project/product title resolution so cards never show blank/generic labels
+  const profileMap = new Map<string, { name: string; email: string }>();
+  const projectTitleMap = new Map<string, string>();
+  const missingProfileIds = Array.from(
+    new Set(
+      filtered
+        .filter((s: ReturnType<typeof mapSubmissionRow>) => !s.studentEmail || !s.studentName || s.studentName === 'Student Maker')
+        .map((s: ReturnType<typeof mapSubmissionRow>) => s.userId)
+        .filter(Boolean)
+    )
+  );
+  if (missingProfileIds.length > 0) {
+    try {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .limit(500);
+      if (Array.isArray(profiles)) {
+        for (const p of profiles) {
+          if (p?.id) {
+            profileMap.set(String(p.id), {
+              name: String(p.full_name || p.name || '').trim(),
+              email: String(p.email || '').trim(),
+            });
+          }
+        }
+      }
+    } catch {
+      // Optional table lookup — never break queue
+    }
+    try {
+      const { data: users } = await supabase
+        .from('users')
+        .select('id, email, data')
+        .limit(500);
+      if (Array.isArray(users)) {
+        for (const u of users) {
+          if (!u?.id) continue;
+          const uid = String(u.id);
+          const prev = profileMap.get(uid);
+          if (!prev || (!prev.email && !prev.name)) {
+            profileMap.set(uid, {
+              name: prev?.name || String(u.data?.name || u.data?.fullName || u.data?.displayName || '').trim(),
+              email: prev?.email || String(u.email || u.data?.email || '').trim(),
+            });
+          }
+        }
+      }
+    } catch {
+      // Optional table lookup
+    }
+  }
+
+  try {
+    const [projRes, prodRes] = await Promise.all([
+      supabase.from('projects').select('id, slug, title').limit(500),
+      supabase.from('products').select('id, slug, name').limit(500),
+    ]);
+    if (Array.isArray(projRes?.data)) {
+      for (const p of projRes.data) {
+        if (p?.title) {
+          if (p.id) projectTitleMap.set(String(p.id).toLowerCase(), String(p.title).trim());
+          if (p.slug) projectTitleMap.set(String(p.slug).toLowerCase(), String(p.title).trim());
+        }
+      }
+    }
+    if (Array.isArray(prodRes?.data)) {
+      for (const p of prodRes.data) {
+        if (p?.name) {
+          if (p.id && !projectTitleMap.has(String(p.id).toLowerCase())) {
+            projectTitleMap.set(String(p.id).toLowerCase(), String(p.name).trim());
+          }
+          if (p.slug && !projectTitleMap.has(String(p.slug).toLowerCase())) {
+            projectTitleMap.set(String(p.slug).toLowerCase(), String(p.name).trim());
+          }
+        }
+      }
+    }
+  } catch {
+    // Non-fatal fallback
+  }
+
   const results = await Promise.all(
     filtered.map(async (s: ReturnType<typeof mapSubmissionRow>) => {
       const hoursRemaining = computeHoursRemaining(s.photoExpiresAt, s.photoPurgedAt, nowMs);
+      const isExpired =
+        s.status === 'expired' ||
+        Boolean(s.photoPurgedAt) ||
+        !s.photoPath ||
+        (hoursRemaining !== null && hoursRemaining <= 0);
+
       let photoSignedUrl: string | null = null;
       if (s.photoPath && !s.photoPurgedAt && (hoursRemaining === null || hoursRemaining > 0)) {
         try {
-          const { data: signed } = await supabase.storage
+          const { data: signed, error: signErr } = await supabase.storage
             .from(STUDENT_UPLOADS_BUCKET)
             .createSignedUrl(s.photoPath, SIGNED_URL_EXPIRES_SECONDS);
-          photoSignedUrl = signed?.signedUrl || null;
+          if (!signErr && signed?.signedUrl) {
+            photoSignedUrl = signed.signedUrl;
+          }
         } catch {
           photoSignedUrl = null;
         }
       }
+
+      const profile = profileMap.get(s.userId);
+      const resolvedStudentName =
+        s.studentName && s.studentName !== 'Student Maker'
+          ? s.studentName
+          : profile?.name || s.studentName || 'Student Maker';
+      const resolvedStudentEmail = s.studentEmail || profile?.email || '';
+      const resolvedProjectTitle =
+        projectTitleMap.get(s.projectSlug.toLowerCase()) ||
+        projectTitleMap.get(s.projectId.toLowerCase()) ||
+        s.projectTitle ||
+        s.projectSlug ||
+        'Project Kit';
+
       return {
         id: s.id,
         userId: s.userId,
         projectId: s.projectId,
         projectSlug: s.projectSlug,
-        projectTitle: s.projectTitle,
-        studentName: s.studentName,
-        studentEmail: s.studentEmail,
+        projectTitle: resolvedProjectTitle,
+        studentName: resolvedStudentName,
+        studentEmail: resolvedStudentEmail,
         buildNote: s.buildNote,
         status: s.status,
         reviewNote: s.reviewNote,
@@ -630,7 +735,9 @@ export async function listAdminSubmissions(params: {
         photoExpiresAt: s.photoExpiresAt,
         photoPurgedAt: s.photoPurgedAt,
         hoursRemaining,
+        photoUrl: photoSignedUrl,
         photoSignedUrl,
+        photoExpired: !photoSignedUrl && isExpired,
         legacyPhotoUrls: Array.isArray(s.rawData?.photoUrls) ? s.rawData.photoUrls : [],
       };
     })
@@ -683,6 +790,34 @@ export async function reviewSubmission(params: {
     ((userId: string, payload: any) => createNotification({ userId, ...payload }));
 
   if (action === 'approve') {
+    // Idempotent approve: return existing certificate instead of duplicating rows
+    if (submission.status === 'approved' && submission.certificateId) {
+      const { data: existingCertRow } = await supabase
+        .from('certificates')
+        .select('*')
+        .eq('id', submission.certificateId)
+        .maybeSingle();
+      if (existingCertRow) {
+        return {
+          submission: {
+            id: submission.id,
+            status: 'approved' as const,
+            reviewNote: submission.reviewNote || 'Approved! Great hardware build.',
+            reviewedAt: submission.reviewedAt || nowIso,
+            certificateId: String(existingCertRow.id || submission.certificateId),
+          },
+          certificate: sanitizePublicCertificate(
+            String(existingCertRow.id || submission.certificateId),
+            {
+              ...(existingCertRow.data || existingCertRow),
+              status: existingCertRow.status || 'active',
+            }
+          ),
+          alreadyApproved: true,
+        };
+      }
+    }
+
     const projectRow = await findProjectBySlug(supabase, submission.projectSlug || submission.projectId);
     const certConfig = await loadCertificateConfig(supabase);
     const skills = Array.isArray(projectRow?.data?.skills) && projectRow.data.skills.length > 0
@@ -728,6 +863,7 @@ export async function reviewSubmission(params: {
         review_note: nextData.reviewNote,
         reviewed_by: params.adminUserId,
         reviewed_at: nowIso,
+        certificate_id: cert.certificateId,
         data: nextData,
         updated_at: nowIso,
       },
@@ -796,9 +932,9 @@ export async function reviewSubmission(params: {
   void Promise.resolve(
     notifyStudent(submission.userId, {
       type: 'lab',
-      title: 'Action Needed: Re-upload Build Photo',
+      title: 'Submission Needs Update',
       body: `Mentor note for ${submission.projectTitle}: ${trimmedNote}`,
-      actionUrl: `/learn/${submission.projectSlug}`,
+      actionUrl: `/learn/${submission.projectSlug}?step=5`,
       metadata: {
         projectSlug: submission.projectSlug,
         submissionId: submission.id,
@@ -840,6 +976,13 @@ export async function getStudentLearnPayload(params: {
   });
 
   const data = projectRow.data && typeof projectRow.data === 'object' ? projectRow.data : {};
+  const guideSteps: GuideStep[] = normalizeGuideSteps({
+    ...data,
+    title: projectRow.title || data.title,
+    difficulty: projectRow.difficulty || data.difficulty,
+    coverImage: data.coverImage || data.thumbnail || '',
+    estimatedBuildTime: data.estimatedBuildTime || data.estimatedTime || '',
+  });
   const curriculumSteps: CurriculumStep[] = resolveProjectCurriculumSteps({
     ...data,
     title: projectRow.title || data.title,
@@ -888,7 +1031,9 @@ export async function getStudentLearnPayload(params: {
         photoExpiresAt: matchedSub.photoExpiresAt,
         photoPurgedAt: matchedSub.photoPurgedAt,
         hoursRemaining,
+        photoUrl: photoSignedUrl,
         photoSignedUrl,
+        photoExpired: !photoSignedUrl && (matchedSub.status === 'expired' || Boolean(matchedSub.photoPurgedAt) || !matchedSub.photoPath),
         certificateId: matchedSub.certificateId,
       };
     }
@@ -925,8 +1070,9 @@ export async function getStudentLearnPayload(params: {
       estimatedBuildTime: String(data.estimatedBuildTime || data.estimatedTime || ''),
     },
     isUnlocked: entitled,
+    guideSteps: entitled ? guideSteps : guideSteps.slice(0, 1),
     curriculumSteps: entitled ? curriculumSteps : curriculumSteps.slice(0, 1),
-    totalSteps: curriculumSteps.length,
+    totalSteps: guideSteps.length,
     submission: submissionPayload,
     certificate: certificatePayload,
   };

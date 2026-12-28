@@ -51,7 +51,7 @@ interface AccountPageProps {
 const SUBVIEW_TITLES: Record<AccountTabKey, string> = {
   dashboard: 'Account Hub',
   orders: 'My Orders',
-  labs: 'My Digital Labs',
+  labs: 'My Guides',
   addresses: 'Saved Addresses',
   wishlist: 'Wishlist',
   notifications: 'Notifications',
@@ -240,7 +240,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
           <EmptyState
             icon={User}
             title="Account Sign In Required"
-            description="Sign in to track your kit orders, manage saved addresses, and access your Digital Labs."
+            description="Sign in to track your kit orders, manage saved addresses, and access your Project Guides."
             actionText="Sign In to Account"
             onAction={() => navigate('/login')}
           />
@@ -273,7 +273,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     },
     {
       tab: 'labs',
-      label: 'My Digital Labs',
+      label: 'My Guides',
       value: 'Guides & Progress',
       icon: Cpu,
     },
@@ -339,7 +339,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     { tab: 'dashboard', label: 'Account Overview', icon: LayoutDashboard },
     { tab: 'orders', label: 'My Orders', icon: Package, badge: orders.length },
     { tab: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
-    { tab: 'labs', label: 'My Digital Labs', icon: Cpu },
+    { tab: 'labs', label: 'My Guides', icon: Cpu },
     { tab: 'addresses', label: 'Saved Addresses', icon: MapPin, badge: savedAddresses.length },
     { tab: 'wishlist', label: 'Wishlist', icon: Heart, badge: wishlistCount },
     { tab: 'certificates', label: 'Certificates', icon: Award, badge: certificates.length },

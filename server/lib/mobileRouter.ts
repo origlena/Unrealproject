@@ -1165,7 +1165,7 @@ export function createMobileRouter(
         });
         return res.status(200).json({ ok: true, data: payload });
       } catch (err: any) {
-        return sendError(res, err, 'Unable to load Digital Lab curriculum.');
+        return sendError(res, err, 'Unable to load project guide.');
       }
     }
   );

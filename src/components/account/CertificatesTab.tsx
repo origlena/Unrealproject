@@ -137,7 +137,7 @@ export const CertificatesTab: React.FC<CertificatesTabProps> = ({
               onClick={() => navigate('/learn')}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
             >
-              <span>Explore Digital Labs</span>
+              <span>Explore Guides</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

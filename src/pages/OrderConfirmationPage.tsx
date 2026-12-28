@@ -184,13 +184,13 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             <div className="space-y-2 max-w-xl">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#8EE23E] text-[#0D3B18] text-[10px] font-extrabold uppercase tracking-widest">
                 <BookOpen className="w-3.5 h-3.5" />
-                Digital Lab Unlocked
+                Project Guide Unlocked
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-white">
-                Start Building Now with Interactive Guide
+                Start Building Now with Your 5-Step Guide
               </h2>
               <p className="text-xs sm:text-sm text-[#E3F4E0] leading-relaxed">
-                Your hardware kit purchase has unlocked the complete step-by-step assembly lab, circuit schematics, source code, and troubleshooting viva for <strong className="text-white">{primaryKitItem.productName}</strong>.
+                Your hardware kit purchase has unlocked the complete 5-step guide — Intro, Component Checklist, Code, Diagram, and Certificate Submission — for <strong className="text-white">{primaryKitItem.productName}</strong>.
               </p>
             </div>
 
@@ -200,7 +200,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               className="px-6 py-3.5 bg-[#A8F04B] hover:bg-[#98E43C] text-[#0D3B18] rounded-xl font-extrabold text-xs sm:text-sm transition-colors shadow-xs flex items-center gap-2 shrink-0 cursor-pointer group"
             >
               <GraduationCap className="w-4 h-4 text-[#0D3B18] group-hover:scale-110 transition-transform" />
-              <span>Open Digital Lab</span>
+              <span>Open Project Guide</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -247,14 +247,14 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             <div className="space-y-2 max-w-xl">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-extrabold uppercase tracking-widest border border-[#FDE68A]">
                 <BookOpen className="w-3.5 h-3.5 text-[#B45309]" />
-                {hasDigitalLab ? 'Digital Lab Locked Until Payment Completes' : 'Payment Verification Pending'}
+                {hasDigitalLab ? 'Project Guide Locked Until Payment Completes' : 'Payment Verification Pending'}
               </div>
               <h2 className="text-lg sm:text-xl font-bold text-[#78350F]">
                 Complete UPI Payment to Confirm Your Order
               </h2>
               <p className="text-xs sm:text-sm text-[#92400E] leading-relaxed">
                 {hasDigitalLab
-                  ? <>As soon as your exact-paise UPI transfer for Order <span className="font-mono font-bold text-[#78350F]">{order.id}</span> is verified, dispatch confirmation and your interactive Digital Lab will unlock automatically.</>
+                  ? <>As soon as your exact-paise UPI transfer for Order <span className="font-mono font-bold text-[#78350F]">{order.id}</span> is verified, dispatch confirmation and your 5-step Project Guide will unlock automatically.</>
                   : <>As soon as your exact-paise UPI transfer for Order <span className="font-mono font-bold text-[#78350F]">{order.id}</span> is verified, your components will move directly to bench-testing &amp; dispatch.</>}
               </p>
               {payError && (
@@ -408,7 +408,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                               onClick={() => navigate(`/learn/${labSlug}`)}
                               className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0D5C23] hover:underline mt-1 cursor-pointer"
                             >
-                              <span>Open Lab Guide</span>
+                              <span>Open Project Guide</span>
                               <ExternalLink className="w-3 h-3" />
                             </button>
                           );
@@ -416,7 +416,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                         if (labSlug) {
                           return (
                             <span className="inline-flex items-center text-[11px] font-medium text-[#8A998E] mt-1">
-                              Kit · Lab unlocks after payment
+                              Kit · Guide unlocks after payment
                             </span>
                           );
                         }

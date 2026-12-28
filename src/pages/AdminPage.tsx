@@ -49,11 +49,14 @@ type CatalogSubTab = 'products' | 'projects' | 'inventory';
 type StorefrontSubTab = 'coupons' | 'content' | 'categories' | 'seo';
 type CommunitySubTab = 'feedback' | 'certificates';
 
+type LearningSubTab = 'editor' | 'submissions';
+
 function resolveTabAlias(raw?: string): {
   tab: AdminTab;
   catalogSub?: CatalogSubTab;
   storefrontSub?: StorefrontSubTab;
   communitySub?: CommunitySubTab;
+  learningSub?: LearningSubTab;
 } {
   switch ((raw || '').toLowerCase()) {
     case 'orders':
@@ -66,7 +69,10 @@ function resolveTabAlias(raw?: string): {
     case 'inventory':
       return { tab: 'catalog', catalogSub: 'inventory' };
     case 'learning':
-      return { tab: 'learning' };
+      return { tab: 'learning', learningSub: 'editor' };
+    case 'submissions':
+    case 'verifications':
+      return { tab: 'learning', learningSub: 'submissions' };
     case 'storefront':
     case 'coupons':
       return { tab: 'storefront', storefrontSub: 'coupons' };
@@ -102,6 +108,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
   const [communitySubTab, setCommunitySubTab] = useState<CommunitySubTab>(
     initialResolved.communitySub || 'feedback'
   );
+  const [learningSubTab, setLearningSubTab] = useState<LearningSubTab>(
+    initialResolved.learningSub || 'editor'
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [focusedProjectId, setFocusedProjectId] = useState<string | undefined>(undefined);
 
@@ -112,6 +121,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
     if (resolved.catalogSub) setCatalogSubTab(resolved.catalogSub);
     if (resolved.storefrontSub) setStorefrontSubTab(resolved.storefrontSub);
     if (resolved.communitySub) setCommunitySubTab(resolved.communitySub);
+    if (resolved.learningSub) setLearningSubTab(resolved.learningSub);
   }, [initialTab]);
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -196,6 +206,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
     if (resolved.catalogSub) setCatalogSubTab(resolved.catalogSub);
     if (resolved.storefrontSub) setStorefrontSubTab(resolved.storefrontSub);
     if (resolved.communitySub) setCommunitySubTab(resolved.communitySub);
+    if (resolved.learningSub) setLearningSubTab(resolved.learningSub);
   };
 
   if (authLoading) {
@@ -414,6 +425,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
             {currentTab === 'learning' && (
               <AdminLearningView
                 initialProjectId={focusedProjectId}
+                initialSubTab={learningSubTab}
                 navigate={navigate}
                 onOpenAiAssistant={openCopilotWithPrompt}
               />

@@ -126,7 +126,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
         <div>
           <h2 className="text-base sm:text-lg font-extrabold text-[#111C15]">My Orders</h2>
           <p className="text-xs text-[#5B6B60]">
-            Track milestone progress, finish pending UPI payments, and open Digital Labs.
+            Track milestone progress, finish pending UPI payments, and open Project Guides.
           </p>
         </div>
 
@@ -385,7 +385,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                       className="h-8 px-3 bg-[#111C15] hover:bg-[#062811] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer ml-auto"
                     >
                       <BookOpen className="w-3.5 h-3.5 text-[#86EFAC]" />
-                      <span>Open Lab</span>
+                      <span>Open Guide</span>
                     </button>
                   )}
                 </div>

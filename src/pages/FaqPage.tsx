@@ -165,7 +165,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
         </button>
         <span className="text-ori-muted">·</span>
         <button type="button" onClick={() => navigate('/learn')} className="text-ori-accent hover:underline cursor-pointer">
-          Open Digital Lab
+          Open Project Guide
         </button>
         <span className="text-ori-muted">·</span>
         <button type="button" onClick={() => navigate('/contact')} className="text-ori-accent hover:underline cursor-pointer">

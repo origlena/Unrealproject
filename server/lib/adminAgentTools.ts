@@ -18,6 +18,7 @@ import {
   normalizeCurriculumSteps,
   resolveProjectCurriculumSteps,
 } from './curriculum.js';
+import { normalizeGuideSteps } from './guideSteps.js';
 import { listAdminSubmissions, reviewSubmission } from './submissions.js';
 import {
   issueCertificateServer,
@@ -2806,6 +2807,11 @@ export async function executeAdminAgentTool(
         needsBenchVerification: true,
         updatedAt: new Date().toISOString(),
       };
+      (mergedData as any).guideSteps = normalizeGuideSteps({
+        ...mergedData,
+        title: target.name || target.data?.name,
+        slug: existingData.slug || target.slug,
+      });
 
       const { error: updErr } = await supabase
         .from('projects')
@@ -3106,6 +3112,11 @@ export async function executeAdminAgentTool(
             needsBenchVerification: true,
             updatedAt: nowIso,
           };
+          (mergedData as any).guideSteps = normalizeGuideSteps({
+            ...mergedData,
+            title: name,
+            slug: projRow.slug || projRow.data?.slug || '',
+          });
           const { error: updProjErr } = await supabase
             .from('projects')
             .update({ data: mergedData })

@@ -328,7 +328,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                 }}
                 className="h-11 px-4 rounded-xl bg-[#EEF6EC] hover:bg-[#E3F4E0] border border-[#E1EAE1] text-[#0D5C23] text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
-                Open Digital Lab <ArrowRight className="w-4 h-4" />
+                Open Project Guide <ArrowRight className="w-4 h-4" />
               </a>
             </div>
           </div>

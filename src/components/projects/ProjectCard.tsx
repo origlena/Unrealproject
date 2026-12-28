@@ -93,7 +93,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = memo(({ project, connecte
         </h3>
 
         <p className="text-[11px] text-[#5B6B60] line-clamp-1">
-          {project.shortDescription || project.category || 'Complete kit + Digital Lab'}
+          {project.shortDescription || project.category || 'Complete kit + 5-step guide'}
         </p>
 
         {/* Honest Meta Line */}
@@ -140,7 +140,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = memo(({ project, connecte
               </>
             ) : (
               <span className="text-xs font-bold text-[#0D5C23]">
-                Kit + Digital Lab
+                Kit + Guide
               </span>
             )}
           </div>

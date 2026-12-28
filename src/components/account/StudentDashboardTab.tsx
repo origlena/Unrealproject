@@ -425,7 +425,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
           </div>
 
           <div className="max-w-md mx-auto space-y-2">
-            <h3 className="text-xl font-bold text-stone-900">Your STEM Workbench is Empty</h3>
+            <h3 className="text-xl font-bold text-stone-900">Your Guides Library is Empty</h3>
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
               You haven't enrolled in any project kits yet. Explore our curated hands-on robotics, IoT, and electronics kits to begin your learning journey.
             </p>
@@ -591,7 +591,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                       onClick={() => navigate(`/learn/${project.slug}`)}
                       className="px-3 py-1.5 rounded-lg bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold transition-colors inline-flex items-center gap-1 cursor-pointer shadow-2xs"
                     >
-                      <span>{status === 'in_progress' ? 'Continue' : 'Open Lab'}</span>
+                      <span>{status === 'in_progress' ? 'Continue' : 'Open Guide'}</span>
                       <ArrowRight className="w-3 h-3" />
                     </button>
                   )}

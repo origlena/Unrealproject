@@ -24,6 +24,7 @@ export const ALLOWED_UPLOAD_FOLDERS = new Set([
   'kits',
   'banners',
   'labs',
+  'diagrams',
   'categories',
   'signatures',
   'misc',

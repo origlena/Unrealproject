@@ -806,7 +806,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                 { label: 'Project Kits', path: '/kits', icon: Layers, active: isKitsActive },
                 { label: 'Spare Parts', path: '/parts', icon: Cpu, active: isPartsActive },
                 { label: 'All Store', path: '/shop', icon: ShoppingCart, active: currentPath === '/shop' },
-                { label: 'Digital Learn Lab', path: '/learn', icon: BookOpen, active: currentPath.startsWith('/learn') || currentPath.startsWith('/lab/') },
+                { label: 'Learn', path: '/learn', icon: BookOpen, active: currentPath.startsWith('/learn') || currentPath.startsWith('/lab/') },
                 { label: 'My Orders', path: currentUser ? '/account?tab=orders' : buildAuthUrl('/login', '/account?tab=orders'), icon: Package, active: false },
                 { label: 'Track Order', path: '/track-order', icon: Truck, active: currentPath.startsWith('/track') },
                 {
