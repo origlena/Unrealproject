@@ -326,6 +326,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
                     categories={categories}
                     projects={projects}
                     navigate={navigate}
+                    onCatalogChanged={loadAllAdminResources}
                   />
                 )}
                 {catalogSubTab === 'projects' && (
@@ -337,9 +338,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
                       setCurrentTab('learning');
                     }}
                     onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+                    onCatalogChanged={loadAllAdminResources}
                   />
                 )}
-                {catalogSubTab === 'inventory' && <AdminInventoryView />}
+                {catalogSubTab === 'inventory' && (
+                  <AdminInventoryView onCatalogChanged={loadAllAdminResources} />
+                )}
               </div>
             )}
 

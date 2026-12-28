@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Product, Category, Project, DifficultyLevel, ProductStatus } from '../../types';
-import { productService } from '../../services/productService';
+import { productService, isUuidSlug } from '../../services/productService';
 import { storageService } from '../../services/storageService';
 import { apiRequest } from '../../lib/api';
 import { Modal } from '../common/Modal';
+import { ConfirmModal } from '../common/ConfirmModal';
 import { ImageUploader } from './ImageUploader';
 import {
   Plus,
@@ -28,6 +29,7 @@ interface AdminProductModalProps {
   productToEdit?: Product | null;
   categories: Category[];
   projects: Project[];
+  defaultProductType?: 'kit' | 'part';
 }
 
 export const AdminProductModal: React.FC<AdminProductModalProps> = ({
@@ -37,6 +39,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   productToEdit,
   categories,
   projects,
+  defaultProductType = 'part',
 }) => {
   const [formData, setFormData] = useState<Partial<Product>>({
     name: '',
@@ -79,6 +82,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [showAiBox, setShowAiBox] = useState(false);
+  const [confirmKitToPartOpen, setConfirmKitToPartOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -90,9 +94,15 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         Boolean(productToEdit.linkedProjectSlug?.trim())
           ? 'kit'
           : 'part';
+      const initialType = inferredType;
+      const safeInitialSlug =
+        productToEdit.slug && !isUuidSlug(productToEdit.slug)
+          ? productToEdit.slug
+          : generateSlug(productToEdit.name || '') || productToEdit.slug || '';
       setFormData({
         ...productToEdit,
-        productType: inferredType,
+        slug: safeInitialSlug,
+        productType: initialType,
         linkedProjectSlug: productToEdit.linkedProjectSlug || '',
         specs: Array.isArray(productToEdit.specs) ? productToEdit.specs : [],
         images: productToEdit.images || (productToEdit.thumbnail ? [productToEdit.thumbnail] : []),
@@ -103,7 +113,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
       setFormData({
         name: '',
         slug: '',
-        sku: `BB-${Math.floor(1000 + Math.random() * 9000)}`,
+        sku: defaultProductType === 'kit'
+          ? `CL-KIT-${Math.floor(100 + Math.random() * 900)}`
+          : `CL-PRT-${Math.floor(100 + Math.random() * 900)}`,
         categoryId: categories[0]?.id || '',
         categoryName: categories[0]?.name || '',
         shortDescription: '',
@@ -124,13 +136,15 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         learningOutcomes: ['Understand sensor pinouts', 'Read sensor values in microcontroller'],
         projectId: '',
         linkedProjectSlug: '',
-        productType: 'part',
+        productType: defaultProductType,
+        product_type: defaultProductType,
         specs: [],
         currency: '₹',
       });
     }
     setError(null);
-  }, [productToEdit, categories, isOpen]);
+    setConfirmKitToPartOpen(false);
+  }, [productToEdit, categories, isOpen, defaultProductType]);
 
   const generateSlug = (text: string) => {
     return text
@@ -142,7 +156,10 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   };
 
   const handleNameChange = (name: string) => {
-    const autoSlug = !productToEdit ? generateSlug(name) : formData.slug || generateSlug(name);
+    const hasCleanExistingSlug = Boolean(
+      productToEdit && formData.slug && !isUuidSlug(formData.slug)
+    );
+    const autoSlug = hasCleanExistingSlug ? formData.slug : generateSlug(name);
     setFormData((prev) => ({ ...prev, name, slug: autoSlug }));
   };
 
@@ -345,9 +362,21 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
           ? formData.images[0]
           : formData.thumbnail || '';
 
+      const cleanSlug =
+        formData.slug && !isUuidSlug(formData.slug)
+          ? generateSlug(formData.slug) || formData.slug.trim()
+          : generateSlug(formData.name) || formData.slug.trim();
+      const effectiveType = formData.productType || 'part';
+      const resolvedLinkedSlug =
+        effectiveType === 'kit'
+          ? (formData.linkedProjectSlug?.trim() && !isUuidSlug(formData.linkedProjectSlug.trim())
+              ? formData.linkedProjectSlug.trim()
+              : cleanSlug)
+          : undefined;
+
       const productPayload: Omit<Product, 'id' | 'createdAt' | 'updatedAt'> = {
         name: formData.name.trim(),
-        slug: formData.slug.trim(),
+        slug: cleanSlug,
         sku: formData.sku?.trim() || `SKU-${Date.now().toString().slice(-6)}`,
         categoryId: formData.categoryId || categories[0]?.id || '',
         categoryName:
@@ -371,11 +400,10 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         images: formData.images && formData.images.length > 0 ? formData.images : [primaryImage],
         includedItems: formData.includedItems || [],
         learningOutcomes: formData.learningOutcomes || [],
-        projectId: formData.productType === 'kit' ? formData.projectId || undefined : undefined,
-        linkedProjectSlug:
-          formData.productType === 'kit' ? formData.linkedProjectSlug?.trim() || undefined : undefined,
-        productType: formData.productType || 'part',
-        product_type: formData.productType || 'part',
+        projectId: effectiveType === 'kit' ? formData.projectId || undefined : undefined,
+        linkedProjectSlug: resolvedLinkedSlug,
+        productType: effectiveType,
+        product_type: effectiveType,
         specs: formData.specs || [],
         currency: '₹',
       };
@@ -469,14 +497,26 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                const currentlyKit = formData.productType === 'kit';
+                const wasOriginallyKit = Boolean(
+                  productToEdit &&
+                    (productToEdit.productType === 'kit' ||
+                      productToEdit.product_type === 'kit' ||
+                      Boolean(productToEdit.linkedProjectSlug?.trim()))
+                );
+                if (currentlyKit && wasOriginallyKit) {
+                  setConfirmKitToPartOpen(true);
+                  return;
+                }
                 setFormData((prev) => ({
                   ...prev,
                   productType: 'part',
+                  product_type: 'part',
                   projectId: '',
                   linkedProjectSlug: '',
-                }))
-              }
+                }));
+              }}
               className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 (formData.productType || 'part') === 'part'
                   ? 'bg-[#0D5C23] text-white border-[#0D5C23] shadow-xs'
@@ -588,6 +628,11 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
               placeholder="ultrasonic-radar-sensor"
               className="w-full px-3.5 py-2 text-xs font-mono border border-stone-200 rounded-xl bg-white text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-stone-900"
             />
+            <p className="text-[10px] text-stone-500 mt-1">
+              {productToEdit
+                ? 'Preserved on edit. Use lowercase kebab-case for clean SEO URLs.'
+                : 'Auto-generated from product title.'}
+            </p>
           </div>
 
           <div>
@@ -873,6 +918,25 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
           </button>
         </div>
       </form>
+
+      <ConfirmModal
+        isOpen={confirmKitToPartOpen}
+        onClose={() => setConfirmKitToPartOpen(false)}
+        onConfirm={() => {
+          setFormData((prev) => ({
+            ...prev,
+            productType: 'part',
+            product_type: 'part',
+            projectId: '',
+            linkedProjectSlug: '',
+          }));
+          setConfirmKitToPartOpen(false);
+        }}
+        title="Convert Project Kit to Spare Part?"
+        message="Switching this item from Project Kit to Spare Part clears its linked Digital Lab slug on this product and hides it from /kits. Existing student lab entitlements and historical project records will NOT be deleted."
+        confirmText="Switch to Spare Part"
+        variant="warning"
+      />
     </Modal>
   );
 };

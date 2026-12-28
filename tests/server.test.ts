@@ -30,7 +30,15 @@ import {
   isValidStoreCollection,
   rowToDocument,
   sanitizeSelfWritePayload,
+  STORE_POLICIES,
 } from '../server/lib/storePolicy';
+import {
+  buildProjectRowFromProductKit,
+  isUuidString,
+  resolveEffectiveProductType,
+  resolveEntitySlug,
+  syncProductKitToProject,
+} from '../server/lib/catalogSync';
 import {
   buildSignedMockWebhook,
   signPayload,
@@ -2695,4 +2703,437 @@ describe('V7.2 SEO & Organic Growth Engine', () => {
     }
   });
 });
+
+describe('Unified Catalog Sync & Slug Overwrite Protection', () => {
+  function createMockCatalogSupabase(seed: { products?: any[]; projects?: any[] }) {
+    const tables: Record<string, any[]> = {
+      products: (seed.products || []).map((r) => ({ ...r, data: { ...(r.data || {}) } })),
+      projects: (seed.projects || []).map((r) => ({ ...r, data: { ...(r.data || {}) } })),
+    };
+
+    const makeQuery = (table: string) => {
+      let rows = tables[table] || [];
+      let op: 'select' | 'update' | 'upsert' = 'select';
+      let patchPayload: any = null;
+      const filters: Array<(r: any) => boolean> = [];
+
+      const applyFilters = () => rows.filter((r) => filters.every((fn) => fn(r)));
+
+      const execute = () => {
+        if (op === 'update') {
+          const matched = applyFilters();
+          const updated = matched.map((r) => {
+            Object.assign(r, patchPayload);
+            return { ...r, data: { ...(r.data || {}) } };
+          });
+          return { data: updated, error: null };
+        }
+        if (op === 'upsert') {
+          const payload = patchPayload;
+          const idx = rows.findIndex((r) => r.id === payload.id);
+          const next = { ...payload, data: { ...(payload.data || {}) } };
+          if (idx >= 0) rows[idx] = next;
+          else rows.push(next);
+          return { data: [next], error: null };
+        }
+        return { data: applyFilters().map((r) => ({ ...r, data: { ...(r.data || {}) } })), error: null };
+      };
+
+      const builder: any = {
+        select: () => builder,
+        eq: (col: string, val: any) => {
+          filters.push((r) => String(r[col] ?? '') === String(val ?? ''));
+          return builder;
+        },
+        order: () => builder,
+        limit: (n: number) => {
+          const res = execute();
+          return Promise.resolve({ data: res.data.slice(0, n), error: null });
+        },
+        update: (payload: any) => {
+          op = 'update';
+          patchPayload = payload;
+          return builder;
+        },
+        upsert: (payload: any) => {
+          op = 'upsert';
+          patchPayload = payload;
+          return builder;
+        },
+        maybeSingle: () => {
+          const res = execute();
+          return Promise.resolve({ data: res.data[0] || null, error: null });
+        },
+        single: () => {
+          const res = execute();
+          if (!res.data[0]) return Promise.resolve({ data: null, error: { message: 'Row not found' } });
+          return Promise.resolve({ data: res.data[0], error: null });
+        },
+      };
+      return builder;
+    };
+
+    return {
+      tables,
+      from: (table: string) => makeQuery(table),
+    };
+  }
+
+  it('never overwrites an existing clean SEO slug with a UUID and preserves curriculum JSON fields on kit sync', async () => {
+    const kitId = '30000000-0000-4000-8000-000000000001';
+    const projId = '40000000-0000-4000-8000-000000000001';
+
+    // 1. resolveEntitySlug never replaces clean SEO slug with UUID
+    assert.equal(isUuidString(kitId), true);
+    assert.equal(isUuidString('smart-auto-plant-watering-kit'), false);
+    assert.equal(
+      resolveEntitySlug({
+        incomingSlug: kitId,
+        existingSlug: 'smart-auto-plant-watering-kit',
+        title: 'Smart Auto Plant Watering Kit',
+        id: kitId,
+      }),
+      'smart-auto-plant-watering-kit'
+    );
+    // Repairs legacy UUID slug from title
+    assert.equal(
+      resolveEntitySlug({
+        incomingSlug: kitId,
+        existingSlug: kitId,
+        title: 'Smart Auto Plant Watering Kit',
+        id: kitId,
+      }),
+      'smart-auto-plant-watering-kit'
+    );
+    // rowToDocument prefers non-UUID slug
+    const doc = rowToDocument({
+      id: kitId,
+      slug: 'smart-auto-plant-watering-kit',
+      product_type: 'kit',
+      data: { slug: kitId, name: 'Smart Auto Plant Watering Kit' },
+    });
+    assert.equal(doc.slug, 'smart-auto-plant-watering-kit');
+
+    // 2. syncProductKitToProject preserves existing curriculum fields (modules, vivaQuestions, wiringInformation)
+    const mockDb = createMockCatalogSupabase({
+      products: [
+        {
+          id: kitId,
+          slug: 'smart-auto-plant-watering-kit',
+          name: 'Smart Auto Plant Watering Kit v2',
+          product_type: 'kit',
+          status: 'published',
+          price: 1599,
+          stock: 7,
+          featured: true,
+          data: {
+            name: 'Smart Auto Plant Watering Kit v2',
+            slug: 'smart-auto-plant-watering-kit',
+            linkedProjectSlug: 'smart-auto-plant-watering-kit',
+            projectSlug: 'smart-auto-plant-watering-kit',
+            projectId: projId,
+            sku: 'CL-KIT-001',
+            price: 1599,
+            stock: 7,
+          },
+        },
+      ],
+      projects: [
+        {
+          id: projId,
+          slug: 'smart-auto-plant-watering-kit',
+          title: 'Smart Auto Plant Watering Kit',
+          status: 'published',
+          price: 1499,
+          stock: 10,
+          data: {
+            slug: 'smart-auto-plant-watering-kit',
+            title: 'Smart Auto Plant Watering Kit',
+            productId: kitId,
+            modules: [{ id: 'm1', title: 'Soil Moisture Sensor Setup', order: 1, published: true }],
+            vivaQuestions: [{ q: 'How does capacitive sensing work?', a: 'Measures dielectric constant.' }],
+            wiringInformation: 'Connect AOUT to A0, VCC to 5V, GND to GND.',
+          },
+        },
+      ],
+    });
+
+    const built = buildProjectRowFromProductKit(mockDb.tables.products[0], mockDb.tables.projects[0]);
+    assert.equal(built.columns.slug, 'smart-auto-plant-watering-kit');
+    assert.equal(built.columns.price, 1599);
+    assert.equal(built.columns.stock, 7);
+    assert.equal(built.columns.data.modules.length, 1);
+    assert.equal(built.columns.data.vivaQuestions.length, 1);
+    assert.equal(built.columns.data.wiringInformation, 'Connect AOUT to A0, VCC to 5V, GND to GND.');
+
+    const syncRes = await syncProductKitToProject(mockDb, mockDb.tables.products[0]);
+    assert.ok(syncRes);
+    assert.equal(syncRes.action, 'updated');
+    assert.equal(syncRes.projectId, projId);
+    assert.equal(syncRes.slug, 'smart-auto-plant-watering-kit');
+    assert.equal(mockDb.tables.projects[0].price, 1599);
+    assert.equal(mockDb.tables.projects[0].stock, 7);
+    assert.equal(mockDb.tables.projects[0].data.modules.length, 1);
+    assert.equal(mockDb.tables.projects[0].data.vivaQuestions.length, 1);
+  });
+
+  it('protects /api/admin/catalog/* (401/403), lists draft+published kits only, syncs idempotently, and skips parts', async () => {
+    const kitPubId = '30000000-0000-4000-8000-000000000001';
+    const kitDraftId = '30000000-0000-4000-8000-000000000002';
+    const partId = '30000000-0000-4000-8000-000000000004';
+
+    const mockDb = createMockCatalogSupabase({
+      products: [
+        {
+          id: kitPubId,
+          slug: 'smart-auto-plant-watering-kit',
+          name: 'Smart Auto Plant Watering Kit',
+          product_type: 'kit',
+          status: 'published',
+          price: 1499,
+          stock: 10,
+          data: {
+            name: 'Smart Auto Plant Watering Kit',
+            slug: 'smart-auto-plant-watering-kit',
+            sku: 'CL-KIT-001',
+            linkedProjectSlug: 'smart-auto-plant-watering-kit',
+            projectSlug: 'smart-auto-plant-watering-kit',
+          },
+        },
+        {
+          id: kitDraftId,
+          slug: 'arduino-ultrasonic-radar-kit',
+          name: 'Arduino Ultrasonic Radar Kit',
+          product_type: 'kit',
+          status: 'draft',
+          price: 1199,
+          stock: 10,
+          data: {
+            name: 'Arduino Ultrasonic Radar Kit',
+            slug: 'arduino-ultrasonic-radar-kit',
+            sku: 'CL-KIT-002',
+            linkedProjectSlug: 'arduino-ultrasonic-radar-kit',
+            projectSlug: 'arduino-ultrasonic-radar-kit',
+          },
+        },
+        {
+          id: partId,
+          slug: 'hc-sr04-sensor',
+          name: 'HC-SR04 Ultrasonic Sensor',
+          product_type: 'part',
+          status: 'published',
+          price: 500,
+          stock: 10,
+          data: {
+            name: 'HC-SR04 Ultrasonic Sensor',
+            slug: 'hc-sr04-sensor',
+            sku: 'CL-PRT-001',
+            linkedProjectSlug: null,
+            projectSlug: null,
+          },
+        },
+      ],
+      projects: [],
+    });
+
+    const { createApp } = await import('../server');
+    const app = createApp({
+      adminCatalogSupabase: mockDb,
+      verifyToken: async (token: string) => {
+        if (token === 'student-token') return { uid: 'u1', email: 's@example.com', admin: false } as any;
+        if (token === 'admin-token') return { uid: 'a1', email: 'a@example.com', admin: true } as any;
+        throw new Error('Invalid token');
+      },
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // Auth guards
+      assert.equal((await fetch(`${baseUrl}/api/admin/catalog/kits`)).status, 401);
+      assert.equal(
+        (await fetch(`${baseUrl}/api/admin/catalog/kits`, { headers: { Authorization: 'Bearer student-token' } })).status,
+        403
+      );
+      assert.equal((await fetch(`${baseUrl}/api/admin/catalog/sync-kits`, { method: 'POST' })).status, 401);
+      assert.equal(
+        (await fetch(`${baseUrl}/api/admin/catalog/sync-kits`, { method: 'POST', headers: { Authorization: 'Bearer student-token' } })).status,
+        403
+      );
+
+      // Admin GET /api/admin/catalog/kits returns draft + published kits, excludes parts
+      const listRes = await fetch(`${baseUrl}/api/admin/catalog/kits`, {
+        headers: { Authorization: 'Bearer admin-token' },
+      });
+      assert.equal(listRes.status, 200);
+      const listJson = (await listRes.json()) as any;
+      assert.equal(listJson.ok, true);
+      assert.equal(listJson.kits.length, 2);
+      assert.deepEqual(
+        listJson.kits.map((k: any) => k.sku).sort(),
+        ['CL-KIT-001', 'CL-KIT-002']
+      );
+      assert.equal(listJson.kits.some((k: any) => k.sku === 'CL-PRT-001'), false);
+      assert.equal(listJson.kits.every((k: any) => k.labSynced === false), true);
+
+      // Admin POST /api/admin/catalog/sync-kits syncs both kits, skips part
+      const sync1Res = await fetch(`${baseUrl}/api/admin/catalog/sync-kits`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer admin-token' },
+      });
+      assert.equal(sync1Res.status, 200);
+      const sync1 = (await sync1Res.json()) as any;
+      assert.equal(sync1.ok, true);
+      assert.equal(sync1.synced, 2);
+      assert.equal(sync1.skipped, 1);
+      assert.equal(mockDb.tables.projects.length, 2);
+
+      // Running sync again is idempotent (still 2 projects, updated not duplicated)
+      const sync2Res = await fetch(`${baseUrl}/api/admin/catalog/sync-kits`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer admin-token' },
+      });
+      assert.equal(sync2Res.status, 200);
+      const sync2 = (await sync2Res.json()) as any;
+      assert.equal(sync2.synced, 2);
+      assert.equal(sync2.items.every((i: any) => i.action === 'updated'), true);
+      assert.equal(mockDb.tables.projects.length, 2);
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('clears linkedProjectSlug/projectSlug/projectId when switching a product from kit to part', () => {
+    const incoming = {
+      name: 'ESP32 Board',
+      slug: 'esp32-board',
+      product_type: 'part',
+      productType: 'part',
+      linkedProjectSlug: 'old-stale-kit-slug',
+      projectSlug: 'old-stale-kit-slug',
+      projectId: '40000000-0000-4000-8000-000000000099',
+    };
+    const effective = resolveEffectiveProductType(incoming, { product_type: 'part' });
+    assert.equal(effective, 'part');
+
+    const cols = STORE_POLICIES.products.toColumns!('30000000-0000-4000-8000-000000000099', incoming);
+    assert.equal(cols.product_type, 'part');
+    assert.equal(cols.data.productType, 'part');
+    assert.equal(cols.data.product_type, 'part');
+    assert.equal(cols.data.linkedProjectSlug, null);
+    assert.equal(cols.data.projectSlug, null);
+    assert.equal(cols.data.projectId, null);
+  });
+
+  it('redirects UUID /product/:id to clean SEO /product/:slug (301) and keeps GET /api/mobile/catalog backward-compatible', async () => {
+    const kitUuid = '30000000-0000-4000-8000-000000000003';
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    process.env.MOBILE_APP_API_KEY = 'catalog-compat-test-key';
+
+    const { createApp } = await import('../server');
+    const { createMobileRouter } = await import('../server/lib/mobileRouter');
+
+    const sampleProducts = [
+      {
+        id: kitUuid,
+        slug: 'esp32-wifi-2wd-robot-car-kit',
+        name: 'ESP32 WiFi 2WD Robot Car Kit',
+        productType: 'kit' as const,
+        product_type: 'kit' as const,
+        status: 'published',
+        price: 1199,
+        stock: 10,
+        linkedProjectSlug: 'esp32-wifi-2wd-robot-car-kit',
+        shortDescription: 'WiFi controlled robot car kit with Digital Lab.',
+      },
+      {
+        id: '30000000-0000-4000-8000-000000000005',
+        slug: 'l298n-motor-driver',
+        name: 'L298N Motor Driver',
+        productType: 'part' as const,
+        product_type: 'part' as const,
+        status: 'published',
+        price: 549,
+        stock: 10,
+      },
+    ];
+    const sampleProjects = [
+      {
+        id: '40000000-0000-4000-8000-000000000003',
+        slug: 'esp32-wifi-2wd-robot-car-kit',
+        title: 'ESP32 WiFi 2WD Robot Car Kit',
+        status: 'published',
+        price: 1199,
+        stock: 10,
+      },
+    ];
+
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({
+        products: sampleProducts,
+        projects: sampleProjects,
+      }),
+    });
+    app.use(
+      '/api/mobile-compat-test',
+      createMobileRouter(undefined, {
+        catalogFetcher: async () => ({
+          products: sampleProducts,
+          projects: sampleProjects,
+          categories: [{ id: 'cat-1', name: 'Robotics', slug: 'robotics' }],
+        }),
+      })
+    );
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // Clean slug -> 200
+      const cleanRes = await fetch(`${baseUrl}/product/esp32-wifi-2wd-robot-car-kit`, { redirect: 'manual' });
+      assert.equal(cleanRes.status, 200);
+      const cleanHtml = await cleanRes.text();
+      assert.ok(cleanHtml.includes('ESP32 WiFi 2WD Robot Car Kit'));
+
+      // UUID fallback -> 301 redirect to clean SEO slug
+      const uuidRes = await fetch(`${baseUrl}/product/${kitUuid}`, { redirect: 'manual' });
+      assert.equal(uuidRes.status, 301);
+      assert.equal(uuidRes.headers.get('location'), '/product/esp32-wifi-2wd-robot-car-kit');
+
+      // Mobile catalog backward compatibility
+      const mobRes = await fetch(`${baseUrl}/api/mobile-compat-test/catalog`, {
+        headers: { 'X-App-Key': 'catalog-compat-test-key' },
+      });
+      assert.equal(mobRes.status, 200);
+      const mobJson = (await mobRes.json()) as any;
+      assert.equal(mobJson.ok, true);
+      assert.ok(Array.isArray(mobJson.data.products));
+      assert.ok(Array.isArray(mobJson.data.projects));
+      assert.ok(Array.isArray(mobJson.data.categories));
+      assert.ok(Array.isArray(mobJson.data.kits));
+      assert.ok(Array.isArray(mobJson.data.parts));
+      assert.equal(mobJson.data.products.length, 2);
+      assert.equal(mobJson.data.kits.length, 1);
+      assert.equal(mobJson.data.parts.length, 1);
+    } finally {
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
+
 

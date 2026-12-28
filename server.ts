@@ -118,6 +118,12 @@ import {
   MAX_CATALOG_UPLOAD_BYTES,
   uploadCatalogMediaBuffer,
 } from "./server/lib/storage.js";
+import {
+  isUuidString,
+  listAdminCatalogKits,
+  syncAllKitsToProjects,
+  syncProductKitToProject,
+} from "./server/lib/catalogSync.js";
 
 function logDbRouteError(context: string, err: any) {
   if (err instanceof SupabaseConfigError || err?.status === 503) {
@@ -790,6 +796,7 @@ export interface AppDependencies {
     products: SeoCatalogProduct[];
     projects: SeoCatalogProject[];
   }>;
+  adminCatalogSupabase?: any;
   enableHtmlMetaRoutes?: boolean;
   htmlTemplate?: string;
 }
@@ -2406,6 +2413,85 @@ export function createApp(deps: AppDependencies = {}) {
     }
   );
 
+  // --- Unified Admin Catalog Single-Source-of-Truth API (products kit <-> projects lab) ---
+  app.get(
+    "/api/admin/catalog/kits",
+    requireAuth,
+    requireAdmin,
+    async (_req: AuthenticatedRequest, res) => {
+      try {
+        const supabase = deps.adminCatalogSupabase || requireSupabaseAdmin();
+        const kits = await listAdminCatalogKits(supabase);
+        return res.status(200).json({
+          ok: true,
+          count: kits.length,
+          kits,
+        });
+      } catch (err: any) {
+        logDbRouteError("GET /api/admin/catalog/kits error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to load admin kits." });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/catalog/sync-kits",
+    requireAuth,
+    requireAdmin,
+    async (_req: AuthenticatedRequest, res) => {
+      try {
+        const supabase = deps.adminCatalogSupabase || requireSupabaseAdmin();
+        const result = await syncAllKitsToProjects(supabase);
+        seoCatalogCache = null;
+        return res.status(200).json({
+          ok: true,
+          ...result,
+        });
+      } catch (err: any) {
+        logDbRouteError("POST /api/admin/catalog/sync-kits error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to sync project kits." });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/catalog/kits/:productId/ensure-project",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const productId = String(req.params.productId || "").trim();
+        if (!productId) {
+          return res.status(400).json({ error: "productId is required." });
+        }
+        const supabase = deps.adminCatalogSupabase || requireSupabaseAdmin();
+        const { data: productRow, error } = await supabase
+          .from("products")
+          .select("*")
+          .eq("id", productId)
+          .maybeSingle();
+        if (error) throw error;
+        if (!productRow) {
+          return res.status(404).json({ error: "Product kit not found." });
+        }
+        const syncResult = await syncProductKitToProject(supabase, productRow);
+        if (!syncResult) {
+          return res.status(400).json({
+            error: "Only product_type='kit' items can have a Digital Lab project.",
+          });
+        }
+        seoCatalogCache = null;
+        return res.status(200).json({ ok: true, ...syncResult });
+      } catch (err: any) {
+        logDbRouteError("POST /api/admin/catalog/kits/:productId/ensure-project error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to ensure Digital Lab project." });
+      }
+    }
+  );
+
   // Protect ALL /api/admin/* routes with requireAuth + requireAdmin + rate limiting
   app.use("/api/admin", requireAuth, requireAdmin, aiRateLimit);
 
@@ -3383,8 +3469,11 @@ Return pure JSON matching this exact schema:
 
         if (typeof deps.seoCatalogFetcher === "function") {
           const { products } = await deps.seoCatalogFetcher();
-          const p = products.find((item) => item.slug === slug);
+          const p = products.find((item) => item.slug === slug || item.id === slug);
           if (p) {
+            if (p.slug && p.slug !== slug && !isUuidString(p.slug)) {
+              return res.redirect(301, `/product/${encodeURIComponent(p.slug)}`);
+            }
             const rawDesc = String(p.shortDescription || p.description || p.name).replace(/\s+/g, " ").trim();
             const desc = rawDesc.slice(0, 160);
             const isPart = p.productType === "part";
@@ -3442,12 +3531,29 @@ Return pure JSON matching this exact schema:
         }
 
         if (isSupabaseConfigured()) {
-          const { data, error } = await getSupabaseAdmin()
+          const supabase = getSupabaseAdmin();
+          let { data, error } = await supabase
             .from("products")
             .select("id, name, slug, data")
             .eq("slug", slug)
             .eq("status", "published")
             .maybeSingle();
+
+          if (!error && !data && isUuidString(slug)) {
+            const byId = await supabase
+              .from("products")
+              .select("id, name, slug, data")
+              .eq("id", slug)
+              .eq("status", "published")
+              .maybeSingle();
+            if (!byId.error && byId.data) {
+              data = byId.data;
+              const resolvedSlug = String((byId.data as any).slug || (byId.data as any).data?.slug || "").trim();
+              if (resolvedSlug && resolvedSlug !== slug && !isUuidString(resolvedSlug)) {
+                return res.redirect(301, `/product/${encodeURIComponent(resolvedSlug)}`);
+              }
+            }
+          }
 
           if (!error && data) {
             const d = (data as any).data || {};

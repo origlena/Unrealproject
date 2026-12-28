@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Project, Product } from '../../types';
-import { projectService } from '../../services/projectService';
+import { productService, sanitizeProductSlugForWrite } from '../../services/productService';
 import { learningService } from '../../services/learningService';
 import { apiRequest } from '../../lib/api';
 import {
@@ -225,23 +225,36 @@ export const AdminAiProjectModal: React.FC<AdminAiProjectModalProps> = ({
       const specs = proposal.marketplaceContent?.specifications || proposal.specifications || [];
       const curriculum = proposal.learningCurriculum || proposal.learningPlan || [];
 
-      // Create physical Project Kit product in Supabase strictly with DRAFT status
-      const projectPayload: any = {
-        title: info.title || 'Untitled STEM Kit',
-        slug: info.slug || `kit-${Date.now()}`,
+      // Create unified Project Kit in public.products (product_type='kit', DRAFT status)
+      // Server auto-syncs the matching public.projects Digital Lab row cleanly.
+      const title = info.title || 'Untitled STEM Kit';
+      const safeSlug = sanitizeProductSlugForWrite(info.slug, title) || `kit-${Date.now()}`;
+      const coverUrl =
+        info.coverImage ||
+        'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&auto=format&fit=crop&q=80';
+
+      const kitProductPayload: any = {
+        name: title,
+        slug: safeSlug,
         shortDescription: info.shortDescription || info.tagline || '',
         description: info.description || '',
-        coverImage: info.coverImage || 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&auto=format&fit=crop&q=80',
-        gallery: [info.coverImage || 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&auto=format&fit=crop&q=80'],
+        thumbnail: coverUrl,
+        images: [coverUrl],
         difficulty: info.difficulty || selectedDifficulty,
         estimatedBuildTime: info.estimatedBuildTime || estimatedBuildTime,
-        targetAge: info.targetAge || selectedClass,
-        category: info.category || category,
+        recommendedClass: info.targetAge || selectedClass,
+        categoryName: info.category || category,
         status: 'draft', // NEVER AUTO PUBLISH
         price: Number(cost.suggestedRetailPrice || cost.recommendedRetailPrice) || 1999,
         compareAtPrice: Number(cost.compareAtPrice) || 2499,
         stock: 15,
-        sku: `KIT-${(info.title || 'STEM').substring(0, 4).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
+        sku: `CL-KIT-${title.substring(0, 4).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'STEM'}-${Math.floor(100 + Math.random() * 900)}`,
+        productType: 'kit',
+        product_type: 'kit',
+        linkedProjectSlug: safeSlug,
+        projectSlug: safeSlug,
+        includedItems: bom.map((k: any) => `${k.quantity || 1}x ${k.name}`),
+        learningOutcomes: info.skillsLearned || proposal.learningObjectives || [],
         kitContents: bom.map((k: any) => ({
           name: k.name,
           quantity: k.quantity || 1,
@@ -256,9 +269,10 @@ export const AdminAiProjectModal: React.FC<AdminAiProjectModalProps> = ({
         modules: includeCurriculum ? curriculum : [],
       };
 
-      const newProjectId = await projectService.createProject(projectPayload);
+      const newProductId = await productService.createProduct(kitProductPayload);
+      const ensured = await productService.ensureKitProject(newProductId);
+      const newProjectId = ensured.projectId;
 
-      // If curriculum requested, save modules with this new project's ID in learningModules collection
       if (includeCurriculum && newProjectId && curriculum.length > 0) {
         await learningService.saveProjectModules(newProjectId, curriculum);
       }

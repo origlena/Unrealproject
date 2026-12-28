@@ -149,13 +149,32 @@ export const projectService = {
   },
 
   async createProject(data: Omit<Project, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
-    const created = await storeCreate(PROJECTS, data);
+    const isUuid = (v?: string) =>
+      typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.trim());
+    const safeSlug =
+      data.slug && !isUuid(data.slug)
+        ? data.slug.trim()
+        : (data.title || '')
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    const created = await storeCreate(PROJECTS, {
+      ...data,
+      ...(safeSlug ? { slug: safeSlug } : {}),
+    });
     publishedProjectsCache.invalidate();
     return created.id;
   },
 
   async updateProject(id: string, data: Partial<Project>): Promise<void> {
-    await storeUpdate(PROJECTS, id, data);
+    const isUuid = (v?: string) =>
+      typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.trim());
+    const nextData: Partial<Project> = { ...data };
+    if (nextData.slug !== undefined && isUuid(nextData.slug)) {
+      delete nextData.slug;
+    }
+    await storeUpdate(PROJECTS, id, nextData);
     publishedProjectsCache.invalidate();
   },
 

@@ -24,6 +24,11 @@ import {
 } from './storePolicy.js';
 import { attachOrderLabMeta } from './orderLab.js';
 import { checkAndNotifyLowStockForItems, notifyOrderStatusUpdated } from './notifications.js';
+import {
+  resolveEffectiveProductType,
+  resolveEntitySlug,
+  syncProductKitToProject,
+} from './catalogSync.js';
 
 const DEFAULT_VERIFY: TokenVerifier = defaultVerifyToken;
 
@@ -189,11 +194,22 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
 
     try {
       const supabase = requireSupabaseAdmin();
-      const { data: row, error } = await supabase
+      let { data: row, error } = await supabase
         .from(policy.table)
         .select('*')
         .eq('id', id)
         .maybeSingle();
+
+      if (!error && !row && (collection === 'products' || collection === 'projects' || collection === 'categories')) {
+        const bySlug = await supabase
+          .from(policy.table)
+          .select('*')
+          .eq('slug', id)
+          .maybeSingle();
+        if (!bySlug.error && bySlug.data) {
+          row = bySlug.data;
+        }
+      }
 
       if (error) throw error;
       if (!row) {
@@ -258,22 +274,49 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
       const id = policy.idIsOwnerUid ? user.uid : String(rawData.id || '').trim() || makeDocId();
       const nowIso = new Date().toISOString();
       const sanitized = sanitizeSelfWritePayload(collection, id, rawData, null, user as any, admin);
-      const docData = {
+      const docData: Record<string, any> = {
         ...sanitized,
         id,
         createdAt: sanitized.createdAt || nowIso,
         updatedAt: nowIso,
       };
+      if (collection === 'products' || collection === 'projects' || collection === 'categories') {
+        docData.slug = resolveEntitySlug({
+          incomingSlug: sanitized.slug,
+          title: sanitized.name || sanitized.title,
+          id,
+          isCreate: true,
+        });
+      }
+      if (collection === 'products') {
+        const resolvedType = resolveEffectiveProductType(docData, rawData);
+        docData.productType = resolvedType;
+        docData.product_type = resolvedType;
+        if (resolvedType === 'part') {
+          docData.linkedProjectSlug = null;
+          docData.projectSlug = null;
+          docData.projectId = null;
+        }
+      }
       const cols = policy.toColumns ? policy.toColumns(id, docData) : { data: docData };
 
       const supabase = requireSupabaseAdmin();
-      const { data: row, error } = await supabase
+      let { data: row, error } = await supabase
         .from(policy.table)
         .insert({ id, ...cols })
         .select('*')
         .single();
 
       if (error) throw error;
+      if (collection === 'products' && row?.product_type === 'kit') {
+        try {
+          await syncProductKitToProject(supabase, row);
+          const refreshed = await supabase.from('products').select('*').eq('id', row.id).maybeSingle();
+          if (!refreshed.error && refreshed.data) row = refreshed.data;
+        } catch (syncErr) {
+          console.error('[POST /api/store/products] Kit-to-project sync warning:', syncErr);
+        }
+      }
       return res.status(201).json({ item: rowToDocument(row) });
     } catch (err: any) {
       return handleStoreError(res, `POST /api/store/${collection}`, err);
@@ -328,21 +371,49 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
       const mergedInput = merge ? { ...existingData, ...rawData } : rawData;
       const nowIso = new Date().toISOString();
       const sanitized = sanitizeSelfWritePayload(collection, id, mergedInput, existingRow, user as any, admin);
-      const docData = {
+      const docData: Record<string, any> = {
         ...sanitized,
         id,
         createdAt: existingData.createdAt || sanitized.createdAt || nowIso,
         updatedAt: nowIso,
       };
+      if (collection === 'products' || collection === 'projects' || collection === 'categories') {
+        docData.slug = resolveEntitySlug({
+          incomingSlug: rawData.slug !== undefined ? rawData.slug : sanitized.slug,
+          existingSlug: existingRow?.slug || existingData.slug,
+          title: docData.name || docData.title || existingRow?.name || existingRow?.title,
+          id,
+          isCreate: !existingRow,
+        });
+      }
+      if (collection === 'products') {
+        const resolvedType = resolveEffectiveProductType(docData, rawData);
+        docData.productType = resolvedType;
+        docData.product_type = resolvedType;
+        if (resolvedType === 'part') {
+          docData.linkedProjectSlug = null;
+          docData.projectSlug = null;
+          docData.projectId = null;
+        }
+      }
       const cols = policy.toColumns ? policy.toColumns(id, docData) : { data: docData };
 
-      const { data: row, error } = await supabase
+      let { data: row, error } = await supabase
         .from(policy.table)
         .upsert({ id, ...cols })
         .select('*')
         .single();
 
       if (error) throw error;
+      if (collection === 'products' && row?.product_type === 'kit') {
+        try {
+          await syncProductKitToProject(supabase, row);
+          const refreshed = await supabase.from('products').select('*').eq('id', row.id).maybeSingle();
+          if (!refreshed.error && refreshed.data) row = refreshed.data;
+        } catch (syncErr) {
+          console.error('[PUT /api/store/products] Kit-to-project sync warning:', syncErr);
+        }
+      }
       return res.json({ item: rowToDocument(row) });
     } catch (err: any) {
       return handleStoreError(res, `PUT /api/store/${collection}/${id}`, err);
@@ -418,9 +489,30 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
           updatedAt: new Date().toISOString(),
         };
       }
+      if (collection === 'products' || collection === 'projects' || collection === 'categories') {
+        docData.slug = resolveEntitySlug({
+          incomingSlug: patch.slug !== undefined ? patch.slug : undefined,
+          existingSlug: existingRow.slug || existingData.slug,
+          title: docData.name || docData.title || existingRow.name || existingRow.title,
+          id,
+        });
+      }
+      if (collection === 'products') {
+        const resolvedType = resolveEffectiveProductType(
+          { ...existingData, product_type: existingRow.product_type, ...patch },
+          patch
+        );
+        docData.productType = resolvedType;
+        docData.product_type = resolvedType;
+        if (resolvedType === 'part') {
+          docData.linkedProjectSlug = null;
+          docData.projectSlug = null;
+          docData.projectId = null;
+        }
+      }
       const cols = policy.toColumns ? policy.toColumns(id, docData) : { data: docData };
 
-      const { data: row, error } = await supabase
+      let { data: row, error } = await supabase
         .from(policy.table)
         .update(cols)
         .eq('id', id)
@@ -428,6 +520,15 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         .single();
 
       if (error) throw error;
+      if (collection === 'products' && row?.product_type === 'kit') {
+        try {
+          await syncProductKitToProject(supabase, row);
+          const refreshed = await supabase.from('products').select('*').eq('id', row.id).maybeSingle();
+          if (!refreshed.error && refreshed.data) row = refreshed.data;
+        } catch (syncErr) {
+          console.error('[PATCH /api/store/products] Kit-to-project sync warning:', syncErr);
+        }
+      }
       const resultDoc = rowToDocument(row);
 
       if (collection === 'orders') {

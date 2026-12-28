@@ -5,6 +5,7 @@ import {
   storeList,
   storeUpdate,
 } from '../lib/supabaseStore';
+import { apiRequest } from '../lib/api';
 import { Product, ProductStatus, DifficultyLevel } from '../types';
 import { SwrCache } from '../utils/catalogCache';
 import {
@@ -16,6 +17,69 @@ import {
   safeStringArray,
   safeTimestampMs,
 } from '../utils/catalog';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface AdminCatalogKit {
+  id: string;
+  productId: string;
+  projectId: string | null;
+  slug: string;
+  linkedProjectSlug: string;
+  sku: string;
+  name: string;
+  title: string;
+  category: string;
+  difficulty: string;
+  status: string;
+  price: number;
+  compareAtPrice?: number;
+  stock: number;
+  featured: boolean;
+  coverImage: string;
+  shortDescription: string;
+  description: string;
+  targetAge: string;
+  estimatedBuildTime: string;
+  labSynced: boolean;
+  labEnabled: boolean;
+  moduleCount: number;
+  kitContentsCount: number;
+  modules: any[];
+  project: Record<string, any> | null;
+  product: Record<string, any>;
+}
+
+export interface SyncKitsResponse {
+  ok: boolean;
+  synced: number;
+  skipped: number;
+  errors: Array<{ productId: string; message: string }>;
+  items: Array<{
+    productId: string;
+    projectId: string;
+    slug: string;
+    title: string;
+    status: string;
+    action: 'created' | 'updated';
+  }>;
+}
+
+export const isUuidSlug = (val?: string | null): boolean =>
+  typeof val === 'string' && UUID_REGEX.test(val.trim());
+
+export const sanitizeProductSlugForWrite = (slug?: string | null, fallbackName?: string): string => {
+  const clean = typeof slug === 'string' ? slug.trim() : '';
+  if (clean && !isUuidSlug(clean)) return clean;
+  const fromName = (fallbackName || '')
+    .toLowerCase()
+    .trim()
+    .replace(/['"`]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 120);
+  return fromName || clean;
+};
 
 const PRODUCTS = 'products';
 const publishedProductsCache = new SwrCache<Product[]>({
@@ -169,14 +233,57 @@ export const productService = {
   },
 
   async createProduct(productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
-    const created = await storeCreate(PRODUCTS, productData);
+    const safeSlug = sanitizeProductSlugForWrite(productData.slug, productData.name);
+    const created = await storeCreate(PRODUCTS, {
+      ...productData,
+      ...(safeSlug ? { slug: safeSlug } : {}),
+    });
     publishedProductsCache.invalidate();
     return created.id;
   },
 
   async updateProduct(id: string, productData: Partial<Product>): Promise<void> {
-    await storeUpdate(PRODUCTS, id, productData);
+    const nextData: Partial<Product> = { ...productData };
+    if (nextData.slug !== undefined) {
+      const safeSlug = sanitizeProductSlugForWrite(nextData.slug, nextData.name);
+      if (safeSlug && !isUuidSlug(safeSlug)) {
+        nextData.slug = safeSlug;
+      } else {
+        delete nextData.slug;
+      }
+    }
+    await storeUpdate(PRODUCTS, id, nextData);
     publishedProductsCache.invalidate();
+  },
+
+  async getAdminCatalogKits(): Promise<AdminCatalogKit[]> {
+    const res = await apiRequest<{ ok: boolean; kits: AdminCatalogKit[] }>(
+      '/api/admin/catalog/kits',
+      { authRequired: true }
+    );
+    return Array.isArray(res?.kits) ? res.kits : [];
+  },
+
+  async syncKits(): Promise<SyncKitsResponse> {
+    const res = await apiRequest<SyncKitsResponse>('/api/admin/catalog/sync-kits', {
+      method: 'POST',
+      authRequired: true,
+    });
+    publishedProductsCache.invalidate();
+    return res;
+  },
+
+  async ensureKitProject(productId: string): Promise<{
+    ok: boolean;
+    productId: string;
+    projectId: string;
+    slug: string;
+    action: 'created' | 'updated';
+  }> {
+    return apiRequest('/api/admin/catalog/kits/' + encodeURIComponent(productId) + '/ensure-project', {
+      method: 'POST',
+      authRequired: true,
+    });
   },
 
   async updateStock(id: string, stock: number): Promise<void> {

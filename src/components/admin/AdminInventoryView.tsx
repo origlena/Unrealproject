@@ -11,7 +11,11 @@ import {
   TrendingUp,
 } from 'lucide-react';
 
-export const AdminInventoryView: React.FC = () => {
+interface AdminInventoryViewProps {
+  onCatalogChanged?: () => void;
+}
+
+export const AdminInventoryView: React.FC<AdminInventoryViewProps> = ({ onCatalogChanged }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,6 +46,7 @@ export const AdminInventoryView: React.FC = () => {
       setProducts((prev) =>
         prev.map((p) => (p.id === id ? { ...p, stock: newStock } : p))
       );
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Error updating inventory stock:', err);
     } finally {
@@ -84,7 +89,7 @@ export const AdminInventoryView: React.FC = () => {
             Inventory & Stock Manager
           </h1>
           <p className="text-xs text-stone-500 mt-0.5">
-            Monitor real-time warehouse physical kit inventory and manage low stock alerts.
+            Monitor real-time warehouse stock across Project Kits and Spare Parts. Kit stock automatically mirrors to its linked Digital Lab record.
           </p>
         </div>
 
@@ -101,7 +106,7 @@ export const AdminInventoryView: React.FC = () => {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="p-5 bg-white border border-stone-200/90 rounded-2xl shadow-2xs space-y-1">
-          <span className="text-xs font-bold text-stone-500">Total Physical Kits in Stock</span>
+          <span className="text-xs font-bold text-stone-500">Total Units in Stock</span>
           <p className="text-2xl font-extrabold text-stone-900">{totalUnits} units</p>
         </div>
 
@@ -114,7 +119,7 @@ export const AdminInventoryView: React.FC = () => {
 
         <div className="p-5 bg-white border border-stone-200/90 rounded-2xl shadow-2xs space-y-1">
           <span className="text-xs font-bold text-stone-500">Low Stock Warnings</span>
-          <p className="text-2xl font-extrabold text-amber-600">{lowStockCount} kits</p>
+          <p className="text-2xl font-extrabold text-amber-600">{lowStockCount} items</p>
         </div>
       </div>
 
@@ -187,7 +192,20 @@ export const AdminInventoryView: React.FC = () => {
                           )}
                         </div>
                         <div>
-                          <p className="font-bold text-stone-900">{p.name}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-bold text-stone-900">{p.name}</p>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                                p.productType === 'kit' || p.product_type === 'kit' || Boolean(p.linkedProjectSlug?.trim())
+                                  ? 'bg-[#E3F4E0] text-[#0D5C23]'
+                                  : 'bg-[#EEF4EE] text-[#5B6B60]'
+                              }`}
+                            >
+                              {p.productType === 'kit' || p.product_type === 'kit' || Boolean(p.linkedProjectSlug?.trim())
+                                ? 'Kit'
+                                : 'Part'}
+                            </span>
+                          </div>
                           <span className="text-[11px] font-mono text-stone-400">
                             {p.sku || 'NO-SKU'}
                           </span>

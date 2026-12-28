@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Project, ProjectLabModule, ProjectSubmission, SubmissionStatus, Certificate } from '../../types';
-import { projectService } from '../../services/projectService';
+import { productService, AdminCatalogKit } from '../../services/productService';
 import { learningService } from '../../services/learningService';
 import { certificateService } from '../../services/certificateService';
 import { useAuth } from '../../context/AuthContext';
@@ -50,8 +50,10 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
   onOpenAiAssistant,
 }) => {
   const { currentUser, userProfile } = useAuth();
+  const [kits, setKits] = useState<AdminCatalogKit[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(initialProjectId || '');
+  const [selectedKit, setSelectedKit] = useState<AdminCatalogKit | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [activeSubTab, setActiveSubTab] = useState<'modules' | 'submissions'>('modules');
   const [loading, setLoading] = useState(true);
@@ -73,23 +75,53 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
   const [loadingCertificate, setLoadingCertificate] = useState(false);
 
-  const loadData = async () => {
+  const kitToProjectView = (kit: AdminCatalogKit): Project => {
+    const base = (kit.project || {}) as Partial<Project>;
+    return {
+      ...base,
+      id: kit.projectId || kit.productId,
+      productId: kit.productId,
+      title: kit.title,
+      slug: kit.linkedProjectSlug || kit.slug,
+      category: kit.category,
+      difficulty: (kit.difficulty as any) || 'Beginner',
+      status: (kit.status as any) || 'draft',
+      price: kit.price,
+      stock: kit.stock,
+      sku: kit.sku,
+      modules: Array.isArray(kit.modules) ? kit.modules : [],
+      createdAt: base.createdAt || new Date().toISOString(),
+      updatedAt: base.updatedAt || new Date().toISOString(),
+    } as Project;
+  };
+
+  const loadData = async (preferredId?: string) => {
     try {
       setLoading(true);
-      const [allProjects, allSubmissions] = await Promise.all([
-        projectService.getAllProjects(),
+      const [allKits, allSubmissions] = await Promise.all([
+        productService.getAdminCatalogKits(),
         learningService.getAllSubmissions(),
       ]);
 
-      setProjects(allProjects);
+      const mappedProjects = allKits.map(kitToProjectView);
+      setKits(allKits);
+      setProjects(mappedProjects);
       setSubmissions(allSubmissions);
 
-      if (allProjects.length > 0) {
-        const found = selectedProjectId
-          ? allProjects.find((p) => p.id === selectedProjectId) || allProjects[0]
-          : allProjects[0];
-        setSelectedProjectId(found.id);
-        setSelectedProject(found);
+      if (allKits.length > 0) {
+        const target = preferredId || selectedProjectId || initialProjectId || '';
+        const foundKit = target
+          ? allKits.find(
+              (k) => k.projectId === target || k.productId === target || k.slug === target
+            ) || allKits[0]
+          : allKits[0];
+        const key = foundKit.projectId || foundKit.productId;
+        setSelectedProjectId(key);
+        setSelectedKit(foundKit);
+        setSelectedProject(kitToProjectView(foundKit));
+      } else {
+        setSelectedKit(null);
+        setSelectedProject(null);
       }
     } catch (err) {
       console.error('Error loading learn hub data:', err);
@@ -99,26 +131,56 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    loadData(initialProjectId);
+  }, [initialProjectId]);
 
   useEffect(() => {
-    if (selectedProjectId && projects.length > 0) {
-      const found = projects.find((p) => p.id === selectedProjectId) || null;
-      setSelectedProject(found);
+    if (selectedProjectId && kits.length > 0) {
+      const foundKit =
+        kits.find(
+          (k) =>
+            k.projectId === selectedProjectId ||
+            k.productId === selectedProjectId ||
+            k.slug === selectedProjectId
+        ) || null;
+      setSelectedKit(foundKit);
+      setSelectedProject(foundKit ? kitToProjectView(foundKit) : null);
     }
-  }, [selectedProjectId, projects]);
+  }, [selectedProjectId, kits]);
 
-  const handleSelectProject = (projectId: string) => {
-    setSelectedProjectId(projectId);
-    const found = projects.find((p) => p.id === projectId) || null;
-    setSelectedProject(found);
+  const handleSelectProject = (key: string) => {
+    setSelectedProjectId(key);
+    const foundKit =
+      kits.find((k) => k.projectId === key || k.productId === key || k.slug === key) || null;
+    setSelectedKit(foundKit);
+    setSelectedProject(foundKit ? kitToProjectView(foundKit) : null);
+  };
+
+  const ensureLinkedProjectId = async (): Promise<string | null> => {
+    if (!selectedKit) return selectedProject?.id || null;
+    if (selectedKit.projectId && selectedKit.labSynced) {
+      return selectedKit.projectId;
+    }
+    const ensured = await productService.ensureKitProject(selectedKit.productId);
+    const nextProjectId = ensured.projectId;
+    setKits((prev) =>
+      prev.map((k) =>
+        k.productId === selectedKit.productId
+          ? { ...k, projectId: nextProjectId, labSynced: true, linkedProjectSlug: ensured.slug }
+          : k
+      )
+    );
+    setSelectedProjectId(nextProjectId);
+    return nextProjectId;
   };
 
   const handleSaveModule = async (moduleData: ProjectLabModule) => {
     if (!selectedProject) return;
     try {
       setSavingModules(true);
+      const targetProjectId = await ensureLinkedProjectId();
+      if (!targetProjectId) throw new Error('Unable to resolve linked Digital Lab project.');
+
       const currentModules = [...(selectedProject.modules || [])];
       const existingIdx = currentModules.findIndex((m) => m.id === moduleData.id);
 
@@ -131,12 +193,32 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
       // Re-sort by sequence order
       currentModules.sort((a, b) => (a.order || 0) - (b.order || 0));
 
-      await learningService.saveProjectModules(selectedProject.id, currentModules);
+      await learningService.saveProjectModules(targetProjectId, currentModules);
 
       // Update local state
-      setSelectedProject((prev) => (prev ? { ...prev, modules: currentModules } : null));
+      setSelectedProject((prev) =>
+        prev ? { ...prev, id: targetProjectId, modules: currentModules } : null
+      );
+      setKits((prev) =>
+        prev.map((k) =>
+          k.productId === selectedKit?.productId
+            ? {
+                ...k,
+                projectId: targetProjectId,
+                labSynced: true,
+                labEnabled: currentModules.length > 0,
+                moduleCount: currentModules.length,
+                modules: currentModules,
+              }
+            : k
+        )
+      );
       setProjects((prev) =>
-        prev.map((p) => (p.id === selectedProject.id ? { ...p, modules: currentModules } : p))
+        prev.map((p) =>
+          p.id === selectedProject.id || p.id === targetProjectId
+            ? { ...p, id: targetProjectId, modules: currentModules }
+            : p
+        )
       );
     } catch (err) {
       console.error('Error saving learning module:', err);
@@ -152,12 +234,27 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
 
     try {
       setSavingModules(true);
+      const targetProjectId = await ensureLinkedProjectId();
+      if (!targetProjectId) return;
       const updatedModules = (selectedProject.modules || []).filter((m) => m.id !== moduleId);
-      await learningService.saveProjectModules(selectedProject.id, updatedModules);
+      await learningService.saveProjectModules(targetProjectId, updatedModules);
 
-      setSelectedProject((prev) => (prev ? { ...prev, modules: updatedModules } : null));
+      setSelectedProject((prev) =>
+        prev ? { ...prev, id: targetProjectId, modules: updatedModules } : null
+      );
+      setKits((prev) =>
+        prev.map((k) =>
+          k.productId === selectedKit?.productId
+            ? { ...k, projectId: targetProjectId, moduleCount: updatedModules.length, modules: updatedModules }
+            : k
+        )
+      );
       setProjects((prev) =>
-        prev.map((p) => (p.id === selectedProject.id ? { ...p, modules: updatedModules } : p))
+        prev.map((p) =>
+          p.id === selectedProject.id || p.id === targetProjectId
+            ? { ...p, id: targetProjectId, modules: updatedModules }
+            : p
+        )
       );
     } catch (err) {
       console.error('Error deleting module:', err);
@@ -190,10 +287,25 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
 
     try {
       setSavingModules(true);
-      await learningService.saveProjectModules(selectedProject.id, modules);
-      setSelectedProject((prev) => (prev ? { ...prev, modules } : null));
+      const targetProjectId = await ensureLinkedProjectId();
+      if (!targetProjectId) return;
+      await learningService.saveProjectModules(targetProjectId, modules);
+      setSelectedProject((prev) =>
+        prev ? { ...prev, id: targetProjectId, modules } : null
+      );
+      setKits((prev) =>
+        prev.map((k) =>
+          k.productId === selectedKit?.productId
+            ? { ...k, projectId: targetProjectId, labSynced: true, moduleCount: modules.length, modules }
+            : k
+        )
+      );
       setProjects((prev) =>
-        prev.map((p) => (p.id === selectedProject.id ? { ...p, modules } : p))
+        prev.map((p) =>
+          p.id === selectedProject.id || p.id === targetProjectId
+            ? { ...p, id: targetProjectId, modules }
+            : p
+        )
       );
     } catch (err) {
       console.error('Error reordering modules:', err);
@@ -374,13 +486,22 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
           <select
             value={selectedProjectId}
             onChange={(e) => handleSelectProject(e.target.value)}
-            className="w-full sm:w-80 p-2.5 text-xs border border-stone-200 rounded-xl bg-white text-stone-900 font-bold focus:outline-hidden focus:ring-2 focus:ring-stone-900"
+            className="w-full sm:w-96 p-2.5 text-xs border border-stone-200 rounded-xl bg-white text-stone-900 font-bold focus:outline-hidden focus:ring-2 focus:ring-stone-900"
           >
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title} ({p.modules?.length || 0} modules)
-              </option>
-            ))}
+            {kits.length === 0 ? (
+              <option value="">No Project Kits found in catalog</option>
+            ) : (
+              kits.map((k) => {
+                const optionValue = k.projectId || k.productId;
+                const statusTag = k.status === 'published' ? 'Published' : 'Draft';
+                const skuPrefix = k.sku ? `${k.sku} · ` : '';
+                return (
+                  <option key={k.productId} value={optionValue}>
+                    {skuPrefix}{k.title} [{statusTag}] ({k.moduleCount} modules)
+                  </option>
+                );
+              })
+            )}
           </select>
         </div>
 

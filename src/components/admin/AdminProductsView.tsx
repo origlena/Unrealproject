@@ -24,12 +24,14 @@ interface AdminProductsViewProps {
   categories: Category[];
   projects: Project[];
   navigate: (path: string) => void;
+  onCatalogChanged?: () => void;
 }
 
 export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
   categories,
   projects,
   navigate,
+  onCatalogChanged,
 }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,6 +69,7 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
       await productService.deleteProduct(id);
       setProductToDelete(null);
       await loadProducts();
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Error deleting product:', err);
       await loadProducts();
@@ -82,6 +85,7 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
       setProducts((prev) =>
         prev.map((p) => (p.id === id ? { ...p, stock: newStock } : p))
       );
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Error updating stock:', err);
     }
@@ -105,16 +109,23 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
     return matchesSearch && matchesStatus && matchesType && matchesCategory;
   });
 
+  const kitCount = products.filter(
+    (p) => p.productType === 'kit' || p.product_type === 'kit' || Boolean(p.linkedProjectSlug?.trim())
+  ).length;
+  const partCount = Math.max(0, products.length - kitCount);
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white border border-stone-200/90 rounded-2xl shadow-xs">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="px-2.5 py-0.5 bg-blue-100 text-blue-800 text-[11px] font-bold rounded-md">
-              Commerce Catalog
+              Unified Catalog
             </span>
-            <span className="text-xs text-stone-400 font-mono">{products.length} registered parts</span>
+            <span className="text-xs text-stone-500 font-mono">
+              {products.length} items · {kitCount} Project Kits · {partCount} Spare Parts
+            </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
             Shop Catalog & Hardware Parts
@@ -384,7 +395,10 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
         <AdminProductModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
-          onSaved={loadProducts}
+          onSaved={() => {
+            void loadProducts();
+            onCatalogChanged?.();
+          }}
           productToEdit={editingProduct}
           categories={categories}
           projects={projects}

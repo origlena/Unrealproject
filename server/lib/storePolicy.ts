@@ -50,6 +50,34 @@ const num = (val: unknown, fallback = 0): number => {
 const bool = (val: unknown, fallback = false): boolean =>
   typeof val === 'boolean' ? val : fallback;
 
+const UUID_STR_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const cleanSlugValue = (val: unknown): string | null => {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  if (['null', 'undefined', 'none', 'n/a', 'na', '-', 'false', 'true'].includes(trimmed.toLowerCase())) {
+    return null;
+  }
+  return trimmed;
+};
+
+const pickBestSlug = (primary: unknown, secondary: unknown): string | null => {
+  const p = cleanSlugValue(primary);
+  const s = cleanSlugValue(secondary);
+  if (p && !UUID_STR_RE.test(p)) return p;
+  if (s && !UUID_STR_RE.test(s)) return s;
+  return p || s || null;
+};
+
+const slugifyFallback = (val: unknown): string =>
+  str(val)
+    .toLowerCase()
+    .replace(/['"`]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 120);
+
 export const STORE_POLICIES: Record<StoreCollection, CollectionPolicy> = {
   users: {
     table: 'users',
@@ -68,12 +96,28 @@ export const STORE_POLICIES: Record<StoreCollection, CollectionPolicy> = {
     publicRead: true,
     writeMode: 'admin',
     toColumns: (_id, d) => {
-      const productType =
-        d.product_type === 'kit' || d.productType === 'kit' || Boolean(d.linkedProjectSlug)
-          ? 'kit'
-          : 'part';
+      const explicitType = String(d.product_type ?? d.productType ?? '').trim().toLowerCase();
+      const rawLinked = cleanSlugValue(d.linkedProjectSlug ?? d.projectSlug);
+      const productType: 'kit' | 'part' =
+        explicitType === 'part'
+          ? 'part'
+          : explicitType === 'kit' || Boolean(rawLinked)
+            ? 'kit'
+            : 'part';
+
+      const cleanSlug =
+        pickBestSlug(d.slug, null) ||
+        (d.name ? slugifyFallback(d.name) : '') ||
+        null;
+
+      const resolvedLinkedSlug =
+        productType === 'kit'
+          ? pickBestSlug(d.linkedProjectSlug ?? d.projectSlug, cleanSlug) ||
+            (d.name ? slugifyFallback(d.name) : null)
+          : null;
+
       return {
-        slug: d.slug ? str(d.slug) : null,
+        slug: cleanSlug,
         name: str(d.name),
         category_id: d.categoryId ? str(d.categoryId) : null,
         product_type: productType,
@@ -83,8 +127,12 @@ export const STORE_POLICIES: Record<StoreCollection, CollectionPolicy> = {
         featured: bool(d.featured, false),
         data: {
           ...d,
+          slug: cleanSlug,
           productType,
           product_type: productType,
+          linkedProjectSlug: resolvedLinkedSlug,
+          projectSlug: resolvedLinkedSlug,
+          projectId: productType === 'kit' ? d.projectId || null : null,
         },
       };
     },
@@ -93,29 +141,47 @@ export const STORE_POLICIES: Record<StoreCollection, CollectionPolicy> = {
     table: 'projects',
     publicRead: true,
     writeMode: 'admin',
-    toColumns: (_id, d) => ({
-      slug: d.slug ? str(d.slug) : null,
-      title: str(d.title),
-      category: d.category ? str(d.category) : null,
-      difficulty: d.difficulty ? str(d.difficulty) : null,
-      status: str(d.status, 'draft'),
-      price: d.price != null ? num(d.price, 0) : null,
-      stock: d.stock != null ? Math.max(0, Math.floor(num(d.stock, 0))) : null,
-      featured: bool(d.featured, false),
-      data: d,
-    }),
+    toColumns: (_id, d) => {
+      const cleanSlug =
+        pickBestSlug(d.slug, null) ||
+        (d.title ? slugifyFallback(d.title) : '') ||
+        null;
+      return {
+        slug: cleanSlug,
+        title: str(d.title),
+        category: d.category ? str(d.category) : null,
+        difficulty: d.difficulty ? str(d.difficulty) : null,
+        status: str(d.status, 'draft'),
+        price: d.price != null ? num(d.price, 0) : null,
+        stock: d.stock != null ? Math.max(0, Math.floor(num(d.stock, 0))) : null,
+        featured: bool(d.featured, false),
+        data: {
+          ...d,
+          slug: cleanSlug,
+        },
+      };
+    },
   },
   categories: {
     table: 'categories',
     publicRead: true,
     writeMode: 'admin',
-    toColumns: (_id, d) => ({
-      slug: d.slug ? str(d.slug) : null,
-      name: str(d.name),
-      sort_order: Math.floor(num(d.order, 0)),
-      status: str(d.status, 'active'),
-      data: d,
-    }),
+    toColumns: (_id, d) => {
+      const cleanSlug =
+        pickBestSlug(d.slug, null) ||
+        (d.name ? slugifyFallback(d.name) : '') ||
+        null;
+      return {
+        slug: cleanSlug,
+        name: str(d.name),
+        sort_order: Math.floor(num(d.order, 0)),
+        status: str(d.status, 'active'),
+        data: {
+          ...d,
+          slug: cleanSlug,
+        },
+      };
+    },
   },
   orders: {
     table: 'orders',
@@ -276,8 +342,15 @@ export function rowToDocument(row: any, stripFields?: string[]): Record<string, 
     row?.product_type === 'kit' || row?.product_type === 'part'
       ? row.product_type
       : payload.product_type || payload.productType;
+  const bestSlug = pickBestSlug(row?.slug, payload.slug);
   const doc: Record<string, any> = {
     ...payload,
+    ...(bestSlug ? { slug: bestSlug } : {}),
+    ...(row?.name && !payload.name ? { name: row.name } : {}),
+    ...(row?.title && !payload.title ? { title: row.title } : {}),
+    ...(row?.status && !payload.status ? { status: row.status } : {}),
+    ...(typeof row?.price === 'number' && payload.price === undefined ? { price: row.price } : {}),
+    ...(typeof row?.stock === 'number' && payload.stock === undefined ? { stock: row.stock } : {}),
     ...(productType ? { product_type: productType, productType } : {}),
     id: row.id,
     createdAt: payload.createdAt || row.created_at || nowIso(),

@@ -7,6 +7,7 @@ import {
   ProjectSpecification,
 } from '../../types';
 import { projectService } from '../../services/projectService';
+import { productService, isUuidSlug } from '../../services/productService';
 import { storageService } from '../../services/storageService';
 import { apiRequest } from '../../lib/api';
 import { Modal } from '../common/Modal';
@@ -366,22 +367,49 @@ export const AdminProjectKitModal: React.FC<AdminProjectKitModalProps> = ({
       setIsSaving(true);
       setError(null);
 
-      const payload: any = {
-        title: formData.title.trim(),
-        slug: formData.slug.trim(),
+      const rawSlug = formData.slug.trim();
+      const safeSlug =
+        rawSlug && !isUuidSlug(rawSlug)
+          ? rawSlug
+          : formData.title
+              .toLowerCase()
+              .trim()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-+|-+$/g, '');
+
+      const linkedProductId = projectToEdit?.productId || undefined;
+
+      const productPayload: any = {
+        name: formData.title.trim(),
+        slug: safeSlug,
+        sku: formData.sku?.trim() || `CL-KIT-${Math.floor(100 + Math.random() * 900)}`,
+        categoryName: formData.category || 'Robotics & Automation',
+        category: formData.category || 'Robotics & Automation',
         shortDescription: formData.shortDescription || '',
         description: formData.description || '',
-        coverImage: formData.coverImage || '',
-        gallery: formData.gallery || [],
-        status: formData.status || 'draft',
+        thumbnail: formData.coverImage || '',
+        images: Array.isArray(formData.gallery) && formData.gallery.length > 0
+          ? (formData.coverImage ? [formData.coverImage, ...formData.gallery.filter((g) => g !== formData.coverImage)] : formData.gallery)
+          : formData.coverImage
+            ? [formData.coverImage]
+            : [],
+        status: formData.status === 'archived' ? 'draft' : formData.status || 'draft',
         difficulty: formData.difficulty || 'Beginner',
         estimatedBuildTime: formData.estimatedBuildTime || '2 Hours',
-        targetAge: formData.targetAge || 'Class 8 - 10',
-        category: formData.category || 'Robotics & Automation',
+        recommendedClass: formData.targetAge || 'Class 8 - 10',
         price: Number(formData.price) || 0,
-        compareAtPrice: Number(formData.compareAtPrice) || undefined,
+        compareAtPrice: formData.compareAtPrice ? Number(formData.compareAtPrice) : undefined,
         stock: Number(formData.stock) || 0,
-        sku: formData.sku || '',
+        productType: 'kit',
+        product_type: 'kit',
+        linkedProjectSlug: safeSlug,
+        projectSlug: safeSlug,
+        projectId: projectToEdit?.id && projectToEdit.id !== linkedProductId ? projectToEdit.id : undefined,
+        includedItems: (formData.kitContents || []).map((k) =>
+          typeof k === 'string' ? k : `${k.quantity || 1}x ${k.name}`
+        ),
+        learningOutcomes: formData.learningObjectives || [],
+        // Curriculum-compatible metadata persisted alongside kit if backend sync creates/updates lab
         kitContents: formData.kitContents || [],
         specifications: formData.specifications || [],
         learningObjectives: formData.learningObjectives || [],
@@ -394,10 +422,25 @@ export const AdminProjectKitModal: React.FC<AdminProjectKitModalProps> = ({
         })),
       };
 
-      if (projectToEdit?.id) {
-        await projectService.updateProject(projectToEdit.id, payload);
+      let savedProductId = linkedProductId;
+      if (linkedProductId) {
+        await productService.updateProduct(linkedProductId, productPayload);
       } else {
-        await projectService.createProject(payload);
+        savedProductId = await productService.createProduct(productPayload);
+      }
+
+      // If an existing standalone project record is being edited, keep its extended kitContents/specs/safetyNotes updated too
+      if (projectToEdit?.id && projectToEdit.id !== savedProductId) {
+        await projectService.updateProject(projectToEdit.id, {
+          title: formData.title.trim(),
+          slug: safeSlug,
+          kitContents: formData.kitContents || [],
+          specifications: formData.specifications || [],
+          learningObjectives: formData.learningObjectives || [],
+          safetyNotes: formData.safetyNotes || '',
+          requiredComponents: productPayload.requiredComponents,
+          productId: savedProductId,
+        } as any);
       }
 
       onSaved();

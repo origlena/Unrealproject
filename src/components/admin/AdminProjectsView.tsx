@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Project, Product } from '../../types';
-import { projectService } from '../../services/projectService';
+import { productService, AdminCatalogKit } from '../../services/productService';
 import { AdminProjectKitModal } from './AdminProjectKitModal';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
@@ -29,58 +29,112 @@ interface AdminProjectsViewProps {
   navigate: (path: string) => void;
   onOpenLearnHub?: (projectId: string) => void;
   onOpenAiAssistant?: () => void;
+  onCatalogChanged?: () => void;
 }
 
 export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
-  products,
+  products: _products,
   navigate,
   onOpenLearnHub,
   onOpenAiAssistant,
+  onCatalogChanged,
 }) => {
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [kits, setKits] = useState<AdminCatalogKit[]>([]);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
-  const [qrProject, setQrProject] = useState<Project | null>(null);
+  const [qrProject, setQrProject] = useState<AdminCatalogKit | null>(null);
   const [projectToDelete, setProjectToDelete] = useState<{ id: string; title: string } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const loadProjects = async () => {
+  const loadKits = async () => {
     try {
       setLoading(true);
-      const data = await projectService.getAllProjects();
-      setProjects(data);
+      const data = await productService.getAdminCatalogKits();
+      setKits(data);
     } catch (err) {
-      console.error('Error loading admin projects:', err);
+      console.error('Error loading unified project kits:', err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadProjects();
+    loadKits();
   }, []);
+
+  const handleSyncAllKits = async () => {
+    try {
+      setSyncing(true);
+      setSyncMessage(null);
+      const res = await productService.syncKits();
+      setSyncMessage(
+        `Synced ${res.synced} Project Kit(s) to Digital Labs${res.errors.length ? ` (${res.errors.length} error(s))` : ''}.`
+      );
+      await loadKits();
+      onCatalogChanged?.();
+    } catch (err: any) {
+      setSyncMessage(err?.message || 'Failed to sync kits to Digital Labs.');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const handleConfirmDelete = async () => {
     if (!projectToDelete) return;
     const { id } = projectToDelete;
     try {
       setDeletingId(id);
-      setProjects((prev) => prev.filter((p) => p.id !== id));
-      await projectService.deleteProject(id);
+      setKits((prev) => prev.filter((k) => k.productId !== id));
+      await productService.deleteProduct(id);
       setProjectToDelete(null);
-      await loadProjects();
+      await loadKits();
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Error deleting project kit:', err);
-      await loadProjects();
+      await loadKits();
     } finally {
       setDeletingId(null);
     }
   };
 
-  const filteredProjects = projects.filter((p) => {
+  const toEditableProject = (kit: AdminCatalogKit): Project => {
+    const baseProj = (kit.project || {}) as Partial<Project>;
+    return {
+      ...baseProj,
+      id: kit.projectId || kit.productId,
+      productId: kit.productId,
+      title: kit.title,
+      slug: kit.slug || kit.linkedProjectSlug,
+      shortDescription: kit.shortDescription,
+      description: kit.description,
+      coverImage: kit.coverImage,
+      thumbnail: kit.coverImage,
+      category: kit.category,
+      difficulty: (kit.difficulty as any) || 'Beginner',
+      status: (kit.status as any) || 'draft',
+      price: kit.price,
+      compareAtPrice: kit.compareAtPrice,
+      stock: kit.stock,
+      sku: kit.sku,
+      targetAge: kit.targetAge,
+      estimatedBuildTime: kit.estimatedBuildTime,
+      gallery: Array.isArray(baseProj.gallery) ? baseProj.gallery : kit.coverImage ? [kit.coverImage] : [],
+      kitContents: Array.isArray(baseProj.kitContents) ? baseProj.kitContents : [],
+      specifications: Array.isArray(baseProj.specifications) ? baseProj.specifications : [],
+      learningObjectives: Array.isArray(baseProj.learningObjectives) ? baseProj.learningObjectives : [],
+      safetyNotes: baseProj.safetyNotes || '',
+      modules: Array.isArray(kit.modules) ? kit.modules : [],
+      createdAt: baseProj.createdAt || new Date().toISOString(),
+      updatedAt: baseProj.updatedAt || new Date().toISOString(),
+    } as Project;
+  };
+
+  const filteredProjects = kits.filter((p) => {
     const matchesSearch =
       !searchQuery.trim() ||
       p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -91,33 +145,52 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
     return matchesSearch && matchesStatus;
   });
 
+  const unsyncedCount = kits.filter((k) => !k.labSynced).length;
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white border border-stone-200/90 rounded-2xl shadow-xs">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="px-2.5 py-0.5 bg-orange-100 text-orange-800 text-[11px] font-bold rounded-md">
               Full Kit Engineering
             </span>
-            <span className="text-xs text-stone-400 font-mono">{projects.length} curated bundles</span>
+            <span className="text-xs text-stone-500 font-mono">
+              {kits.length} project kits (Single Source of Truth)
+            </span>
+            {unsyncedCount > 0 && (
+              <span className="px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-bold rounded-md">
+                {unsyncedCount} need lab sync
+              </span>
+            )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
             Project Kits (Full Hardware Bundles)
           </h1>
           <p className="text-xs text-stone-500 mt-0.5">
-            Complete boxed project kits containing microcontrollers, mechanical chassis, sensors, and interactive lab guides.
+            Every product marked as Project Kit appears here automatically with its linked Digital Lab status.
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
-            onClick={loadProjects}
+            onClick={loadKits}
             className="p-2.5 bg-stone-50 hover:bg-stone-100 text-stone-600 rounded-xl border border-stone-200/80 transition-colors cursor-pointer"
             title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={handleSyncAllKits}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#E3F4E0] hover:bg-[#d2eccd] text-[#0D5C23] border border-[#0D5C23]/20 text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+            <span>{syncing ? 'Syncing...' : 'Sync Kits → Labs'}</span>
           </button>
 
           {onOpenAiAssistant && (
@@ -144,6 +217,12 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
           </button>
         </div>
       </div>
+
+      {syncMessage && (
+        <div className="px-4 py-3 rounded-xl border border-[#0D5C23]/20 bg-[#EEF6EC] text-xs font-bold text-[#0D5C23]">
+          {syncMessage}
+        </div>
+      )}
 
       {/* Filter and Search Bar */}
       <div className="bg-white p-4 border border-stone-200/90 rounded-2xl shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
@@ -195,10 +274,10 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
             </thead>
             <tbody className="divide-y divide-stone-100">
               {filteredProjects.map((p) => {
-                const contentsCount = p.kitContents?.length || p.requiredComponents?.length || 0;
-                const modulesCount = p.modules?.length || 0;
+                const contentsCount = p.kitContentsCount || 0;
+                const modulesCount = p.moduleCount || 0;
                 return (
-                  <tr key={p.id} className="hover:bg-stone-50/70 transition-colors">
+                  <tr key={p.productId} className="hover:bg-stone-50/70 transition-colors">
                     {/* Kit Details */}
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
@@ -267,9 +346,20 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
                       <div className="font-bold text-stone-800">
                         {contentsCount} physical parts
                       </div>
-                      <div className="text-orange-600 font-medium flex items-center gap-1 mt-0.5">
-                        <BookOpen className="w-3.5 h-3.5" />
-                        <span>{modulesCount} lab modules</span>
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        {p.labSynced && modulesCount > 0 ? (
+                          <span className="px-2 py-0.5 rounded bg-[#E3F4E0] text-[#0D5C23] text-[10px] font-bold">
+                            Lab Synced · {modulesCount} mod
+                          </span>
+                        ) : p.labSynced ? (
+                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
+                            Needs Curriculum
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">
+                            Not Synced
+                          </span>
+                        )}
                       </div>
                     </td>
 
@@ -296,11 +386,12 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
                         {onOpenLearnHub && (
                           <button
                             type="button"
-                            onClick={() => onOpenLearnHub(p.id)}
-                            className="p-2 rounded-lg text-stone-600 hover:text-orange-600 hover:bg-orange-50 transition-colors cursor-pointer"
+                            onClick={() => onOpenLearnHub(p.projectId || p.productId)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EEF6EC] text-[#0D5C23] hover:bg-[#d8ecd3] text-[11px] font-bold transition-colors cursor-pointer"
                             title="Manage Digital Lab Guide in Learn Hub"
                           >
-                            <BookOpen className="w-4 h-4" />
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span className="hidden xl:inline">Manage Curriculum</span>
                           </button>
                         )}
                         <button
@@ -313,16 +404,16 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => navigate(`/projects/${p.slug}`)}
+                          onClick={() => navigate(`/product/${p.slug}`)}
                           className="p-2 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors cursor-pointer"
-                          title="View in Marketplace"
+                          title="View in Storefront"
                         >
                           <ExternalLink className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => {
-                            setEditingProject(p);
+                            setEditingProject(toEditableProject(p));
                             setIsModalOpen(true);
                           }}
                           className="p-2 rounded-lg text-stone-600 hover:text-orange-600 hover:bg-orange-50 transition-colors cursor-pointer"
@@ -332,7 +423,7 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setProjectToDelete({ id: p.id, title: p.title })}
+                          onClick={() => setProjectToDelete({ id: p.productId, title: p.title })}
                           className="p-2 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                           title="Delete Kit"
                         >
@@ -346,11 +437,11 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
             </tbody>
           </table>
         </div>
-      ) : projects.length === 0 ? (
+      ) : kits.length === 0 ? (
         <EmptyState
           icon={Boxes}
-          title="No project kits listed in database"
-          description="Create your first physical STEM project kit product with hardware specifications, bill of materials, and price."
+          title="No project kits found in catalog"
+          description="Create your first physical STEM project kit (product_type='kit') with hardware specifications, bill of materials, and price."
           actionText="Create Project Kit"
           onAction={() => {
             setEditingProject(null);
@@ -375,7 +466,10 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
         <AdminProjectKitModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
-          onSaved={loadProjects}
+          onSaved={() => {
+            void loadKits();
+            onCatalogChanged?.();
+          }}
           projectToEdit={editingProject}
           onOpenLearnHub={onOpenLearnHub}
         />
@@ -415,7 +509,7 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
                 type="button"
                 onClick={() => {
                   setQrProject(null);
-                  if (onOpenLearnHub) onOpenLearnHub(qrProject.id);
+                  if (onOpenLearnHub) onOpenLearnHub(qrProject.projectId || qrProject.productId);
                 }}
                 className="flex-1 py-2.5 border border-stone-200 text-stone-700 hover:bg-stone-50 text-xs font-bold rounded-xl cursor-pointer"
               >
