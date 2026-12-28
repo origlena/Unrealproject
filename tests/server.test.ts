@@ -267,20 +267,20 @@ describe('Express Security Middleware', () => {
   });
 
   it('rejects unauthenticated (401) and non-admin (403) requests to /api/admin/*', async () => {
-    const resNoAuth = await fetch(`${baseUrl}/api/admin/ai-generate-project`, {
+    const resNoAuth = await fetch(`${baseUrl}/api/admin/ai-agent/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: 'test' }),
+      body: JSON.stringify({ message: 'test' }),
     });
     assert.equal(resNoAuth.status, 401);
 
-    const resUser = await fetch(`${baseUrl}/api/admin/ai-generate-project`, {
+    const resUser = await fetch(`${baseUrl}/api/admin/ai-agent/chat`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: 'Bearer user-token',
       },
-      body: JSON.stringify({ prompt: 'test' }),
+      body: JSON.stringify({ message: 'test' }),
     });
     assert.equal(resUser.status, 403);
   });
@@ -4727,6 +4727,508 @@ describe('V9 Digital Lab Multi-Step Curriculum, Expiring Photo Submissions & Dua
       else process.env.CRON_SECRET = prevCronSecret;
       await new Promise<void>((resolve) => srv.close(() => resolve()));
     }
+  });
+});
+
+describe('Admin AI Agent V3 — Live Supabase Read, V9 5-Step Labs & End-to-End Ops', () => {
+  function createV3MockSupabase(seed?: Record<string, any[]>) {
+    const tables: Record<string, any[]> = {
+      products: [],
+      projects: [],
+      categories: [],
+      submissions: [],
+      certificates: [],
+      users: [],
+      user_entitlements: [],
+      user_notifications: [],
+      user_device_tokens: [],
+      site_content: [],
+      announcements: [],
+      faqs: [],
+      product_reviews: [],
+      feedback: [],
+      orders: [],
+      coupons: [],
+      webhook_events: [],
+      ...(seed || {}),
+    };
+
+    const makeQuery = (table: string) => {
+      let mode: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
+      let countOnly = false;
+      let wantCount = false;
+      let singleMode: 'none' | 'maybeSingle' | 'single' = 'none';
+      let updatePayload: any = null;
+      let insertRows: any[] = [];
+      let orderCol = '';
+      let orderAsc = true;
+      let limitCount: number | null = null;
+      let rangeSlice: [number, number] | null = null;
+      const filters: Array<(r: any) => boolean> = [];
+
+      const run = async () => {
+        if (!tables[table]) tables[table] = [];
+        const rows = tables[table];
+
+        if (mode === 'insert') {
+          const inserted = insertRows.map((r) => ({ ...r }));
+          rows.push(...inserted);
+          return {
+            data: singleMode === 'none' ? inserted : inserted[0] || null,
+            error: null,
+          };
+        }
+
+        if (mode === 'upsert') {
+          const out: any[] = [];
+          for (const raw of insertRows) {
+            const idx = rows.findIndex((r) => r.id === raw.id || (raw.slug && r.slug === raw.slug));
+            if (idx >= 0) {
+              rows[idx] = { ...rows[idx], ...raw };
+              out.push(rows[idx]);
+            } else {
+              rows.push({ ...raw });
+              out.push(raw);
+            }
+          }
+          return {
+            data: singleMode === 'none' ? out : out[0] || null,
+            error: null,
+          };
+        }
+
+        let matched = rows.filter((r) => filters.every((fn) => fn(r)));
+
+        if (mode === 'update') {
+          for (const row of matched) {
+            Object.assign(row, updatePayload);
+          }
+          return {
+            data: singleMode === 'none' ? matched : matched[0] || null,
+            error: null,
+          };
+        }
+
+        if (mode === 'delete') {
+          const removed = [...matched];
+          tables[table] = rows.filter((r) => !filters.every((fn) => fn(r)));
+          return { data: removed, error: null };
+        }
+
+        if (orderCol) {
+          matched = [...matched].sort((a, b) => {
+            const av = a[orderCol] ?? '';
+            const bv = b[orderCol] ?? '';
+            return av === bv ? 0 : (av > bv ? 1 : -1) * (orderAsc ? 1 : -1);
+          });
+        }
+
+        const total = matched.length;
+        if (countOnly) {
+          return { data: null, count: total, error: null };
+        }
+        if (rangeSlice) {
+          matched = matched.slice(rangeSlice[0], rangeSlice[1] + 1);
+        } else if (limitCount !== null) {
+          matched = matched.slice(0, limitCount);
+        }
+
+        if (singleMode === 'maybeSingle') {
+          return { data: matched[0] || null, count: wantCount ? total : undefined, error: null };
+        }
+        if (singleMode === 'single') {
+          return matched[0]
+            ? { data: matched[0], count: wantCount ? total : undefined, error: null }
+            : { data: null, error: { message: 'Row not found' } };
+        }
+        return { data: matched, count: wantCount ? total : undefined, error: null };
+      };
+
+      const chain: any = {
+        select: (_expr?: string, opts?: { count?: string; head?: boolean }) => {
+          wantCount = opts?.count === 'exact';
+          countOnly = Boolean(opts?.head);
+          return chain;
+        },
+        insert: (val: any) => {
+          mode = 'insert';
+          insertRows = Array.isArray(val) ? val : [val];
+          return chain;
+        },
+        upsert: (val: any) => {
+          mode = 'upsert';
+          insertRows = Array.isArray(val) ? val : [val];
+          return chain;
+        },
+        update: (val: any) => {
+          mode = 'update';
+          updatePayload = val;
+          return chain;
+        },
+        delete: () => {
+          mode = 'delete';
+          return chain;
+        },
+        eq: (col: string, val: any) => {
+          filters.push((r) => r[col] === val);
+          return chain;
+        },
+        neq: (col: string, val: any) => {
+          filters.push((r) => r[col] !== val);
+          return chain;
+        },
+        gt: (col: string, val: any) => {
+          filters.push((r) => r[col] != null && r[col] > val);
+          return chain;
+        },
+        gte: (col: string, val: any) => {
+          filters.push((r) => r[col] != null && r[col] >= val);
+          return chain;
+        },
+        lt: (col: string, val: any) => {
+          filters.push((r) => r[col] != null && r[col] < val);
+          return chain;
+        },
+        lte: (col: string, val: any) => {
+          filters.push((r) => r[col] != null && r[col] <= val);
+          return chain;
+        },
+        ilike: (col: string, pattern: string) => {
+          const needle = String(pattern || '').replace(/%/g, '').toLowerCase();
+          filters.push((r) => String(r[col] ?? '').toLowerCase().includes(needle));
+          return chain;
+        },
+        is: (col: string, val: any) => {
+          filters.push((r) => (val === null ? r[col] == null : r[col] === val));
+          return chain;
+        },
+        in: (col: string, vals: any[]) => {
+          filters.push((r) => vals.includes(r[col]));
+          return chain;
+        },
+        order: (col: string, opts?: { ascending?: boolean }) => {
+          orderCol = col;
+          orderAsc = opts?.ascending !== false;
+          return chain;
+        },
+        limit: (n: number) => {
+          limitCount = n;
+          return chain;
+        },
+        range: (from: number, to: number) => {
+          rangeSlice = [from, to];
+          return chain;
+        },
+        maybeSingle: () => {
+          singleMode = 'maybeSingle';
+          return run();
+        },
+        single: () => {
+          singleMode = 'single';
+          return run();
+        },
+        then: (resolve: any, reject: any) => run().then(resolve, reject),
+      };
+      return chain;
+    };
+
+    const rpc = async (fnName: string) => {
+      if (fnName === 'admin_inspect_public_schema') {
+        return {
+          data: [
+            {
+              table_name: 'products',
+              row_count: tables.products.length,
+              columns: [
+                { name: 'id', type: 'text', nullable: false },
+                { name: 'slug', type: 'text', nullable: false },
+                { name: 'product_type', type: 'text', nullable: true },
+              ],
+            },
+            {
+              table_name: 'user_device_tokens',
+              row_count: tables.user_device_tokens.length,
+              columns: [
+                { name: 'id', type: 'text', nullable: false },
+                { name: 'fcm_token', type: 'text', nullable: false },
+              ],
+            },
+            {
+              table_name: 'site_content',
+              row_count: tables.site_content.length,
+              columns: [
+                { name: 'id', type: 'text', nullable: false },
+                { name: 'data', type: 'jsonb', nullable: true },
+              ],
+            },
+          ],
+          error: null,
+        };
+      }
+      return { data: null, error: { message: `Unknown RPC ${fnName}` } };
+    };
+
+    return {
+      tables,
+      from: (table: string) => makeQuery(table),
+      rpc,
+      storage: {
+        from: () => ({
+          createSignedUrl: async () => ({ data: { signedUrl: 'https://signed.example/photo.webp' }, error: null }),
+          remove: async () => ({ data: [], error: null }),
+        }),
+      },
+    };
+  }
+
+  function makeV3ToolCtx(supabase: any, adminUid = 'admin-v3-1') {
+    return {
+      supabase,
+      adminUser: { uid: adminUid, email: 'admin@craftolearn.in' },
+      actionSecret: 'v3-test-hmac-secret-key-at-least-32-chars',
+      createdDrafts: [] as any[],
+      pendingActions: [] as any[],
+      quickLinks: [] as any[],
+      tablePreviews: [] as any[],
+    };
+  }
+
+  it('inspects live public schema via RPC, blocks restricted tables, caps limit <= 50, and redacts sensitive fields', async () => {
+    const { executeAdminAgentTool } = await import('../server/lib/adminAgentTools');
+
+    const deviceRows = Array.from({ length: 65 }, (_, i) => ({
+      id: `tok-${i + 1}`,
+      user_id: `u-${i + 1}`,
+      fcm_token: `secret-fcm-device-token-${i + 1}`,
+      webhook_secret: `whsec_super_secret_${i + 1}`,
+      data: {
+        password: `raw-password-${i + 1}`,
+        apiKey: `sk-live-secret-${i + 1}`,
+        platform: 'android',
+      },
+    }));
+
+    const mockDb = createV3MockSupabase({
+      user_device_tokens: deviceRows,
+    });
+    const ctx = makeV3ToolCtx(mockDb);
+
+    // 1. Live schema inspection via RPC
+    const schemaRes = await executeAdminAgentTool('inspect_database_schema', {}, ctx);
+    assert.equal(schemaRes.ok, true);
+    assert.equal(schemaRes.data.source, 'rpc_schema');
+    assert.equal(schemaRes.data.tableCount, 3);
+    assert.equal(ctx.tablePreviews.length, 1);
+    assert.equal(ctx.tablePreviews[0].source, 'rpc_schema');
+
+    // 2. Blocks auth.users, storage.objects, and unknown tables
+    const authRes = await executeAdminAgentTool('query_supabase_table', { table: 'auth.users' }, ctx);
+    assert.equal(authRes.ok, false);
+    const storageRes = await executeAdminAgentTool('query_supabase_table', { table: 'storage.objects' }, ctx);
+    assert.equal(storageRes.ok, false);
+    const unknownRes = await executeAdminAgentTool('query_supabase_table', { table: 'totally_unknown_table' }, ctx);
+    assert.equal(unknownRes.ok, false);
+
+    // 3. Caps limit <= 50 even when caller asks for 999 & recursively redacts secrets
+    const qRes = await executeAdminAgentTool(
+      'query_supabase_table',
+      { table: 'user_device_tokens', limit: 999 },
+      ctx
+    );
+    assert.equal(qRes.ok, true);
+    assert.equal(qRes.data.returnedCount, 50);
+    assert.equal(qRes.data.totalCount, 65);
+    const serialized = JSON.stringify(qRes.data.rows);
+    assert.equal(serialized.includes('secret-fcm-device-token'), false);
+    assert.equal(serialized.includes('whsec_super_secret'), false);
+    assert.equal(serialized.includes('raw-password'), false);
+    assert.equal(serialized.includes('sk-live-secret'), false);
+    assert.ok(serialized.includes('[REDACTED]'));
+    assert.ok(qRes.data.redactedFields.length >= 3);
+  });
+
+  it('drafts a complete Kit + V9 5-step Digital Lab as draft, links live spare part BOM, and flags bench verification', async () => {
+    const { executeAdminAgentTool } = await import('../server/lib/adminAgentTools');
+
+    const mockDb = createV3MockSupabase({
+      categories: [
+        { id: 'cat-robotics', name: 'Robotics Kits', slug: 'robotics-kits', sort_order: 1, data: { name: 'Robotics Kits', slug: 'robotics-kits', type: 'kit' } },
+      ],
+      products: [
+        {
+          id: 'part-hcsr04',
+          name: 'HC-SR04 Ultrasonic Sensor',
+          slug: 'hc-sr04-sensor',
+          product_type: 'part',
+          status: 'published',
+          price: 99,
+          stock: 25,
+          data: { id: 'part-hcsr04', name: 'HC-SR04 Ultrasonic Sensor', slug: 'hc-sr04-sensor', product_type: 'part', status: 'published', price: 99, stock: 25 },
+        },
+      ],
+    });
+    const ctx = makeV3ToolCtx(mockDb);
+
+    const res = await executeAdminAgentTool(
+      'draft_complete_kit_bundle',
+      {
+        name: 'Smart Distance Radar Kit',
+        categoryName: 'Robotics Kits',
+        price: 1299,
+        mrp: 1699,
+        stock: 10,
+        description: 'Complete Arduino ultrasonic radar kit with V9 Digital Lab.',
+        inTheBox: ['HC-SR04 Ultrasonic Sensor', 'Arduino Uno R3'],
+        pinConfigs: [{ fromComponent: 'HC-SR04', fromPin: 'TRIG', toBoard: 'Arduino Uno', toPin: 'D9' }],
+        starterCode: 'void setup() { Serial.begin(9600); }\nvoid loop() {}',
+      },
+      ctx
+    );
+
+    assert.equal(res.ok, true);
+    assert.equal(mockDb.tables.products.length, 2);
+    const createdKit = mockDb.tables.products.find((p) => p.slug === 'smart-distance-radar-kit');
+    assert.ok(createdKit);
+    assert.equal(createdKit.product_type, 'kit');
+    assert.equal(createdKit.status, 'draft');
+
+    assert.equal(mockDb.tables.projects.length, 1);
+    const createdProj = mockDb.tables.projects[0];
+    assert.equal(createdProj.data.status, 'draft');
+    assert.equal(createdProj.data.needsBenchVerification, true);
+
+    const stepTypes = (createdProj.data.curriculumSteps || []).map((st: any) => st.stepType);
+    assert.deepEqual(stepTypes, ['intro', 'pin_config', 'code', 'testing_viva', 'submission']);
+
+    const introStep = createdProj.data.curriculumSteps.find((st: any) => st.stepType === 'intro');
+    assert.equal(introStep.bomItems[0].linkedPartSlug, 'hc-sr04-sensor');
+
+    const vivaStep = createdProj.data.curriculumSteps.find((st: any) => st.stepType === 'testing_viva');
+    assert.equal(Array.isArray(vivaStep.vivaQuestions), true);
+    assert.ok(vivaStep.vivaQuestions.length >= 5);
+  });
+
+  it('gates submission review behind HMAC confirm, rejects wrong admin UID (403), and issues dual-signature CL-CERT-* on confirm', async () => {
+    const { executeAdminAgentTool, executeConfirmedAction } = await import('../server/lib/adminAgentTools');
+
+    const mockDb = createV3MockSupabase({
+      submissions: [
+        {
+          id: 'sub-v3-1',
+          user_id: 'student-v3-1',
+          project_id: 'proj-radar-1',
+          project_slug: 'smart-radar-kit',
+          status: 'pending',
+          photo_path: 'submissions/student-v3-1/radar.webp',
+          photo_expires_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+          data: {
+            id: 'sub-v3-1',
+            userId: 'student-v3-1',
+            studentName: 'Aarav Sharma',
+            studentEmail: 'aarav@example.com',
+            projectId: 'proj-radar-1',
+            projectSlug: 'smart-radar-kit',
+            projectTitle: 'Smart Radar Kit',
+            status: 'pending',
+          },
+        },
+      ],
+    });
+    const ctx = makeV3ToolCtx(mockDb, 'admin-v3-owner');
+
+    // 1. Proposal creates signed token without mutating submission or certificates
+    const propRes = await executeAdminAgentTool(
+      'propose_review_submission',
+      { submissionId: 'sub-v3-1', action: 'approve', note: 'Clean wiring and working radar!' },
+      ctx
+    );
+    assert.equal(propRes.ok, true);
+    assert.equal(ctx.pendingActions.length, 1);
+    assert.equal(mockDb.tables.submissions[0].status, 'pending');
+    assert.equal(mockDb.tables.certificates.length, 0);
+
+    const token = ctx.pendingActions[0].actionToken;
+
+    // 2. Wrong admin UID rejected with 403
+    const wrongAdmin = await executeConfirmedAction({
+      supabase: mockDb,
+      adminUser: { uid: 'other-admin-uid', email: 'other@craftolearn.in' },
+      actionToken: token,
+      actionSecret: ctx.actionSecret,
+    });
+    assert.equal(wrongAdmin.ok, false);
+    if (wrongAdmin.ok === false) {
+      assert.equal(wrongAdmin.status, 403);
+    }
+    assert.equal(mockDb.tables.submissions[0].status, 'pending');
+
+    // 3. Valid admin confirm approves submission & issues CL-CERT-* dual-signature cert
+    const okConfirm = await executeConfirmedAction({
+      supabase: mockDb,
+      adminUser: { uid: 'admin-v3-owner', email: 'admin@craftolearn.in' },
+      actionToken: token,
+      actionSecret: ctx.actionSecret,
+    });
+    assert.equal(okConfirm.ok, true);
+    assert.equal(mockDb.tables.submissions[0].status, 'approved');
+    assert.equal(mockDb.tables.certificates.length, 1);
+    assert.match(mockDb.tables.certificates[0].id, /^CL-CERT-\d{4}-[A-Z0-9]{6}$/);
+    assert.equal(mockDb.tables.certificates[0].data.signatoriesSnapshot.length, 2);
+  });
+
+  it('blocks Spare Part lab entitlement grants, blocks secret keys in site_content, and detects V3 intents/playbooks', async () => {
+    const { executeAdminAgentTool } = await import('../server/lib/adminAgentTools');
+    const { detectDataOrActionIntent, detectPlaybookFromMessage } = await import('../server/lib/adminAgent');
+
+    const mockDb = createV3MockSupabase({
+      products: [
+        {
+          id: 'part-servo-1',
+          name: 'SG90 Micro Servo',
+          slug: 'sg90-micro-servo',
+          product_type: 'part',
+          status: 'published',
+          data: { id: 'part-servo-1', name: 'SG90 Micro Servo', slug: 'sg90-micro-servo', product_type: 'part' },
+        },
+      ],
+      users: [
+        { id: 'u-student-1', email: 'maker@craftolearn.in', data: { email: 'maker@craftolearn.in' } },
+      ],
+      site_content: [
+        { id: 'hero-main', data: { headline: 'Build real hardware.' } },
+      ],
+    });
+    const ctx = makeV3ToolCtx(mockDb);
+
+    // 1. Spare Part entitlement grant strictly blocked
+    const partGrant = await executeAdminAgentTool(
+      'propose_grant_lab_entitlement',
+      { userEmailOrId: 'maker@craftolearn.in', projectSlug: 'sg90-micro-servo', reason: 'Test grant' },
+      ctx
+    );
+    assert.equal(partGrant.ok, false);
+    assert.ok(partGrant.summary.includes('Spare Part'));
+
+    // 2. Secret key patch inside site_content blocked
+    const secretPatch = await executeAdminAgentTool(
+      'propose_update_storefront_content',
+      {
+        entityType: 'site_content',
+        id: 'hero-main',
+        patch: { webhook_secret: 'tampered', api_key: 'bad' },
+      },
+      ctx
+    );
+    assert.equal(secretPatch.ok, false);
+    assert.ok(secretPatch.summary.includes('Blocked'));
+
+    // 3. V3 intent detection & playbook routing
+    assert.equal(detectDataOrActionIntent('Inspect supabase public schema tables'), true);
+    assert.equal(detectDataOrActionIntent('Review pending build submissions and certificates'), true);
+    assert.equal(detectDataOrActionIntent('Draft a V9 5-step digital lab curriculum'), true);
+    assert.equal(detectPlaybookFromMessage('/inspect-db'), 'inspect_db');
+    assert.equal(detectPlaybookFromMessage('/review-submissions'), 'review_submissions');
+    assert.equal(detectPlaybookFromMessage('/draft-kit-v9'), 'draft_kit_v9');
   });
 });
 

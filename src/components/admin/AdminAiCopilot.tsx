@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Database,
   Download,
   History,
   Loader2,
@@ -51,8 +52,27 @@ export interface ProviderTestResult {
   error?: string;
 }
 
-export type PlaybookId = 'morning_ops' | 'catalog_audit' | 'revenue_insights';
+export type PlaybookId =
+  | 'morning_ops'
+  | 'catalog_audit'
+  | 'revenue_insights'
+  | 'inspect_db'
+  | 'review_submissions'
+  | 'draft_kit_v9';
 export type GroundingStatus = 'verified_db' | 'draft_created' | 'general_chat';
+
+export interface TablePreviewCard {
+  id: string;
+  table: string;
+  title: string;
+  columns: string[];
+  rows: Array<Record<string, any>>;
+  totalCount: number;
+  returnedCount: number;
+  source: 'rpc_schema' | 'live_query' | 'fallback_schema';
+  redactedFields: string[];
+  querySummary?: string;
+}
 
 export interface CatalogIssueItem {
   index: number;
@@ -99,10 +119,11 @@ export interface VerifiedSnapshots {
     unreadInquiriesCount: number;
     summary: string;
   };
+  tablePreviews?: TablePreviewCard[];
 }
 
 export interface DraftArtifact {
-  entityType: 'kit' | 'part' | 'lab_curriculum' | 'coupon' | 'faq' | 'announcement';
+  entityType: 'kit' | 'part' | 'lab_curriculum' | 'coupon' | 'faq' | 'announcement' | 'category';
   id: string;
   slug?: string;
   title: string;
@@ -168,6 +189,7 @@ interface CopilotMessage {
   createdDrafts?: DraftArtifact[];
   pendingActions?: PendingAction[];
   quickLinks?: QuickLinkPill[];
+  tablePreviews?: TablePreviewCard[];
   latencyMs?: number;
   totalTokens?: number;
   isError?: boolean;
@@ -252,6 +274,30 @@ const PLAYBOOKS: PlaybookItem[] = [
     description: 'Prioritize low stock & ₹999+ free-shipping bundles',
     prompt:
       'Analyze low-stock kits and spare parts, review recent order velocity, and propose a prioritized restock checklist plus 2–3 bundle ideas that cross the ₹999 free-shipping threshold.',
+  },
+  {
+    command: '/inspect-db',
+    label: 'Inspect Supabase DB',
+    description: 'Live public schema tables, columns & row counts (read-only)',
+    playbookId: 'inspect_db',
+    prompt:
+      'Inspect the live Supabase public database schema and summarize row counts across products, projects, orders, submissions, certificates, categories, users, and coupons.',
+  },
+  {
+    command: '/review-submissions',
+    label: 'Review Build Submissions',
+    description: 'Pending V9 build photos, 5-day expiry & certificates',
+    playbookId: 'review_submissions',
+    prompt:
+      'List all pending V9 student build photo submissions with 5-day expiry countdowns and issued certificates. Flag any urgent submissions expiring within 24 hours.',
+  },
+  {
+    command: '/draft-kit-v9',
+    label: 'Draft Full Kit + V9 Lab',
+    description: 'Project Kit draft + all 5 V9 curriculum steps & viva Q&A',
+    playbookId: 'draft_kit_v9',
+    prompt:
+      'Use draft_complete_kit_bundle to create a complete Project Kit draft (status="draft") with ALL 5 V9 Digital Lab steps (intro BOM, pin_config with 3.3V/5V safety, Arduino/ESP32 starter code, 5 viva Q&As, and 5-day submission prompt).',
   },
 ];
 
@@ -539,6 +585,8 @@ export interface AdminAiCopilotProps {
   onNavigateTab: (tab: string, entityId?: string) => void;
   onDataChanged: () => void;
   onProviderReadyChange?: (ready: boolean) => void;
+  seedPrompt?: string | null;
+  onSeedPromptConsumed?: () => void;
 }
 
 export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
@@ -548,6 +596,8 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
   onNavigateTab,
   onDataChanged,
   onProviderReadyChange,
+  seedPrompt,
+  onSeedPromptConsumed,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [viewMode, setViewMode] = useState<'chat' | 'history' | 'audit'>('chat');
@@ -607,6 +657,16 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
       return () => window.clearTimeout(timer);
     }
   }, [isOpen, viewMode]);
+
+  useEffect(() => {
+    if (isOpen && seedPrompt && seedPrompt.trim()) {
+      setInput(seedPrompt.trim());
+      setViewMode('chat');
+      onSeedPromptConsumed?.();
+      const timer = window.setTimeout(() => inputRef.current?.focus(), 100);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isOpen, seedPrompt, onSeedPromptConsumed]);
 
   useEffect(() => {
     if (isOpen && viewMode === 'chat') {
@@ -682,6 +742,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
       createdDrafts: m.meta?.createdDrafts || [],
       pendingActions: m.meta?.pendingActions || [],
       quickLinks: m.meta?.quickLinks || [],
+      tablePreviews: m.meta?.tablePreviews || m.meta?.verifiedSnapshots?.tablePreviews || [],
     }));
     setMessages(hydrated);
     setViewMode('chat');
@@ -772,6 +833,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
           createdDrafts?: DraftArtifact[];
           pendingActions?: PendingAction[];
           quickLinks?: QuickLinkPill[];
+          tablePreviews?: TablePreviewCard[];
           usage?: { totalLatencyMs: number; totalTokens: number };
         };
       }>('/api/admin/ai-agent/chat', {
@@ -809,6 +871,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
         createdDrafts: payload.createdDrafts || [],
         pendingActions: payload.pendingActions || [],
         quickLinks: payload.quickLinks || [],
+        tablePreviews: payload.tablePreviews || payload.verifiedSnapshots?.tablePreviews || [],
         latencyMs: payload.usage?.totalLatencyMs,
         totalTokens: payload.usage?.totalTokens,
       };
@@ -1468,6 +1531,77 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                           </div>
                         </div>
                       )}
+
+                      {/* Compact Live Supabase Table Preview Cards (V3) */}
+                      {!msg.isError &&
+                        (msg.tablePreviews || msg.verifiedSnapshots?.tablePreviews || []).map((tp) => (
+                          <div
+                            key={tp.id}
+                            className="rounded-xl border border-[#DCE9E1] bg-white p-3 space-y-2"
+                          >
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <Database className="w-3.5 h-3.5 text-[#0B5D2A] shrink-0" />
+                                <span className="text-[11px] font-extrabold text-[#111C15] truncate">
+                                  {tp.title}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="px-1.5 py-0.5 rounded bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] text-[9px] font-bold">
+                                  Verified Live Supabase
+                                </span>
+                                <span className="text-[10px] font-mono text-[#5B6B60]">
+                                  {tp.returnedCount}/{tp.totalCount} row{tp.totalCount === 1 ? '' : 's'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {tp.querySummary && (
+                              <div className="text-[10px] font-mono text-[#5B6B60] truncate">
+                                {tp.querySummary}
+                                {tp.redactedFields.length > 0
+                                  ? ` · redacted: ${tp.redactedFields.join(', ')}`
+                                  : ''}
+                              </div>
+                            )}
+
+                            {tp.rows.length > 0 && tp.columns.length > 0 ? (
+                              <div className="overflow-x-auto max-h-56 overflow-y-auto rounded-lg border border-[#E1EAE1]">
+                                <table className="w-full text-left text-[10px] border-collapse">
+                                  <thead className="bg-[#F7FAF6] border-b border-[#E1EAE1] sticky top-0">
+                                    <tr>
+                                      {tp.columns.map((col) => (
+                                        <th
+                                          key={col}
+                                          className="px-2 py-1 font-mono font-bold text-[#111C15] whitespace-nowrap"
+                                        >
+                                          {col}
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-[#EEF2EF] bg-white">
+                                    {tp.rows.map((row, rIdx) => (
+                                      <tr key={`${tp.id}-r-${rIdx}`}>
+                                        {tp.columns.map((col) => (
+                                          <td
+                                            key={`${tp.id}-r-${rIdx}-${col}`}
+                                            className="px-2 py-1 font-mono text-[#37463C] whitespace-nowrap max-w-[180px] truncate"
+                                            title={formatDiffVal(row?.[col])}
+                                          >
+                                            {formatDiffVal(row?.[col])}
+                                          </td>
+                                        ))}
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            ) : (
+                              <div className="text-[10px] text-[#5B6B60] italic">No rows returned.</div>
+                            )}
+                          </div>
+                        ))}
 
                       <div
                         className={`rounded-2xl rounded-tl-sm border px-4 py-3 space-y-2 ${

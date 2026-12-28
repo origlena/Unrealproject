@@ -43,7 +43,7 @@ import {
 interface AdminLearningViewProps {
   initialProjectId?: string;
   navigate: (path: string) => void;
-  onOpenAiAssistant?: () => void;
+  onOpenAiAssistant?: (seedPrompt?: string) => void;
 }
 
 export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
@@ -498,11 +498,17 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
           {onOpenAiAssistant && (
             <button
               type="button"
-              onClick={onOpenAiAssistant}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
+              onClick={() => {
+                const targetName = selectedProject?.title || selectedKit?.title;
+                const prompt = targetName
+                  ? `Generate/update the V9 5-step Digital Lab curriculum for "${targetName}" (intro, pin_config, code, testing_viva, submission).`
+                  : 'Review pending V9 build submissions and help me create or update a 5-step Digital Lab curriculum.';
+                onOpenAiAssistant(prompt);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
             >
               <Bot className="w-4 h-4" />
-              Curriculum Generator
+              <span>Ask AI Agent →</span>
             </button>
           )}
         </div>

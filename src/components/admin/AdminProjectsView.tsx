@@ -28,7 +28,7 @@ interface AdminProjectsViewProps {
   products: Product[];
   navigate: (path: string) => void;
   onOpenLearnHub?: (projectId: string) => void;
-  onOpenAiAssistant?: () => void;
+  onOpenAiAssistant?: (seedPrompt?: string) => void;
   onCatalogChanged?: () => void;
 }
 
@@ -196,11 +196,15 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
           {onOpenAiAssistant && (
             <button
               type="button"
-              onClick={onOpenAiAssistant}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-2xs"
+              onClick={() =>
+                onOpenAiAssistant(
+                  'Draft a new Project Kit with a complete V9 5-step Digital Lab (intro, pin_config, code, testing_viva, submission).'
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#EEF6EC] hover:bg-[#dcefd8] text-[#0D5C23] border border-[#0D5C23]/25 text-xs font-bold rounded-xl transition-colors cursor-pointer"
             >
-              <Bot className="w-4 h-4 text-orange-600" />
-              <span>AI Kit Assistant</span>
+              <Bot className="w-4 h-4" />
+              <span>Ask AI Agent →</span>
             </button>
           )}
 

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Product, Category, Project, DifficultyLevel, ProductStatus } from '../../types';
 import { productService, isUuidSlug } from '../../services/productService';
 import { storageService } from '../../services/storageService';
-import { apiRequest } from '../../lib/api';
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { ImageUploader } from './ImageUploader';
@@ -10,14 +9,12 @@ import {
   Plus,
   Trash2,
   Upload,
-  Zap,
   Layers,
   Image as ImageIcon,
   Check,
   AlertCircle,
   Loader2,
   Star,
-  Sparkles,
   IndianRupee,
   Package,
 } from 'lucide-react';
@@ -78,10 +75,6 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // AI Assistant states
-  const [aiPrompt, setAiPrompt] = useState('');
-  const [aiLoading, setAiLoading] = useState(false);
-  const [showAiBox, setShowAiBox] = useState(false);
   const [confirmKitToPartOpen, setConfirmKitToPartOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -300,44 +293,6 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
     }));
   };
 
-  // AI Generator
-  const handleAiGenerate = async () => {
-    if (!aiPrompt.trim()) return;
-    try {
-      setAiLoading(true);
-      setError(null);
-      const data = await apiRequest<any>('/api/admin/ai-generate-product', {
-        method: 'POST',
-        authRequired: true,
-        body: JSON.stringify({ prompt: aiPrompt }),
-      });
-      if (!data) throw new Error('Failed to generate product via AI');
-
-      setFormData((prev) => ({
-        ...prev,
-        name: data.name || prev.name,
-        slug: generateSlug(data.name || prev.name || 'product'),
-        shortDescription: data.shortDescription || prev.shortDescription,
-        description: data.description || prev.description,
-        price: data.price || prev.price,
-        compareAtPrice: data.compareAtPrice || prev.compareAtPrice,
-        difficulty: data.difficulty || prev.difficulty,
-        recommendedClass: data.recommendedClass || prev.recommendedClass,
-        estimatedBuildTime: data.estimatedBuildTime || prev.estimatedBuildTime,
-        thumbnail: data.thumbnail || prev.thumbnail,
-        images: data.thumbnail ? [data.thumbnail, ...(prev.images || [])] : prev.images || [],
-        includedItems: data.includedItems || prev.includedItems,
-        learningOutcomes: data.learningOutcomes || prev.learningOutcomes,
-      }));
-      setAiPrompt('');
-      setShowAiBox(false);
-    } catch (err: any) {
-      setError(err.message || 'AI Generation failed.');
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name?.trim()) {
@@ -438,48 +393,6 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
             <span>{error}</span>
           </div>
         )}
-
-        {/* AI Quick Generator Toggle */}
-        <div className="p-4 bg-orange-50/60 border border-orange-200/80 rounded-2xl space-y-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-orange-600" />
-              <span className="text-xs font-bold text-stone-900">
-                AI Auto-Fill Assistant (Gemini)
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowAiBox(!showAiBox)}
-              className="text-xs font-bold text-orange-600 hover:text-orange-700 underline cursor-pointer"
-            >
-              {showAiBox ? 'Hide Prompt' : 'Auto-Generate Details'}
-            </button>
-          </div>
-
-          {showAiBox && (
-            <div className="pt-2 space-y-2">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={aiPrompt}
-                  onChange={(e) => setAiPrompt(e.target.value)}
-                  placeholder="e.g. ESP32 Wi-Fi + Bluetooth IoT Developer Kit with OLED Display"
-                  className="flex-1 px-3.5 py-2 text-xs border border-orange-200 bg-white rounded-xl text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-orange-500"
-                />
-                <button
-                  type="button"
-                  disabled={aiLoading || !aiPrompt.trim()}
-                  onClick={handleAiGenerate}
-                  className="px-4 py-2 text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white rounded-xl disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                >
-                  {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
-                  <span>Generate</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
 
         {/* Store Section Switcher (Dual Storefront Routing) */}
         <div className="p-4 bg-[#E3F4E0]/60 border border-[#0D5C23]/20 rounded-2xl space-y-3">

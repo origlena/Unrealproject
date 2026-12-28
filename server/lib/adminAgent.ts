@@ -16,11 +16,18 @@ import {
   LastToolContext,
   PendingActionProposal,
   QuickLinkPill,
+  TablePreviewCard,
   ToolTier,
 } from './adminAgentTools.js';
 import { isSupabaseMissingTableError } from './supabaseAdmin.js';
 
-export type PlaybookId = 'morning_ops' | 'catalog_audit' | 'revenue_insights';
+export type PlaybookId =
+  | 'morning_ops'
+  | 'catalog_audit'
+  | 'revenue_insights'
+  | 'inspect_db'
+  | 'review_submissions'
+  | 'draft_kit_v9';
 export type GroundingStatus = 'verified_db' | 'draft_created' | 'general_chat';
 
 export interface VerifiedSnapshots {
@@ -53,6 +60,7 @@ export interface VerifiedSnapshots {
     unreadInquiriesCount: number;
     summary: string;
   };
+  tablePreviews?: TablePreviewCard[];
 }
 
 export interface AgentTraceStep {
@@ -119,6 +127,7 @@ export interface RunAdminAgentResult {
   createdDrafts: DraftArtifactCard[];
   pendingActions: PendingActionProposal[];
   quickLinks: QuickLinkPill[];
+  tablePreviews: TablePreviewCard[];
   usage: {
     inputTokens: number;
     outputTokens: number;
@@ -144,12 +153,21 @@ export function detectPlaybookFromMessage(message: string, explicitPlaybookId?: 
   if (/\/revenue|revenue\s+insight|revenue\s+pulse|sales\s+report|store\s+metrics/.test(lower)) {
     return 'revenue_insights';
   }
+  if (/\/inspect-db|inspect\s+(the\s+)?(supabase|database|db|schema)/.test(lower)) {
+    return 'inspect_db';
+  }
+  if (/\/review-submissions|review\s+(pending\s+)?(build\s+)?submissions/.test(lower)) {
+    return 'review_submissions';
+  }
+  if (/\/draft-kit-v9/.test(lower)) {
+    return 'draft_kit_v9';
+  }
   return undefined;
 }
 
 export function detectDataOrActionIntent(message: string): boolean {
   const lower = String(message || '').toLowerCase();
-  return /\b(audit|catalog|catalogue|kit|kits|part|parts|product|products|order|orders|revenue|sales|aov|stock|inventory|utr|pending|draft|create|banao|bana|fix|update|edit|unlink|price|mrp|coupon|coupons|review|reviews|feedback|lab|labs|sync|broadcast|tracking|ship|restock|slug|sku|count|metrics|pulse|check|report|verify|issues?)\b|\/(ops-brief|seo-audit|draft-kit|draft-part|restock-plan|revenue)/i.test(
+  return /\b(audit|catalog|catalogue|kit|kits|part|parts|product|products|order|orders|revenue|sales|aov|stock|inventory|utr|pending|draft|create|banao|bana|fix|update|edit|unlink|price|mrp|coupon|coupons|review|reviews|feedback|lab|labs|sync|broadcast|tracking|ship|restock|slug|sku|count|metrics|pulse|check|report|verify|issues?|table|tables|database|supabase|db|schema|submission|submissions|certificate|certificates|customer|customers|user|users|address|addresses|category|categories|banner|banners|curriculum|pinout|wiring|viva|step|entitlement|entitlements)\b|\/(ops-brief|seo-audit|draft-kit|draft-kit-v9|draft-part|restock-plan|revenue|inspect-db|review-submissions)/i.test(
     lower
   );
 }
@@ -203,7 +221,12 @@ BUSINESS & DOMAIN CONTEXT:
 1. **Tier 1 (Read & Analytics)**: Auto-run immediately to ground every answer in LIVE database numbers.
 2. **Tier 2 (Safe Drafts)**: Save strictly as \`status='draft'\` (or \`active=false\` for coupons/announcements). Never claim a draft is live/published.
 3. **Tier 3 (Confirm-Gated Mutations)**: For live price/MRP/stock/slug/content changes, unlinking misconfigured spare parts, kit-to-lab sync, coupon activation, broadcast push, or order tracking updates — ALWAYS call the matching \`propose_*\` tool so the admin sees the Before → After card and clicks **Confirm & Apply**.
-4. **Tier 4 (Hard-Blocked High-Risk Ops)**: NEVER approve/reject manual UTR payments, cancel/refund orders, or permanently delete products/projects/orders/certificates/users. Call \`explain_restricted_action\` to give a risk summary and 1-click Admin tab deep-link.
+4. **Tier 4 (Hard-Blocked High-Risk Ops)**: NEVER approve/reject manual UTR payments, cancel/refund orders, permanently delete products/projects/orders/certificates/users, or change user roles/API secrets/webhook_events. Call \`explain_restricted_action\` to give a risk summary and 1-click Admin tab deep-link.
+
+V3 CAPABILITIES (END-TO-END OPS & LIVE SUPABASE):
+- **Live Supabase Tables**: Use \`inspect_database_schema\`, \`query_supabase_table\` (allowlisted \`public\` tables, structured filters, \`limit<=50\`, auto-redacted secrets), and \`get_entity_full_record\`.
+- **V9 5-Step Digital Lab Format**: Every Project Kit Digital Lab uses 5 ordered steps: \`intro\` (BOM linked to live spare parts), \`pin_config\` (3.3V ESP32 vs 5V Arduino warnings), \`code\`, \`testing_viva\` (5 Q&As), and \`submission\` (5-day expiring build photo).
+- **Submissions, Certificates & Customers**: Use \`list_submissions_and_certificates\` and \`lookup_customer_360\` to inspect. Use \`propose_review_submission\`, \`propose_manage_certificate\`, \`propose_grant_lab_entitlement\` (kit-only!), \`propose_update_lab_section\`, \`propose_moderate_review_or_feedback\`, and \`propose_update_storefront_content\` for confirm-gated actions. Use \`draft_category\` for draft categories.
 
 RESPONSE STYLE:
 - Concise, executive, scannable Markdown with clear bullet points, bold INR metrics, and compact tables where helpful.
@@ -364,6 +387,7 @@ export async function runAdminAgent(params: RunAdminAgentParams): Promise<RunAdm
   const createdDrafts: DraftArtifactCard[] = [];
   const pendingActions: PendingActionProposal[] = [];
   const quickLinks: QuickLinkPill[] = [];
+  const tablePreviews: TablePreviewCard[] = [];
   const traceSteps: AgentTraceStep[] = [];
   const allFallbackTrail: FallbackTrailEntry[] = [];
   const verifiedSnapshots: VerifiedSnapshots = {};
@@ -377,6 +401,7 @@ export async function runAdminAgent(params: RunAdminAgentParams): Promise<RunAdm
     createdDrafts,
     pendingActions,
     quickLinks,
+    tablePreviews,
   };
 
   let executedToolCount = 0;
@@ -429,6 +454,12 @@ export async function runAdminAgent(params: RunAdminAgentParams): Promise<RunAdm
     );
   } else if (effectivePlaybook === 'revenue_insights') {
     const out = await runPreFetchTool('analyze_store_metrics', { days: 30 });
+    preFetchOutputs.push({ toolName: out.toolName, summary: out.res.summary, data: out.res.data });
+  } else if (effectivePlaybook === 'inspect_db') {
+    const out = await runPreFetchTool('inspect_database_schema', {});
+    preFetchOutputs.push({ toolName: out.toolName, summary: out.res.summary, data: out.res.data });
+  } else if (effectivePlaybook === 'review_submissions') {
+    const out = await runPreFetchTool('list_submissions_and_certificates', { status: 'pending', limit: 25 });
     preFetchOutputs.push({ toolName: out.toolName, summary: out.res.summary, data: out.res.data });
   }
 
@@ -631,8 +662,15 @@ export async function runAdminAgent(params: RunAdminAgentParams): Promise<RunAdm
         : 'No response generated.';
   }
 
+  if (tablePreviews.length > 0) {
+    verifiedSnapshots.tablePreviews = tablePreviews;
+  }
+
   const hasReadSnapshot = Boolean(
-    verifiedSnapshots.catalogAudit || verifiedSnapshots.storeMetrics || verifiedSnapshots.pendingOps
+    verifiedSnapshots.catalogAudit ||
+      verifiedSnapshots.storeMetrics ||
+      verifiedSnapshots.pendingOps ||
+      tablePreviews.length > 0
   );
   const groundingStatus: GroundingStatus =
     executedToolCount === 0
@@ -661,6 +699,7 @@ export async function runAdminAgent(params: RunAdminAgentParams): Promise<RunAdm
         createdDrafts,
         pendingActions,
         quickLinks,
+        tablePreviews,
         traceSteps,
       },
     },
@@ -688,6 +727,7 @@ export async function runAdminAgent(params: RunAdminAgentParams): Promise<RunAdm
     createdDrafts,
     pendingActions,
     quickLinks,
+    tablePreviews,
     usage: {
       inputTokens,
       outputTokens,

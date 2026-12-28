@@ -23,7 +23,14 @@ export interface AdminAgentRouterDeps {
 }
 
 const VALID_PROVIDERS = new Set<string>(['auto', 'gemini', 'openai', 'anthropic', 'groq', 'openrouter']);
-const VALID_PLAYBOOKS = new Set<string>(['morning_ops', 'catalog_audit', 'revenue_insights']);
+const VALID_PLAYBOOKS = new Set<string>([
+  'morning_ops',
+  'catalog_audit',
+  'revenue_insights',
+  'inspect_db',
+  'review_submissions',
+  'draft_kit_v9',
+]);
 
 function resolveSupabase(override?: any) {
   return override || requireSupabaseAdmin();

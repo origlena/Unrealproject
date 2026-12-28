@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   Layers,
   ArrowUpDown,
+  Sparkles,
 } from 'lucide-react';
 
 interface AdminProductsViewProps {
@@ -25,6 +26,7 @@ interface AdminProductsViewProps {
   projects: Project[];
   navigate: (path: string) => void;
   onCatalogChanged?: () => void;
+  onAskAiAgent?: (seedPrompt?: string) => void;
 }
 
 export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
@@ -32,6 +34,7 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
   projects,
   navigate,
   onCatalogChanged,
+  onAskAiAgent,
 }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -144,6 +147,20 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
+          {onAskAiAgent && (
+            <button
+              type="button"
+              onClick={() =>
+                onAskAiAgent(
+                  'Draft a new Project Kit with a V9 5-step Digital Lab curriculum (or audit my existing catalog).'
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#EEF6EC] hover:bg-[#dcefd8] text-[#0D5C23] border border-[#0D5C23]/25 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Ask AI Agent →</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

@@ -13,7 +13,6 @@ import { AdminCategoriesView } from '../components/admin/AdminCategoriesView';
 import { AdminProjectsView } from '../components/admin/AdminProjectsView';
 import { AdminProjectKitModal } from '../components/admin/AdminProjectKitModal';
 import { AdminLearningView } from '../components/admin/AdminLearningView';
-import { AdminAiProjectModal } from '../components/admin/AdminAiProjectModal';
 import { AdminOrdersView } from '../components/admin/AdminOrdersView';
 import { AdminInventoryView } from '../components/admin/AdminInventoryView';
 import { AdminContentFaqView } from '../components/admin/AdminContentFaqView';
@@ -121,9 +120,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
 
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
-  const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [copilotSeedPrompt, setCopilotSeedPrompt] = useState<string | null>(null);
   const [copilotProviderReady, setCopilotProviderReady] = useState(false);
+
+  const openCopilotWithPrompt = (seedPrompt?: string) => {
+    if (seedPrompt && seedPrompt.trim()) {
+      setCopilotSeedPrompt(seedPrompt.trim());
+    }
+    setIsCopilotOpen(true);
+  };
 
   const loadAllAdminResources = async () => {
     try {
@@ -377,6 +383,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
                     projects={projects}
                     navigate={navigate}
                     onCatalogChanged={loadAllAdminResources}
+                    onAskAiAgent={openCopilotWithPrompt}
                   />
                 )}
                 {catalogSubTab === 'projects' && (
@@ -387,7 +394,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
                       setFocusedProjectId(projectId);
                       setCurrentTab('learning');
                     }}
-                    onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+                    onOpenAiAssistant={openCopilotWithPrompt}
                     onCatalogChanged={loadAllAdminResources}
                   />
                 )}
@@ -401,7 +408,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
               <AdminLearningView
                 initialProjectId={focusedProjectId}
                 navigate={navigate}
-                onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+                onOpenAiAssistant={openCopilotWithPrompt}
               />
             )}
 
@@ -508,19 +515,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
         />
       )}
 
-      {isAiAssistantOpen && (
-        <AdminAiProjectModal
-          isOpen={isAiAssistantOpen}
-          onClose={() => setIsAiAssistantOpen(false)}
-          onSuccess={loadAllAdminResources}
-          products={products}
-        />
-      )}
-
       <AdminAiCopilot
         isOpen={isCopilotOpen}
         onClose={() => setIsCopilotOpen(false)}
         activeTab={currentTab === 'catalog' ? catalogSubTab : currentTab === 'storefront' ? storefrontSubTab : currentTab}
+        seedPrompt={copilotSeedPrompt}
+        onSeedPromptConsumed={() => setCopilotSeedPrompt(null)}
         onNavigateTab={(tab, entityId) => {
           handleTabChange(tab);
           if (tab === 'learning' && entityId) {

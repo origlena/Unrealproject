@@ -9,7 +9,6 @@ import {
 import { projectService } from '../../services/projectService';
 import { productService, isUuidSlug } from '../../services/productService';
 import { storageService } from '../../services/storageService';
-import { apiRequest } from '../../lib/api';
 import { Modal } from '../common/Modal';
 import {
   Plus,
@@ -26,10 +25,6 @@ import {
   ArrowRight,
   Upload,
   Star,
-  Sparkles,
-  Bot,
-  Wand2,
-  Zap,
 } from 'lucide-react';
 
 interface AdminProjectKitModalProps {
@@ -60,12 +55,6 @@ export const AdminProjectKitModal: React.FC<AdminProjectKitModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // AI Kit Architect State
-  const [showAiArchitect, setShowAiArchitect] = useState(false);
-  const [aiPrompt, setAiPrompt] = useState('');
-  const [aiGenerating, setAiGenerating] = useState(false);
-  const [aiNotification, setAiNotification] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<Partial<Project>>({
     title: '',
@@ -289,73 +278,6 @@ export const AdminProjectKitModal: React.FC<AdminProjectKitModalProps> = ({
     }));
   };
 
-  const handleAiKitGenerate = async (customPrompt?: string) => {
-    const promptToUse = (customPrompt || aiPrompt || formData.title || '').trim();
-    if (!promptToUse) {
-      setError('Please enter a project kit topic or title to generate.');
-      return;
-    }
-
-    try {
-      setAiGenerating(true);
-      setError(null);
-
-      const data = await apiRequest<any>('/api/admin/ai-generate-project-kit', {
-        method: 'POST',
-        authRequired: true,
-        body: JSON.stringify({
-          prompt: promptToUse,
-          difficulty: formData.difficulty || 'Beginner',
-          targetAge: formData.targetAge || 'Class 8 - 10',
-          category: formData.category || 'Robotics & Automation',
-        }),
-      });
-      if (!data || data.error) {
-        throw new Error(data.error || 'Failed to generate kit contents');
-      }
-
-      setFormData((prev) => ({
-        ...prev,
-        title: data.title || prev.title || promptToUse,
-        slug: data.slug || prev.slug || promptToUse.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        shortDescription: data.shortDescription || prev.shortDescription,
-        description: data.description || prev.description,
-        difficulty: (data.difficulty as DifficultyLevel) || prev.difficulty || 'Beginner',
-        targetAge: data.targetAge || prev.targetAge || 'Class 8 - 10',
-        category: data.category || prev.category || 'Robotics & Automation',
-        estimatedBuildTime: data.estimatedBuildTime || prev.estimatedBuildTime || '2 Hours',
-        price: data.price !== undefined ? data.price : prev.price,
-        compareAtPrice: data.compareAtPrice !== undefined ? data.compareAtPrice : prev.compareAtPrice,
-        sku: data.sku || prev.sku || `KIT-${Math.floor(1000 + Math.random() * 9000)}`,
-        coverImage: data.coverImage || prev.coverImage,
-        kitContents:
-          Array.isArray(data.kitContents) && data.kitContents.length > 0
-            ? data.kitContents
-            : prev.kitContents,
-        specifications:
-          Array.isArray(data.specifications) && data.specifications.length > 0
-            ? data.specifications
-            : prev.specifications,
-        learningObjectives:
-          Array.isArray(data.learningObjectives) && data.learningObjectives.length > 0
-            ? data.learningObjectives
-            : prev.learningObjectives,
-        safetyNotes: data.safetyNotes || prev.safetyNotes,
-      }));
-
-      setAiNotification(
-        `✨ Generated ${data.kitContents?.length || 4} components, technical specs, and learning curriculum for ${data.title || promptToUse}!`
-      );
-      setShowAiArchitect(false);
-      setTimeout(() => setAiNotification(null), 6000);
-    } catch (err: any) {
-      console.error('AI Kit generation failed:', err);
-      setError(err.message || 'AI generation failed. Please try again.');
-    } finally {
-      setAiGenerating(false);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title?.trim() || !formData.slug?.trim()) {
@@ -463,107 +385,6 @@ export const AdminProjectKitModal: React.FC<AdminProjectKitModalProps> = ({
       size="2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* AI Kit Architect Generator Tool */}
-        <div className="border border-amber-200/80 bg-amber-50/50 rounded-2xl p-3.5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-amber-950">
-                  AI STEM Kit Architect
-                </h4>
-                <p className="text-[10px] text-amber-700 font-medium">
-                  Auto-generate BOM, specifications, retail pricing, learning curriculum, and safety notes
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowAiArchitect(!showAiArchitect)}
-              className="px-3 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <Wand2 className="w-3.5 h-3.5" />
-              <span>{showAiArchitect ? 'Close AI' : 'Generate with AI'}</span>
-            </button>
-          </div>
-
-          {showAiArchitect && (
-            <div className="pt-2 border-t border-amber-200/60 space-y-3">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={aiPrompt}
-                  onChange={(e) => setAiPrompt(e.target.value)}
-                  placeholder="e.g. WiFi Smart Home IoT Node with ESP32, DHT22 & OLED..."
-                  className="flex-1 px-3.5 py-2 text-xs font-medium border border-amber-300 rounded-xl bg-white text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAiKitGenerate();
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  disabled={aiGenerating}
-                  onClick={() => handleAiKitGenerate()}
-                  className="px-4 py-2 text-xs font-bold bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  {aiGenerating ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Generating Kit...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="w-3.5 h-3.5 fill-current" />
-                      <span>Generate Full Kit</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* Quick Template Chips */}
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold text-amber-900 uppercase tracking-wider">
-                  Quick Ideas:
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    'Obstacle Avoiding 4WD Robot (Ultrasonic + L298N)',
-                    'IoT Weather Station (ESP32 + DHT11 + OLED)',
-                    'Line Follower Robot (Dual IR Array)',
-                    'Smart Agriculture Soil Irrigation (Relay + Pump)',
-                    'Radar Ultrasonic Distance Scanner (Servo + Processing)',
-                    'RFID Smart Access Gate (RC522 + Servo + Buzzer)',
-                  ].map((idea) => (
-                    <button
-                      key={idea}
-                      type="button"
-                      disabled={aiGenerating}
-                      onClick={() => {
-                        setAiPrompt(idea);
-                        handleAiKitGenerate(idea);
-                      }}
-                      className="px-2.5 py-1 text-[11px] font-medium bg-amber-100/70 hover:bg-amber-200 text-amber-900 rounded-lg transition-colors cursor-pointer border border-amber-200/60"
-                    >
-                      + {idea}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {aiNotification && (
-          <div className="p-3 border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs rounded-xl flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-            <span>{aiNotification}</span>
-          </div>
-        )}
 
         {/* Tab navigation */}
         <div className="flex border-b border-stone-200 gap-1.5 overflow-x-auto pb-1">
