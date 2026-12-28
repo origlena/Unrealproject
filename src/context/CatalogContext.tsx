@@ -175,7 +175,18 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
           setProjects(safeProjs);
           setCategories(safeCats);
         }
-        writeCatalogSnapshot(safeProds, safeProjs, safeCats);
+
+        if (safeProds.length === 0 && safeProjs.length === 0) {
+          const store = getStorageBackend();
+          if (store) {
+            try {
+              store.removeItem(LOCAL_CACHE_KEY);
+              store.removeItem(LEGACY_SESSION_CACHE_KEY);
+            } catch {}
+          }
+        } else {
+          writeCatalogSnapshot(safeProds, safeProjs, safeCats);
+        }
       } catch (error) {
         console.error('Catalog refresh failed:', error);
       } finally {
@@ -196,13 +207,10 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
     didInitRef.current = true;
 
     const snap = initialSnapshotRef.current;
-    // Always hydrate instantly from localStorage when available, and silently revalidate
     if (snap?.persisted) {
       setLoading(false);
     }
-    if (!snap?.persisted?.isFresh || !snap.products || !snap.projects) {
-      void refresh(false);
-    }
+    void refresh(true);
   }, [refresh]);
 
   useEffect(() => {

@@ -193,7 +193,7 @@ export const productService = {
       return filterAndSortPublished(products, options);
     } catch (error) {
       console.error('Error fetching published products:', error);
-      return publishedProductsCache.peek() || [];
+      return [];
     }
   },
 

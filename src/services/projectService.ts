@@ -109,7 +109,7 @@ export const projectService = {
       );
     } catch (error) {
       console.error('Error fetching published projects:', error);
-      return publishedProjectsCache.peek() || [];
+      return [];
     }
   },
 

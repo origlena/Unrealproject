@@ -3735,7 +3735,466 @@ describe('CraftoLearn Admin AI Copilot (Multi-Provider Agent)', () => {
       await new Promise<void>((resolve) => srv.close(() => resolve()));
     }
   });
+
+  it('sanitizes tool schemas, preserves Gemini thoughtSignature parts, repairs tool args, and fails over from Groq 400 tool_use_failed', async () => {
+    const {
+      sanitizeToolParameters,
+      parseToolArgumentsSafe,
+      parseGeminiResponse,
+      formatGeminiRequest,
+      callLLMWithFailover,
+    } = await import('../server/lib/aiProviders');
+
+    const cleaned = sanitizeToolParameters(
+      {
+        $schema: 'http://json-schema.org/draft-07/schema#',
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          mode: { type: 'string', enum: ['kit', 'part'] },
+          count: { type: 'number', default: 5 },
+          tags: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['mode'],
+      },
+      { strictGemini: true }
+    );
+    assert.equal(cleaned.$schema, undefined);
+    assert.equal(cleaned.additionalProperties, undefined);
+    assert.equal(cleaned.properties.count.default, undefined);
+    assert.deepEqual(cleaned.properties.mode.enum, ['kit', 'part']);
+
+    const repaired = parseToolArgumentsSafe('```json\n{"productIdOrSlug":"CL-PRT-001","stock":15,}\n```');
+    assert.equal(repaired.parseError, undefined);
+    assert.deepEqual(repaired.args, { productIdOrSlug: 'CL-PRT-001', stock: 15 });
+
+    const gemParsed = parseGeminiResponse(
+      {
+        candidates: [
+          {
+            finishReason: 'STOP',
+            content: {
+              parts: [
+                { thought: true, text: 'Need to inspect live catalog first.' },
+                {
+                  thoughtSignature: 'sig_abc_123',
+                  functionCall: { name: 'audit_catalog_health', args: {} },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      'gemini-2.5-flash',
+      85
+    );
+    assert.equal(gemParsed.rawGeminiParts?.length, 2);
+    const round2Req = formatGeminiRequest({
+      systemPrompt: 'Sys',
+      messages: [
+        { role: 'user', content: 'Audit catalog' },
+        {
+          role: 'assistant',
+          content: '',
+          toolCalls: gemParsed.toolCalls,
+          rawGeminiParts: gemParsed.rawGeminiParts,
+        },
+        {
+          role: 'tool',
+          toolName: 'audit_catalog_health',
+          content: JSON.stringify({ ok: true, summary: '2 parts' }),
+        },
+      ],
+    });
+    assert.equal(round2Req.contents[1].parts[1].thoughtSignature, 'sig_abc_123');
+    assert.deepEqual(round2Req.contents[2].parts[0].functionResponse.response, {
+      ok: true,
+      summary: '2 parts',
+    });
+
+    const round2WrappedArr = formatGeminiRequest({
+      systemPrompt: 'Sys',
+      messages: [
+        { role: 'user', content: 'Audit catalog' },
+        {
+          role: 'assistant',
+          content: '',
+          toolCalls: gemParsed.toolCalls,
+          rawGeminiParts: gemParsed.rawGeminiParts,
+        },
+        {
+          role: 'tool',
+          toolName: 'audit_catalog_health',
+          content: JSON.stringify([{ id: '1' }]),
+        },
+      ],
+    });
+    assert.deepEqual(round2WrappedArr.contents[2].parts[0].functionResponse.response, {
+      ok: true,
+      data: [{ id: '1' }],
+    });
+
+    const prevGroq = process.env.GROQ_API_KEY;
+    const prevOai = process.env.OPENAI_API_KEY;
+    const prevGem = process.env.GEMINI_API_KEY;
+    const prevAnt = process.env.ANTHROPIC_API_KEY;
+    const prevOr = process.env.OPENROUTER_API_KEY;
+    process.env.GROQ_API_KEY = 'test-groq-key';
+    process.env.OPENAI_API_KEY = 'test-oai-key';
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
+    try {
+      const mockFetch = (async (url: string) => {
+        if (String(url).includes('api.groq.com')) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 'tool_use_failed',
+                message: 'Failed to call a function. Please adjust your prompt.',
+              },
+            }),
+            { status: 400, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                finish_reason: 'tool_calls',
+                message: {
+                  content: null,
+                  tool_calls: [{ id: 'tc_1', function: { name: 'audit_catalog_health', arguments: '{}' } }],
+                },
+              },
+            ],
+            usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }) as typeof fetch;
+
+      const failover = await callLLMWithFailover({
+        provider: 'groq',
+        model: 'llama-3.3-70b-versatile',
+        systemPrompt: 'Sys',
+        messages: [{ role: 'user', content: 'Audit catalog' }],
+        tools: [
+          {
+            name: 'audit_catalog_health',
+            description: 'Audit catalog',
+            parameters: { type: 'object', properties: {} },
+          },
+        ],
+        toolChoice: 'required',
+        fetchImpl: mockFetch,
+      });
+
+      assert.equal(failover.response.provider, 'openai');
+      assert.equal(failover.fallbackTrail[0].provider, 'groq');
+      assert.equal(failover.fallbackTrail[0].status, 400);
+      assert.equal(failover.fallbackTrail[1].ok, true);
+    } finally {
+      if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
+      else process.env.GROQ_API_KEY = prevGroq;
+      if (prevOai === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = prevOai;
+      if (prevGem === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGem;
+      if (prevAnt === undefined) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = prevAnt;
+      if (prevOr === undefined) delete process.env.OPENROUTER_API_KEY;
+      else process.env.OPENROUTER_API_KEY = prevOr;
+    }
+  });
+
+  it('blocks ungrounded hallucinated answers with HTTP 422 and grounds deterministic catalog_audit playbook on live DB counts', async () => {
+    const { createApp } = await import('../server');
+    const prevGem = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'mock-gemini-key';
+
+    const mockDb = createInMemorySupabase();
+    mockDb.tables.products = [
+      {
+        id: '30000000-0000-4000-8000-000000000011',
+        name: 'ESP32 DevKit V1',
+        slug: 'esp32-devkit-v1',
+        product_type: 'part',
+        status: 'published',
+        price: 500,
+        stock: 10,
+        data: {
+          sku: 'CL-PRT-001',
+          price: 500,
+          stock: 10,
+          product_type: 'part',
+          linkedProjectSlug: 'accidental-lab-slug',
+          images: [],
+        },
+      },
+      {
+        id: '30000000-0000-4000-8000-000000000012',
+        name: 'HC-SR04 Ultrasonic Sensor',
+        slug: 'hc-sr04-ultrasonic-sensor',
+        product_type: 'part',
+        status: 'published',
+        price: 149,
+        stock: 2,
+        data: {
+          sku: 'CL-PRT-002',
+          price: 149,
+          mrp: 199,
+          stock: 2,
+          product_type: 'part',
+          linkedProjectSlug: null,
+          images: ['https://www.craftolearn.in/sensor.webp'],
+          description: 'Precision ultrasonic distance sensor module for 5V Arduino and robotics builds.',
+          specs: [{ label: 'Voltage', value: '5V DC' }],
+        },
+      },
+    ];
+    mockDb.tables.projects = [];
+
+    const app = createApp({
+      verifyToken: async (token: string) => {
+        if (token === 'admin-tok') return { uid: 'uid-admin-1', email: 'admin@craftolearn.in', admin: true };
+        throw new Error('Invalid token');
+      },
+      adminAgentSupabase: mockDb,
+      adminAgentActionSecret: 'grounding-secret',
+      aiFetchImpl: (async (_url: string, init?: RequestInit) => {
+        const body = init?.body ? JSON.parse(String(init.body)) : {};
+        const promptText = JSON.stringify(body);
+        if (promptText.includes('VERIFIED LIVE DATABASE SNAPSHOT')) {
+          return new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  finishReason: 'STOP',
+                  content: {
+                    parts: [
+                      {
+                        text: '**Verified Audit:** 2 products (0 kits, 2 spare parts) and 0 projects. `CL-PRT-001` has an accidental lab link.',
+                      },
+                    ],
+                  },
+                },
+              ],
+              usageMetadata: { promptTokenCount: 20, candidatesTokenCount: 15, totalTokenCount: 35 },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        // Simulate an uncooperative LLM returning fabricated prose with ZERO toolCalls
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                finishReason: 'STOP',
+                content: {
+                  parts: [
+                    {
+                      text: 'Your store currently has 1,218 products (872 kits + 346 parts) and 317 projects.',
+                    },
+                  ],
+                },
+              },
+            ],
+            usageMetadata: { promptTokenCount: 15, candidatesTokenCount: 15, totalTokenCount: 30 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }) as typeof fetch,
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. Free-form data query with 0 tool calls MUST be blocked with 422 (never leak "1,218 products")
+      const ungroundedRes = await fetch(`${baseUrl}/api/admin/ai-agent/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-tok' },
+        body: JSON.stringify({
+          message: 'How many kits and orders do we have in stock right now?',
+        }),
+      });
+      assert.equal(ungroundedRes.status, 422);
+      const ungroundedJson = (await ungroundedRes.json()) as any;
+      assert.equal(ungroundedJson.ok, false);
+      assert.equal(ungroundedJson.code, 'UNGROUNDED_RESPONSE_BLOCKED');
+      assert.equal(ungroundedJson.retryable, true);
+      assert.ok(!JSON.stringify(ungroundedJson).includes('1,218'));
+
+      // 2. Deterministic catalog_audit playbook executes audit_catalog_health BEFORE Round 1 and attaches verifiedSnapshots
+      const auditRes = await fetch(`${baseUrl}/api/admin/ai-agent/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-tok' },
+        body: JSON.stringify({
+          playbookId: 'catalog_audit',
+          message: 'Run a complete SEO & Catalog audit',
+        }),
+      });
+      assert.equal(auditRes.status, 200);
+      const auditJson = (await auditRes.json()) as any;
+      assert.equal(auditJson.ok, true);
+      assert.equal(auditJson.data.groundingStatus, 'verified_db');
+      assert.equal(auditJson.data.verifiedSnapshots.catalogAudit.totalProducts, 2);
+      assert.equal(auditJson.data.verifiedSnapshots.catalogAudit.totalKits, 0);
+      assert.equal(auditJson.data.verifiedSnapshots.catalogAudit.totalParts, 2);
+      assert.equal(auditJson.data.verifiedSnapshots.catalogAudit.totalProjects, 0);
+      assert.equal(auditJson.data.traceSteps[0].toolName, 'audit_catalog_health');
+      const unlinkedIssue = auditJson.data.verifiedSnapshots.catalogAudit.issues.find(
+        (i: any) => i.issueCode === 'PART_LINKED_TO_LAB'
+      );
+      assert.ok(unlinkedIssue, 'Expected PART_LINKED_TO_LAB issue with fixPrompt');
+      assert.ok(String(unlinkedIssue.fixPrompt).includes('propose_unlink_part_from_lab'));
+    } finally {
+      if (prevGem === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGem;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('executes V2 tools (draft_complete_kit_bundle, propose_unlink_part_from_lab, propose_update_product_details) and /test-provider', async () => {
+    const { executeAdminAgentTool, executeConfirmedAction } = await import('../server/lib/adminAgentTools');
+    const { createApp } = await import('../server');
+    const mockDb = createInMemorySupabase();
+    mockDb.tables.products.push({
+      id: '30000000-0000-4000-8000-000000000099',
+      name: 'NodeMCU ESP8266 Board',
+      slug: '30000000-0000-4000-8000-000000000099',
+      product_type: 'part',
+      status: 'published',
+      price: 299,
+      stock: 8,
+      data: {
+        sku: 'CL-PRT-099',
+        price: 299,
+        stock: 8,
+        product_type: 'part',
+        linkedProjectSlug: 'bad-lab-link',
+        projectSlug: 'bad-lab-link',
+      },
+    });
+
+    const actionSecret = 'v2-tools-secret';
+    const ctx = {
+      supabase: mockDb,
+      adminUser: { uid: 'uid-admin-1', email: 'admin@craftolearn.in' },
+      actionSecret,
+      createdDrafts: [] as any[],
+      pendingActions: [] as any[],
+      quickLinks: [] as any[],
+    };
+
+    // 1. draft_complete_kit_bundle creates kit draft + Digital Lab with safety notes
+    const bundleRes = await executeAdminAgentTool(
+      'draft_complete_kit_bundle',
+      {
+        name: 'Smart ESP32 Soil Monitor Kit',
+        price: 1399,
+        mrp: 1899,
+        shortDescription: 'WiFi soil moisture alerting kit powered by 3.3V ESP32.',
+        description: 'Complete hands-on IoT soil monitoring project kit with ESP32, capacitive sensor, and relay.',
+        modules: [{ title: 'ESP32 Pinout & Safety', description: 'Check 3.3V logic', content: 'Wire ADC safely' }],
+        wiringNotes: ['Connect sensor AOUT to GPIO34'],
+      },
+      ctx
+    );
+    assert.equal(bundleRes.ok, true);
+    assert.equal(bundleRes.tier, 2);
+    const createdProj = mockDb.tables.projects.find((p) => p.slug === 'smart-esp32-soil-monitor-kit');
+    assert.ok(createdProj);
+    assert.equal(createdProj.data.needsBenchVerification, true);
+    assert.ok(
+      createdProj.data.wiringNotes.some((n: string) => n.includes('3.3V') && n.includes('5V')),
+      'Expected auto-injected ESP32 3.3V vs Arduino 5V safety note'
+    );
+
+    // 2. propose_unlink_part_from_lab -> confirm clears link
+    const unlinkProp = await executeAdminAgentTool(
+      'propose_unlink_part_from_lab',
+      { productIdOrSlug: 'CL-PRT-099' },
+      ctx
+    );
+    assert.equal(unlinkProp.ok, true);
+    const unlinkToken = unlinkProp.data.proposal.actionToken;
+    const unlinkExec = await executeConfirmedAction({
+      supabase: mockDb,
+      adminUser: { uid: 'uid-admin-1', email: 'admin@craftolearn.in' },
+      actionToken: unlinkToken,
+      actionSecret,
+    });
+    assert.equal(unlinkExec.ok, true);
+    const unlinkedRow = mockDb.tables.products.find((p) => p.id === '30000000-0000-4000-8000-000000000099');
+    assert.equal(unlinkedRow.data.linkedProjectSlug, null);
+
+    // 3. propose_update_product_details updates slug & MRP cleanly on confirm
+    const detailProp = await executeAdminAgentTool(
+      'propose_update_product_details',
+      { productIdOrSlug: 'CL-PRT-099', slug: 'nodemcu-esp8266-board', mrp: 499 },
+      ctx
+    );
+    assert.equal(detailProp.ok, true);
+    const detailExec = await executeConfirmedAction({
+      supabase: mockDb,
+      adminUser: { uid: 'uid-admin-1', email: 'admin@craftolearn.in' },
+      actionToken: detailProp.data.proposal.actionToken,
+      actionSecret,
+    });
+    assert.equal(detailExec.ok, true);
+    assert.equal(unlinkedRow.slug, 'nodemcu-esp8266-board');
+    assert.equal(unlinkedRow.data.mrp, 499);
+
+    // 4. POST /api/admin/ai-agent/test-provider
+    const prevGem = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'mock-gemini-key';
+    const app = createApp({
+      verifyToken: async () => ({ uid: 'uid-admin-1', email: 'admin@craftolearn.in', admin: true }),
+      adminAgentSupabase: mockDb,
+      aiFetchImpl: (async () =>
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                finishReason: 'STOP',
+                content: { parts: [{ functionCall: { name: 'health_ping', args: { status: 'ok' } } }] },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )) as typeof fetch,
+    });
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const testRes = await fetch(`http://127.0.0.1:${port}/api/admin/ai-agent/test-provider`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-tok' },
+        body: JSON.stringify({ provider: 'gemini' }),
+      });
+      assert.equal(testRes.status, 200);
+      const testJson = (await testRes.json()) as any;
+      assert.equal(testJson.ok, true);
+      assert.equal(testJson.data.supportsTools, true);
+      assert.equal(testJson.data.results[0].provider, 'gemini');
+    } finally {
+      if (prevGem === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGem;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
 });
+
 
 
 

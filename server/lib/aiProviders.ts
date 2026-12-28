@@ -1,11 +1,13 @@
 /**
  * Multi-Provider, Multi-Model LLM Abstraction with Normalized Tool Calling,
+ * Provider-Safe Schema Sanitization, Thought-Signature Preservation,
  * Smart Auto-Routing, and Automatic Failover (zero external AI SDK bloat).
  */
 
 export type ProviderId = 'gemini' | 'openai' | 'anthropic' | 'groq' | 'openrouter';
 export type ProviderSelection = 'auto' | ProviderId;
 export type IntentComplexity = 'fast' | 'deep';
+export type ToolChoiceMode = 'auto' | 'required' | 'none';
 
 export interface NormalizedToolDef {
   name: string;
@@ -21,6 +23,7 @@ export interface NormalizedToolCall {
   id: string;
   name: string;
   args: Record<string, any>;
+  parseError?: string;
 }
 
 export interface NormalizedMessage {
@@ -29,6 +32,8 @@ export interface NormalizedMessage {
   toolCalls?: NormalizedToolCall[];
   toolCallId?: string;
   toolName?: string;
+  /** Verbatim parts returned by Gemini (preserves thought, thoughtSignature, functionCall). */
+  rawGeminiParts?: any[];
 }
 
 export interface NormalizedUsage {
@@ -45,6 +50,7 @@ export interface NormalizedLLMResponse {
   finishReason: string;
   usage: NormalizedUsage;
   latencyMs: number;
+  rawGeminiParts?: any[];
 }
 
 export interface FallbackTrailEntry {
@@ -84,9 +90,11 @@ export interface CallLLMOptions {
   systemPrompt: string;
   messages: NormalizedMessage[];
   tools?: NormalizedToolDef[];
+  toolChoice?: ToolChoiceMode;
   maxTokens?: number;
   temperature?: number;
   disableFallback?: boolean;
+  excludeProviders?: ProviderId[];
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
@@ -103,7 +111,17 @@ export class ProviderHttpError extends Error {
     this.provider = provider;
     this.model = model;
     this.status = status;
-    this.retryable = status === 429 || (status >= 500 && status <= 504) || status === 408;
+    const lower = message.toLowerCase();
+    const isToolQuirk400 =
+      status === 400 &&
+      (lower.includes('tool_use_failed') ||
+        lower.includes('thought_signature') ||
+        lower.includes('function_call') ||
+        lower.includes('invalid_request_error') ||
+        lower.includes('tool_choice') ||
+        lower.includes('failed to call a function'));
+    this.retryable =
+      status === 429 || (status >= 500 && status <= 504) || status === 408 || isToolQuirk400;
   }
 }
 
@@ -230,6 +248,7 @@ export function classifyIntentComplexity(message: string): IntentComplexity {
     'deep dive',
     'draft new project kit',
     'project kit',
+    'complete kit',
     'bulk draft',
     'compare',
     'margin analysis',
@@ -248,26 +267,30 @@ export function resolveCandidateChain(params: {
   model?: string;
   complexity?: IntentComplexity;
   disableFallback?: boolean;
+  excludeProviders?: ProviderId[];
 }): CandidateSpec[] {
   const registry = getProviderRegistry();
   const byId = new Map<ProviderId, ProviderRegistryEntry>(registry.map((p) => [p.id, p]));
-  const isConfigured = (id: ProviderId) => Boolean(byId.get(id)?.configured);
+  const excluded = new Set<ProviderId>(params.excludeProviders || []);
+  const isAvailable = (id: ProviderId) => Boolean(byId.get(id)?.configured) && !excluded.has(id);
 
   const complexity: IntentComplexity = params.complexity || 'fast';
+  const orDefault = byId.get('openrouter')?.defaultModel || 'deepseek/deepseek-chat-v3-0324';
+
   const autoFastChain: CandidateSpec[] = [
     { provider: 'gemini', model: 'gemini-2.5-flash' },
-    { provider: 'groq', model: 'llama-3.3-70b-versatile' },
     { provider: 'openai', model: 'gpt-4.1-mini' },
     { provider: 'anthropic', model: 'claude-3-5-haiku-latest' },
-    { provider: 'openrouter', model: byId.get('openrouter')?.defaultModel || 'deepseek/deepseek-chat-v3-0324' },
+    { provider: 'groq', model: 'llama-3.3-70b-versatile' },
+    { provider: 'openrouter', model: orDefault },
   ];
   const autoDeepChain: CandidateSpec[] = [
     { provider: 'anthropic', model: 'claude-sonnet-4-20250514' },
     { provider: 'gemini', model: 'gemini-2.5-pro' },
     { provider: 'openai', model: 'gpt-4.1' },
-    { provider: 'openrouter', model: byId.get('openrouter')?.defaultModel || 'deepseek/deepseek-chat-v3-0324' },
     { provider: 'gemini', model: 'gemini-2.5-flash' },
-    { provider: 'groq', model: 'qwen-qwq-32b' },
+    { provider: 'openrouter', model: orDefault },
+    { provider: 'groq', model: 'llama-3.3-70b-versatile' },
   ];
 
   const baseChain = complexity === 'deep' ? autoDeepChain : autoFastChain;
@@ -279,7 +302,7 @@ export function resolveCandidateChain(params: {
     const out: CandidateSpec[] = [];
     for (const c of list) {
       const k = `${c.provider}:${c.model}`;
-      if (!seen.has(k) && isConfigured(c.provider)) {
+      if (!seen.has(k) && isAvailable(c.provider)) {
         seen.add(k);
         out.push(c);
       }
@@ -290,7 +313,7 @@ export function resolveCandidateChain(params: {
   if (requestedProvider) {
     const entry = byId.get(requestedProvider);
     const chosenModel = requestedModel || entry?.defaultModel || 'default';
-    const primary: CandidateSpec[] = isConfigured(requestedProvider)
+    const primary: CandidateSpec[] = isAvailable(requestedProvider)
       ? [{ provider: requestedProvider, model: chosenModel }]
       : [];
     if (params.disableFallback) return primary;
@@ -301,45 +324,150 @@ export function resolveCandidateChain(params: {
 }
 
 // =========================================================================
-// Adapter 1: Google Gemini (native REST functionDeclarations/functionCall)
+// Provider-Safe JSON Schema Sanitizer & Argument Parser
 // =========================================================================
 
-function sanitizeGeminiSchema(schema: any): any {
-  if (!schema || typeof schema !== 'object') return schema;
-  if (Array.isArray(schema)) return schema.map(sanitizeGeminiSchema);
+const UNSUPPORTED_SCHEMA_KEYS = new Set([
+  'additionalProperties',
+  '$schema',
+  'default',
+  'examples',
+  '$id',
+  '$comment',
+]);
+
+/**
+ * Recursively strips unsupported JSON Schema keys and flattens nullable types
+ * so Gemini, OpenAI, Anthropic, Groq, and OpenRouter accept every tool cleanly.
+ */
+export function sanitizeToolParameters(schema: any, opts: { strictGemini?: boolean } = {}): any {
+  if (schema == null || typeof schema !== 'object') return schema;
+  if (Array.isArray(schema)) {
+    return schema.map((item) => sanitizeToolParameters(item, opts));
+  }
+
   const out: Record<string, any> = {};
   for (const [k, v] of Object.entries(schema)) {
-    if (k === 'additionalProperties' || k === '$schema') continue;
-    out[k] = sanitizeGeminiSchema(v);
+    if (UNSUPPORTED_SCHEMA_KEYS.has(k)) continue;
+
+    // Flatten nullable arrays like type: ['string', 'null'] -> 'string'
+    if (k === 'type' && Array.isArray(v)) {
+      const nonNull = v.filter((t) => t !== 'null');
+      out.type = nonNull[0] || 'string';
+      continue;
+    }
+
+    // Flatten simple anyOf nullable schemas: [{ type: 'string' }, { type: 'null' }]
+    if ((k === 'anyOf' || k === 'oneOf') && Array.isArray(v)) {
+      const nonNullBranches = v.filter((b) => b && typeof b === 'object' && b.type !== 'null');
+      if (nonNullBranches.length === 1) {
+        const sanitizedBranch = sanitizeToolParameters(nonNullBranches[0], opts);
+        Object.assign(out, sanitizedBranch);
+        continue;
+      }
+      if (opts.strictGemini) {
+        const firstValid = nonNullBranches[0] || v[0];
+        if (firstValid && typeof firstValid === 'object') {
+          Object.assign(out, sanitizeToolParameters(firstValid, opts));
+        }
+        continue;
+      }
+    }
+
+    if (k === 'description' && typeof v === 'string') {
+      out[k] = v.slice(0, 320);
+      continue;
+    }
+
+    out[k] = sanitizeToolParameters(v, opts);
   }
   return out;
 }
+
+/**
+ * Safely parses tool arguments even if an LLM emits markdown fences or trailing commas.
+ */
+export function parseToolArgumentsSafe(rawArgs: unknown): {
+  args: Record<string, any>;
+  parseError?: string;
+} {
+  if (rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs)) {
+    return { args: rawArgs as Record<string, any> };
+  }
+  if (typeof rawArgs !== 'string') {
+    return { args: {} };
+  }
+  let cleaned = rawArgs.trim();
+  if (!cleaned) return { args: {} };
+
+  // Strip wrapping markdown code fences if present
+  cleaned = cleaned
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { args: parsed };
+    }
+    return { args: {}, parseError: 'Tool arguments JSON must be an object.' };
+  } catch {
+    // Repair minor trailing commas before } or ]
+    const repaired = cleaned.replace(/,\s*([}\]])/g, '$1');
+    try {
+      const parsed2 = JSON.parse(repaired);
+      if (parsed2 && typeof parsed2 === 'object' && !Array.isArray(parsed2)) {
+        return { args: parsed2 };
+      }
+    } catch (err: any) {
+      return {
+        args: {},
+        parseError: `Malformed tool argument JSON (${err?.message || 'parse error'}): ${cleaned.slice(0, 160)}`,
+      };
+    }
+    return { args: {}, parseError: 'Malformed tool argument JSON.' };
+  }
+}
+
+// =========================================================================
+// Adapter 1: Google Gemini (native REST functionDeclarations + thoughtSignature)
+// =========================================================================
 
 export function formatGeminiRequest(opts: {
   systemPrompt: string;
   messages: NormalizedMessage[];
   tools?: NormalizedToolDef[];
+  toolChoice?: ToolChoiceMode;
   maxTokens?: number;
   temperature?: number;
 }) {
   const contents: Array<{ role: 'user' | 'model'; parts: any[] }> = [];
+  let activeGeminiCallTurn = false;
 
   for (const msg of opts.messages) {
     if (msg.role === 'user') {
+      activeGeminiCallTurn = false;
       contents.push({ role: 'user', parts: [{ text: msg.content || '' }] });
     } else if (msg.role === 'assistant') {
-      const parts: any[] = [];
-      if (msg.content) parts.push({ text: msg.content });
-      for (const tc of msg.toolCalls || []) {
-        parts.push({
-          functionCall: {
-            name: tc.name,
-            args: tc.args || {},
-          },
-        });
-      }
-      if (parts.length > 0) {
-        contents.push({ role: 'model', parts });
+      if (Array.isArray(msg.rawGeminiParts) && msg.rawGeminiParts.length > 0) {
+        // Replay Gemini parts verbatim (keeps thought, thoughtSignature, functionCall)
+        contents.push({ role: 'model', parts: msg.rawGeminiParts });
+        activeGeminiCallTurn = msg.rawGeminiParts.some((p) => Boolean(p?.functionCall));
+      } else if (msg.toolCalls && msg.toolCalls.length > 0) {
+        // Turn came from a non-Gemini provider without thoughtSignature:
+        // downgrade safely to plain text so Gemini never rejects unsigned functionCall parts
+        activeGeminiCallTurn = false;
+        const toolSummary = msg.toolCalls
+          .map((tc) => `${tc.name}(${JSON.stringify(tc.args || {})})`)
+          .join(', ');
+        const text = [msg.content, `[Executed earlier via failover: ${toolSummary}]`]
+          .filter(Boolean)
+          .join('\n');
+        contents.push({ role: 'model', parts: [{ text }] });
+      } else if (msg.content) {
+        activeGeminiCallTurn = false;
+        contents.push({ role: 'model', parts: [{ text: msg.content }] });
       }
     } else if (msg.role === 'tool') {
       let parsedResp: any;
@@ -348,14 +476,35 @@ export function formatGeminiRequest(opts: {
       } catch {
         parsedResp = { result: msg.content };
       }
-      if (parsedResp === null || typeof parsedResp !== 'object' || Array.isArray(parsedResp)) {
-        parsedResp = { result: parsedResp };
+
+      if (!activeGeminiCallTurn) {
+        // Matching assistant turn was non-Gemini plain text; emit compact text result
+        const summaryLine = `[Result for ${msg.toolName || 'tool'}]: ${
+          typeof parsedResp === 'object' ? JSON.stringify(parsedResp) : String(msg.content)
+        }`;
+        const prev = contents[contents.length - 1];
+        if (prev && prev.role === 'user') {
+          prev.parts.push({ text: summaryLine });
+        } else {
+          contents.push({ role: 'user', parts: [{ text: summaryLine }] });
+        }
+        continue;
       }
+
+      // Always wrap Gemini functionResponse.response as a plain object { ok, data }
+      const responsePayload =
+        parsedResp && typeof parsedResp === 'object' && !Array.isArray(parsedResp) && 'ok' in parsedResp
+          ? parsedResp
+          : {
+              ok: true,
+              data: parsedResp,
+            };
+
       const prev = contents[contents.length - 1];
       const part = {
         functionResponse: {
           name: msg.toolName || 'tool',
-          response: parsedResp,
+          response: responsePayload,
         },
       };
       if (prev && prev.role === 'user' && prev.parts.some((p) => p.functionResponse)) {
@@ -380,11 +529,16 @@ export function formatGeminiRequest(opts: {
       {
         functionDeclarations: opts.tools.map((t) => ({
           name: t.name,
-          description: t.description,
-          parameters: sanitizeGeminiSchema(t.parameters),
+          description: t.description.slice(0, 360),
+          parameters: sanitizeToolParameters(t.parameters, { strictGemini: true }),
         })),
       },
     ];
+    if (opts.toolChoice) {
+      const mode =
+        opts.toolChoice === 'required' ? 'ANY' : opts.toolChoice === 'none' ? 'NONE' : 'AUTO';
+      body.toolConfig = { functionCallingConfig: { mode } };
+    }
   }
 
   return body;
@@ -402,16 +556,15 @@ export function parseGeminiResponse(
 
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
-    if (typeof p?.text === 'string' && p.text.length > 0) {
+    if (typeof p?.text === 'string' && p.text.length > 0 && !p?.thought) {
       textParts.push(p.text);
     } else if (p?.functionCall?.name) {
+      const parsed = parseToolArgumentsSafe(p.functionCall.args);
       toolCalls.push({
         id: `gem_tc_${Date.now()}_${i}`,
         name: String(p.functionCall.name),
-        args:
-          p.functionCall.args && typeof p.functionCall.args === 'object'
-            ? p.functionCall.args
-            : {},
+        args: parsed.args,
+        ...(parsed.parseError ? { parseError: parsed.parseError } : {}),
       });
     }
   }
@@ -431,6 +584,7 @@ export function parseGeminiResponse(
       totalTokens: Number(raw?.usageMetadata?.totalTokenCount || inputTokens + outputTokens),
     },
     latencyMs,
+    rawGeminiParts: parts.length > 0 ? parts : undefined,
   };
 }
 
@@ -443,6 +597,7 @@ export function formatOpenAiRequest(opts: {
   systemPrompt: string;
   messages: NormalizedMessage[];
   tools?: NormalizedToolDef[];
+  toolChoice?: ToolChoiceMode;
   maxTokens?: number;
   temperature?: number;
 }) {
@@ -494,11 +649,12 @@ export function formatOpenAiRequest(opts: {
       type: 'function',
       function: {
         name: t.name,
-        description: t.description,
-        parameters: t.parameters,
+        description: t.description.slice(0, 360),
+        parameters: sanitizeToolParameters(t.parameters),
       },
     }));
-    body.tool_choice = 'auto';
+    body.tool_choice =
+      opts.toolChoice === 'required' ? 'required' : opts.toolChoice === 'none' ? 'none' : 'auto';
   }
 
   return body;
@@ -518,21 +674,12 @@ export function parseOpenAiResponse(
   const toolCalls: NormalizedToolCall[] = rawCalls
     .filter((tc) => tc?.function?.name)
     .map((tc, i) => {
-      let args: Record<string, any> = {};
-      if (typeof tc.function.arguments === 'string') {
-        try {
-          const parsed = JSON.parse(tc.function.arguments);
-          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) args = parsed;
-        } catch {
-          args = {};
-        }
-      } else if (tc.function.arguments && typeof tc.function.arguments === 'object') {
-        args = tc.function.arguments;
-      }
+      const parsed = parseToolArgumentsSafe(tc.function.arguments);
       return {
         id: String(tc.id || `oai_tc_${Date.now()}_${i}`),
         name: String(tc.function.name),
-        args,
+        args: parsed.args,
+        ...(parsed.parseError ? { parseError: parsed.parseError } : {}),
       };
     });
 
@@ -563,6 +710,7 @@ export function formatAnthropicRequest(opts: {
   systemPrompt: string;
   messages: NormalizedMessage[];
   tools?: NormalizedToolDef[];
+  toolChoice?: ToolChoiceMode;
   maxTokens?: number;
   temperature?: number;
 }) {
@@ -620,9 +768,16 @@ export function formatAnthropicRequest(opts: {
   if (opts.tools && opts.tools.length > 0) {
     body.tools = opts.tools.map((t) => ({
       name: t.name,
-      description: t.description,
-      input_schema: t.parameters,
+      description: t.description.slice(0, 360),
+      input_schema: sanitizeToolParameters(t.parameters),
     }));
+    if (opts.toolChoice === 'required') {
+      body.tool_choice = { type: 'any' };
+    } else if (opts.toolChoice === 'none') {
+      body.tool_choice = { type: 'none' };
+    } else if (opts.toolChoice === 'auto') {
+      body.tool_choice = { type: 'auto' };
+    }
   }
 
   return body;
@@ -642,10 +797,12 @@ export function parseAnthropicResponse(
     if (b?.type === 'text' && typeof b.text === 'string') {
       textParts.push(b.text);
     } else if (b?.type === 'tool_use' && b.name) {
+      const parsed = parseToolArgumentsSafe(b.input);
       toolCalls.push({
         id: String(b.id || `ant_tc_${Date.now()}_${i}`),
         name: String(b.name),
-        args: b.input && typeof b.input === 'object' ? b.input : {},
+        args: parsed.args,
+        ...(parsed.parseError ? { parseError: parsed.parseError } : {}),
       });
     }
   }
@@ -669,7 +826,7 @@ export function parseAnthropicResponse(
 }
 
 // =========================================================================
-// Single Provider Call & Automatic Failover Runner
+// Single Provider Call, Failover Runner & Connectivity Check
 // =========================================================================
 
 async function fetchWithTimeout(
@@ -705,12 +862,15 @@ async function callSingleProvider(
   const timeoutMs = Math.min(Math.max(opts.timeoutMs || DEFAULT_TIMEOUT_MS, 1000), 30_000);
   const startedAt = Date.now();
 
+  let parsedResp: NormalizedLLMResponse;
+
   if (candidate.provider === 'gemini') {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate.model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const body = formatGeminiRequest({
       systemPrompt: opts.systemPrompt,
       messages: opts.messages,
       tools: opts.tools,
+      toolChoice: opts.toolChoice,
       maxTokens: opts.maxTokens,
       temperature: opts.temperature,
     });
@@ -732,15 +892,14 @@ async function callSingleProvider(
       const msg = json?.error?.message || `Gemini HTTP ${res.status}`;
       throw new ProviderHttpError(msg, 'gemini', candidate.model, res.status);
     }
-    return parseGeminiResponse(json, candidate.model, Date.now() - startedAt);
-  }
-
-  if (candidate.provider === 'anthropic') {
+    parsedResp = parseGeminiResponse(json, candidate.model, Date.now() - startedAt);
+  } else if (candidate.provider === 'anthropic') {
     const body = formatAnthropicRequest({
       model: candidate.model,
       systemPrompt: opts.systemPrompt,
       messages: opts.messages,
       tools: opts.tools,
+      toolChoice: opts.toolChoice,
       maxTokens: opts.maxTokens,
       temperature: opts.temperature,
     });
@@ -763,49 +922,62 @@ async function callSingleProvider(
       const msg = json?.error?.message || `Anthropic HTTP ${res.status}`;
       throw new ProviderHttpError(msg, 'anthropic', candidate.model, res.status);
     }
-    return parseAnthropicResponse(json, candidate.model, Date.now() - startedAt);
+    parsedResp = parseAnthropicResponse(json, candidate.model, Date.now() - startedAt);
+  } else {
+    // OpenAI-compatible tier: openai | groq | openrouter
+    let endpoint = `${getOpenAiBaseUrl()}/chat/completions`;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    };
+
+    if (candidate.provider === 'groq') {
+      endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+    } else if (candidate.provider === 'openrouter') {
+      endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+      headers['HTTP-Referer'] = 'https://www.craftolearn.in';
+      headers['X-Title'] = 'CraftoLearn Admin Copilot';
+    }
+
+    const body = formatOpenAiRequest({
+      model: candidate.model,
+      systemPrompt: opts.systemPrompt,
+      messages: opts.messages,
+      tools: opts.tools,
+      toolChoice: opts.toolChoice,
+      maxTokens: opts.maxTokens,
+      temperature: opts.temperature,
+    });
+
+    const res = await fetchWithTimeout(
+      fetchImpl,
+      endpoint,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+      },
+      timeoutMs
+    );
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      const errCode = json?.error?.code ? `[${json.error.code}] ` : '';
+      const msg = `${errCode}${json?.error?.message || `${candidate.provider} HTTP ${res.status}`}`;
+      throw new ProviderHttpError(msg, candidate.provider, candidate.model, res.status);
+    }
+    parsedResp = parseOpenAiResponse(json, candidate.provider, candidate.model, Date.now() - startedAt);
   }
 
-  // OpenAI-compatible tier: openai | groq | openrouter
-  let endpoint = `${getOpenAiBaseUrl()}/chat/completions`;
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${apiKey}`,
-  };
-
-  if (candidate.provider === 'groq') {
-    endpoint = 'https://api.groq.com/openai/v1/chat/completions';
-  } else if (candidate.provider === 'openrouter') {
-    endpoint = 'https://openrouter.ai/api/v1/chat/completions';
-    headers['HTTP-Referer'] = 'https://www.craftolearn.in';
-    headers['X-Title'] = 'CraftoLearn Admin Copilot';
+  if (!parsedResp.text && parsedResp.toolCalls.length === 0) {
+    throw new ProviderHttpError(
+      `${candidate.provider}/${candidate.model} returned an empty response.`,
+      candidate.provider,
+      candidate.model,
+      502
+    );
   }
 
-  const body = formatOpenAiRequest({
-    model: candidate.model,
-    systemPrompt: opts.systemPrompt,
-    messages: opts.messages,
-    tools: opts.tools,
-    maxTokens: opts.maxTokens,
-    temperature: opts.temperature,
-  });
-
-  const res = await fetchWithTimeout(
-    fetchImpl,
-    endpoint,
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-    },
-    timeoutMs
-  );
-  const json = await res.json().catch(() => null);
-  if (!res.ok) {
-    const msg = json?.error?.message || `${candidate.provider} HTTP ${res.status}`;
-    throw new ProviderHttpError(msg, candidate.provider, candidate.model, res.status);
-  }
-  return parseOpenAiResponse(json, candidate.provider, candidate.model, Date.now() - startedAt);
+  return parsedResp;
 }
 
 export async function callLLMWithFailover(opts: CallLLMOptions): Promise<{
@@ -817,6 +989,7 @@ export async function callLLMWithFailover(opts: CallLLMOptions): Promise<{
     model: opts.model,
     complexity: opts.complexity,
     disableFallback: opts.disableFallback,
+    excludeProviders: opts.excludeProviders,
   });
 
   if (candidates.length === 0) {
@@ -856,7 +1029,6 @@ export async function callLLMWithFailover(opts: CallLLMOptions): Promise<{
       });
       lastError = err instanceof Error ? err : new Error(msg);
 
-      // On non-retryable client errors (e.g. 400 invalid model/payload), stop failover only if caller disabled fallback
       if (opts.disableFallback) {
         break;
       }
@@ -864,4 +1036,86 @@ export async function callLLMWithFailover(opts: CallLLMOptions): Promise<{
   }
 
   throw lastError || new Error('All configured AI providers failed.');
+}
+
+export async function testProviderConnectivity(params: {
+  provider?: ProviderSelection;
+  model?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<{
+  ok: boolean;
+  provider: ProviderId;
+  model: string;
+  latencyMs: number;
+  supportsTools: boolean;
+  error?: string;
+}> {
+  const registry = getProviderRegistry();
+  const targetProvider: ProviderId =
+    params.provider && params.provider !== 'auto'
+      ? params.provider
+      : registry.find((p) => p.configured)?.id || 'gemini';
+
+  const entry = registry.find((p) => p.id === targetProvider);
+  const targetModel =
+    params.model && params.model !== 'auto'
+      ? params.model.trim()
+      : entry?.defaultModel || 'gemini-2.5-flash';
+
+  if (!entry?.configured) {
+    return {
+      ok: false,
+      provider: targetProvider,
+      model: targetModel,
+      latencyMs: 0,
+      supportsTools: false,
+      error: `Set ${entry?.envVar || 'API key'} in Vercel environment variables.`,
+    };
+  }
+
+  const startedAt = Date.now();
+  try {
+    const pingTools: NormalizedToolDef[] = [
+      {
+        name: 'health_ping',
+        description: 'Acknowledge connectivity ping.',
+        parameters: {
+          type: 'object',
+          properties: { status: { type: 'string' } },
+          required: ['status'],
+        },
+      },
+    ];
+    const resp = await callSingleProvider(
+      { provider: targetProvider, model: targetModel },
+      {
+        provider: targetProvider,
+        model: targetModel,
+        systemPrompt: 'Call the health_ping tool with status="ok".',
+        messages: [{ role: 'user', content: 'Ping check.' }],
+        tools: pingTools,
+        toolChoice: 'required',
+        maxTokens: 96,
+        temperature: 0,
+        timeoutMs: 8000,
+        fetchImpl: params.fetchImpl,
+      }
+    );
+    return {
+      ok: true,
+      provider: targetProvider,
+      model: targetModel,
+      latencyMs: resp.latencyMs,
+      supportsTools: resp.toolCalls.length > 0,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      provider: targetProvider,
+      model: targetModel,
+      latencyMs: Date.now() - startedAt,
+      supportsTools: false,
+      error: String(err?.message || 'Connectivity test failed'),
+    };
+  }
 }

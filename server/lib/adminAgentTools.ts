@@ -34,6 +34,9 @@ export interface PendingActionProposal {
   actionToken: string;
   actionType:
     | 'update_product_pricing_stock'
+    | 'update_product_details'
+    | 'unlink_part_from_lab'
+    | 'bulk_update_stock_or_price'
     | 'sync_kits_to_labs'
     | 'toggle_coupon'
     | 'send_broadcast'
@@ -55,11 +58,49 @@ export interface QuickLinkPill {
   reason?: string;
 }
 
+export interface CatalogIssueItem {
+  index: number;
+  id: string;
+  productId: string;
+  name: string;
+  sku: string;
+  slug: string;
+  productType: 'kit' | 'part';
+  issueCode:
+    | 'MISSING_IMAGES'
+    | 'UUID_OR_BAD_SLUG'
+    | 'THIN_DESCRIPTION'
+    | 'PART_LINKED_TO_LAB'
+    | 'KIT_MISSING_LAB_SYNC'
+    | 'KIT_EMPTY_CURRICULUM'
+    | 'INVALID_MARGIN'
+    | 'LOW_OR_ZERO_STOCK'
+    | 'DRAFT_READY_CHECK';
+  severity: 'high' | 'medium' | 'low';
+  detail: string;
+  fixableAction: string | null;
+  fixPrompt: string;
+}
+
+export interface LastToolContext {
+  productRefs?: Array<{
+    index?: number;
+    id: string;
+    name: string;
+    sku?: string;
+    slug?: string;
+    productType?: string;
+  }>;
+  issueRefs?: CatalogIssueItem[];
+  updatedAt?: string;
+}
+
 export interface AgentToolContext {
   supabase: any;
   adminUser: { uid: string; email?: string; name?: string };
   actionSecret?: string;
   onInvalidateSeoCache?: () => void;
+  lastToolContext?: LastToolContext;
   createdDrafts: DraftArtifactCard[];
   pendingActions: PendingActionProposal[];
   quickLinks: QuickLinkPill[];
@@ -273,23 +314,63 @@ async function nextSequentialSku(supabase: any, prefix: 'CL-KIT' | 'CL-PRT'): Pr
   return `${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
 }
 
-async function safeSelectTable(supabase: any, table: string, selectCols = '*', limit = 500): Promise<any[]> {
+function isOptionalSchemaError(err: any): boolean {
+  if (isSupabaseMissingTableError(err)) return true;
+  const code = String(err?.code || '');
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    code === '42703' ||
+    code === 'PGRST204' ||
+    msg.includes('could not find') ||
+    (msg.includes('column') && msg.includes('does not exist'))
+  );
+}
+
+async function safeSelectTable(
+  supabase: any,
+  table: string,
+  selectCols = '*',
+  limit = 500,
+  optional = false
+): Promise<any[]> {
   try {
     const { data, error } = await supabase.from(table).select(selectCols).limit(limit);
     if (error) {
-      if (isSupabaseMissingTableError(error)) return [];
+      if (optional ? isOptionalSchemaError(error) : isSupabaseMissingTableError(error)) {
+        return [];
+      }
       throw error;
     }
     return Array.isArray(data) ? data : [];
   } catch (err: any) {
-    if (isSupabaseMissingTableError(err)) return [];
+    if (optional ? isOptionalSchemaError(err) : isSupabaseMissingTableError(err)) {
+      return [];
+    }
     throw err;
   }
 }
 
-async function findProductByIdOrSlug(supabase: any, idOrSlug: string): Promise<any | null> {
-  const needle = s(idOrSlug, 160);
+async function findProductByIdOrSlug(
+  supabase: any,
+  idOrSlug: string,
+  lastToolContext?: LastToolContext
+): Promise<any | null> {
+  let needle = s(idOrSlug, 160);
   if (!needle) return null;
+
+  // Resolve shorthand like "issue #1", "#1", "1" against recent audit issueRefs / productRefs
+  const issueMatch = needle.match(/^(?:issue\s*)?#?(\d+)$/i);
+  if (issueMatch && lastToolContext) {
+    const idx = Number.parseInt(issueMatch[1], 10);
+    const matchedIssue = lastToolContext.issueRefs?.find((it) => it.index === idx);
+    if (matchedIssue?.productId) {
+      needle = matchedIssue.productId;
+    } else {
+      const matchedRef = lastToolContext.productRefs?.find((it) => it.index === idx);
+      if (matchedRef?.id) needle = matchedRef.id;
+    }
+  }
+
   const { data: byId } = await supabase.from('products').select('*').eq('id', needle).maybeSingle();
   if (byId) return byId;
   const { data: bySlug } = await supabase.from('products').select('*').eq('slug', needle).maybeSingle();
@@ -303,7 +384,8 @@ async function findProductByIdOrSlug(supabase: any, idOrSlug: string): Promise<a
         String(r?.id || '').toLowerCase() === lower ||
         String(r?.slug || '').toLowerCase() === lower ||
         String(r?.data?.slug || '').toLowerCase() === lower ||
-        String(r?.data?.sku || '').toLowerCase() === lower
+        String(r?.data?.sku || '').toLowerCase() === lower ||
+        String(r?.name || r?.data?.name || '').toLowerCase() === lower
     ) || null
   );
 }
@@ -499,6 +581,44 @@ export const ADMIN_AGENT_TOOL_DEFS: NormalizedToolDef[] = [
     },
   },
   {
+    name: 'draft_complete_kit_bundle',
+    description:
+      'Tier 2 (Safe Draft): Atomically drafts a complete Project Kit (status="draft", product_type="kit") AND populates its Digital Lab curriculum (modules, ESP32 3.3V vs Arduino 5V wiring safety, starter code, testing steps, troubleshooting, viva Q&A) with needsBenchVerification=true.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Project kit title.' },
+        categoryName: { type: 'string' },
+        price: { type: 'number', description: 'Selling price in INR.' },
+        mrp: { type: 'number', description: 'MRP in INR.' },
+        stock: { type: 'number', description: 'Initial stock (default 10).' },
+        difficulty: { type: 'string', enum: ['Beginner', 'Intermediate', 'Advanced'] },
+        buildTime: { type: 'string' },
+        shortDescription: { type: 'string' },
+        description: { type: 'string' },
+        inTheBox: { type: 'array', items: { type: 'string' } },
+        specs: { type: 'object', description: 'Hardware specification key/value pairs.' },
+        idealFor: { type: 'array', items: { type: 'string' } },
+        faqs: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { question: { type: 'string' }, answer: { type: 'string' } },
+          },
+        },
+        tags: { type: 'array', items: { type: 'string' } },
+        modules: { type: 'array', items: { type: 'object' }, description: 'Digital Lab curriculum modules.' },
+        wiringNotes: { type: 'array', items: { type: 'string' } },
+        starterCode: { type: 'string' },
+        testingInstructions: { type: 'string' },
+        troubleshooting: { type: 'array', items: { type: 'object' } },
+        vivaQuestions: { type: 'array', items: { type: 'object' } },
+        safetyNotes: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['name', 'price', 'shortDescription', 'description'],
+    },
+  },
+  {
     name: 'draft_coupon',
     description: 'Tier 2 (Safe Draft): Saves a new coupon strictly as INACTIVE (active=false) for admin review.',
     parameters: {
@@ -546,6 +666,74 @@ export const ADMIN_AGENT_TOOL_DEFS: NormalizedToolDef[] = [
         status: { type: 'string', enum: ['published', 'draft', 'archived'] },
       },
       required: ['productIdOrSlug'],
+    },
+  },
+  {
+    name: 'propose_update_product_details',
+    description:
+      'Tier 3 (Confirm-Gated): Proposes updating product details (name, SEO slug, price, MRP, stock, status, shortDescription, description, specs, inTheBox, faqs, tags) with a Before -> After diff card.',
+    parameters: {
+      type: 'object',
+      properties: {
+        productIdOrSlug: { type: 'string', description: 'Product ID, SKU, slug, or issue # from catalog audit.' },
+        name: { type: 'string' },
+        slug: { type: 'string' },
+        price: { type: 'number' },
+        mrp: { type: 'number' },
+        stock: { type: 'number' },
+        status: { type: 'string', enum: ['published', 'draft', 'archived'] },
+        shortDescription: { type: 'string' },
+        description: { type: 'string' },
+        specs: { type: 'object' },
+        inTheBox: { type: 'array', items: { type: 'string' } },
+        faqs: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { question: { type: 'string' }, answer: { type: 'string' } },
+          },
+        },
+        tags: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['productIdOrSlug'],
+    },
+  },
+  {
+    name: 'propose_unlink_part_from_lab',
+    description:
+      'Tier 3 (Confirm-Gated): Proposes removing accidental Digital Lab links (linkedProjectSlug/projectSlug/projectId = null) from a misconfigured Spare Part.',
+    parameters: {
+      type: 'object',
+      properties: {
+        productIdOrSlug: { type: 'string', description: 'Spare part ID, SKU, slug, or issue #.' },
+      },
+      required: ['productIdOrSlug'],
+    },
+  },
+  {
+    name: 'propose_bulk_update_stock_or_price',
+    description:
+      'Tier 3 (Confirm-Gated): Proposes batch updating stock, price, MRP, or status for up to 15 products with one Confirm & Apply card.',
+    parameters: {
+      type: 'object',
+      properties: {
+        updates: {
+          type: 'array',
+          description: 'Up to 15 product updates.',
+          items: {
+            type: 'object',
+            properties: {
+              productIdOrSlug: { type: 'string' },
+              price: { type: 'number' },
+              mrp: { type: 'number' },
+              stock: { type: 'number' },
+              status: { type: 'string', enum: ['published', 'draft', 'archived'] },
+            },
+            required: ['productIdOrSlug'],
+          },
+        },
+      },
+      required: ['updates'],
     },
   },
   {
@@ -638,9 +826,13 @@ export const TOOL_TIER_MAP: Record<string, ToolTier> = {
   draft_spare_part: 2,
   bulk_draft_spare_parts: 2,
   draft_lab_curriculum: 2,
+  draft_complete_kit_bundle: 2,
   draft_coupon: 2,
   draft_faq_or_announcement: 2,
   propose_update_product_pricing_stock: 3,
+  propose_update_product_details: 3,
+  propose_unlink_part_from_lab: 3,
+  propose_bulk_update_stock_or_price: 3,
   propose_sync_kits_to_labs: 3,
   propose_toggle_coupon: 3,
   propose_send_broadcast: 3,
@@ -803,11 +995,11 @@ export async function executeAdminAgentTool(
 
     if (toolName === 'get_pending_ops_queue') {
       const [upiManual, unmatchedCredits, orders, products, feedback] = await Promise.all([
-        safeSelectTable(supabase, 'upi_sessions', '*', 200),
-        safeSelectTable(supabase, 'unmatched_upi_credits', '*', 200),
+        safeSelectTable(supabase, 'upi_sessions', '*', 200, true),
+        safeSelectTable(supabase, 'unmatched_upi_credits', '*', 200, true),
         safeSelectTable(supabase, 'orders', '*', 300),
         safeSelectTable(supabase, 'products', '*', 500),
-        safeSelectTable(supabase, 'feedback', '*', 200),
+        safeSelectTable(supabase, 'feedback', '*', 200, true),
       ]);
 
       const pendingUtrs = upiManual.filter((sRow) => sRow?.status === 'manual_review');
@@ -914,40 +1106,145 @@ export async function executeAdminAgentTool(
       const partsWithLinkedSlug: any[] = [];
       const invalidMargins: any[] = [];
       const missingContent: any[] = [];
+      const lowOrZeroStock: any[] = [];
       const drafts: any[] = [];
+      const issues: CatalogIssueItem[] = [];
+
+      let totalKits = 0;
+      let totalParts = 0;
+
+      const pushIssue = (entry: Omit<CatalogIssueItem, 'index'>) => {
+        issues.push({ index: issues.length + 1, ...entry });
+      };
 
       for (const row of products) {
         const doc = rowToDocument(row);
         const type = resolveEffectiveProductType({ ...doc, product_type: row.product_type });
-        const ref = { id: row.id, name: doc.name || row.name, sku: doc.sku || '', slug: doc.slug || '', type };
+        if (type === 'kit') totalKits += 1;
+        else totalParts += 1;
 
-        if (doc.status === 'draft') drafts.push(ref);
+        const name = String(doc.name || row.name || row.id || 'Untitled Item');
+        const sku = String(doc.sku || '');
+        const slug = String(doc.slug || row.slug || '');
+        const stock = Number(row.stock ?? doc.stock ?? 0);
+        const status = String(row.status || doc.status || 'draft');
+        const ref = { id: row.id, name, sku, slug, type, stock, status };
+
+        if (status === 'draft') drafts.push(ref);
 
         const images: string[] = Array.isArray(doc.images)
           ? doc.images.filter(Boolean)
           : doc.thumbnail
             ? [doc.thumbnail]
             : [];
-        if (images.length === 0) missingImages.push(ref);
+        if (images.length === 0) {
+          missingImages.push(ref);
+          pushIssue({
+            id: `${row.id}:MISSING_IMAGES`,
+            productId: String(row.id),
+            name,
+            sku,
+            slug,
+            productType: type,
+            issueCode: 'MISSING_IMAGES',
+            severity: status === 'published' ? 'high' : 'medium',
+            detail: '0 product photos attached — upload real daylight WebP photos via catalog-media.',
+            fixableAction: null,
+            fixPrompt: `Give me the catalog-media photo checklist and alt-text suggestions for "${name}" (ID: ${row.id}, SKU: ${sku || 'N/A'}).`,
+          });
+        }
 
-        if (!doc.slug || isUuidString(doc.slug)) uuidSlugs.push(ref);
+        if (!slug || isUuidString(slug)) {
+          uuidSlugs.push(ref);
+          const suggestedSlug = slugifyTitle(name);
+          pushIssue({
+            id: `${row.id}:UUID_OR_BAD_SLUG`,
+            productId: String(row.id),
+            name,
+            sku,
+            slug,
+            productType: type,
+            issueCode: 'UUID_OR_BAD_SLUG',
+            severity: 'high',
+            detail: `Slug "${slug || '(empty)'}" is missing or a UUID. Recommended: "${suggestedSlug}".`,
+            fixableAction: 'propose_update_product_details',
+            fixPrompt: `Use propose_update_product_details to update the SEO slug of "${name}" (ID: ${row.id}) to "${suggestedSlug}".`,
+          });
+        }
 
         const price = posNum(row.price ?? doc.price, 0);
         const mrp = posNum(doc.compareAtPrice ?? doc.mrp, 0);
         if (mrp > 0 && price > mrp) {
           invalidMargins.push({ ...ref, price, mrp, issue: 'price > mrp' });
+          pushIssue({
+            id: `${row.id}:INVALID_MARGIN`,
+            productId: String(row.id),
+            name,
+            sku,
+            slug,
+            productType: type,
+            issueCode: 'INVALID_MARGIN',
+            severity: 'high',
+            detail: `Selling price ₹${price} exceeds MRP ₹${mrp}.`,
+            fixableAction: 'propose_update_product_details',
+            fixPrompt: `Propose fixing the MRP of "${name}" (ID: ${row.id}) so MRP is higher than selling price ₹${price}.`,
+          });
         } else if (mrp === 0) {
           invalidMargins.push({ ...ref, price, mrp, issue: 'missing mrp' });
+          const suggestedMrp = price > 0 ? Math.round(price * 1.25) : 0;
+          pushIssue({
+            id: `${row.id}:INVALID_MARGIN`,
+            productId: String(row.id),
+            name,
+            sku,
+            slug,
+            productType: type,
+            issueCode: 'INVALID_MARGIN',
+            severity: 'low',
+            detail: `Missing MRP (compare-at price). Selling price is ₹${price}.`,
+            fixableAction: 'propose_update_product_details',
+            fixPrompt: `Use propose_update_product_details on "${name}" (ID: ${row.id}) to set MRP to ₹${suggestedMrp || price + 150}.`,
+          });
         }
 
         const descLen = String(doc.description || '').trim().length;
         const specsCount = Array.isArray(doc.specs) ? doc.specs.length : 0;
         if (descLen < 60 || specsCount === 0) {
           missingContent.push({ ...ref, descLen, specsCount });
+          pushIssue({
+            id: `${row.id}:THIN_DESCRIPTION`,
+            productId: String(row.id),
+            name,
+            sku,
+            slug,
+            productType: type,
+            issueCode: 'THIN_DESCRIPTION',
+            severity: 'medium',
+            detail: `Thin SEO copy (${descLen} chars description, ${specsCount} hardware specs).`,
+            fixableAction: 'propose_update_product_details',
+            fixPrompt: `Use propose_update_product_details to enrich shortDescription, description, specs, FAQs, and tags for "${name}" (ID: ${row.id}, SKU: ${sku || 'N/A'}).`,
+          });
+        }
+
+        if (stock <= 3) {
+          lowOrZeroStock.push({ ...ref, stock });
+          pushIssue({
+            id: `${row.id}:LOW_OR_ZERO_STOCK`,
+            productId: String(row.id),
+            name,
+            sku,
+            slug,
+            productType: type,
+            issueCode: 'LOW_OR_ZERO_STOCK',
+            severity: stock === 0 ? 'high' : 'medium',
+            detail: stock === 0 ? 'Out of stock (0 units).' : `Low stock (${stock} units remaining).`,
+            fixableAction: 'propose_update_product_details',
+            fixPrompt: `Use propose_update_product_details to restock "${name}" (ID: ${row.id}) from ${stock} to 15 units.`,
+          });
         }
 
         if (type === 'kit') {
-          const slugKey = String(doc.linkedProjectSlug || doc.projectSlug || doc.slug || '').toLowerCase();
+          const slugKey = String(doc.linkedProjectSlug || doc.projectSlug || slug || '').toLowerCase();
           const proj =
             (doc.projectId ? projById.get(String(doc.projectId)) : undefined) ||
             projByProductId.get(String(row.id)) ||
@@ -955,10 +1252,36 @@ export async function executeAdminAgentTool(
 
           if (!proj) {
             unsyncedKits.push(ref);
+            pushIssue({
+              id: `${row.id}:KIT_MISSING_LAB_SYNC`,
+              productId: String(row.id),
+              name,
+              sku,
+              slug,
+              productType: 'kit',
+              issueCode: 'KIT_MISSING_LAB_SYNC',
+              severity: 'high',
+              detail: 'Project Kit is missing a synced Digital Lab entry in public.projects.',
+              fixableAction: 'propose_sync_kits_to_labs',
+              fixPrompt: `Propose syncing all Project Kits to Digital Labs using propose_sync_kits_to_labs.`,
+            });
           } else {
             const mods = Array.isArray(proj?.data?.modules) ? proj.data.modules : [];
             if (mods.length === 0) {
               emptyLabKits.push({ ...ref, projectId: proj.id });
+              pushIssue({
+                id: `${row.id}:KIT_EMPTY_CURRICULUM`,
+                productId: String(row.id),
+                name,
+                sku,
+                slug,
+                productType: 'kit',
+                issueCode: 'KIT_EMPTY_CURRICULUM',
+                severity: 'medium',
+                detail: 'Synced Digital Lab has 0 curriculum modules.',
+                fixableAction: 'draft_lab_curriculum',
+                fixPrompt: `Use draft_lab_curriculum to draft step-by-step modules, wiring notes, and starter code for "${name}" (ID: ${row.id}).`,
+              });
             }
           }
         } else if (doc.linkedProjectSlug || doc.projectSlug || doc.projectId) {
@@ -966,24 +1289,74 @@ export async function executeAdminAgentTool(
             ...ref,
             linkedProjectSlug: doc.linkedProjectSlug || doc.projectSlug,
           });
+          pushIssue({
+            id: `${row.id}:PART_LINKED_TO_LAB`,
+            productId: String(row.id),
+            name,
+            sku,
+            slug,
+            productType: 'part',
+            issueCode: 'PART_LINKED_TO_LAB',
+            severity: 'high',
+            detail: `Spare Part accidentally linked to lab "${doc.linkedProjectSlug || doc.projectSlug || doc.projectId}".`,
+            fixableAction: 'propose_unlink_part_from_lab',
+            fixPrompt: `Use propose_unlink_part_from_lab to clear the Digital Lab link on Spare Part "${name}" (ID: ${row.id}).`,
+          });
+        }
+
+        if (status === 'draft') {
+          pushIssue({
+            id: `${row.id}:DRAFT_READY_CHECK`,
+            productId: String(row.id),
+            name,
+            sku,
+            slug,
+            productType: type,
+            issueCode: 'DRAFT_READY_CHECK',
+            severity: 'low',
+            detail: `Item is currently in DRAFT (${images.length} photo(s), stock ${stock}).`,
+            fixableAction: null,
+            fixPrompt: `Check readiness of draft "${name}" (ID: ${row.id}) and suggest what is needed before publishing.`,
+          });
         }
       }
 
-      const totalIssues =
-        missingImages.length +
-        uuidSlugs.length +
-        unsyncedKits.length +
-        emptyLabKits.length +
-        partsWithLinkedSlug.length +
-        invalidMargins.length +
-        missingContent.length;
+      const catalogSummaryItems = products.slice(0, 50).map((row) => {
+        const doc = rowToDocument(row);
+        const type = resolveEffectiveProductType({ ...doc, product_type: row.product_type });
+        return {
+          id: String(row.id),
+          name: String(doc.name || row.name || ''),
+          sku: String(doc.sku || ''),
+          slug: String(doc.slug || row.slug || ''),
+          productType: type,
+          status: String(row.status || doc.status || 'draft'),
+          price: posNum(row.price ?? doc.price, 0),
+          mrp: posNum(doc.compareAtPrice ?? doc.mrp, 0) || null,
+          stock: Number(row.stock ?? doc.stock ?? 0),
+        };
+      });
+
+      const actionableCount = issues.filter((i) => i.issueCode !== 'DRAFT_READY_CHECK').length;
 
       return {
         tier: 1,
         ok: true,
-        summary: `Audited ${products.length} products & ${projects.length} projects: ${totalIssues} issues (${unsyncedKits.length} unsynced kits, ${emptyLabKits.length} empty labs, ${missingImages.length} missing photos, ${uuidSlugs.length} UUID slugs).`,
+        summary: `Audited ${products.length} products (${totalKits} kits, ${totalParts} parts) & ${projects.length} projects: ${actionableCount} issue(s) found.`,
         data: {
-          totals: { products: products.length, projects: projects.length, drafts: drafts.length },
+          totalProducts: products.length,
+          totalKits,
+          totalParts,
+          totalProjects: projects.length,
+          totals: {
+            products: products.length,
+            kits: totalKits,
+            parts: totalParts,
+            projects: projects.length,
+            drafts: drafts.length,
+          },
+          issues,
+          catalogItems: catalogSummaryItems,
           missingImages,
           uuidSlugs,
           unsyncedKits,
@@ -991,6 +1364,7 @@ export async function executeAdminAgentTool(
           partsWithLinkedSlug,
           invalidMargins,
           missingContent,
+          lowOrZeroStock,
           drafts,
         },
       };
@@ -1111,13 +1485,17 @@ export async function executeAdminAgentTool(
 
     if (toolName === 'analyze_feedback_and_reviews') {
       const limit = Math.min(150, Math.max(1, nonNegInt(args.limit, 50, 150)));
-      const rows = await safeSelectTable(supabase, 'feedback', '*', limit);
+      const [feedbackRows, reviewRows] = await Promise.all([
+        safeSelectTable(supabase, 'feedback', '*', limit, true),
+        safeSelectTable(supabase, 'product_reviews', '*', limit, true),
+      ]);
+      const combined = [...feedbackRows, ...reviewRows];
       let ratingSum = 0;
       let ratingCount = 0;
       let repliedCount = 0;
       let lowRatingCount = 0;
 
-      const items = rows.map((r) => {
+      const items = combined.map((r) => {
         const d = r?.data || {};
         const rating = Number(r?.rating ?? d.rating);
         if (Number.isFinite(rating) && rating > 0) {
@@ -1125,14 +1503,14 @@ export async function executeAdminAgentTool(
           ratingCount += 1;
           if (rating <= 3) lowRatingCount += 1;
         }
-        if (d.adminReply) repliedCount += 1;
+        if (d.adminReply || r?.admin_reply) repliedCount += 1;
         return {
           id: r.id,
-          name: d.name || 'Customer',
+          name: r?.customer_name || d.name || 'Customer',
           rating: Number.isFinite(rating) ? rating : null,
-          comment: s(d.comment || d.message || d.feedback, 300),
-          productTitle: d.productTitle || d.projectTitle || null,
-          hasReply: Boolean(d.adminReply),
+          comment: s(r?.comment || d.comment || d.message || d.feedback, 300),
+          productTitle: d.productTitle || d.projectTitle || r?.product_id || null,
+          hasReply: Boolean(d.adminReply || r?.admin_reply),
           isApproved: r.is_approved !== false,
           createdAt: r.created_at || d.createdAt || '',
         };
@@ -1155,11 +1533,11 @@ export async function executeAdminAgentTool(
 
     if (toolName === 'list_storefront_and_marketing') {
       const [coupons, banners, announcements, faqs, notifications] = await Promise.all([
-        safeSelectTable(supabase, 'coupons', '*', 100),
-        safeSelectTable(supabase, 'hero_banners', '*', 50),
-        safeSelectTable(supabase, 'announcements', '*', 50),
-        safeSelectTable(supabase, 'faqs', '*', 100),
-        safeSelectTable(supabase, 'user_notifications', 'id,type,title,body,action_url,created_at', 20),
+        safeSelectTable(supabase, 'coupons', '*', 100, true),
+        safeSelectTable(supabase, 'hero_banners', '*', 50, true),
+        safeSelectTable(supabase, 'announcements', '*', 50, true),
+        safeSelectTable(supabase, 'faqs', '*', 100, true),
+        safeSelectTable(supabase, 'user_notifications', 'id,type,title,body,action_url,created_at', 20, true),
       ]);
 
       return {
@@ -1367,7 +1745,7 @@ export async function executeAdminAgentTool(
     }
 
     if (toolName === 'draft_lab_curriculum') {
-      const target = await findProductByIdOrSlug(supabase, args.productIdOrSlug);
+      const target = await findProductByIdOrSlug(supabase, args.productIdOrSlug, ctx.lastToolContext);
       if (!target) {
         return { tier: 2, ok: false, summary: `Product "${args.productIdOrSlug}" not found.`, data: { error: 'Not found' } };
       }
@@ -1452,6 +1830,183 @@ export async function executeAdminAgentTool(
         tier: 2,
         ok: true,
         summary: `Saved ${newModules.length} draft Digital Lab module(s) for "${target.name}" with needsBenchVerification=true.`,
+        data: { draft: card },
+      };
+    }
+
+    if (toolName === 'draft_complete_kit_bundle') {
+      const name = s(args.name, 160);
+      if (!name) {
+        return { tier: 2, ok: false, summary: 'Kit name is required.', data: { error: 'Kit name is required.' } };
+      }
+
+      const price = posNum(args.price, 0, 500_000);
+      const mrp = args.mrp !== undefined ? posNum(args.mrp, price, 500_000) : Math.round(price * 1.25);
+      const stock = nonNegInt(args.stock, 10, 10_000);
+      const slug = await ensureUniqueProductSlug(supabase, name);
+      const sku = await nextSequentialSku(supabase, 'CL-KIT');
+      const productId = crypto.randomUUID();
+      const nowIso = new Date().toISOString();
+      const inTheBox = sanitizeStringArray(args.inTheBox, 40, 200);
+      const specs = sanitizeSpecs(args.specs);
+      const idealFor = sanitizeStringArray(args.idealFor, 10, 120);
+      const faqs = sanitizeFaqs(args.faqs);
+      const tags = sanitizeStringArray(args.tags, 15, 60);
+
+      const docData: Record<string, any> = {
+        id: productId,
+        name,
+        slug,
+        sku,
+        categoryName: s(args.categoryName, 80) || 'Project Kits',
+        category: s(args.categoryName, 80) || 'Project Kits',
+        price,
+        compareAtPrice: mrp,
+        mrp,
+        stock,
+        difficulty: ['Beginner', 'Intermediate', 'Advanced'].includes(String(args.difficulty))
+          ? args.difficulty
+          : 'Beginner',
+        estimatedBuildTime: s(args.buildTime, 60) || '2 - 3 Hours',
+        shortDescription: s(args.shortDescription, 320),
+        description: s(args.description, 4000),
+        includedItems: inTheBox,
+        specs,
+        idealFor,
+        faqs,
+        tags,
+        images: [],
+        thumbnail: '',
+        status: 'draft',
+        productType: 'kit',
+        product_type: 'kit',
+        linkedProjectSlug: slug,
+        projectSlug: slug,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      const cols = STORE_POLICIES.products.toColumns!(productId, docData);
+      const { data: inserted, error } = await supabase
+        .from('products')
+        .insert({ id: productId, ...cols })
+        .select('*')
+        .single();
+      if (error) throw error;
+
+      const syncRes = await syncProductKitToProject(supabase, inserted);
+      const projectId = syncRes?.projectId || null;
+
+      const rawModules = Array.isArray(args.modules) ? args.modules : [];
+      const labModules = (
+        rawModules.length > 0
+          ? rawModules.slice(0, 20)
+          : [
+              {
+                title: '1. Components & Pinout Safety',
+                description: 'Verify logic voltage levels and inspect included components.',
+                content: 'Check microcontroller logic voltage (ESP32 3.3V vs Arduino Uno/Nano 5V) before powering.',
+                type: 'guide',
+              },
+              {
+                title: '2. Wiring & Breadboard Assembly',
+                description: 'Connect sensors and actuators step-by-step.',
+                content: 'Wire VCC, GND, and signal pins cleanly with power disconnected.',
+                type: 'wiring',
+              },
+              {
+                title: '3. Firmware Upload & Bench Test',
+                description: 'Flash starter code and verify readings over Serial Monitor.',
+                content: 'Select board/COM port, upload firmware, and test threshold behavior.',
+                type: 'code',
+              },
+            ]
+      ).map((m: any, i: number) => ({
+        id: s(m?.id, 60) || makeShortId('mod'),
+        title: s(m?.title, 180) || `Module ${i + 1}`,
+        description: s(m?.description, 600),
+        content: s(m?.content, 5000),
+        type: s(m?.type, 40) || 'guide',
+        order: Number.isFinite(Number(m?.order)) ? Number(m.order) : i + 1,
+        published: false,
+        needsBenchVerification: true,
+      }));
+
+      const rawWiring = sanitizeStringArray(args.wiringNotes, 40, 300);
+      const hasVoltageSafety = rawWiring.some((line) => /3\.3v|5v/i.test(line));
+      const wiringNotes = hasVoltageSafety
+        ? rawWiring
+        : [
+            ...rawWiring,
+            'Verify microcontroller logic voltage (ESP32 uses 3.3V logic vs Arduino Uno/Nano 5V logic) — never feed 5V signals directly into ESP32 GPIOs.',
+          ];
+
+      const rawSafety = sanitizeStringArray(args.safetyNotes, 20, 300);
+      const safetyNotes =
+        rawSafety.length > 0
+          ? rawSafety
+          : ['Always disconnect USB/battery power before changing breadboard jumper wires.'];
+
+      if (projectId) {
+        const { data: projRow } = await supabase
+          .from('projects')
+          .select('*')
+          .eq('id', projectId)
+          .maybeSingle();
+        if (projRow) {
+          const mergedData = {
+            ...(projRow.data || {}),
+            published: false,
+            status: 'draft',
+            modules: labModules,
+            wiringNotes,
+            code: s(args.starterCode, 12_000) || (projRow.data?.code || ''),
+            testingInstructions: s(args.testingInstructions, 3000) || (projRow.data?.testingInstructions || ''),
+            troubleshooting: Array.isArray(args.troubleshooting) ? args.troubleshooting.slice(0, 20) : [],
+            vivaQuestions: Array.isArray(args.vivaQuestions) ? args.vivaQuestions.slice(0, 25) : [],
+            safetyNotes,
+            needsBenchVerification: true,
+            updatedAt: nowIso,
+          };
+          const { error: updProjErr } = await supabase
+            .from('projects')
+            .update({ data: mergedData })
+            .eq('id', projectId);
+          if (updProjErr) throw updProjErr;
+        }
+      }
+
+      ctx.onInvalidateSeoCache?.();
+
+      const warnings = [
+        'Draft has 0 photos — upload a real daylight kit photo via catalog-media before publishing.',
+        'needsBenchVerification: Always bench-test wiring pinouts, ESP32 3.3V vs Arduino 5V logic, and starter code before publishing.',
+      ];
+
+      const card: DraftArtifactCard = {
+        entityType: 'kit',
+        id: productId,
+        slug,
+        title: `${name} (+ ${labModules.length} Lab Modules)`,
+        sku,
+        price,
+        mrp,
+        status: 'draft',
+        editorTab: 'projects',
+        entityId: projectId || productId,
+        warnings,
+        meta: {
+          projectId,
+          moduleCount: labModules.length,
+          needsBenchVerification: true,
+        },
+      };
+      ctx.createdDrafts.push(card);
+
+      return {
+        tier: 2,
+        ok: true,
+        summary: `Drafted complete Project Kit "${name}" (${sku}, ₹${price}, status=draft) + synced Digital Lab with ${labModules.length} modules (needsBenchVerification=true).`,
         data: { draft: card },
       };
     }
@@ -1559,7 +2114,7 @@ export async function executeAdminAgentTool(
     // TIER 3: CONFIRM-GATED LIVE MUTATIONS (PROPOSE ONLY!)
     // -------------------------------------------------------------------
     if (toolName === 'propose_update_product_pricing_stock') {
-      const target = await findProductByIdOrSlug(supabase, args.productIdOrSlug);
+      const target = await findProductByIdOrSlug(supabase, args.productIdOrSlug, ctx.lastToolContext);
       if (!target) {
         return { tier: 3, ok: false, summary: `Product "${args.productIdOrSlug}" not found.`, data: { error: 'Not found' } };
       }
@@ -1614,6 +2169,283 @@ export async function executeAdminAgentTool(
         tier: 3,
         ok: true,
         summary: `Proposal created for "${doc.name || target.name}". Waiting for admin Confirm click.`,
+        data: { awaitingConfirmation: true, proposal },
+      };
+    }
+
+    if (toolName === 'propose_update_product_details') {
+      const target = await findProductByIdOrSlug(supabase, args.productIdOrSlug, ctx.lastToolContext);
+      if (!target) {
+        return { tier: 3, ok: false, summary: `Product "${args.productIdOrSlug}" not found.`, data: { error: 'Not found' } };
+      }
+      const doc = rowToDocument(target);
+      const type = resolveEffectiveProductType({ ...doc, product_type: target.product_type });
+      const before: Record<string, any> = {};
+      const after: Record<string, any> = {};
+      const patch: Record<string, any> = {};
+
+      if (typeof args.name === 'string' && s(args.name, 160)) {
+        before.name = doc.name || target.name || '';
+        after.name = s(args.name, 160);
+        patch.name = after.name;
+      }
+      if (typeof args.slug === 'string' && s(args.slug, 160)) {
+        const nextSlug = slugifyTitle(s(args.slug, 160));
+        if (nextSlug) {
+          before.slug = doc.slug || target.slug || '';
+          after.slug = nextSlug;
+          patch.slug = nextSlug;
+          if (type === 'kit') {
+            patch.linkedProjectSlug = nextSlug;
+            patch.projectSlug = nextSlug;
+          }
+        }
+      }
+      if (args.price !== undefined) {
+        before.price = Number(target.price ?? doc.price ?? 0);
+        after.price = posNum(args.price, before.price, 500_000);
+        patch.price = after.price;
+      }
+      if (args.mrp !== undefined) {
+        before.mrp = Number(doc.compareAtPrice ?? doc.mrp ?? 0) || null;
+        after.mrp = posNum(args.mrp, before.mrp || 0, 500_000);
+        patch.mrp = after.mrp;
+        patch.compareAtPrice = after.mrp;
+      }
+      if (args.stock !== undefined) {
+        before.stock = Number(target.stock ?? doc.stock ?? 0);
+        after.stock = nonNegInt(args.stock, before.stock, 100_000);
+        patch.stock = after.stock;
+      }
+      if (args.status && ['published', 'draft', 'archived'].includes(String(args.status))) {
+        before.status = String(target.status || doc.status || 'draft');
+        after.status = String(args.status);
+        patch.status = after.status;
+      }
+      if (typeof args.shortDescription === 'string') {
+        before.shortDescription = s(doc.shortDescription, 140);
+        after.shortDescription = s(args.shortDescription, 320);
+        patch.shortDescription = after.shortDescription;
+      }
+      if (typeof args.description === 'string') {
+        before.description = s(doc.description, 120);
+        after.description = s(args.description, 4000);
+        patch.description = after.description;
+      }
+      if (args.specs !== undefined) {
+        const cleanSpecs = sanitizeSpecs(args.specs);
+        before.specsCount = Array.isArray(doc.specs) ? doc.specs.length : 0;
+        after.specsCount = cleanSpecs.length;
+        patch.specs = cleanSpecs;
+      }
+      if (Array.isArray(args.inTheBox)) {
+        const cleanBox = sanitizeStringArray(args.inTheBox, 40, 200);
+        before.inTheBoxCount = Array.isArray(doc.includedItems) ? doc.includedItems.length : 0;
+        after.inTheBoxCount = cleanBox.length;
+        patch.includedItems = cleanBox;
+      }
+      if (Array.isArray(args.faqs)) {
+        const cleanFaqs = sanitizeFaqs(args.faqs);
+        before.faqsCount = Array.isArray(doc.faqs) ? doc.faqs.length : 0;
+        after.faqsCount = cleanFaqs.length;
+        patch.faqs = cleanFaqs;
+      }
+      if (Array.isArray(args.tags)) {
+        const cleanTags = sanitizeStringArray(args.tags, 15, 60);
+        before.tags = Array.isArray(doc.tags) ? doc.tags : [];
+        after.tags = cleanTags;
+        patch.tags = cleanTags;
+      }
+
+      if (Object.keys(patch).length === 0) {
+        return { tier: 3, ok: false, summary: 'No editable fields provided in proposal.', data: { error: 'No fields' } };
+      }
+
+      const images = Array.isArray(doc.images) ? doc.images.filter(Boolean) : doc.thumbnail ? [doc.thumbnail] : [];
+      const warnings: string[] = [];
+      if (patch.status === 'published' && images.length === 0) {
+        warnings.push('Warning: This item has 0 photos! Upload a daylight image via catalog-media before publishing.');
+      }
+      const nextPrice = patch.price ?? Number(target.price ?? doc.price ?? 0);
+      const nextMrp = patch.mrp ?? Number(doc.compareAtPrice ?? doc.mrp ?? 0);
+      if (nextMrp > 0 && nextPrice > nextMrp) {
+        warnings.push('Warning: Selling price is higher than MRP.');
+      }
+
+      const { token, expiresAt } = signAdminActionToken(
+        {
+          adminUserId: ctx.adminUser.uid,
+          actionType: 'update_product_details',
+          payload: { productId: target.id, patch },
+        },
+        ctx.actionSecret
+      );
+
+      const proposal: PendingActionProposal = {
+        actionToken: token,
+        actionType: 'update_product_details',
+        title: `Edit Details: "${doc.name || target.name}"`,
+        summary: `Proposes updating ${Object.keys(after).join(', ')} on ${doc.sku || target.id}.`,
+        before,
+        after,
+        warnings,
+        expiresAt,
+        targetAdminTab: type === 'kit' ? 'projects' : 'products',
+      };
+      ctx.pendingActions.push(proposal);
+
+      return {
+        tier: 3,
+        ok: true,
+        summary: `Prepared detail update proposal for "${doc.name || target.name}" (${Object.keys(after).join(', ')}).`,
+        data: { awaitingConfirmation: true, proposal },
+      };
+    }
+
+    if (toolName === 'propose_unlink_part_from_lab') {
+      const target = await findProductByIdOrSlug(supabase, args.productIdOrSlug, ctx.lastToolContext);
+      if (!target) {
+        return { tier: 3, ok: false, summary: `Product "${args.productIdOrSlug}" not found.`, data: { error: 'Not found' } };
+      }
+      const doc = rowToDocument(target);
+      const type = resolveEffectiveProductType({ ...doc, product_type: target.product_type });
+      if (type === 'kit') {
+        return {
+          tier: 3,
+          ok: false,
+          summary: `Blocked: "${doc.name || target.name}" is a Project Kit (product_type='kit') and must keep its Digital Lab link.`,
+          data: { error: 'Cannot unlink a Project Kit from its Digital Lab.' },
+        };
+      }
+
+      const before = {
+        linkedProjectSlug: doc.linkedProjectSlug || null,
+        projectSlug: doc.projectSlug || null,
+        projectId: doc.projectId || null,
+      };
+      const after = {
+        linkedProjectSlug: null,
+        projectSlug: null,
+        projectId: null,
+      };
+
+      const { token, expiresAt } = signAdminActionToken(
+        {
+          adminUserId: ctx.adminUser.uid,
+          actionType: 'unlink_part_from_lab',
+          payload: { productId: target.id },
+        },
+        ctx.actionSecret
+      );
+
+      const proposal: PendingActionProposal = {
+        actionToken: token,
+        actionType: 'unlink_part_from_lab',
+        title: `Unlink Spare Part "${doc.name || target.name}" from Digital Lab`,
+        summary: 'Clears linkedProjectSlug, projectSlug, and projectId so this spare part never unlocks Digital Labs.',
+        before,
+        after,
+        warnings: [],
+        expiresAt,
+        targetAdminTab: 'products',
+      };
+      ctx.pendingActions.push(proposal);
+
+      return {
+        tier: 3,
+        ok: true,
+        summary: `Prepared unlink proposal for Spare Part "${doc.name || target.name}".`,
+        data: { awaitingConfirmation: true, proposal },
+      };
+    }
+
+    if (toolName === 'propose_bulk_update_stock_or_price') {
+      const rawUpdates = Array.isArray(args.updates) ? args.updates.slice(0, 15) : [];
+      if (rawUpdates.length === 0) {
+        return { tier: 3, ok: false, summary: 'No product updates provided.', data: { error: 'updates array required' } };
+      }
+
+      const resolvedUpdates: Array<{
+        productId: string;
+        label: string;
+        price?: number;
+        mrp?: number;
+        stock?: number;
+        status?: string;
+      }> = [];
+      const before: Record<string, string> = {};
+      const after: Record<string, string> = {};
+      const warnings: string[] = [];
+
+      for (const item of rawUpdates) {
+        const target = await findProductByIdOrSlug(supabase, item?.productIdOrSlug, ctx.lastToolContext);
+        if (!target) continue;
+        const doc = rowToDocument(target);
+        const label = doc.sku ? `${doc.sku} (${s(doc.name || target.name, 28)})` : s(doc.name || target.name, 36);
+        const prevPrice = Number(target.price ?? doc.price ?? 0);
+        const prevMrp = Number(doc.compareAtPrice ?? doc.mrp ?? 0) || null;
+        const prevStock = Number(target.stock ?? doc.stock ?? 0);
+        const prevStatus = String(target.status || doc.status || 'draft');
+
+        const nextPrice = item.price !== undefined ? posNum(item.price, prevPrice, 500_000) : prevPrice;
+        const nextMrp = item.mrp !== undefined ? posNum(item.mrp, prevMrp || 0, 500_000) : prevMrp;
+        const nextStock = item.stock !== undefined ? nonNegInt(item.stock, prevStock, 100_000) : prevStock;
+        const nextStatus =
+          item.status && ['published', 'draft', 'archived'].includes(String(item.status))
+            ? String(item.status)
+            : prevStatus;
+
+        before[label] = `₹${prevPrice} · Stock ${prevStock} · ${prevStatus}`;
+        after[label] = `₹${nextPrice} · Stock ${nextStock} · ${nextStatus}`;
+
+        const images = Array.isArray(doc.images) ? doc.images.filter(Boolean) : doc.thumbnail ? [doc.thumbnail] : [];
+        if (nextStatus === 'published' && images.length === 0) {
+          warnings.push(`${label} has 0 photos — upload a photo before publishing.`);
+        }
+        if (nextMrp && nextPrice > nextMrp) {
+          warnings.push(`${label}: selling price ₹${nextPrice} > MRP ₹${nextMrp}.`);
+        }
+
+        resolvedUpdates.push({
+          productId: String(target.id),
+          label,
+          price: nextPrice,
+          mrp: nextMrp ?? undefined,
+          stock: nextStock,
+          status: nextStatus,
+        });
+      }
+
+      if (resolvedUpdates.length === 0) {
+        return { tier: 3, ok: false, summary: 'None of the specified products were found.', data: { error: 'No matches' } };
+      }
+
+      const { token, expiresAt } = signAdminActionToken(
+        {
+          adminUserId: ctx.adminUser.uid,
+          actionType: 'bulk_update_stock_or_price',
+          payload: { updates: resolvedUpdates },
+        },
+        ctx.actionSecret
+      );
+
+      const proposal: PendingActionProposal = {
+        actionToken: token,
+        actionType: 'bulk_update_stock_or_price',
+        title: `Bulk Update ${resolvedUpdates.length} Product(s)`,
+        summary: `Updates price/stock/status across ${resolvedUpdates.length} catalog item(s).`,
+        before,
+        after,
+        warnings,
+        expiresAt,
+        targetAdminTab: 'inventory',
+      };
+      ctx.pendingActions.push(proposal);
+
+      return {
+        tier: 3,
+        ok: true,
+        summary: `Prepared bulk update proposal for ${resolvedUpdates.length} item(s).`,
         data: { awaitingConfirmation: true, proposal },
       };
     }
@@ -1868,6 +2700,118 @@ export async function executeConfirmedAction(params: {
         ok: true,
         summary: `Updated "${updated.name}": ₹${updated.price}, stock ${updated.stock}, status ${updated.status}.`,
         affectedEntity: { type: 'product', id: productId, name: updated.name, price: updated.price, stock: updated.stock, status: updated.status },
+      };
+    }
+
+    if (actionType === 'update_product_details') {
+      const { productId, patch } = payload;
+      const { data: existing, error: fetchErr } = await supabase
+        .from('products')
+        .select('*')
+        .eq('id', productId)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!existing) return { ok: false, status: 404, error: 'Product no longer exists.' };
+
+      const nextData = {
+        ...(existing.data || {}),
+        ...(patch || {}),
+        updatedAt: new Date().toISOString(),
+      };
+      const cols = STORE_POLICIES.products.toColumns!(productId, nextData);
+      const { data: updated, error: updErr } = await supabase
+        .from('products')
+        .update(cols)
+        .eq('id', productId)
+        .select('*')
+        .single();
+      if (updErr) throw updErr;
+
+      if (updated?.product_type === 'kit') {
+        await syncProductKitToProject(supabase, updated);
+      }
+      params.onInvalidateSeoCache?.();
+      return {
+        ok: true,
+        summary: `Updated details for "${updated.name}" (${Object.keys(patch || {}).join(', ')}).`,
+        affectedEntity: { type: 'product', id: productId, name: updated.name, slug: updated.slug },
+      };
+    }
+
+    if (actionType === 'unlink_part_from_lab') {
+      const { productId } = payload;
+      const { data: existing, error: fetchErr } = await supabase
+        .from('products')
+        .select('*')
+        .eq('id', productId)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!existing) return { ok: false, status: 404, error: 'Product no longer exists.' };
+
+      const nextData = {
+        ...(existing.data || {}),
+        productType: 'part',
+        product_type: 'part',
+        linkedProjectSlug: null,
+        projectSlug: null,
+        projectId: null,
+        updatedAt: new Date().toISOString(),
+      };
+      const cols = STORE_POLICIES.products.toColumns!(productId, nextData);
+      const { data: updated, error: updErr } = await supabase
+        .from('products')
+        .update(cols)
+        .eq('id', productId)
+        .select('*')
+        .single();
+      if (updErr) throw updErr;
+
+      params.onInvalidateSeoCache?.();
+      return {
+        ok: true,
+        summary: `Cleared Digital Lab links on Spare Part "${updated.name}".`,
+        affectedEntity: { type: 'product', id: productId, name: updated.name, product_type: 'part' },
+      };
+    }
+
+    if (actionType === 'bulk_update_stock_or_price') {
+      const updates: any[] = Array.isArray(payload.updates) ? payload.updates : [];
+      let updatedCount = 0;
+      for (const item of updates) {
+        const { data: existing } = await supabase
+          .from('products')
+          .select('*')
+          .eq('id', item.productId)
+          .maybeSingle();
+        if (!existing) continue;
+
+        const nextData = {
+          ...(existing.data || {}),
+          ...(item.price !== undefined ? { price: item.price } : {}),
+          ...(item.mrp !== undefined ? { mrp: item.mrp, compareAtPrice: item.mrp } : {}),
+          ...(item.stock !== undefined ? { stock: item.stock } : {}),
+          ...(item.status !== undefined ? { status: item.status } : {}),
+          updatedAt: new Date().toISOString(),
+        };
+        const cols = STORE_POLICIES.products.toColumns!(item.productId, nextData);
+        const { data: updated, error: updErr } = await supabase
+          .from('products')
+          .update(cols)
+          .eq('id', item.productId)
+          .select('*')
+          .single();
+        if (updErr) throw updErr;
+
+        if (updated?.product_type === 'kit') {
+          await syncProductKitToProject(supabase, updated);
+        }
+        updatedCount += 1;
+      }
+      params.onInvalidateSeoCache?.();
+      return {
+        ok: true,
+        summary: `Applied bulk updates to ${updatedCount} product(s).`,
+        affectedEntity: { type: 'bulk_product_update', updatedCount },
       };
     }
 

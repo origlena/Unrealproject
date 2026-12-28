@@ -1,6 +1,16 @@
 import express, { Request, Response } from 'express';
-import { getProviderRegistry, ProviderSelection } from './aiProviders.js';
-import { logAdminAiAudit, runAdminAgent } from './adminAgent.js';
+import {
+  getProviderRegistry,
+  ProviderId,
+  ProviderSelection,
+  testProviderConnectivity,
+} from './aiProviders.js';
+import {
+  AgentGroundingError,
+  logAdminAiAudit,
+  PlaybookId,
+  runAdminAgent,
+} from './adminAgent.js';
 import { executeConfirmedAction } from './adminAgentTools.js';
 import { isSupabaseMissingTableError, requireSupabaseAdmin, SupabaseConfigError } from './supabaseAdmin.js';
 import type { AuthenticatedRequest } from './authMiddleware.js';
@@ -13,6 +23,7 @@ export interface AdminAgentRouterDeps {
 }
 
 const VALID_PROVIDERS = new Set<string>(['auto', 'gemini', 'openai', 'anthropic', 'groq', 'openrouter']);
+const VALID_PLAYBOOKS = new Set<string>(['morning_ops', 'catalog_audit', 'revenue_insights']);
 
 function resolveSupabase(override?: any) {
   return override || requireSupabaseAdmin();
@@ -75,8 +86,16 @@ export function createAdminAgentRouter(deps: AdminAgentRouterDeps = {}) {
         : 'auto';
       const model = typeof req.body?.model === 'string' ? req.body.model.trim() : undefined;
       const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : undefined;
+      const rawPlaybook = String(req.body?.playbookId || '').trim().toLowerCase();
+      const playbookId: PlaybookId | undefined = VALID_PLAYBOOKS.has(rawPlaybook)
+        ? (rawPlaybook as PlaybookId)
+        : undefined;
       const context =
         req.body?.context && typeof req.body.context === 'object' ? req.body.context : undefined;
+      const lastToolContext =
+        req.body?.lastToolContext && typeof req.body.lastToolContext === 'object'
+          ? req.body.lastToolContext
+          : undefined;
       const history = Array.isArray(req.body?.history) ? req.body.history : undefined;
 
       const supabase = resolveSupabase(deps.supabaseOverride);
@@ -85,9 +104,11 @@ export function createAdminAgentRouter(deps: AdminAgentRouterDeps = {}) {
         adminUser,
         sessionId,
         message: rawMessage,
+        playbookId,
         provider,
         model,
         context,
+        lastToolContext,
         history,
         fetchImpl: deps.fetchImpl,
         actionSecret: deps.actionSecret,
@@ -96,6 +117,16 @@ export function createAdminAgentRouter(deps: AdminAgentRouterDeps = {}) {
 
       return res.status(200).json({ ok: true, data: result });
     } catch (err: any) {
+      if (err instanceof AgentGroundingError || err?.code === 'UNGROUNDED_RESPONSE_BLOCKED') {
+        return res.status(422).json({
+          ok: false,
+          code: 'UNGROUNDED_RESPONSE_BLOCKED',
+          error: err?.message || 'Could not verify against live database — no DB tool was executed.',
+          fallbackTrail: Array.isArray(err?.fallbackTrail) ? err.fallbackTrail : [],
+          traceSteps: Array.isArray(err?.traceSteps) ? err.traceSteps : [],
+          retryable: true,
+        });
+      }
       const status =
         err instanceof SupabaseConfigError || err?.status === 503
           ? 503
@@ -105,6 +136,55 @@ export function createAdminAgentRouter(deps: AdminAgentRouterDeps = {}) {
       return res.status(status).json({
         ok: false,
         error: err?.message || 'Admin Copilot encountered an error.',
+        fallbackTrail: Array.isArray(err?.fallbackTrail) ? err.fallbackTrail : [],
+      });
+    }
+  });
+
+  // POST /api/admin/ai-agent/test-provider
+  router.post('/test-provider', async (req: Request, res: Response) => {
+    try {
+      const adminUser = getAdminActor(req);
+      if (!adminUser.uid) {
+        return res.status(401).json({ ok: false, error: 'Authentication required.' });
+      }
+
+      const rawProvider = String(req.body?.provider || 'all').trim().toLowerCase();
+      const model = typeof req.body?.model === 'string' ? req.body.model.trim() : undefined;
+
+      if (rawProvider !== 'all' && rawProvider !== 'auto' && VALID_PROVIDERS.has(rawProvider)) {
+        const report = await testProviderConnectivity({
+          provider: rawProvider as ProviderId,
+          model,
+          fetchImpl: deps.fetchImpl,
+        });
+        return res.status(200).json({ ok: true, data: { ...report, results: [report] } });
+      }
+
+      const registry = getProviderRegistry();
+      const configured = registry.filter((p) => p.configured);
+      const targets = configured.length > 0 ? configured : registry;
+      const results = await Promise.all(
+        targets.map((entry) =>
+          testProviderConnectivity({
+            provider: entry.id,
+            model: entry.defaultModel,
+            fetchImpl: deps.fetchImpl,
+          })
+        )
+      );
+
+      return res.status(200).json({
+        ok: true,
+        data: {
+          results,
+          anyHealthy: results.some((r) => r.ok && r.supportsTools),
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: err?.message || 'Failed to test provider connectivity.',
       });
     }
   });

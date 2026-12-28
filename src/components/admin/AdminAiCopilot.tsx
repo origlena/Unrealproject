@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
   Bot,
@@ -15,13 +16,15 @@ import {
   Maximize2,
   Minimize2,
   Plus,
+  RefreshCw,
   Send,
   ShieldAlert,
   Sparkles,
   Trash2,
+  Wrench,
   X,
 } from 'lucide-react';
-import { apiRequest } from '../../lib/api';
+import { ApiError, apiRequest } from '../../lib/api';
 
 export interface ProviderModelSpec {
   id: string;
@@ -37,6 +40,65 @@ export interface ProviderInfo {
   envHint: string;
   defaultModel: string;
   models: ProviderModelSpec[];
+}
+
+export interface ProviderTestResult {
+  ok: boolean;
+  provider: string;
+  model: string;
+  latencyMs: number;
+  supportsTools: boolean;
+  error?: string;
+}
+
+export type PlaybookId = 'morning_ops' | 'catalog_audit' | 'revenue_insights';
+export type GroundingStatus = 'verified_db' | 'draft_created' | 'general_chat';
+
+export interface CatalogIssueItem {
+  index: number;
+  id: string;
+  productId: string;
+  name: string;
+  sku: string;
+  slug: string;
+  productType: 'kit' | 'part';
+  issueCode: string;
+  severity: 'high' | 'medium' | 'low';
+  detail: string;
+  fixableAction: string | null;
+  fixPrompt: string;
+}
+
+export interface VerifiedSnapshots {
+  catalogAudit?: {
+    totalProducts: number;
+    totalKits: number;
+    totalParts: number;
+    totalProjects: number;
+    drafts: number;
+    issues: CatalogIssueItem[];
+    summary: string;
+  };
+  storeMetrics?: {
+    windowDays: number;
+    totalRevenueInr: number;
+    paidOrders: number;
+    pendingOrders: number;
+    failedOrders: number;
+    aovInr: number;
+    kitRevenueInr: number;
+    partRevenueInr: number;
+    summary: string;
+  };
+  pendingOps?: {
+    pendingManualUtrs: number;
+    unmatchedUpiCredits: number;
+    ordersToPackAndShip: number;
+    lowStockCount: number;
+    outOfStockCount: number;
+    unreadInquiriesCount: number;
+    summary: string;
+  };
 }
 
 export interface DraftArtifact {
@@ -99,6 +161,8 @@ interface CopilotMessage {
   createdAt: string;
   providerUsed?: string;
   modelUsed?: string;
+  groundingStatus?: GroundingStatus;
+  verifiedSnapshots?: VerifiedSnapshots;
   fallbackTrail?: FallbackTrailEntry[];
   traceSteps?: TraceStep[];
   createdDrafts?: DraftArtifact[];
@@ -107,6 +171,9 @@ interface CopilotMessage {
   latencyMs?: number;
   totalTokens?: number;
   isError?: boolean;
+  errorCode?: string;
+  retryPrompt?: string;
+  retryPlaybookId?: PlaybookId;
 }
 
 interface SavedSession {
@@ -136,6 +203,7 @@ interface PlaybookItem {
   command: string;
   label: string;
   description: string;
+  playbookId?: PlaybookId;
   prompt: string;
 }
 
@@ -144,6 +212,7 @@ const PLAYBOOKS: PlaybookItem[] = [
     command: '/ops-brief',
     label: 'Daily Ops Brief',
     description: 'Revenue, pending UTRs, low stock & unlinked kits',
+    playbookId: 'morning_ops',
     prompt:
       'Give me today’s CraftoLearn Daily Ops Brief: revenue & order pulse, pending manual UTR reviews, low-stock items (<= 5), and any catalog health issues. Keep it executive with bullet points and bold INR totals.',
   },
@@ -151,15 +220,24 @@ const PLAYBOOKS: PlaybookItem[] = [
     command: '/seo-audit',
     label: 'SEO & Catalog Audit',
     description: 'Find missing photos, weak slugs & kit-to-lab drift',
+    playbookId: 'catalog_audit',
     prompt:
       'Run a complete SEO & Catalog audit across products and projects. Flag missing photos, UUID slugs, thin descriptions, spare parts wrongly linked to labs, and kits missing Digital Lab sync.',
+  },
+  {
+    command: '/revenue',
+    label: 'Revenue Insights',
+    description: '30-day INR revenue, AOV, Kit vs Part split & top SKUs',
+    playbookId: 'revenue_insights',
+    prompt:
+      'Analyze the last 30 days of CraftoLearn store metrics: total revenue in INR, paid vs pending orders, AOV, Kit vs Spare Part split, and top SKUs.',
   },
   {
     command: '/draft-kit',
     label: 'Draft Project Kit',
     description: 'Create a complete kit draft + Digital Lab blueprint',
     prompt:
-      'Draft a new DIY Electronics Project Kit for Indian engineering/school students: Smart Ultrasonic Parking Assistant using Arduino Uno (5V logic) with HC-SR04, buzzer, and LED bar. Include pricing (₹), MRP, BOM, wiring safety notes, and save strictly as DRAFT.',
+      'Draft a new DIY Electronics Project Kit for Indian engineering/school students: Smart Ultrasonic Parking Assistant using Arduino Uno (5V logic) with HC-SR04, buzzer, and LED bar. Include pricing (₹), MRP, BOM, wiring safety notes, and Digital Lab curriculum strictly as DRAFT.',
   },
   {
     command: '/draft-part',
@@ -478,8 +556,13 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
   const [selectedChoice, setSelectedChoice] = useState<string>('auto::auto');
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
   const [messages, setMessages] = useState<CopilotMessage[]>([]);
+  const [lastToolContext, setLastToolContext] = useState<Record<string, any> | undefined>(undefined);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+
+  const [testingProviders, setTestingProviders] = useState(false);
+  const [providerTestResults, setProviderTestResults] = useState<ProviderTestResult[] | null>(null);
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   const [sessions, setSessions] = useState<SavedSession[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
@@ -493,6 +576,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
 
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const modelSelectRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -577,6 +661,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
   const handleNewChat = () => {
     setSessionId(undefined);
     setMessages([]);
+    setLastToolContext(undefined);
     setActionStates({});
     setViewMode('chat');
     window.setTimeout(() => inputRef.current?.focus(), 60);
@@ -591,6 +676,8 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
       createdAt: m.createdAt || session.updated_at,
       providerUsed: m.meta?.providerUsed || session.provider,
       modelUsed: m.meta?.modelUsed || session.model,
+      groundingStatus: m.meta?.groundingStatus,
+      verifiedSnapshots: m.meta?.verifiedSnapshots,
       traceSteps: m.meta?.traceSteps || [],
       createdDrafts: m.meta?.createdDrafts || [],
       pendingActions: m.meta?.pendingActions || [],
@@ -610,13 +697,44 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
       if (sessionId === id) {
         setSessionId(undefined);
         setMessages([]);
+        setLastToolContext(undefined);
       }
     } catch {
       // Ignore silently
     }
   };
 
-  const sendMessage = async (rawPrompt?: string) => {
+  const handleTestProviders = async () => {
+    if (testingProviders) return;
+    setShowDiagnostics(true);
+    setTestingProviders(true);
+    try {
+      const res = await apiRequest<{ ok: boolean; data: { results: ProviderTestResult[] } }>(
+        '/api/admin/ai-agent/test-provider',
+        {
+          method: 'POST',
+          authRequired: true,
+          body: JSON.stringify({ provider: 'all' }),
+        }
+      );
+      setProviderTestResults(res?.data?.results || []);
+    } catch (err: any) {
+      setProviderTestResults([
+        {
+          ok: false,
+          provider: 'system',
+          model: 'check',
+          latencyMs: 0,
+          supportsTools: false,
+          error: err?.message || 'Unable to run provider diagnostics.',
+        },
+      ]);
+    } finally {
+      setTestingProviders(false);
+    }
+  };
+
+  const sendMessage = async (rawPrompt?: string, playbookId?: PlaybookId) => {
     const text = String(rawPrompt ?? input).trim();
     if (!text || sending) return;
 
@@ -646,6 +764,9 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
           replyMarkdown: string;
           providerUsed: string;
           modelUsed: string;
+          groundingStatus?: GroundingStatus;
+          verifiedSnapshots?: VerifiedSnapshots;
+          lastToolContext?: Record<string, any>;
           fallbackTrail?: FallbackTrailEntry[];
           traceSteps?: TraceStep[];
           createdDrafts?: DraftArtifact[];
@@ -659,15 +780,20 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
         body: JSON.stringify({
           sessionId,
           message: text,
+          playbookId,
           provider: provider || 'auto',
           model: model || 'auto',
           context: { activeTab },
+          lastToolContext,
           history: historyPayload,
         }),
       });
 
       const payload = res.data;
       setSessionId(payload.sessionId);
+      if (payload.lastToolContext) {
+        setLastToolContext(payload.lastToolContext);
+      }
 
       const assistantMsg: CopilotMessage = {
         id: `a-${Date.now()}`,
@@ -676,6 +802,8 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
         createdAt: new Date().toISOString(),
         providerUsed: payload.providerUsed,
         modelUsed: payload.modelUsed,
+        groundingStatus: payload.groundingStatus,
+        verifiedSnapshots: payload.verifiedSnapshots,
         fallbackTrail: payload.fallbackTrail || [],
         traceSteps: payload.traceSteps || [],
         createdDrafts: payload.createdDrafts || [],
@@ -690,6 +818,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
         onDataChanged();
       }
     } catch (err: any) {
+      const apiErrData = err instanceof ApiError && err.data && typeof err.data === 'object' ? (err.data as any) : null;
       setMessages((prev) => [
         ...prev,
         {
@@ -700,6 +829,11 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
             'Unable to reach CraftoLearn Admin Copilot. Check your provider API keys in Vercel environment settings.',
           createdAt: new Date().toISOString(),
           isError: true,
+          errorCode: apiErrData?.code,
+          fallbackTrail: Array.isArray(apiErrData?.fallbackTrail) ? apiErrData.fallbackTrail : [],
+          traceSteps: Array.isArray(apiErrData?.traceSteps) ? apiErrData.traceSteps : [],
+          retryPrompt: text,
+          retryPlaybookId: playbookId,
         },
       ]);
     } finally {
@@ -779,7 +913,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
 
       {/* Drawer Panel */}
       <div
-        className={`relative z-10 h-full bg-white border-l border-[#E1EAE1] shadow-2xl flex flex-col transition-all duration-200 ${drawerWidthClass}`}
+        className={`relative z-10 h-[100dvh] max-h-[100dvh] bg-white border-l border-[#E1EAE1] shadow-2xl flex flex-col transition-all duration-200 ${drawerWidthClass}`}
       >
         {/* Header */}
         <div className="px-4 py-3 border-b border-[#E1EAE1] bg-white flex items-center justify-between gap-2 shrink-0">
@@ -873,10 +1007,11 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
             <span>Model</span>
           </div>
           <select
+            ref={modelSelectRef}
             value={selectedChoice}
             onChange={(e) => setSelectedChoice(e.target.value)}
             aria-label="Select AI provider and model"
-            className="flex-1 min-w-0 max-w-[330px] h-7 px-2 rounded-lg border border-[#DCE9E1] bg-white text-[11px] font-semibold text-[#111C15] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/20"
+            className="flex-1 min-w-0 max-w-[290px] h-7 px-2 rounded-lg border border-[#DCE9E1] bg-white text-[11px] font-semibold text-[#111C15] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/20"
           >
             <option value="auto::auto">Auto (Smart Route + Failover)</option>
             {providers.map((provider) => (
@@ -897,7 +1032,76 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
               </optgroup>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={() => void handleTestProviders()}
+            disabled={testingProviders}
+            title="Test configured AI provider keys and function-calling health"
+            className="h-7 px-2 rounded-lg border border-[#DCE9E1] bg-white hover:bg-[#EEF6EC] text-[10px] font-bold text-[#0B5D2A] inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-60"
+          >
+            {testingProviders ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <Activity className="w-3 h-3" />
+            )}
+            <span>Test APIs</span>
+          </button>
         </div>
+
+        {/* Provider Connectivity Diagnostics Panel */}
+        {showDiagnostics && (
+          <div className="px-4 py-2.5 border-b border-[#DCE9E1] bg-white space-y-2 shrink-0">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#111C15]">
+                Provider &amp; Tool-Call Health
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowDiagnostics(false)}
+                className="text-[10px] font-bold text-[#5B6B60] hover:text-[#111C15] cursor-pointer"
+              >
+                Hide
+              </button>
+            </div>
+            {testingProviders ? (
+              <div className="text-[11px] text-[#5B6B60] flex items-center gap-1.5 py-1">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0B5D2A]" />
+                <span>Pinging configured LLM APIs with tool-call schema check...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-1.5 max-h-40 overflow-y-auto">
+                {(providerTestResults || []).map((r) => (
+                  <div
+                    key={`${r.provider}-${r.model}`}
+                    className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between gap-2 ${
+                      r.ok
+                        ? 'border-[#DCE9E1] bg-[#F7FAF6] text-[#111C15]'
+                        : 'border-red-200 bg-red-50/70 text-red-900'
+                    }`}
+                  >
+                    <div className="min-w-0 truncate">
+                      <span className="font-mono font-bold uppercase">{r.provider}</span>
+                      <span className="text-[#5B6B60] ml-1.5 font-mono">{r.model}</span>
+                      {r.error && <span className="block text-red-700 truncate">{r.error}</span>}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 font-mono font-bold">
+                      {r.ok ? (
+                        <>
+                          <span className="px-1.5 py-0.5 rounded bg-[#EEF6EC] text-[#0B5D2A]">
+                            {r.supportsTools ? 'Tools OK' : 'Text Only'}
+                          </span>
+                          <span className="text-[#5B6B60]">{r.latencyMs}ms</span>
+                        </>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-800">FAIL</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Body Content */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-[#FAFBF9]">
@@ -1045,7 +1249,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                         <button
                           key={pb.command}
                           type="button"
-                          onClick={() => void sendMessage(pb.prompt)}
+                          onClick={() => void sendMessage(pb.prompt, pb.playbookId)}
                           className="p-3 rounded-xl border border-[#E1EAE1] bg-white hover:border-[#0B5D2A] hover:bg-[#F7FAF6] text-left transition-colors flex items-center justify-between gap-2 cursor-pointer"
                         >
                           <div className="min-w-0">
@@ -1074,6 +1278,197 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                     </div>
                   ) : (
                     <div className="w-full space-y-2.5">
+                      {/* Server-Verified Grounding Badge */}
+                      {!msg.isError && msg.groundingStatus && (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {msg.groundingStatus === 'verified_db' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] text-[10px] font-bold">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>
+                                Verified Live DB · {(msg.traceSteps || []).length} tool
+                                {(msg.traceSteps || []).length === 1 ? '' : 's'}
+                                {typeof msg.latencyMs === 'number'
+                                  ? ` · ${(msg.latencyMs / 1000).toFixed(1)}s`
+                                  : ''}
+                              </span>
+                            </span>
+                          ) : msg.groundingStatus === 'draft_created' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] text-[10px] font-bold">
+                              <span>
+                                Draft Saved · {(msg.traceSteps || []).length} tool
+                                {(msg.traceSteps || []).length === 1 ? '' : 's'}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F7FAF6] border border-[#E1EAE1] text-[#5B6B60] text-[10px] font-semibold">
+                              <span>General Chat (No DB query)</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Compact Verified Live DB KPI & Issue Card (ABOVE AI Commentary) */}
+                      {!msg.isError && msg.verifiedSnapshots?.catalogAudit && (
+                        <div className="rounded-xl border border-[#DCE9E1] bg-white p-3 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0B5D2A]">
+                              Verified Live Catalog Snapshot
+                            </span>
+                            <span className="text-[10px] font-mono text-[#5B6B60]">
+                              {msg.verifiedSnapshots.catalogAudit.drafts} draft(s)
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                                {msg.verifiedSnapshots.catalogAudit.totalProducts}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">Products</div>
+                            </div>
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0B5D2A]">
+                                {msg.verifiedSnapshots.catalogAudit.totalKits}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">Kits</div>
+                            </div>
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                                {msg.verifiedSnapshots.catalogAudit.totalParts}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">Parts</div>
+                            </div>
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                                {msg.verifiedSnapshots.catalogAudit.totalProjects}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">Labs</div>
+                            </div>
+                          </div>
+
+                          {msg.verifiedSnapshots.catalogAudit.issues.length > 0 && (
+                            <div className="space-y-1.5 pt-1 border-t border-[#F0F4F1]">
+                              <div className="text-[10px] font-bold text-[#37463C]">
+                                Detected Issues ({msg.verifiedSnapshots.catalogAudit.issues.length})
+                              </div>
+                              <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                                {msg.verifiedSnapshots.catalogAudit.issues.slice(0, 10).map((issue) => (
+                                  <div
+                                    key={issue.id}
+                                    className="rounded-lg border border-[#E1EAE1] bg-[#FAFBF9] px-2.5 py-2 flex items-start justify-between gap-2"
+                                  >
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-mono text-[10px] font-extrabold text-[#111C15]">
+                                          #{issue.index}
+                                        </span>
+                                        <span
+                                          className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                                            issue.severity === 'high'
+                                              ? 'bg-red-100 text-red-800'
+                                              : issue.severity === 'medium'
+                                              ? 'bg-amber-100 text-amber-900'
+                                              : 'bg-[#EEF6EC] text-[#0B5D2A]'
+                                          }`}
+                                        >
+                                          {issue.issueCode}
+                                        </span>
+                                        <span className="text-[11px] font-bold text-[#111C15] truncate">
+                                          {issue.name}
+                                        </span>
+                                        {issue.sku && (
+                                          <span className="font-mono text-[9px] text-[#5B6B60]">
+                                            {issue.sku}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <p className="mt-0.5 text-[10px] text-[#47564C] leading-snug">
+                                        {issue.detail}
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={sending}
+                                      onClick={() => void sendMessage(issue.fixPrompt)}
+                                      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#0B5D2A] hover:bg-[#084218] disabled:opacity-50 text-white text-[10px] font-bold cursor-pointer"
+                                    >
+                                      <Wrench className="w-2.5 h-2.5" />
+                                      <span>Fix with AI</span>
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {!msg.isError && msg.verifiedSnapshots?.storeMetrics && (
+                        <div className="rounded-xl border border-[#DCE9E1] bg-white p-3 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0B5D2A]">
+                              Verified Revenue ({msg.verifiedSnapshots.storeMetrics.windowDays}d)
+                            </span>
+                            <span className="text-[10px] font-mono text-[#5B6B60]">
+                              AOV {formatInr(msg.verifiedSnapshots.storeMetrics.aovInr)}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0B5D2A]">
+                                {formatInr(msg.verifiedSnapshots.storeMetrics.totalRevenueInr)}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">Revenue</div>
+                            </div>
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                                {msg.verifiedSnapshots.storeMetrics.paidOrders}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">Paid Orders</div>
+                            </div>
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                                {msg.verifiedSnapshots.storeMetrics.pendingOrders}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">Pending</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {!msg.isError && msg.verifiedSnapshots?.pendingOps && (
+                        <div className="rounded-xl border border-[#DCE9E1] bg-white p-3 space-y-2">
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0B5D2A] block">
+                            Verified Live Ops Queue
+                          </span>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                                {msg.verifiedSnapshots.pendingOps.pendingManualUtrs}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">UTRs</div>
+                            </div>
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0B5D2A]">
+                                {msg.verifiedSnapshots.pendingOps.ordersToPackAndShip}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">To Ship</div>
+                            </div>
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                                {msg.verifiedSnapshots.pendingOps.lowStockCount}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">Low Stock</div>
+                            </div>
+                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                                {msg.verifiedSnapshots.pendingOps.outOfStockCount}
+                              </div>
+                              <div className="text-[9px] font-semibold text-[#5B6B60]">Out Stock</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       <div
                         className={`rounded-2xl rounded-tl-sm border px-4 py-3 space-y-2 ${
                           msg.isError
@@ -1082,6 +1477,44 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                         }`}
                       >
                         <SafeMarkdown content={msg.content} />
+
+                        {msg.isError && (
+                          <div className="pt-2 border-t border-red-200/80 space-y-2">
+                            {msg.fallbackTrail && msg.fallbackTrail.length > 0 && (
+                              <div className="text-[10px] font-mono text-red-900 bg-white/80 border border-red-200 rounded-lg px-2.5 py-1.5 space-y-0.5">
+                                {msg.fallbackTrail.map((f, idx) => (
+                                  <div key={`err-trail-${idx}`} className="truncate">
+                                    • {f.provider}/{f.model}: {f.ok ? 'OK' : `${f.status || 'ERR'} — ${f.error || 'Failed'}`}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {msg.retryPrompt && (
+                                <button
+                                  type="button"
+                                  disabled={sending}
+                                  onClick={() => void sendMessage(msg.retryPrompt, msg.retryPlaybookId)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#084218] disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+                                >
+                                  <RefreshCw className="w-3 h-3" />
+                                  <span>Retry</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedChoice('auto::auto');
+                                  modelSelectRef.current?.focus();
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-900 text-[11px] font-bold cursor-pointer"
+                              >
+                                <Sparkles className="w-3 h-3" />
+                                <span>Switch Model</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
 
                         {!msg.isError && (
                           <div className="pt-2 border-t border-[#F0F4F1] flex items-center justify-between gap-2">
@@ -1400,14 +1833,14 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
         </div>
 
         {/* Composer */}
-        <div className="border-t border-[#E1EAE1] bg-white p-3 space-y-2 shrink-0 relative">
+        <div className="border-t border-[#E1EAE1] bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 shrink-0 relative">
           {slashSuggestions.length > 0 && viewMode === 'chat' && (
             <div className="absolute bottom-full left-3 right-3 mb-1.5 rounded-xl border border-[#DCE9E1] bg-white shadow-lg overflow-hidden z-20">
               {slashSuggestions.map((pb) => (
                 <button
                   key={pb.command}
                   type="button"
-                  onClick={() => void sendMessage(pb.prompt)}
+                  onClick={() => void sendMessage(pb.prompt, pb.playbookId)}
                   className="w-full px-3 py-2 text-left hover:bg-[#F7FAF6] border-b last:border-b-0 border-[#F0F4F1] flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <div>
