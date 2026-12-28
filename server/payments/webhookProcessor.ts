@@ -1,4 +1,5 @@
 import { requireSupabaseAdmin, getSupabaseAdmin } from '../lib/supabaseAdmin.js';
+import { grantKitEntitlementsForOrder } from '../lib/entitlements.js';
 import { notifyOrderPaymentConfirmed } from '../lib/notifications.js';
 import { getPaymentAdapter, PaymentAdapter, PaymentProviderName, WebhookVerificationResult } from './index.js';
 
@@ -132,6 +133,9 @@ export async function processPaymentWebhook(
       });
       if (rpcErr) throw rpcErr;
       seenSet?.add(eventId);
+      void grantKitEntitlementsForOrder(supabase, orderId).catch((err) => {
+        console.warn('[Webhook] kit entitlement grant failed:', orderId, err?.message || err);
+      });
       void notifyOrderPaymentConfirmed(orderId);
       return {
         status: 200,

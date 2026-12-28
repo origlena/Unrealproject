@@ -110,6 +110,10 @@ import {
   NotificationType,
 } from "./server/lib/notifications.js";
 import {
+  buildUserLearnHubPayload,
+  grantKitEntitlementsForOrder,
+} from "./server/lib/entitlements.js";
+import {
   resolvePushChannelId,
   sendPushToTokens,
   sendPushToUser,
@@ -341,7 +345,11 @@ export function createApp(deps: AppDependencies = {}) {
     if (error) throw error;
     const resultObj = data && typeof data === "object" ? (data as Record<string, any>) : null;
     if (resultObj?.matched && !resultObj?.already_processed && resultObj?.order_id) {
-      void notifyOrderPaymentConfirmed(String(resultObj.order_id));
+      const confirmedOrderId = String(resultObj.order_id);
+      void grantKitEntitlementsForOrder(supabase, confirmedOrderId).catch((err) => {
+        console.warn("[UPI Bridge] kit entitlement grant failed:", confirmedOrderId, err?.message || err);
+      });
+      void notifyOrderPaymentConfirmed(confirmedOrderId);
     }
     return { status: 200, body: { ok: true, ...(resultObj ? resultObj : { result: data }) } };
   };
@@ -1115,7 +1123,11 @@ export function createApp(deps: AppDependencies = {}) {
 
       const result = (data || {}) as Record<string, any>;
       if (result.auto_matched && !result.already_paid && result.order_id) {
-        void notifyOrderPaymentConfirmed(String(result.order_id));
+        const confirmedOrderId = String(result.order_id);
+        void grantKitEntitlementsForOrder(supabase, confirmedOrderId).catch((err) => {
+          console.warn("[UTR Auto-Match] kit entitlement grant failed:", confirmedOrderId, err?.message || err);
+        });
+        void notifyOrderPaymentConfirmed(confirmedOrderId);
       } else if (!result.auto_matched && !result.already_paid) {
         void notifyAdmins({
           type: "payment",
@@ -1286,7 +1298,11 @@ export function createApp(deps: AppDependencies = {}) {
         const result = (data || {}) as Record<string, any>;
         if (!result.already_processed && result.order_id) {
           if (action === "approve") {
-            void notifyOrderPaymentConfirmed(String(result.order_id));
+            const confirmedOrderId = String(result.order_id);
+            void grantKitEntitlementsForOrder(supabase, confirmedOrderId).catch((err) => {
+              console.warn("[Admin UTR Approve] kit entitlement grant failed:", confirmedOrderId, err?.message || err);
+            });
+            void notifyOrderPaymentConfirmed(confirmedOrderId);
           } else if (action === "reject") {
             void (async () => {
               const { data: sessionRow } = await supabase
@@ -1603,6 +1619,24 @@ export function createApp(deps: AppDependencies = {}) {
       }
     }
   );
+
+  app.get("/api/learn", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const supabase = deps.submissionsSupabase || requireSupabaseAdmin();
+      const payload = await buildUserLearnHubPayload(supabase, req.user!.uid, {
+        isAdmin: isUserAdmin(req.user),
+        autoHeal: true,
+      });
+      return res.json({ ok: true, data: payload });
+    } catch (err: any) {
+      const status = Number(err?.status) || 500;
+      if (status >= 500) logDbRouteError("GET /api/learn error", err);
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || "Unable to load Learn guides.",
+      });
+    }
+  });
 
   app.get("/api/learn/:slug", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {

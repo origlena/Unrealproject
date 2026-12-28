@@ -31,21 +31,24 @@ export function isOrderItemPureSparePart(item: Record<string, any> | null | unde
 export function getOrderItemDigitalLabSlug(item: Record<string, any> | null | undefined): string | null {
   if (!item || typeof item !== 'object') return null;
   const explicitProjectSlug =
-    normalizeLabSlug(item.project_slug) || normalizeLabSlug(item.linkedProjectSlug);
+    normalizeLabSlug(item.project_slug) ||
+    normalizeLabSlug(item.linkedProjectSlug) ||
+    normalizeLabSlug(item.projectSlug);
 
-  // Only allow an item to unlock a Digital Lab if it has a real explicit project_slug / linkedProjectSlug.
-  // Pure spare parts (product_type === 'part' or item_type === 'part') without an explicit lab slug NEVER unlock a lab.
+  // Only allow an item to unlock a Learn Guide / Digital Lab if it has a real explicit project_slug / linkedProjectSlug / projectSlug.
+  // Pure spare parts (product_type === 'part' or item_type === 'part') without a genuine kit project link NEVER unlock a guide.
   if (explicitProjectSlug) {
     // Guard against legacy bad records where product_type === 'part' accidentally copied its own product slug
     const ownSlug =
       normalizeLabSlug(item.productSlug) || normalizeLabSlug(item.slug);
-    if (
-      isOrderItemPureSparePart(item) &&
-      ownSlug &&
-      explicitProjectSlug.toLowerCase() === ownSlug.toLowerCase() &&
-      !item.projectId &&
-      !item.project_id
-    ) {
+    if (isOrderItemPureSparePart(item)) {
+      if (
+        (ownSlug && explicitProjectSlug.toLowerCase() === ownSlug.toLowerCase()) ||
+        (!item.projectId && !item.project_id)
+      ) {
+        return null;
+      }
+      // Strictly reject all pure spare parts even if misconfigured with a stray project id
       return null;
     }
     return explicitProjectSlug;
@@ -55,13 +58,20 @@ export function getOrderItemDigitalLabSlug(item: Record<string, any> | null | un
 }
 
 export function getOrderDigitalLabSlugs(
-  order: { items?: any[] } | Record<string, any> | null | undefined
+  order: { items?: any[]; data?: { items?: any[] } } | Record<string, any> | null | undefined
 ): string[] {
-  if (!order || !Array.isArray(order.items)) return [];
+  if (!order) return [];
+  const rawItems = Array.isArray(order.items)
+    ? order.items
+    : Array.isArray(order.data?.items)
+    ? order.data.items
+    : [];
+  if (rawItems.length === 0) return [];
+
   const seen = new Set<string>();
   const slugs: string[] = [];
 
-  for (const item of order.items) {
+  for (const item of rawItems) {
     const slug = getOrderItemDigitalLabSlug(item);
     if (!slug) continue;
     const key = slug.toLowerCase();
@@ -74,18 +84,26 @@ export function getOrderDigitalLabSlugs(
 }
 
 export function orderHasDigitalLab(
-  order: { items?: any[] } | Record<string, any> | null | undefined
+  order: { items?: any[]; data?: { items?: any[] } } | Record<string, any> | null | undefined
 ): boolean {
   return getOrderDigitalLabSlugs(order).length > 0;
 }
 
 export function attachOrderLabMeta<T extends Record<string, any>>(
   order: T
-): T & { hasDigitalLab: boolean; unlockedLabSlugs: string[] } {
+): T & {
+  hasDigitalLab: boolean;
+  hasLearnGuide: boolean;
+  unlockedLabSlugs: string[];
+  unlockedSlugs: string[];
+} {
   const unlockedLabSlugs = getOrderDigitalLabSlugs(order);
+  const unlocked = unlockedLabSlugs.length > 0;
   return {
     ...order,
-    hasDigitalLab: unlockedLabSlugs.length > 0,
+    hasDigitalLab: unlocked,
+    hasLearnGuide: unlocked,
     unlockedLabSlugs,
+    unlockedSlugs: unlockedLabSlugs,
   };
 }

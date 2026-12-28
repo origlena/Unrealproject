@@ -19,6 +19,7 @@ import {
   TablePreviewCard,
   ToolTier,
 } from './adminAgentTools.js';
+import { buildManifestPromptSection } from './agentCapabilityManifest.js';
 import { isSupabaseMissingTableError } from './supabaseAdmin.js';
 
 export type PlaybookId =
@@ -167,7 +168,7 @@ export function detectPlaybookFromMessage(message: string, explicitPlaybookId?: 
 
 export function detectDataOrActionIntent(message: string): boolean {
   const lower = String(message || '').toLowerCase();
-  return /\b(audit|catalog|catalogue|kit|kits|part|parts|product|products|order|orders|revenue|sales|aov|stock|inventory|utr|pending|draft|create|banao|bana|fix|update|edit|unlink|price|mrp|coupon|coupons|review|reviews|feedback|lab|labs|sync|broadcast|tracking|ship|restock|slug|sku|count|metrics|pulse|check|report|verify|issues?|table|tables|database|supabase|db|schema|submission|submissions|certificate|certificates|customer|customers|user|users|address|addresses|category|categories|banner|banners|curriculum|pinout|wiring|viva|step|entitlement|entitlements)\b|\/(ops-brief|seo-audit|draft-kit|draft-kit-v9|draft-part|restock-plan|revenue|inspect-db|review-submissions)/i.test(
+  return /\b(audit|catalog|catalogue|kit|kits|part|parts|product|products|order|orders|revenue|sales|aov|stock|inventory|utr|pending|draft|create|banao|bana|fix|update|edit|unlink|price|mrp|coupon|coupons|review|reviews|feedback|lab|labs|learn|guide|guides|unlock|unlocked|locked|sync|broadcast|tracking|ship|restock|slug|sku|count|metrics|pulse|check|report|verify|issues?|table|tables|database|supabase|db|schema|submission|submissions|certificate|certificates|customer|customers|user|users|address|addresses|category|categories|banner|banners|curriculum|checklist|diagram|step|entitlement|entitlements|repair)\b|\/(ops-brief|seo-audit|draft-kit|draft-kit-v9|draft-part|restock-plan|revenue|inspect-db|review-submissions|diagnose-unlock)/i.test(
     lower
   );
 }
@@ -223,9 +224,12 @@ BUSINESS & DOMAIN CONTEXT:
 3. **Tier 3 (Confirm-Gated Mutations)**: For live price/MRP/stock/slug/content changes, unlinking misconfigured spare parts, kit-to-lab sync, coupon activation, broadcast push, or order tracking updates — ALWAYS call the matching \`propose_*\` tool so the admin sees the Before → After card and clicks **Confirm & Apply**.
 4. **Tier 4 (Hard-Blocked High-Risk Ops)**: NEVER approve/reject manual UTR payments, cancel/refund orders, permanently delete products/projects/orders/certificates/users, or change user roles/API secrets/webhook_events. Call \`explain_restricted_action\` to give a risk summary and 1-click Admin tab deep-link.
 
-V3 CAPABILITIES (END-TO-END OPS & LIVE SUPABASE):
+${buildManifestPromptSection()}
+
+KEY OPS PLAYBOOKS:
 - **Live Supabase Tables**: Use \`inspect_database_schema\`, \`query_supabase_table\` (allowlisted \`public\` tables, structured filters, \`limit<=50\`, auto-redacted secrets), and \`get_entity_full_record\`.
-- **V9 5-Step Digital Lab Format**: Every Project Kit Digital Lab uses 5 ordered steps: \`intro\` (BOM linked to live spare parts), \`pin_config\` (3.3V ESP32 vs 5V Arduino warnings), \`code\`, \`testing_viva\` (5 Q&As), and \`submission\` (5-day expiring build photo).
+- **Clean 5-Step Linear Learn Guide**: Every Project Kit unlocks 5 clean linear steps at \`/learn/:slug\`: **\`1. Intro\` → \`2. Component Checklist\` → \`3. Code\` → \`4. Diagram (Image)\` → \`5. Submit\`** (5-day expiring build photo reviewed in Admin Verification Queue to issue dual-signature \`CL-CERT-*\` certificates).
+- **Learn Unlock Debugging**: Whenever a student reports "bought kit but Learn tab still locked", immediately run \`diagnose_user_learn_unlock({ userEmailOrId, orderIdOrSlug? })\` first! If a paid kit order is missing entitlements, call \`propose_repair_order_entitlements({ orderId })\` (never for spare parts).
 - **Submissions, Certificates & Customers**: Use \`list_submissions_and_certificates\` and \`lookup_customer_360\` to inspect. Use \`propose_review_submission\`, \`propose_manage_certificate\`, \`propose_grant_lab_entitlement\` (kit-only!), \`propose_update_lab_section\`, \`propose_moderate_review_or_feedback\`, and \`propose_update_storefront_content\` for confirm-gated actions. Use \`draft_category\` for draft categories.
 
 RESPONSE STYLE:

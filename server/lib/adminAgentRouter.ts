@@ -12,6 +12,11 @@ import {
   runAdminAgent,
 } from './adminAgent.js';
 import { executeConfirmedAction } from './adminAgentTools.js';
+import {
+  getAllRegisteredManifestToolNames,
+  LAST_SYNCED_FEATURES,
+  SITE_CAPABILITY_VERSION,
+} from './agentCapabilityManifest.js';
 import { isSupabaseMissingTableError, requireSupabaseAdmin, SupabaseConfigError } from './supabaseAdmin.js';
 import type { AuthenticatedRequest } from './authMiddleware.js';
 
@@ -57,6 +62,9 @@ export function createAdminAgentRouter(deps: AdminAgentRouterDeps = {}) {
         providers,
         defaultRoute: 'auto',
         anyConfigured: providers.some((p) => p.configured),
+        manifestVersion: SITE_CAPABILITY_VERSION,
+        syncedFeatures: LAST_SYNCED_FEATURES,
+        registeredToolCount: getAllRegisteredManifestToolNames().length,
         capabilities: {
           maxRounds: 6,
           wallClockBudgetSec: 45,

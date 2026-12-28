@@ -19,6 +19,7 @@ import {
   resolveProjectCurriculumSteps,
 } from './curriculum.js';
 import { normalizeGuideSteps } from './guideSteps.js';
+import { diagnoseUserLearnUnlock, grantKitEntitlementsForOrder } from './entitlements.js';
 import { listAdminSubmissions, reviewSubmission } from './submissions.js';
 import {
   issueCertificateServer,
@@ -71,6 +72,7 @@ export interface PendingActionProposal {
     | 'review_submission'
     | 'manage_certificate'
     | 'grant_lab_entitlement'
+    | 'repair_order_entitlements'
     | 'moderate_review_or_feedback'
     | 'update_storefront_content';
   title: string;
@@ -830,6 +832,19 @@ export const ADMIN_AGENT_TOOL_DEFS: NormalizedToolDef[] = [
       required: ['query'],
     },
   },
+  {
+    name: 'diagnose_user_learn_unlock',
+    description:
+      'Tier 1 (Read): Diagnoses why a customer Learn Guide is locked or unlocked by inspecting public.users, BOTH user_entitlements schemas (id & user_id), and paid/pending orders (items & data.items), highlighting missing kit entitlements or spare-part-only orders.',
+    parameters: {
+      type: 'object',
+      properties: {
+        userEmailOrId: { type: 'string', description: 'Customer email address or user ID.' },
+        orderIdOrSlug: { type: 'string', description: 'Optional order ID or project kit slug to inspect.' },
+      },
+      required: ['userEmailOrId'],
+    },
+  },
 
   // Tier 2
   {
@@ -919,7 +934,7 @@ export const ADMIN_AGENT_TOOL_DEFS: NormalizedToolDef[] = [
   {
     name: 'draft_lab_curriculum',
     description:
-      'Tier 2 (Safe Draft): Drafts or merges V9 5-step Digital Lab curriculumSteps[] (intro, pin_config, code, testing_viva, submission) and/or legacy modules onto a Kit project (strictly rejects spare parts; sets needsBenchVerification=true).',
+      'Tier 2 (Safe Draft): Drafts or merges clean 5-Step Linear Learn Guide steps (1. intro -> 2. checklist -> 3. code -> 4. diagram image -> 5. submit for CL-CERT-* verification) onto a Kit project (strictly rejects spare parts; sets needsBenchVerification=true).',
     parameters: {
       type: 'object',
       properties: {
@@ -927,7 +942,7 @@ export const ADMIN_AGENT_TOOL_DEFS: NormalizedToolDef[] = [
         mergeMode: { type: 'string', enum: ['replace', 'upsert_steps'], description: 'Default "upsert_steps".' },
         curriculumSteps: {
           type: 'array',
-          description: 'Optional V9 structured curriculumSteps[] (intro, pin_config, code, testing_viva, submission).',
+          description: 'Optional structured guide/curriculum steps (intro, checklist/pin_config, code, diagram, submit).',
           items: { type: 'object' },
         },
         modules: { type: 'array', items: { type: 'object' } },
@@ -946,7 +961,7 @@ export const ADMIN_AGENT_TOOL_DEFS: NormalizedToolDef[] = [
   {
     name: 'draft_complete_kit_bundle',
     description:
-      'Tier 2 (Safe Draft): Atomically drafts a complete Project Kit (status="draft", product_type="kit") AND populates ALL 5 V9 curriculumSteps[] (intro with BOM linked to live parts, pin_config with 3.3V/5V warnings, code, testing_viva with 5 Q&As, submission) with needsBenchVerification=true.',
+      'Tier 2 (Safe Draft): Atomically drafts a complete Project Kit (status="draft", product_type="kit") AND populates ALL 5 clean Learn Guide steps (1. Intro, 2. Component Checklist, 3. Code, 4. Diagram image guidance, 5. Submit for 5-day build photo review & CL-CERT-* certificate) with needsBenchVerification=true.',
     parameters: {
       type: 'object',
       properties: {
@@ -1237,6 +1252,18 @@ export const ADMIN_AGENT_TOOL_DEFS: NormalizedToolDef[] = [
     },
   },
   {
+    name: 'propose_repair_order_entitlements',
+    description:
+      'Tier 3 (Confirm-Gated): Proposes running idempotent server-side grantKitEntitlementsForOrder() to repair missing Learn Guide entitlements for an already-paid/confirmed kit order (STRICTLY skips spare parts).',
+    parameters: {
+      type: 'object',
+      properties: {
+        orderId: { type: 'string', description: 'Paid/confirmed order ID containing at least one Project Kit.' },
+      },
+      required: ['orderId'],
+    },
+  },
+  {
     name: 'propose_moderate_review_or_feedback',
     description:
       'Tier 3 (Confirm-Gated): Proposes approving/hiding or posting an official admin reply to a product review or customer feedback entry.',
@@ -1301,6 +1328,7 @@ export const TOOL_TIER_MAP: Record<string, ToolTier> = {
   get_entity_full_record: 1,
   list_submissions_and_certificates: 1,
   lookup_customer_360: 1,
+  diagnose_user_learn_unlock: 1,
   draft_project_kit: 2,
   draft_spare_part: 2,
   bulk_draft_spare_parts: 2,
@@ -1321,6 +1349,7 @@ export const TOOL_TIER_MAP: Record<string, ToolTier> = {
   propose_review_submission: 3,
   propose_manage_certificate: 3,
   propose_grant_lab_entitlement: 3,
+  propose_repair_order_entitlements: 3,
   propose_moderate_review_or_feedback: 3,
   propose_update_storefront_content: 3,
   explain_restricted_action: 4,
@@ -4094,6 +4123,73 @@ export async function executeAdminAgentTool(
       return { tier: 3, ok: true, summary: `Prepared Digital Lab entitlement grant proposal for ${targetUser.email || targetUser.id}.`, data: { awaitingConfirmation: true, proposal } };
     }
 
+    if (toolName === 'diagnose_user_learn_unlock') {
+      const userEmailOrId = s(args.userEmailOrId, 160);
+      const orderIdOrSlug = s(args.orderIdOrSlug, 160) || undefined;
+      if (!userEmailOrId) {
+        return { tier: 1, ok: false, summary: 'userEmailOrId is required.', data: { error: 'Missing userEmailOrId.' } };
+      }
+      const diag = await diagnoseUserLearnUnlock(supabase, { userEmailOrId, orderIdOrSlug });
+      const summary = !diag.userFound
+        ? `User "${userEmailOrId}" not found in public.users.`
+        : `Diagnosed ${diag.userEmail || diag.userId}: ${diag.unlockedSlugs.length} unlocked kit(s), ${diag.orders.length} order(s). ${diag.rootCauses[0] || ''}`;
+      return { tier: 1, ok: true, summary: summary.slice(0, 300), data: diag as unknown as Record<string, any> };
+    }
+
+    if (toolName === 'propose_repair_order_entitlements') {
+      const orderId = s(args.orderId, 120);
+      if (!orderId) {
+        return { tier: 3, ok: false, summary: 'orderId is required.', data: { error: 'Missing orderId.' } };
+      }
+      const { data: orderRow } = await supabase.from('orders').select('*').eq('id', orderId).maybeSingle();
+      if (!orderRow) {
+        return { tier: 3, ok: false, summary: `Order "${orderId}" not found.`, data: { error: 'Order not found.' } };
+      }
+      const ordData = orderRow.data && typeof orderRow.data === 'object' ? orderRow.data : {};
+      const paymentStatus = String(orderRow.payment_status || ordData.paymentStatus || 'pending').toLowerCase();
+      const orderStatus = String(orderRow.order_status || ordData.orderStatus || 'pending').toLowerCase();
+      const isPaid =
+        orderStatus !== 'cancelled' &&
+        (['paid', 'verified'].includes(paymentStatus) ||
+          ['paid', 'confirmed', 'packed', 'shipped', 'delivered'].includes(orderStatus));
+      if (!isPaid) {
+        return {
+          tier: 3,
+          ok: false,
+          summary: `Blocked: Order "${orderId}" is not paid/confirmed (paymentStatus=${paymentStatus}, orderStatus=${orderStatus}).`,
+          data: { error: 'Only paid/confirmed orders can repair Learn entitlements.' },
+        };
+      }
+
+      const { token, expiresAt } = signAdminActionToken(
+        {
+          adminUserId: ctx.adminUser.uid,
+          actionType: 'repair_order_entitlements',
+          payload: { orderId },
+        },
+        ctx.actionSecret
+      );
+
+      const proposal: PendingActionProposal = {
+        actionToken: token,
+        actionType: 'repair_order_entitlements',
+        title: `Repair Learn Guide Entitlements · Order ${orderId}`,
+        summary: `Re-runs idempotent grantKitEntitlementsForOrder() for paid order ${orderId} (strictly skips spare parts).`,
+        before: { orderId, paymentStatus, orderStatus, entitlements: 'Potentially missing or out-of-sync' },
+        after: { orderId, action: 'Sync kit items to public.projects & upsert public.user_entitlements' },
+        warnings: ['Safe & idempotent. Spare parts (product_type="part") are strictly excluded.'],
+        expiresAt,
+        targetAdminTab: 'orders',
+      };
+      ctx.pendingActions.push(proposal);
+      return {
+        tier: 3,
+        ok: true,
+        summary: `Prepared entitlement repair proposal for paid order ${orderId}.`,
+        data: { awaitingConfirmation: true, proposal },
+      };
+    }
+
     if (toolName === 'propose_moderate_review_or_feedback') {
       const entityType = args.entityType === 'review' ? 'review' : 'feedback';
       const table = entityType === 'review' ? 'product_reviews' : 'feedback';
@@ -4761,6 +4857,32 @@ export async function executeConfirmedAction(params: {
         ok: true,
         summary: `Updated ${entityType} "${id}" (${Object.keys(safePatch).join(', ')}).`,
         affectedEntity: { type: entityType, id },
+      };
+    }
+
+    if (actionType === 'repair_order_entitlements') {
+      const { orderId } = payload;
+      const grantRes = await grantKitEntitlementsForOrder(supabase, String(orderId));
+      if (!grantRes.ok && grantRes.grantedSlugs.length === 0) {
+        return {
+          ok: false,
+          status: 400,
+          error: grantRes.errors.join('; ') || `Could not repair entitlements for order ${orderId}.`,
+        };
+      }
+      const summary =
+        grantRes.grantedSlugs.length > 0
+          ? `Repaired entitlements for order ${orderId}: unlocked [${grantRes.grantedSlugs.join(', ')}]${grantRes.skippedParts.length ? ` (skipped ${grantRes.skippedParts.length} spare part(s))` : ''}.`
+          : `Order ${orderId} contains no Project Kits to unlock${grantRes.skippedParts.length ? ` (skipped ${grantRes.skippedParts.length} spare part(s))` : ''}.`;
+      return {
+        ok: true,
+        summary,
+        affectedEntity: {
+          type: 'order_entitlements',
+          id: orderId,
+          grantedSlugs: grantRes.grantedSlugs,
+          skippedParts: grantRes.skippedParts,
+        },
       };
     }
 

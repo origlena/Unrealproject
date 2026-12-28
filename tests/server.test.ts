@@ -3492,12 +3492,13 @@ describe('CraftoLearn Admin AI Copilot (Multi-Provider Agent)', () => {
 
       assert.equal(result.response.provider, 'openai');
       assert.equal(result.response.text, 'Failover succeeded via OpenAI!');
-      assert.equal(result.fallbackTrail.length, 2);
+      assert.ok(result.fallbackTrail.length >= 2);
       assert.equal(result.fallbackTrail[0].provider, 'gemini');
       assert.equal(result.fallbackTrail[0].ok, false);
       assert.equal(result.fallbackTrail[0].status, 429);
-      assert.equal(result.fallbackTrail[1].provider, 'openai');
-      assert.equal(result.fallbackTrail[1].ok, true);
+      assert.ok(result.fallbackTrail.some((e) => e.provider === 'gemini' && e.model === 'gemini-2.5-flash-lite'));
+      assert.equal(result.fallbackTrail[result.fallbackTrail.length - 1].provider, 'openai');
+      assert.equal(result.fallbackTrail[result.fallbackTrail.length - 1].ok, true);
     } finally {
       if (prevGem === undefined) delete process.env.GEMINI_API_KEY;
       else process.env.GEMINI_API_KEY = prevGem;
@@ -3895,7 +3896,13 @@ describe('CraftoLearn Admin AI Copilot (Multi-Provider Agent)', () => {
       assert.equal(failover.response.provider, 'openai');
       assert.equal(failover.fallbackTrail[0].provider, 'groq');
       assert.equal(failover.fallbackTrail[0].status, 400);
-      assert.equal(failover.fallbackTrail[1].ok, true);
+      assert.ok(
+        failover.fallbackTrail.some(
+          (e) => e.provider === 'groq' && e.model === 'meta-llama/llama-4-scout-17b-16e-instruct'
+        )
+      );
+      assert.equal(failover.fallbackTrail[failover.fallbackTrail.length - 1].provider, 'openai');
+      assert.equal(failover.fallbackTrail[failover.fallbackTrail.length - 1].ok, true);
     } finally {
       if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
       else process.env.GROQ_API_KEY = prevGroq;
@@ -5865,6 +5872,402 @@ describe('Clean 5-Step Learn Overhaul & Admin Verification Fix', () => {
     const rejectNotif = sentNotifs.find((n) => n.payload?.title === 'Submission Needs Update');
     assert.ok(rejectNotif);
     assert.equal(rejectNotif.payload?.actionUrl, '/learn/smart-plant-kit?step=5');
+  });
+});
+
+describe('Learn Unlock Pipeline, Multi-Model Registry & Agent Capability Manifest', () => {
+  const createInMemorySupabase = (seed: Record<string, any[]> = {}) => {
+    const tables: Record<string, any[]> = {
+      products: [],
+      projects: [],
+      orders: [],
+      user_entitlements: [],
+      user_progress: [],
+      submissions: [],
+      certificates: [],
+      users: [],
+      ...seed,
+    };
+
+    const matchesFilters = (row: any, filters: Array<{ col: string; val: any }>) =>
+      filters.every((f) => String(row?.[f.col] ?? '') === String(f.val ?? ''));
+
+    return {
+      tables,
+      from(tableName: string) {
+        if (!tables[tableName]) tables[tableName] = [];
+        const rows = tables[tableName];
+        const filters: Array<{ col: string; val: any }> = [];
+        let op: 'select' | 'upsert' | 'insert' | 'update' = 'select';
+        let payload: any = null;
+        let singleMode: 'maybe' | 'single' | null = null;
+        let maxRows: number | null = null;
+
+        const exec = async () => {
+          if (op === 'upsert') {
+            const list = Array.isArray(payload) ? payload : [payload];
+            const out: any[] = [];
+            for (const item of list) {
+              const idx = rows.findIndex((r) => String(r.id) === String(item.id));
+              if (idx >= 0) {
+                rows[idx] = { ...rows[idx], ...item };
+                out.push(rows[idx]);
+              } else {
+                rows.push({ ...item });
+                out.push(item);
+              }
+            }
+            return { data: singleMode ? out[0] || null : out, error: null };
+          }
+          if (op === 'insert') {
+            const item = { ...payload };
+            rows.push(item);
+            return { data: singleMode ? item : [item], error: null };
+          }
+          if (op === 'update') {
+            const updated: any[] = [];
+            for (let i = 0; i < rows.length; i++) {
+              if (matchesFilters(rows[i], filters)) {
+                rows[i] = { ...rows[i], ...payload };
+                updated.push(rows[i]);
+              }
+            }
+            return { data: singleMode ? updated[0] || null : updated, error: null };
+          }
+          let matched = rows.filter((r) => matchesFilters(r, filters));
+          if (maxRows !== null) matched = matched.slice(0, maxRows);
+          if (singleMode === 'maybe' || singleMode === 'single') {
+            return { data: matched[0] || null, error: null };
+          }
+          return { data: matched, error: null };
+        };
+
+        const query: any = {
+          select() {
+            op = 'select';
+            return query;
+          },
+          upsert(val: any) {
+            op = 'upsert';
+            payload = val;
+            return query;
+          },
+          insert(val: any) {
+            op = 'insert';
+            payload = val;
+            return query;
+          },
+          update(val: any) {
+            op = 'update';
+            payload = val;
+            return query;
+          },
+          eq(col: string, val: any) {
+            filters.push({ col, val });
+            return query;
+          },
+          order() {
+            return query;
+          },
+          limit(n: number) {
+            maxRows = n;
+            return query;
+          },
+          maybeSingle() {
+            singleMode = 'maybe';
+            return exec();
+          },
+          single() {
+            singleMode = 'single';
+            return exec();
+          },
+          then: (resolve: any, reject?: any) => exec().then(resolve, reject),
+        };
+        return query;
+      },
+    };
+  };
+
+  it('auto-heals missing entitlements for paid/confirmed kit orders and strictly blocks spare parts', async () => {
+    const {
+      grantKitEntitlementsForOrder,
+      resolveUserUnlockedKits,
+      buildUserLearnHubPayload,
+    } = await import('../server/lib/entitlements');
+    const { attachOrderLabMeta } = await import('../server/lib/orderLab');
+
+    const sb = createInMemorySupabase({
+      users: [{ id: 'stu-1', email: 'student@example.com', data: { name: 'Aarav' } }],
+      products: [
+        {
+          id: 'prod-kit-1',
+          slug: 'smart-plant-kit',
+          name: 'Smart Plant Watering Kit',
+          product_type: 'kit',
+          status: 'published',
+          data: { linkedProjectSlug: 'smart-plant-kit', product_type: 'kit' },
+        },
+        {
+          id: 'prod-part-1',
+          slug: 'esp32-devkit-v1',
+          name: 'ESP32 DevKit V1',
+          product_type: 'part',
+          status: 'published',
+          data: { product_type: 'part', linkedProjectSlug: null },
+        },
+      ],
+      projects: [
+        {
+          id: 'proj-kit-1',
+          slug: 'smart-plant-kit',
+          title: 'Smart Plant Watering Kit',
+          status: 'published',
+          data: { productId: 'prod-kit-1', difficulty: 'Beginner' },
+        },
+      ],
+      orders: [
+        {
+          id: 'ORD-KIT-101',
+          user_id: 'stu-1',
+          payment_status: 'pending',
+          order_status: 'confirmed',
+          items: null,
+          data: {
+            orderNumber: 'CL-101',
+            orderStatus: 'confirmed',
+            items: [
+              {
+                productId: 'prod-kit-1',
+                productType: 'kit',
+                title: 'Smart Plant Watering Kit',
+                projectSlug: 'smart-plant-kit',
+              },
+            ],
+          },
+        },
+        {
+          id: 'ORD-PART-202',
+          user_id: 'stu-part-only',
+          payment_status: 'paid',
+          order_status: 'delivered',
+          items: [
+            {
+              productId: 'prod-part-1',
+              product_type: 'part',
+              productSlug: 'esp32-devkit-v1',
+              linkedProjectSlug: 'esp32-devkit-v1',
+            },
+          ],
+          data: {},
+        },
+      ],
+    });
+
+    const kitMeta = attachOrderLabMeta(sb.tables.orders[0]);
+    assert.equal(kitMeta.hasDigitalLab, true);
+    assert.equal(kitMeta.hasLearnGuide, true);
+    assert.deepEqual(kitMeta.unlockedSlugs, ['smart-plant-kit']);
+
+    const partMeta = attachOrderLabMeta(sb.tables.orders[1]);
+    assert.equal(partMeta.hasDigitalLab, false);
+    assert.equal(partMeta.hasLearnGuide, false);
+    assert.deepEqual(partMeta.unlockedSlugs, []);
+
+    const grantRes = await grantKitEntitlementsForOrder(sb, 'ORD-KIT-101');
+    assert.equal(grantRes.ok, true);
+    assert.deepEqual(grantRes.grantedSlugs, ['smart-plant-kit']);
+    assert.ok(sb.tables.user_entitlements.length >= 1);
+
+    const unlockedStu1 = await resolveUserUnlockedKits(sb, 'stu-1', { autoHeal: false });
+    assert.ok(unlockedStu1.unlockedSlugs.includes('smart-plant-kit'));
+
+    const partGrant = await grantKitEntitlementsForOrder(sb, 'ORD-PART-202');
+    assert.equal(partGrant.grantedSlugs.length, 0);
+    assert.equal(partGrant.skippedParts.length, 1);
+
+    const unlockedPartOnly = await resolveUserUnlockedKits(sb, 'stu-part-only', { autoHeal: false });
+    assert.equal(unlockedPartOnly.unlockedSlugs.length, 0);
+
+    const hubStu1 = await buildUserLearnHubPayload(sb, 'stu-1', { autoHeal: false });
+    assert.equal(hubStu1.totalUnlocked, 1);
+    assert.equal(hubStu1.kits[0].unlocked, true);
+
+    const hubPartOnly = await buildUserLearnHubPayload(sb, 'stu-part-only', { autoHeal: false });
+    assert.equal(hubPartOnly.totalUnlocked, 0);
+    assert.equal(hubPartOnly.kits[0].unlocked, false);
+  });
+
+  it('registers 3 Gemini, 3 Groq, and 4 OpenRouter models and fails over on HTTP 404/429/400 tool_use_failed', async () => {
+    const {
+      getProviderRegistry,
+      callLLMWithFailover,
+      resolveCandidateChain,
+    } = await import('../server/lib/aiProviders');
+
+    const prevGem = process.env.GEMINI_API_KEY;
+    const prevGroq = process.env.GROQ_API_KEY;
+    const prevOr = process.env.OPENROUTER_API_KEY;
+    process.env.GEMINI_API_KEY = 'test-gem-key';
+    process.env.GROQ_API_KEY = 'test-groq-key';
+    process.env.OPENROUTER_API_KEY = 'test-or-key';
+
+    try {
+      const reg = getProviderRegistry();
+      const gem = reg.find((p) => p.id === 'gemini');
+      const groq = reg.find((p) => p.id === 'groq');
+      const or = reg.find((p) => p.id === 'openrouter');
+
+      assert.equal(gem?.models.length, 3);
+      assert.equal(groq?.models.length, 3);
+      assert.ok((or?.models.length || 0) >= 4);
+      assert.ok(gem?.models.some((m) => m.id === 'gemini-2.5-flash-lite'));
+      assert.ok(groq?.models.some((m) => m.id === 'meta-llama/llama-4-scout-17b-16e-instruct'));
+      assert.ok(groq?.models.some((m) => m.id === 'qwen/qwen3-32b'));
+      assert.ok(or?.models.some((m) => m.id === 'openai/gpt-4.1'));
+      assert.ok(or?.models.some((m) => m.id === 'google/gemini-2.5-pro'));
+
+      const deepChain = resolveCandidateChain({ provider: 'auto', complexity: 'deep' });
+      assert.equal(deepChain[0].provider, 'gemini');
+      assert.equal(deepChain[0].model, 'gemini-2.5-pro');
+      assert.equal(deepChain[1].provider, 'openrouter');
+      assert.equal(deepChain[1].model, 'anthropic/claude-sonnet-4');
+
+      let callCount = 0;
+      const mockFetch = (async () => {
+        callCount++;
+        if (callCount === 1) {
+          return new Response(JSON.stringify({ error: { message: 'Model not found' } }), { status: 404 });
+        }
+        if (callCount === 2) {
+          return new Response(JSON.stringify({ error: { message: 'Rate limited' } }), { status: 429 });
+        }
+        if (callCount === 3) {
+          return new Response(
+            JSON.stringify({ error: { code: 'tool_use_failed', message: 'tool_use_failed' } }),
+            { status: 400 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [{ message: { content: 'All systems healthy.' }, finish_reason: 'stop' }],
+            usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+          }),
+          { status: 200 }
+        );
+      }) as typeof fetch;
+
+      const res = await callLLMWithFailover({
+        provider: 'auto',
+        complexity: 'deep',
+        systemPrompt: 'Test',
+        messages: [{ role: 'user', content: 'Audit' }],
+        fetchImpl: mockFetch,
+      });
+      assert.equal(res.response.text, 'All systems healthy.');
+      assert.equal(res.fallbackTrail.length, 4);
+      assert.equal(res.fallbackTrail[0].status, 404);
+      assert.equal(res.fallbackTrail[1].status, 429);
+      assert.equal(res.fallbackTrail[2].status, 400);
+      assert.ok(res.fallbackTrail[0].reason);
+      assert.equal(res.fallbackTrail[3].ok, true);
+    } finally {
+      if (prevGem === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGem;
+      if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
+      else process.env.GROQ_API_KEY = prevGroq;
+      if (prevOr === undefined) delete process.env.OPENROUTER_API_KEY;
+      else process.env.OPENROUTER_API_KEY = prevOr;
+    }
+  });
+
+  it('maintains zero drift between agentCapabilityManifest.ts and adminAgentTools.ts and executes unlock diagnostics/repair', async () => {
+    const {
+      getAllRegisteredManifestToolNames,
+      SITE_CAPABILITY_VERSION,
+    } = await import('../server/lib/agentCapabilityManifest');
+    const {
+      ADMIN_AGENT_TOOL_DEFS,
+      TOOL_TIER_MAP,
+      executeAdminAgentTool,
+      executeConfirmedAction,
+    } = await import('../server/lib/adminAgentTools');
+
+    const manifestTools = new Set(getAllRegisteredManifestToolNames());
+    const defTools = new Set(ADMIN_AGENT_TOOL_DEFS.map((t) => t.name));
+    const mapTools = new Set(Object.keys(TOOL_TIER_MAP));
+
+    assert.ok(SITE_CAPABILITY_VERSION);
+    for (const tool of manifestTools) {
+      assert.ok(defTools.has(tool), `Manifest tool "${tool}" missing from ADMIN_AGENT_TOOL_DEFS`);
+      assert.ok(mapTools.has(tool), `Manifest tool "${tool}" missing from TOOL_TIER_MAP`);
+    }
+    for (const tool of defTools) {
+      assert.ok(manifestTools.has(tool), `Tool "${tool}" missing from agentCapabilityManifest.ts`);
+    }
+
+    const sb = createInMemorySupabase({
+      users: [{ id: 'u-diag', email: 'buyer@craftolearn.in', data: {} }],
+      products: [
+        {
+          id: 'p-kit',
+          slug: 'radar-kit',
+          name: 'Radar Kit',
+          product_type: 'kit',
+          status: 'published',
+          data: { linkedProjectSlug: 'radar-kit', product_type: 'kit' },
+        },
+      ],
+      projects: [{ id: 'proj-radar', slug: 'radar-kit', title: 'Radar Kit', status: 'published', data: {} }],
+      orders: [
+        {
+          id: 'ORD-REPAIR-1',
+          user_id: 'u-diag',
+          payment_status: 'paid',
+          order_status: 'confirmed',
+          items: [{ productId: 'p-kit', productType: 'kit', projectSlug: 'radar-kit', title: 'Radar Kit' }],
+          data: {},
+        },
+      ],
+    });
+
+    const ctx = {
+      supabase: sb,
+      adminUser: { uid: 'admin-1', email: 'admin@craftolearn.in' },
+      actionSecret: 'test-secret-for-repair',
+      createdDrafts: [],
+      pendingActions: [] as any[],
+      quickLinks: [],
+      tablePreviews: [],
+    };
+
+    const diagRes = await executeAdminAgentTool(
+      'diagnose_user_learn_unlock',
+      { userEmailOrId: 'buyer@craftolearn.in', orderIdOrSlug: 'radar-kit' },
+      ctx
+    );
+    assert.equal(diagRes.ok, true);
+    assert.equal(diagRes.tier, 1);
+    assert.ok(diagRes.data.orders[0].missingEntitlement);
+
+    const proposeRes = await executeAdminAgentTool(
+      'propose_repair_order_entitlements',
+      { orderId: 'ORD-REPAIR-1' },
+      ctx
+    );
+    assert.equal(proposeRes.ok, true);
+    assert.equal(proposeRes.tier, 3);
+    assert.equal(ctx.pendingActions.length, 1);
+
+    const execRes = await executeConfirmedAction({
+      supabase: sb,
+      adminUser: ctx.adminUser,
+      actionToken: ctx.pendingActions[0].actionToken,
+      actionSecret: ctx.actionSecret,
+    });
+    assert.equal(execRes.ok, true);
+    if (execRes.ok) {
+      assert.deepEqual(execRes.affectedEntity.grantedSlugs, ['radar-kit']);
+    }
   });
 });
 

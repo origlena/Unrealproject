@@ -120,12 +120,28 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
       setProjects(allProjects);
 
       if (currentUser) {
-        const [purchasedIds, userCerts, userSubs] = await Promise.all([
+        const [hubPayload, purchasedIds, userCerts, userSubs] = await Promise.all([
+          learningService.fetchStudentLearnHub().catch(() => null),
           learningService.getPurchasedProjectIdentifiers(currentUser.uid),
           certificateService.getUserCertificates(currentUser.uid).catch(() => []),
           learningService.getUserSubmissions(currentUser.uid).catch(() => []),
         ]);
-        setPurchasedIdentifiers(purchasedIds);
+
+        const mergedIds = new Set<string>();
+        purchasedIds.forEach((id) => mergedIds.add(String(id).toLowerCase()));
+        if (hubPayload?.unlockedSlugs) {
+          hubPayload.unlockedSlugs.forEach((s) => mergedIds.add(String(s).toLowerCase()));
+        }
+        if (Array.isArray(hubPayload?.kits)) {
+          hubPayload.kits.forEach((k) => {
+            if (k.unlocked) {
+              mergedIds.add(String(k.id).toLowerCase());
+              mergedIds.add(String(k.slug).toLowerCase());
+              if (k.productId) mergedIds.add(String(k.productId).toLowerCase());
+            }
+          });
+        }
+        setPurchasedIdentifiers(mergedIds);
 
         const certMap: Record<string, Certificate> = {};
         userCerts.forEach((c) => {
@@ -551,9 +567,9 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
   const isProjectUnlocked = (p: Project): boolean => {
     if (!currentUser) return false;
     return (
-      purchasedIdentifiers.has(p.id) ||
-      purchasedIdentifiers.has(p.slug) ||
-      (!!p.productId && purchasedIdentifiers.has(p.productId))
+      purchasedIdentifiers.has(String(p.id).toLowerCase()) ||
+      purchasedIdentifiers.has(String(p.slug).toLowerCase()) ||
+      (!!p.productId && purchasedIdentifiers.has(String(p.productId).toLowerCase()))
     );
   };
 

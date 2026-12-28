@@ -58,6 +58,7 @@ export interface FallbackTrailEntry {
   model: string;
   ok: boolean;
   status?: number;
+  reason?: string;
   error?: string;
   latencyMs: number;
 }
@@ -66,6 +67,7 @@ export interface ProviderModelSpec {
   id: string;
   label: string;
   tier: 'fast' | 'deep';
+  badge?: 'Flagship' | 'Fast' | 'Code/Tech' | 'Lite';
 }
 
 export interface ProviderRegistryEntry {
@@ -121,7 +123,11 @@ export class ProviderHttpError extends Error {
         lower.includes('tool_choice') ||
         lower.includes('failed to call a function'));
     this.retryable =
-      status === 429 || (status >= 500 && status <= 504) || status === 408 || isToolQuirk400;
+      status === 404 ||
+      status === 429 ||
+      (status >= 500 && status <= 504) ||
+      status === 408 ||
+      isToolQuirk400;
   }
 }
 
@@ -150,12 +156,13 @@ function getProviderApiKey(id: ProviderId): string {
 function getOpenRouterModels(): ProviderModelSpec[] {
   const custom = String(process.env.OPENROUTER_DEFAULT_MODEL || '').trim();
   const base: ProviderModelSpec[] = [
-    { id: 'deepseek/deepseek-chat-v3-0324', label: 'DeepSeek V3', tier: 'deep' },
-    { id: 'google/gemini-2.5-flash', label: 'Gemini 2.5 Flash (OR)', tier: 'fast' },
-    { id: 'anthropic/claude-sonnet-4', label: 'Claude Sonnet 4 (OR)', tier: 'deep' },
+    { id: 'anthropic/claude-sonnet-4', label: 'Claude Sonnet 4 (OR)', tier: 'deep', badge: 'Flagship' },
+    { id: 'openai/gpt-4.1', label: 'GPT-4.1 (OR)', tier: 'deep', badge: 'Code/Tech' },
+    { id: 'deepseek/deepseek-chat-v3-0324', label: 'DeepSeek V3 (OR)', tier: 'deep', badge: 'Fast' },
+    { id: 'google/gemini-2.5-pro', label: 'Gemini 2.5 Pro (OR)', tier: 'deep', badge: 'Flagship' },
   ];
   if (custom && !base.some((m) => m.id === custom)) {
-    return [{ id: custom, label: custom, tier: 'deep' }, ...base];
+    return [{ id: custom, label: custom, tier: 'deep', badge: 'Flagship' }, ...base];
   }
   return base;
 }
@@ -173,33 +180,9 @@ export function getProviderRegistry(): ProviderRegistryEntry[] {
       envHint: 'Set GEMINI_API_KEY in Vercel',
       defaultModel: 'gemini-2.5-flash',
       models: [
-        { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', tier: 'fast' },
-        { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', tier: 'deep' },
-      ],
-    },
-    {
-      id: 'openai',
-      name: 'OpenAI',
-      configured: Boolean(getProviderApiKey('openai')),
-      envVar: 'OPENAI_API_KEY',
-      envHint: 'Set OPENAI_API_KEY in Vercel',
-      defaultModel: 'gpt-4.1-mini',
-      models: [
-        { id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', tier: 'fast' },
-        { id: 'gpt-4.1', label: 'GPT-4.1', tier: 'deep' },
-        { id: 'o4-mini', label: 'o4-mini', tier: 'deep' },
-      ],
-    },
-    {
-      id: 'anthropic',
-      name: 'Anthropic Claude',
-      configured: Boolean(getProviderApiKey('anthropic')),
-      envVar: 'ANTHROPIC_API_KEY',
-      envHint: 'Set ANTHROPIC_API_KEY in Vercel',
-      defaultModel: 'claude-sonnet-4-20250514',
-      models: [
-        { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4', tier: 'deep' },
-        { id: 'claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku', tier: 'fast' },
+        { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', tier: 'deep', badge: 'Flagship' },
+        { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', tier: 'fast', badge: 'Fast' },
+        { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite', tier: 'fast', badge: 'Lite' },
       ],
     },
     {
@@ -210,8 +193,9 @@ export function getProviderRegistry(): ProviderRegistryEntry[] {
       envHint: 'Set GROQ_API_KEY in Vercel',
       defaultModel: 'llama-3.3-70b-versatile',
       models: [
-        { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B', tier: 'fast' },
-        { id: 'qwen-qwq-32b', label: 'Qwen QwQ 32B', tier: 'deep' },
+        { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B', tier: 'fast', badge: 'Flagship' },
+        { id: 'meta-llama/llama-4-scout-17b-16e-instruct', label: 'Llama 4 Scout 17B', tier: 'fast', badge: 'Fast' },
+        { id: 'qwen/qwen3-32b', label: 'Qwen 3 32B', tier: 'deep', badge: 'Code/Tech' },
       ],
     },
     {
@@ -220,8 +204,33 @@ export function getProviderRegistry(): ProviderRegistryEntry[] {
       configured: Boolean(getProviderApiKey('openrouter')),
       envVar: 'OPENROUTER_API_KEY',
       envHint: 'Set OPENROUTER_API_KEY in Vercel',
-      defaultModel: customOrDefault || 'deepseek/deepseek-chat-v3-0324',
+      defaultModel: customOrDefault || 'anthropic/claude-sonnet-4',
       models: orModels,
+    },
+    {
+      id: 'openai',
+      name: 'OpenAI (Direct)',
+      configured: Boolean(getProviderApiKey('openai')),
+      envVar: 'OPENAI_API_KEY',
+      envHint: 'Set OPENAI_API_KEY in Vercel',
+      defaultModel: 'gpt-4.1-mini',
+      models: [
+        { id: 'gpt-4.1', label: 'GPT-4.1', tier: 'deep', badge: 'Flagship' },
+        { id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', tier: 'fast', badge: 'Fast' },
+        { id: 'o4-mini', label: 'o4-mini', tier: 'deep', badge: 'Code/Tech' },
+      ],
+    },
+    {
+      id: 'anthropic',
+      name: 'Anthropic Claude (Direct)',
+      configured: Boolean(getProviderApiKey('anthropic')),
+      envVar: 'ANTHROPIC_API_KEY',
+      envHint: 'Set ANTHROPIC_API_KEY in Vercel',
+      defaultModel: 'claude-sonnet-4-20250514',
+      models: [
+        { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4', tier: 'deep', badge: 'Flagship' },
+        { id: 'claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku', tier: 'fast', badge: 'Fast' },
+      ],
     },
   ];
 }
@@ -275,22 +284,27 @@ export function resolveCandidateChain(params: {
   const isAvailable = (id: ProviderId) => Boolean(byId.get(id)?.configured) && !excluded.has(id);
 
   const complexity: IntentComplexity = params.complexity || 'fast';
-  const orDefault = byId.get('openrouter')?.defaultModel || 'deepseek/deepseek-chat-v3-0324';
+  const customOrDefault = String(process.env.OPENROUTER_DEFAULT_MODEL || '').trim();
 
   const autoFastChain: CandidateSpec[] = [
     { provider: 'gemini', model: 'gemini-2.5-flash' },
+    { provider: 'groq', model: 'llama-3.3-70b-versatile' },
+    { provider: 'groq', model: 'meta-llama/llama-4-scout-17b-16e-instruct' },
+    { provider: 'openrouter', model: 'deepseek/deepseek-chat-v3-0324' },
+    { provider: 'gemini', model: 'gemini-2.5-flash-lite' },
     { provider: 'openai', model: 'gpt-4.1-mini' },
     { provider: 'anthropic', model: 'claude-3-5-haiku-latest' },
-    { provider: 'groq', model: 'llama-3.3-70b-versatile' },
-    { provider: 'openrouter', model: orDefault },
   ];
   const autoDeepChain: CandidateSpec[] = [
-    { provider: 'anthropic', model: 'claude-sonnet-4-20250514' },
     { provider: 'gemini', model: 'gemini-2.5-pro' },
-    { provider: 'openai', model: 'gpt-4.1' },
-    { provider: 'gemini', model: 'gemini-2.5-flash' },
-    { provider: 'openrouter', model: orDefault },
+    ...(customOrDefault ? [{ provider: 'openrouter' as ProviderId, model: customOrDefault }] : []),
+    { provider: 'openrouter', model: 'anthropic/claude-sonnet-4' },
+    { provider: 'openrouter', model: 'openai/gpt-4.1' },
+    { provider: 'openrouter', model: 'deepseek/deepseek-chat-v3-0324' },
     { provider: 'groq', model: 'llama-3.3-70b-versatile' },
+    { provider: 'gemini', model: 'gemini-2.5-flash' },
+    { provider: 'anthropic', model: 'claude-sonnet-4-20250514' },
+    { provider: 'openai', model: 'gpt-4.1' },
   ];
 
   const baseChain = complexity === 'deep' ? autoDeepChain : autoFastChain;
@@ -1024,6 +1038,7 @@ export async function callLLMWithFailover(opts: CallLLMOptions): Promise<{
         model: candidate.model,
         ok: false,
         status,
+        reason: msg,
         error: msg,
         latencyMs: Date.now() - startedAt,
       });

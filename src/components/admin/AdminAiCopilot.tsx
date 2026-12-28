@@ -31,6 +31,7 @@ export interface ProviderModelSpec {
   id: string;
   label: string;
   tier: 'fast' | 'deep';
+  badge?: 'Flagship' | 'Fast' | 'Code/Tech' | 'Lite';
 }
 
 export interface ProviderInfo {
@@ -293,11 +294,18 @@ const PLAYBOOKS: PlaybookItem[] = [
   },
   {
     command: '/draft-kit-v9',
-    label: 'Draft Full Kit + V9 Lab',
-    description: 'Project Kit draft + all 5 V9 curriculum steps & viva Q&A',
+    label: 'Draft Kit + 5-Step Guide',
+    description: 'Project Kit draft + Intro, Checklist, Code, Diagram & Submit',
     playbookId: 'draft_kit_v9',
     prompt:
-      'Use draft_complete_kit_bundle to create a complete Project Kit draft (status="draft") with ALL 5 V9 Digital Lab steps (intro BOM, pin_config with 3.3V/5V safety, Arduino/ESP32 starter code, 5 viva Q&As, and 5-day submission prompt).',
+      'Use draft_complete_kit_bundle to create a complete Project Kit draft (status="draft") with ALL 5 clean Learn Guide steps: 1. Intro, 2. Component Checklist, 3. Code (Arduino/ESP32), 4. Diagram (image wiring notes with 3.3V/5V safety), and 5. Submit (5-day expiring build photo for CL-CERT-* certificate).',
+  },
+  {
+    command: '/diagnose-unlock',
+    label: 'Diagnose Learn Unlock',
+    description: 'Inspect why a student kit purchase is still locked in Learn',
+    prompt:
+      'Use diagnose_user_learn_unlock to check why a customer who bought a kit still sees Learn locked. Ask me for their email/UID or order ID if not provided.',
   },
 ];
 
@@ -603,6 +611,8 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
   const [viewMode, setViewMode] = useState<'chat' | 'history' | 'audit'>('chat');
 
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  const [manifestVersion, setManifestVersion] = useState<string>('v9.2');
+  const [registeredToolCount, setRegisteredToolCount] = useState<number>(0);
   const [selectedChoice, setSelectedChoice] = useState<string>('auto::auto');
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
   const [messages, setMessages] = useState<CopilotMessage[]>([]);
@@ -632,13 +642,24 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
     let active = true;
     const loadProviders = async () => {
       try {
-        const res = await apiRequest<{ ok: boolean; data: { providers: ProviderInfo[]; anyConfigured: boolean } }>(
-          '/api/admin/ai-agent/providers',
-          { authRequired: true }
-        );
+        const res = await apiRequest<{
+          ok: boolean;
+          data: {
+            providers: ProviderInfo[];
+            anyConfigured: boolean;
+            manifestVersion?: string;
+            registeredToolCount?: number;
+          };
+        }>('/api/admin/ai-agent/providers', { authRequired: true });
         if (!active) return;
         const list = res?.data?.providers || [];
         setProviders(list);
+        if (res?.data?.manifestVersion) {
+          setManifestVersion(res.data.manifestVersion);
+        }
+        if (typeof res?.data?.registeredToolCount === 'number') {
+          setRegisteredToolCount(res.data.registeredToolCount);
+        }
         onProviderReadyChange?.(Boolean(res?.data?.anyConfigured ?? list.some((p) => p.configured)));
       } catch {
         if (!active) return;
@@ -769,13 +790,18 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
     if (testingProviders) return;
     setShowDiagnostics(true);
     setTestingProviders(true);
+    const [selProvider, selModel] = selectedChoice.split('::');
+    const body =
+      selProvider && selProvider !== 'auto'
+        ? { provider: selProvider, model: selModel && selModel !== 'auto' ? selModel : undefined }
+        : { provider: 'all' };
     try {
       const res = await apiRequest<{ ok: boolean; data: { results: ProviderTestResult[] } }>(
         '/api/admin/ai-agent/test-provider',
         {
           method: 'POST',
           authRequired: true,
-          body: JSON.stringify({ provider: 'all' }),
+          body: JSON.stringify(body),
         }
       );
       setProviderTestResults(res?.data?.results || []);
@@ -1080,16 +1106,16 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
             {providers.map((provider) => (
               <optgroup
                 key={provider.id}
-                label={`${provider.name}${provider.configured ? '' : ` — Set ${provider.envVar} in Vercel`}`}
+                label={`${provider.name} (${provider.models.length})${provider.configured ? '' : ` — Set ${provider.envVar} in Vercel`}`}
               >
                 {provider.models.map((m) => (
                   <option
                     key={`${provider.id}::${m.id}`}
                     value={`${provider.id}::${m.id}`}
                     disabled={!provider.configured}
-                    title={!provider.configured ? `Set ${provider.envVar} in Vercel` : `${provider.name} (${m.tier})`}
+                    title={!provider.configured ? `Set ${provider.envVar} in Vercel` : `${provider.name} · ${m.badge || m.tier}`}
                   >
-                    {m.label} ({m.tier}){!provider.configured ? ' [Not configured]' : ''}
+                    {m.label} [{m.badge || m.tier}]{!provider.configured ? ' [Not configured]' : ''}
                   </option>
                 ))}
               </optgroup>
@@ -2014,9 +2040,18 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             </button>
           </div>
-          <div className="flex items-center justify-between text-[10px] text-[#7A877E] px-0.5">
-            <span>Enter to send · Shift+Enter newline · Ctrl+K / Ctrl+J toggle</span>
-            <span className="font-mono">craftolearn.in</span>
+          <div className="flex items-center justify-between text-[10px] text-[#7A877E] px-0.5 gap-2">
+            <span className="truncate">Enter to send · Shift+Enter newline · Ctrl+K / Ctrl+J</span>
+            <span
+              className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] font-mono font-bold"
+              title={
+                registeredToolCount > 0
+                  ? `${registeredToolCount} registered tools synced with CraftoLearn`
+                  : 'Synced with CraftoLearn capability manifest'
+              }
+            >
+              Agent Synced · {manifestVersion}
+            </span>
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import {
 } from './certificates.js';
 import { resolveProjectCurriculumSteps, CurriculumStep } from './curriculum.js';
 import { GuideStep, normalizeGuideSteps } from './guideSteps.js';
+import { resolveUserUnlockedKits } from './entitlements.js';
 import { createNotification, notifyAdmins } from './notifications.js';
 import { isOrderItemPureSparePart } from './orderLab.js';
 import { STUDENT_UPLOADS_BUCKET } from './storage.js';
@@ -214,80 +215,23 @@ export async function checkUserLabEntitlement(params: {
   const linkedProductId = params.projectRow?.data?.productId;
   if (linkedProductId) targetIdentifiers.add(String(linkedProductId).trim().toLowerCase());
 
-  // 1. Check user_entitlements (row-level or user-doc map)
-  const { data: entRows } = await params.supabase
-    .from('user_entitlements')
-    .select('*')
-    .eq('user_id', params.userId);
-
-  if (Array.isArray(entRows)) {
-    for (const row of entRows) {
-      if (row.status && String(row.status).toLowerCase() === 'revoked') continue;
-      const d = row.data && typeof row.data === 'object' ? row.data : {};
-      // Reject explicit spare part entitlements if ever recorded
-      if (String(d.product_type || d.productType || '').toLowerCase() === 'part') continue;
-
-      const rowProjId = String(row.project_id || d.projectId || '').trim().toLowerCase();
-      const rowProjSlug = String(d.projectSlug || d.linkedProjectSlug || '').trim().toLowerCase();
-      if ((rowProjId && targetIdentifiers.has(rowProjId)) || (rowProjSlug && targetIdentifiers.has(rowProjSlug))) {
-        return true;
-      }
-
-      if (Array.isArray(d.projectIds)) {
-        if (d.projectIds.some((id: unknown) => targetIdentifiers.has(String(id || '').trim().toLowerCase()))) {
-          return true;
-        }
-      }
-      if (d.projects && typeof d.projects === 'object') {
-        for (const [k, v] of Object.entries(d.projects)) {
-          if (targetIdentifiers.has(k.trim().toLowerCase()) && (v as any)?.granted === true) {
-            return true;
-          }
-        }
-      }
-    }
+  // Reject if project itself is explicitly marked as a spare part
+  if (
+    params.projectRow &&
+    String(params.projectRow?.data?.product_type || params.projectRow?.data?.productType || '')
+      .trim()
+      .toLowerCase() === 'part'
+  ) {
+    return false;
   }
 
-  // 2. Check verified/paid orders containing a KIT matching this project (never spare parts!)
-  const { data: orderRows } = await params.supabase
-    .from('orders')
-    .select('id, user_id, payment_status, order_status, data')
-    .eq('user_id', params.userId);
-
-  if (Array.isArray(orderRows)) {
-    for (const order of orderRows) {
-      const ordData = order.data && typeof order.data === 'object' ? order.data : {};
-      const orderStatus = String(order.order_status || ordData.orderStatus || '').toLowerCase();
-      const paymentStatus = String(order.payment_status || ordData.paymentStatus || '').toLowerCase();
-      if (orderStatus === 'cancelled') continue;
-      if (paymentStatus !== 'paid' && paymentStatus !== 'verified') continue;
-
-      const items = Array.isArray(ordData.items) ? ordData.items : [];
-      for (const item of items) {
-        if (!item || typeof item !== 'object') continue;
-        // Strict kit-only check: pure spare parts NEVER unlock Digital Labs
-        if (isOrderItemPureSparePart(item)) continue;
-
-        const candidates = [
-          item.project_slug,
-          item.linkedProjectSlug,
-          item.projectSlug,
-          item.projectId,
-          item.project_id,
-          item.productId,
-          item.productSlug,
-        ]
-          .map((v) => String(v || '').trim().toLowerCase())
-          .filter(Boolean);
-
-        if (candidates.some((c) => targetIdentifiers.has(c))) {
-          return true;
-        }
-      }
-    }
+  // Dual-source resolver checks BOTH user_entitlements (id & user_id) AND paid/confirmed orders (items & data.items),
+  // strictly rejecting spare parts and auto-healing missing entitlement rows.
+  const unlocked = await resolveUserUnlockedKits(params.supabase, params.userId, { autoHeal: true });
+  for (const tid of targetIdentifiers) {
+    if (unlocked.identifiers.has(tid)) return true;
   }
-
-  return false;
+  return unlocked.unlockedSlugs.some((s) => targetIdentifiers.has(s.trim().toLowerCase()));
 }
 
 async function upsertSubmissionRecord(supabase: any, isUpdate: boolean, id: string, fullPayload: Record<string, any>, fallbackPayload: Record<string, any>) {

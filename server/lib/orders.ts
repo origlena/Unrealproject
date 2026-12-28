@@ -296,15 +296,22 @@ export async function createServerOrder(params: {
       );
     }
 
-    const explicitLinkedSlug =
+    const declaredType = String(
+      (row as Record<string, any>).product_type || data.product_type || data.productType || ''
+    )
+      .trim()
+      .toLowerCase();
+    const rawExplicitLinked =
       resolvedType === 'project'
         ? normalizeLabSlug(data.slug || row.slug)
-        : normalizeLabSlug(data.linkedProjectSlug || data.project_slug);
-    const declaredType = String(data.product_type || data.productType || '').trim().toLowerCase();
+        : normalizeLabSlug(data.linkedProjectSlug || data.projectSlug || data.project_slug);
+    const isPart = declaredType === 'part' && resolvedType !== 'project';
     const isKit =
-      resolvedType === 'project' ||
-      declaredType === 'kit' ||
-      Boolean(explicitLinkedSlug);
+      !isPart &&
+      (resolvedType === 'project' || declaredType === 'kit' || Boolean(rawExplicitLinked));
+    const explicitLinkedSlug = isKit
+      ? rawExplicitLinked || normalizeLabSlug(data.slug || row.slug)
+      : null;
 
     // Spare parts MUST NOT carry project_slug or projectId
     const safeProjectId = isKit

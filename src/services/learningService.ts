@@ -366,6 +366,42 @@ export const learningService = {
   },
 
   /**
+   * Fetches authoritative Learn Hub payload (kits, unlockedSlugs, step progress, submission status, certificateId).
+   */
+  async fetchStudentLearnHub(): Promise<{
+    kits: Array<{
+      id: string;
+      slug: string;
+      title: string;
+      shortDescription: string;
+      coverImage: string;
+      difficulty: string;
+      buildTime: string;
+      productId: string | null;
+      unlocked: boolean;
+      orderStatus: string | null;
+      stepProgress: {
+        completedSteps: number[];
+        completedCount: number;
+        totalSteps: number;
+        percent: number;
+        isCompleted: boolean;
+      };
+      submissionStatus: string | null;
+      certificateId: string | null;
+    }>;
+    unlockedSlugs: string[];
+    unlockedLabSlugs: string[];
+    totalUnlocked: number;
+    totalKits: number;
+  }> {
+    const res = await apiRequest<{ ok: boolean; data: any }>('/api/learn', {
+      authRequired: true,
+    });
+    return res.data;
+  },
+
+  /**
    * Fetches 5-step Project Guide payload (guideSteps, submission status, certificate).
    */
   async fetchStudentLearnLab(slug: string): Promise<{

@@ -31,6 +31,7 @@ import {
 import { formatPaiseInr, getMerchantUpiVpa, isValidUpiVpa, isValidUtr } from '../payments/upiBridge.js';
 import { isValidUuid } from '../payments/webhookProcessor.js';
 import { attachOrderLabMeta } from './orderLab.js';
+import { buildUserLearnHubPayload, isOrderConsideredPaid, resolveUserUnlockedKits } from './entitlements.js';
 import { normalizeNotificationRow, notifyAdmins } from './notifications.js';
 import { getCanonicalSiteUrl } from './siteUrl.js';
 import { listUserCertificatesServer, verifyCertificateServer } from './certificates.js';
@@ -600,7 +601,7 @@ export function createMobileRouter(
         const userId = req.user!.id;
         const supabase = requireSupabaseAdmin();
 
-        const [ordersRes, entitlementsRes] = await Promise.all([
+        const [ordersRes, entitlementsRes, unlockedInfo] = await Promise.all([
           supabase
             .from('orders')
             .select('*')
@@ -608,21 +609,38 @@ export function createMobileRouter(
             .order('created_at', { ascending: false })
             .limit(100),
           supabase.from('user_entitlements').select('*').eq('id', userId).maybeSingle(),
+          resolveUserUnlockedKits(supabase, userId, { autoHeal: true }).catch(() => null),
         ]);
 
         if (ordersRes.error) throw ordersRes.error;
-        if (entitlementsRes.error) throw entitlementsRes.error;
+        if (entitlementsRes.error && !/column/i.test(String(entitlementsRes.error.message || ''))) {
+          throw entitlementsRes.error;
+        }
 
-        const orders = (ordersRes.data || []).map((row: any) =>
-          attachOrderLabMeta(rowToDocument(row))
-        );
-        const entitlements = entitlementsRes.data ? rowToDocument(entitlementsRes.data) : null;
+        const unlockedSlugsGlobal = unlockedInfo?.unlockedSlugs || [];
+        const orders = (ordersRes.data || []).map((row: any) => {
+          const doc = rowToDocument(row);
+          const withMeta = attachOrderLabMeta(doc);
+          const paid = isOrderConsideredPaid(row);
+          return {
+            ...withMeta,
+            hasDigitalLab: paid ? withMeta.hasDigitalLab : false,
+            hasLearnGuide: paid ? withMeta.hasLearnGuide : false,
+          };
+        });
+        const entitlements = entitlementsRes.data
+          ? rowToDocument(entitlementsRes.data)
+          : unlockedSlugsGlobal.length > 0
+          ? { userId, projectIds: unlockedSlugsGlobal, unlockedSlugs: unlockedSlugsGlobal }
+          : null;
 
         return res.status(200).json({
           ok: true,
           data: {
             orders,
             entitlements,
+            unlockedSlugs: unlockedSlugsGlobal,
+            unlockedLabSlugs: unlockedSlugsGlobal,
           },
         });
       } catch (err: any) {
@@ -1149,7 +1167,25 @@ export function createMobileRouter(
     }
   );
 
-  // 13. V9 Digital Lab Curriculum, 5-Day Expiring Photo Submission & Certificates
+  // 13. Clean 5-Step Learn Guides, 5-Day Expiring Photo Submission & Certificates
+  router.get(
+    '/learn',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const supabase = options.submissionsSupabase || requireSupabaseAdmin();
+        const payload = await buildUserLearnHubPayload(supabase, req.user!.id, {
+          isAdmin: isUserAdmin(req.user),
+          autoHeal: true,
+        });
+        return res.status(200).json({ ok: true, data: payload });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to load Learn guides.');
+      }
+    }
+  );
+
   router.get(
     '/learn/:slug',
     requireMobileAppKey,
