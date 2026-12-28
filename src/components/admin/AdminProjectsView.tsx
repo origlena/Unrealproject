@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Project, Product } from '../../types';
 import { productService, AdminCatalogKit } from '../../services/productService';
+import { projectService } from '../../services/projectService';
 import { AdminProjectKitModal } from './AdminProjectKitModal';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
@@ -48,8 +49,17 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [qrProject, setQrProject] = useState<AdminCatalogKit | null>(null);
-  const [projectToDelete, setProjectToDelete] = useState<{ id: string; title: string } | null>(null);
+  const [projectToDelete, setProjectToDelete] = useState<{
+    id: string;
+    productId?: string;
+    projectId?: string | null;
+    title: string;
+  } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteFeedback, setDeleteFeedback] = useState<{
+    tone: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   const loadKits = async () => {
     try {
@@ -86,17 +96,37 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
 
   const handleConfirmDelete = async () => {
     if (!projectToDelete) return;
-    const { id } = projectToDelete;
+    const { id, productId, projectId, title } = projectToDelete;
     try {
       setDeletingId(id);
-      setKits((prev) => prev.filter((k) => k.productId !== id));
-      await productService.deleteProduct(id);
+      setDeleteFeedback(null);
+      if (productId) {
+        await productService.deleteProduct(productId);
+      } else if (projectId) {
+        await projectService.deleteProject(projectId);
+      } else {
+        await productService.deleteProduct(id);
+      }
+      projectService.invalidateCache();
+      productService.invalidateCache();
+      setKits((prev) =>
+        prev.filter((k) => k.productId !== id && (!projectId || k.projectId !== projectId))
+      );
       setProjectToDelete(null);
+      setDeleteFeedback({
+        tone: 'success',
+        message: `Deleted "${title}" from catalog, Digital Lab, and web/app storefront.`,
+      });
       await loadKits();
       onCatalogChanged?.();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error deleting project kit:', err);
-      await loadKits();
+      const msg = err?.message || 'Failed to delete project kit from database.';
+      setProjectToDelete(null);
+      setDeleteFeedback({
+        tone: 'error',
+        message: `Could not delete "${title}": ${msg}`,
+      });
     } finally {
       setDeletingId(null);
     }
@@ -149,6 +179,25 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {deleteFeedback && (
+        <div
+          role="alert"
+          className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-xs font-semibold ${
+            deleteFeedback.tone === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          }`}
+        >
+          <span>{deleteFeedback.message}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteFeedback(null)}
+            className="text-[11px] font-bold underline cursor-pointer shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white border border-stone-200/90 rounded-2xl shadow-xs">
         <div>
@@ -427,7 +476,14 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setProjectToDelete({ id: p.productId, title: p.title })}
+                          onClick={() =>
+                            setProjectToDelete({
+                              id: p.productId || p.projectId || p.id,
+                              productId: p.productId,
+                              projectId: p.projectId,
+                              title: p.title,
+                            })
+                          }
                           className="p-2 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                           title="Delete Kit"
                         >

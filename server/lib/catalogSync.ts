@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { rowToDocument } from './storePolicy.js';
+import { CATALOG_MEDIA_BUCKET, extractCatalogObjectPath } from './storage.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -667,4 +668,321 @@ export async function listAdminCatalogKits(supabase: any): Promise<AdminCatalogK
   }
 
   return kits;
+}
+
+export interface UnifiedDeleteResult {
+  ok: true;
+  collection: 'products' | 'projects';
+  id: string;
+  deletedProductIds: string[];
+  deletedProjectIds: string[];
+  removedMediaPaths: string[];
+}
+
+export interface UnifiedDeleteFailure {
+  ok: false;
+  status: number;
+  error: string;
+}
+
+function addMediaPathIfValid(target: Set<string>, value: unknown): void {
+  if (typeof value !== 'string') return;
+  const trimmed = value.trim();
+  if (!trimmed) return;
+  const objectPath = extractCatalogObjectPath(trimmed);
+  if (objectPath) target.add(objectPath);
+}
+
+/**
+ * Extracts all catalog-media storage object paths referenced by a product or project row.
+ * Ignores external URLs and non-catalog-media assets.
+ */
+export function collectItemMediaPaths(row: Record<string, any> | null | undefined): string[] {
+  if (!row || typeof row !== 'object') return [];
+  const d = row.data && typeof row.data === 'object' ? row.data : {};
+  const paths = new Set<string>();
+
+  for (const field of [
+    row.thumbnail,
+    row.cover_image,
+    row.image,
+    d.thumbnail,
+    d.coverImage,
+    d.image,
+    d.bannerImage,
+  ]) {
+    addMediaPathIfValid(paths, field);
+  }
+
+  for (const list of [row.images, d.images, d.gallery]) {
+    if (Array.isArray(list)) {
+      for (const item of list) {
+        addMediaPathIfValid(paths, typeof item === 'string' ? item : item?.url);
+      }
+    }
+  }
+
+  return Array.from(paths);
+}
+
+function rowMatchesIdOrSlug(
+  row: Record<string, any>,
+  collection: 'products' | 'projects',
+  needle: string
+): boolean {
+  const lower = needle.toLowerCase();
+  const d = row?.data && typeof row.data === 'object' ? row.data : {};
+  if (String(row?.id || '').trim() === needle) return true;
+  if (cleanOptionalSlug(row?.slug)?.toLowerCase() === lower) return true;
+  if (cleanOptionalSlug(d.slug)?.toLowerCase() === lower) return true;
+
+  if (collection === 'products') {
+    if (cleanOptionalSlug(d.linkedProjectSlug)?.toLowerCase() === lower) return true;
+    if (cleanOptionalSlug(d.projectSlug)?.toLowerCase() === lower) return true;
+    if (cleanOptionalSlug(d.projectId) === needle) return true;
+  } else {
+    if (cleanOptionalSlug(d.productId) === needle) return true;
+    if (cleanOptionalSlug(d.linkedProductId) === needle) return true;
+    if (cleanOptionalSlug(d.linkedProductSlug)?.toLowerCase() === lower) return true;
+  }
+  return false;
+}
+
+/**
+ * Deletes a catalog item cleanly across public.products <-> public.projects via service_role.
+ * - Matches by id, slug, or linked cross-table identifier.
+ * - Spare parts (product_type='part') NEVER cascade-delete unrelated projects.
+ * - Returns HTTP 404 when neither table contains a matching row (never a fake 200 OK).
+ * - Cleans up orphaned catalog-media Storage objects ONLY AFTER DB deletion succeeds.
+ */
+export async function deleteUnifiedCatalogItem(params: {
+  supabase: any;
+  collection: 'products' | 'projects';
+  idOrSlug: string;
+  storageRemoveFn?: (paths: string[]) => Promise<any>;
+}): Promise<UnifiedDeleteResult | UnifiedDeleteFailure> {
+  const { supabase, collection } = params;
+  const needle = String(params.idOrSlug || '').trim();
+  if (!needle) {
+    return { ok: false, status: 404, error: 'Item not found.' };
+  }
+
+  const [prodRes, projRes] = await Promise.all([
+    supabase.from('products').select('*').limit(1000),
+    supabase.from('projects').select('*').limit(1000),
+  ]);
+  if (prodRes.error) throw prodRes.error;
+  if (projRes.error) throw projRes.error;
+
+  const allProducts: any[] = Array.isArray(prodRes.data) ? prodRes.data : [];
+  const allProjects: any[] = Array.isArray(projRes.data) ? projRes.data : [];
+
+  const matchedProducts = new Map<string, any>();
+  const matchedProjects = new Map<string, any>();
+
+  if (collection === 'products') {
+    for (const row of allProducts) {
+      if (row?.id && rowMatchesIdOrSlug(row, 'products', needle)) {
+        matchedProducts.set(String(row.id), row);
+      }
+    }
+
+    // If caller accidentally passed a project.id to DELETE /api/store/products/:id, resolve it too
+    if (matchedProducts.size === 0) {
+      for (const proj of allProjects) {
+        if (proj?.id && rowMatchesIdOrSlug(proj, 'projects', needle)) {
+          matchedProjects.set(String(proj.id), proj);
+        }
+      }
+    }
+  } else {
+    for (const proj of allProjects) {
+      if (proj?.id && rowMatchesIdOrSlug(proj, 'projects', needle)) {
+        matchedProjects.set(String(proj.id), proj);
+      }
+    }
+
+    // If caller accidentally passed a product.id to DELETE /api/store/projects/:id, resolve it too
+    if (matchedProjects.size === 0) {
+      for (const row of allProducts) {
+        if (row?.id && rowMatchesIdOrSlug(row, 'products', needle)) {
+          matchedProducts.set(String(row.id), row);
+        }
+      }
+    }
+  }
+
+  // Cascade links: ONLY for Kits (never cascade a Spare Part to unrelated projects)
+  const expandKitLinks = () => {
+    const productSlugs = new Set<string>();
+    const linkedProjSlugs = new Set<string>();
+    const linkedProjIds = new Set<string>();
+    const kitProductIds = new Set<string>();
+
+    for (const prod of matchedProducts.values()) {
+      const d = prod?.data && typeof prod.data === 'object' ? prod.data : {};
+      const type = resolveEffectiveProductType({ ...d, product_type: prod.product_type });
+      if (type !== 'kit') continue;
+
+      kitProductIds.add(String(prod.id));
+      const pSlug = cleanOptionalSlug(prod.slug || d.slug);
+      if (pSlug) productSlugs.add(pSlug.toLowerCase());
+      const lSlug = cleanOptionalSlug(d.linkedProjectSlug || d.projectSlug);
+      if (lSlug) linkedProjSlugs.add(lSlug.toLowerCase());
+      const lProjId = cleanOptionalSlug(d.projectId);
+      if (lProjId) linkedProjIds.add(lProjId);
+    }
+
+    for (const proj of allProjects) {
+      const pid = String(proj?.id || '');
+      if (!pid || matchedProjects.has(pid)) continue;
+      const d = proj?.data && typeof proj.data === 'object' ? proj.data : {};
+      const projSlug = cleanOptionalSlug(proj.slug || d.slug)?.toLowerCase();
+      const projLinkedProdId = cleanOptionalSlug(d.productId || d.linkedProductId);
+      const projLinkedProdSlug = cleanOptionalSlug(d.linkedProductSlug)?.toLowerCase();
+
+      if (
+        linkedProjIds.has(pid) ||
+        (projLinkedProdId && kitProductIds.has(projLinkedProdId)) ||
+        (projSlug && (linkedProjSlugs.has(projSlug) || productSlugs.has(projSlug))) ||
+        (projLinkedProdSlug && productSlugs.has(projLinkedProdSlug))
+      ) {
+        matchedProjects.set(pid, proj);
+      }
+    }
+
+    // Reverse cascade: project -> linked kit product(s)
+    const projIds = new Set<string>(Array.from(matchedProjects.keys()));
+    const projSlugs = new Set<string>();
+    const projLinkedProdIds = new Set<string>();
+    const projLinkedProdSlugs = new Set<string>();
+
+    for (const proj of matchedProjects.values()) {
+      const d = proj?.data && typeof proj.data === 'object' ? proj.data : {};
+      const ps = cleanOptionalSlug(proj.slug || d.slug)?.toLowerCase();
+      if (ps) projSlugs.add(ps);
+      const lpid = cleanOptionalSlug(d.productId || d.linkedProductId);
+      if (lpid) projLinkedProdIds.add(lpid);
+      const lps = cleanOptionalSlug(d.linkedProductSlug)?.toLowerCase();
+      if (lps) projLinkedProdSlugs.add(lps);
+    }
+
+    for (const prod of allProducts) {
+      const prodId = String(prod?.id || '');
+      if (!prodId || matchedProducts.has(prodId)) continue;
+      const d = prod?.data && typeof prod.data === 'object' ? prod.data : {};
+      const type = resolveEffectiveProductType({ ...d, product_type: prod.product_type });
+      if (type !== 'kit') continue;
+
+      const pSlug = cleanOptionalSlug(prod.slug || d.slug)?.toLowerCase();
+      const lSlug = cleanOptionalSlug(d.linkedProjectSlug || d.projectSlug)?.toLowerCase();
+      const lProjId = cleanOptionalSlug(d.projectId);
+
+      if (
+        projLinkedProdIds.has(prodId) ||
+        (lProjId && projIds.has(lProjId)) ||
+        (lSlug && projSlugs.has(lSlug)) ||
+        (pSlug && (projSlugs.has(pSlug) || projLinkedProdSlugs.has(pSlug)))
+      ) {
+        matchedProducts.set(prodId, prod);
+      }
+    }
+  };
+
+  expandKitLinks();
+
+  if (matchedProducts.size === 0 && matchedProjects.size === 0) {
+    return { ok: false, status: 404, error: 'Item not found.' };
+  }
+
+  // Gather candidate media paths BEFORE deleting DB rows
+  const candidateMediaPaths = new Set<string>();
+  for (const row of matchedProducts.values()) {
+    for (const p of collectItemMediaPaths(row)) candidateMediaPaths.add(p);
+  }
+  for (const row of matchedProjects.values()) {
+    for (const p of collectItemMediaPaths(row)) candidateMediaPaths.add(p);
+  }
+
+  // Execute verified DB deletes FIRST (service_role)
+  const deletedProductIds: string[] = [];
+  for (const prodId of matchedProducts.keys()) {
+    const delRes = await supabase
+      .from('products')
+      .delete()
+      .eq('id', prodId)
+      .select('id');
+    if (delRes.error) throw delRes.error;
+    if (Array.isArray(delRes.data) && delRes.data.length > 0) {
+      for (const r of delRes.data) {
+        if (r?.id) deletedProductIds.push(String(r.id));
+      }
+    }
+  }
+
+  const deletedProjectIds: string[] = [];
+  for (const projId of matchedProjects.keys()) {
+    const delRes = await supabase
+      .from('projects')
+      .delete()
+      .eq('id', projId)
+      .select('id');
+    if (delRes.error) throw delRes.error;
+    if (Array.isArray(delRes.data) && delRes.data.length > 0) {
+      for (const r of delRes.data) {
+        if (r?.id) deletedProjectIds.push(String(r.id));
+      }
+    }
+  }
+
+  if (deletedProductIds.length === 0 && deletedProjectIds.length === 0) {
+    return { ok: false, status: 404, error: 'Item not found or already deleted.' };
+  }
+
+  // Best-effort cleanup of catalog-media files belonging EXCLUSIVELY to the deleted item(s)
+  const removedMediaPaths: string[] = [];
+  if (candidateMediaPaths.size > 0) {
+    const deletedProdSet = new Set(deletedProductIds);
+    const deletedProjSet = new Set(deletedProjectIds);
+    const stillReferenced = new Set<string>();
+
+    for (const row of allProducts) {
+      if (deletedProdSet.has(String(row?.id || ''))) continue;
+      for (const p of collectItemMediaPaths(row)) stillReferenced.add(p);
+    }
+    for (const row of allProjects) {
+      if (deletedProjSet.has(String(row?.id || ''))) continue;
+      for (const p of collectItemMediaPaths(row)) stillReferenced.add(p);
+    }
+
+    const exclusivePaths = Array.from(candidateMediaPaths).filter((p) => !stillReferenced.has(p));
+    if (exclusivePaths.length > 0) {
+      try {
+        if (params.storageRemoveFn) {
+          await params.storageRemoveFn(exclusivePaths);
+          removedMediaPaths.push(...exclusivePaths);
+        } else if (typeof supabase?.storage?.from === 'function') {
+          const storageRes = await supabase.storage
+            .from(CATALOG_MEDIA_BUCKET)
+            .remove(exclusivePaths);
+          if (!storageRes?.error) {
+            removedMediaPaths.push(...exclusivePaths);
+          } else {
+            console.warn('[deleteUnifiedCatalogItem] Storage cleanup warning:', storageRes.error?.message || storageRes.error);
+          }
+        }
+      } catch (storageErr: any) {
+        console.warn('[deleteUnifiedCatalogItem] Non-fatal storage cleanup error:', storageErr?.message || storageErr);
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    collection,
+    id: needle,
+    deletedProductIds,
+    deletedProjectIds,
+    removedMediaPaths,
+  };
 }

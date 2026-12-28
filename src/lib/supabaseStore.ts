@@ -84,11 +84,26 @@ export async function storeUpdate<T = Record<string, any>>(
   return res.item;
 }
 
-export async function storeDelete(collection: string, id: string): Promise<void> {
-  await apiRequest(`/api/store/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    authRequired: true,
-  });
+export interface StoreDeleteResponse {
+  ok?: boolean;
+  deleted?: boolean;
+  id?: string;
+  deletedProductIds?: string[];
+  deletedProjectIds?: string[];
+  removedMediaPaths?: string[];
+}
+
+export async function storeDelete(
+  collection: string,
+  id: string
+): Promise<StoreDeleteResponse> {
+  return apiRequest<StoreDeleteResponse>(
+    `/api/store/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      authRequired: true,
+    }
+  );
 }
 
 export function generateId(prefix?: string): string {

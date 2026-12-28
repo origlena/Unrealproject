@@ -73,15 +73,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     setShowUrlPaste(false);
   };
 
-  const handleRemove = async (idx: number) => {
-    const target = images[idx];
+  const handleRemove = (idx: number) => {
     const next = images.filter((_, i) => i !== idx);
     onChange(next);
-    if (target) {
-      storageService.deleteFileByUrl(target).catch(() => {
-        // Non-fatal cleanup
-      });
-    }
   };
 
   const handleSetPrimary = (idx: number) => {

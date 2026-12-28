@@ -183,6 +183,8 @@ export interface AppDependencies {
     projects: SeoCatalogProject[];
   }>;
   adminCatalogSupabase?: any;
+  storeSupabase?: any;
+  storageRemoveFn?: (paths: string[]) => Promise<any>;
   adminAgentSupabase?: any;
   submissionsSupabase?: any;
   notifyAdminsFn?: (payload: any) => Promise<any>;
@@ -370,7 +372,16 @@ export function createApp(deps: AppDependencies = {}) {
   app.use(express.json({ limit: "10mb" }));
 
   // --- Supabase PostgreSQL Data Store Gateway (strict per-collection auth & RLS-aligned) ---
-  app.use("/api/store", createStoreRouter(deps.verifyToken));
+  app.use(
+    "/api/store",
+    createStoreRouter(deps.verifyToken, {
+      supabaseOverride: deps.storeSupabase,
+      storageRemoveFn: deps.storageRemoveFn,
+      onInvalidateSeoCache: () => {
+        seoCatalogCache = null;
+      },
+    })
+  );
 
   // --- Dedicated Native Android Mobile App API Layer (/api/mobile/*) ---
   app.use(

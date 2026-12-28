@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { clearCatalogLocalCache, useCatalog } from '../context/CatalogContext';
 import { categoryService } from '../services/categoryService';
 import { productService } from '../services/productService';
 import { projectService } from '../services/projectService';
@@ -131,10 +132,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
     setIsCopilotOpen(true);
   };
 
+  const { refresh: refreshGlobalCatalog } = useCatalog();
+
   const loadAllAdminResources = async () => {
     try {
+      clearCatalogLocalCache();
+      productService.invalidateCache();
+      projectService.invalidateCache();
       const [cats, prods, projs, ords] = await Promise.all([
-        categoryService.getCategories(),
+        categoryService.getCategories({ forceRefresh: true }),
         productService.getAllProducts(),
         projectService.getAllProjects(),
         orderService.getAllOrders(),
@@ -143,6 +149,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
       setProducts(prods);
       setProjects(projs);
       setOrders(ords);
+      void refreshGlobalCatalog(true);
     } catch (err) {
       console.warn('Error fetching initial admin resources:', err);
     }

@@ -25,6 +25,7 @@ import {
 import { attachOrderLabMeta } from './orderLab.js';
 import { checkAndNotifyLowStockForItems, notifyOrderStatusUpdated } from './notifications.js';
 import {
+  deleteUnifiedCatalogItem,
   resolveEffectiveProductType,
   resolveEntitySlug,
   syncProductKitToProject,
@@ -89,8 +90,18 @@ function makeDocId(): string {
   return crypto.randomBytes(12).toString('hex');
 }
 
-export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
+export interface StoreRouterOptions {
+  supabaseOverride?: any;
+  onInvalidateSeoCache?: () => void;
+  storageRemoveFn?: (paths: string[]) => Promise<any>;
+}
+
+export function createStoreRouter(
+  verifier: TokenVerifier = DEFAULT_VERIFY,
+  options: StoreRouterOptions = {}
+) {
   const router = Router();
+  const getDb = () => options.supabaseOverride || requireSupabaseAdmin();
 
   const attachOptionalUser = async (req: AuthenticatedRequest, _res: any, next: any) => {
     req.user = (await getOptionalUser(req, verifier)) || undefined;
@@ -122,7 +133,7 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
     }
 
     try {
-      const supabase = requireSupabaseAdmin();
+      const supabase = getDb();
       const { data: rows, error } = await supabase
         .from(policy.table)
         .select('*')
@@ -193,7 +204,7 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
     const admin = isUserAdmin(user);
 
     try {
-      const supabase = requireSupabaseAdmin();
+      const supabase = getDb();
       let { data: row, error } = await supabase
         .from(policy.table)
         .select('*')
@@ -300,7 +311,7 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
       }
       const cols = policy.toColumns ? policy.toColumns(id, docData) : { data: docData };
 
-      const supabase = requireSupabaseAdmin();
+      const supabase = getDb();
       let { data: row, error } = await supabase
         .from(policy.table)
         .insert({ id, ...cols })
@@ -316,6 +327,9 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         } catch (syncErr) {
           console.error('[POST /api/store/products] Kit-to-project sync warning:', syncErr);
         }
+      }
+      if (collection === 'products' || collection === 'projects' || collection === 'categories') {
+        options.onInvalidateSeoCache?.();
       }
       return res.status(201).json({ item: rowToDocument(row) });
     } catch (err: any) {
@@ -350,7 +364,7 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
     }
 
     try {
-      const supabase = requireSupabaseAdmin();
+      const supabase = getDb();
       const { data: existingRow, error: readErr } = await supabase
         .from(policy.table)
         .select('*')
@@ -414,6 +428,9 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
           console.error('[PUT /api/store/products] Kit-to-project sync warning:', syncErr);
         }
       }
+      if (collection === 'products' || collection === 'projects' || collection === 'categories') {
+        options.onInvalidateSeoCache?.();
+      }
       return res.json({ item: rowToDocument(row) });
     } catch (err: any) {
       return handleStoreError(res, `PUT /api/store/${collection}/${id}`, err);
@@ -443,7 +460,7 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
     }
 
     try {
-      const supabase = requireSupabaseAdmin();
+      const supabase = getDb();
       const { data: existingRow, error: readErr } = await supabase
         .from(policy.table)
         .select('*')
@@ -557,6 +574,10 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         ]);
       }
 
+      if (collection === 'products' || collection === 'projects' || collection === 'categories') {
+        options.onInvalidateSeoCache?.();
+      }
+
       return res.json({ item: resultDoc });
     } catch (err: any) {
       return handleStoreError(res, `PATCH /api/store/${collection}/${id}`, err);
@@ -583,7 +604,33 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
     }
 
     try {
-      const supabase = requireSupabaseAdmin();
+      const supabase = getDb();
+
+      if (collection === 'products' || collection === 'projects') {
+        const delResult = await deleteUnifiedCatalogItem({
+          supabase,
+          collection,
+          idOrSlug: id,
+          storageRemoveFn: options.storageRemoveFn,
+        });
+        if (delResult.ok === false) {
+          return res.status(delResult.status).json({
+            ok: false,
+            deleted: false,
+            error: delResult.error,
+          });
+        }
+        options.onInvalidateSeoCache?.();
+        return res.json({
+          ok: true,
+          deleted: true,
+          id,
+          deletedProductIds: delResult.deletedProductIds,
+          deletedProjectIds: delResult.deletedProjectIds,
+          removedMediaPaths: delResult.removedMediaPaths,
+        });
+      }
+
       const { data: existingRow, error: readErr } = await supabase
         .from(policy.table)
         .select('*')
@@ -591,16 +638,26 @@ export function createStoreRouter(verifier: TokenVerifier = DEFAULT_VERIFY) {
         .maybeSingle();
       if (readErr) throw readErr;
       if (!existingRow) {
-        return res.json({ deleted: true });
+        return res.status(404).json({ ok: false, deleted: false, error: 'Item not found.' });
       }
 
       if (!admin && !isDocOwnedByUser(policy, existingRow, user as any)) {
         return res.status(403).json({ error: 'Forbidden.' });
       }
 
-      const { error } = await supabase.from(policy.table).delete().eq('id', id);
+      const { data: deletedRows, error } = await supabase
+        .from(policy.table)
+        .delete()
+        .eq('id', id)
+        .select('id');
       if (error) throw error;
-      return res.json({ deleted: true, id });
+      if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
+        return res.status(404).json({ ok: false, deleted: false, error: 'Item not found.' });
+      }
+      if (collection === 'categories') {
+        options.onInvalidateSeoCache?.();
+      }
+      return res.json({ ok: true, deleted: true, id });
     } catch (err: any) {
       return handleStoreError(res, `DELETE /api/store/${collection}/${id}`, err);
     }

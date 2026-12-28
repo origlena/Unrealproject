@@ -5232,6 +5232,282 @@ describe('Admin AI Agent V3 — Live Supabase Read, V9 5-Step Labs & End-to-End 
   });
 });
 
+describe('Unified Two-Table Cascade Delete (products <-> projects)', () => {
+  function createDeleteMockSupabase(seed: { products: any[]; projects: any[]; categories?: any[] }) {
+    const tables: Record<string, any[]> = {
+      products: seed.products.map((r) => ({ ...r })),
+      projects: seed.projects.map((r) => ({ ...r })),
+      categories: (seed.categories || []).map((r) => ({ ...r })),
+    };
+    const eventLog: string[] = [];
+
+    const makeQuery = (table: string) => {
+      let mode: 'select' | 'delete' = 'select';
+      let selectAfterDelete = false;
+      let limitCount: number | null = null;
+      const filters: Array<(r: any) => boolean> = [];
+
+      const run = async () => {
+        const rows = tables[table] || [];
+        const matched = rows.filter((r) => filters.every((fn) => fn(r)));
+
+        if (mode === 'delete') {
+          eventLog.push(`db_delete:${table}:${matched.map((r) => r.id).join(',')}`);
+          tables[table] = rows.filter((r) => !filters.every((fn) => fn(r)));
+          return {
+            data: selectAfterDelete ? matched.map((r) => ({ id: r.id })) : null,
+            error: null,
+          };
+        }
+
+        const out = limitCount !== null ? matched.slice(0, limitCount) : matched;
+        return { data: out, error: null };
+      };
+
+      const chain: any = {
+        select: () => {
+          if (mode === 'delete') selectAfterDelete = true;
+          return chain;
+        },
+        delete: () => {
+          mode = 'delete';
+          return chain;
+        },
+        eq: (col: string, val: any) => {
+          filters.push((r) => r[col] === val);
+          return chain;
+        },
+        order: () => chain,
+        limit: (n: number) => {
+          limitCount = n;
+          return chain;
+        },
+        maybeSingle: async () => {
+          const res = await run();
+          return { data: Array.isArray(res.data) ? res.data[0] || null : res.data, error: null };
+        },
+        then: (resolve: any, reject: any) => run().then(resolve, reject),
+      };
+      return chain;
+    };
+
+    return {
+      tables,
+      eventLog,
+      from: (table: string) => makeQuery(table),
+    };
+  }
+
+  it('cascades DELETE /api/store/products/:id and /projects/:id across BOTH tables, cleans exclusive media AFTER DB delete, removes from /api/mobile/catalog, returns 404 on missing ID, and isolates Spare Parts', async () => {
+    const { createApp } = await import('../server');
+    const prevAppKey = process.env.MOBILE_APP_API_KEY;
+    process.env.MOBILE_APP_API_KEY = 'del-test-key';
+
+    const sharedImg = 'https://xyz.supabase.co/storage/v1/object/public/catalog-media/products/shared.webp';
+    const kit1Img = 'https://xyz.supabase.co/storage/v1/object/public/catalog-media/kits/radar-kit.webp';
+    const kit2Img = 'https://xyz.supabase.co/storage/v1/object/public/catalog-media/kits/rover-kit.webp';
+    const partImg = 'https://xyz.supabase.co/storage/v1/object/public/catalog-media/products/sensor.webp';
+
+    const mockDb = createDeleteMockSupabase({
+      products: [
+        {
+          id: 'prod-kit-1',
+          slug: 'radar-kit',
+          name: 'Radar Kit',
+          product_type: 'kit',
+          status: 'published',
+          data: {
+            id: 'prod-kit-1',
+            slug: 'radar-kit',
+            name: 'Radar Kit',
+            product_type: 'kit',
+            linkedProjectSlug: 'radar-kit',
+            projectId: 'proj-kit-1',
+            status: 'published',
+            thumbnail: kit1Img,
+            images: [kit1Img, sharedImg],
+          },
+        },
+        {
+          id: 'prod-kit-2',
+          slug: 'rover-kit',
+          name: 'Rover Kit',
+          product_type: 'kit',
+          status: 'published',
+          data: {
+            id: 'prod-kit-2',
+            slug: 'rover-kit',
+            name: 'Rover Kit',
+            product_type: 'kit',
+            linkedProjectSlug: 'rover-kit',
+            projectId: 'proj-kit-2',
+            status: 'published',
+            thumbnail: kit2Img,
+            images: [kit2Img, sharedImg],
+          },
+        },
+        {
+          id: 'prod-part-1',
+          slug: 'hc-sr04-sensor',
+          name: 'HC-SR04 Sensor',
+          product_type: 'part',
+          status: 'published',
+          data: {
+            id: 'prod-part-1',
+            slug: 'hc-sr04-sensor',
+            name: 'HC-SR04 Sensor',
+            product_type: 'part',
+            status: 'published',
+            thumbnail: partImg,
+            images: [partImg],
+          },
+        },
+      ],
+      projects: [
+        {
+          id: 'proj-kit-1',
+          slug: 'radar-kit',
+          title: 'Radar Kit',
+          status: 'published',
+          data: {
+            id: 'proj-kit-1',
+            slug: 'radar-kit',
+            title: 'Radar Kit',
+            productId: 'prod-kit-1',
+            status: 'published',
+            coverImage: kit1Img,
+          },
+        },
+        {
+          id: 'proj-kit-2',
+          slug: 'rover-kit',
+          title: 'Rover Kit',
+          status: 'published',
+          data: {
+            id: 'proj-kit-2',
+            slug: 'rover-kit',
+            title: 'Rover Kit',
+            productId: 'prod-kit-2',
+            status: 'published',
+            coverImage: kit2Img,
+          },
+        },
+      ],
+    });
+
+    const removedPaths: string[] = [];
+    const app = createApp({
+      verifyToken: async (token: string) => {
+        if (token === 'admin-tok') return { uid: 'uid-admin-1', email: 'admin@craftolearn.in', admin: true } as any;
+        if (token === 'user-tok') return { uid: 'uid-user-1', email: 'user@craftolearn.in', admin: false } as any;
+        throw new Error('Bad token');
+      },
+      storeSupabase: mockDb,
+      storageRemoveFn: async (paths: string[]) => {
+        mockDb.eventLog.push(`storage_remove:${paths.join(',')}`);
+        removedPaths.push(...paths);
+      },
+      mobileCatalogFetcher: async () => ({
+        products: mockDb.tables.products.filter((r) => r.status === 'published').map((r) => r.data),
+        projects: mockDb.tables.projects.filter((r) => r.status === 'published').map((r) => r.data),
+        categories: [],
+      }),
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const port = (srv.address() as any).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    try {
+      // 1. Auth guards: 401 unauthenticated, 403 non-admin
+      const unauth = await fetch(`${baseUrl}/api/store/products/prod-kit-1`, { method: 'DELETE' });
+      assert.equal(unauth.status, 401);
+      const nonAdmin = await fetch(`${baseUrl}/api/store/products/prod-kit-1`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer user-tok' },
+      });
+      assert.equal(nonAdmin.status, 403);
+
+      // 2. Non-existent ID returns 404 (never silent 200)
+      const missingRes = await fetch(`${baseUrl}/api/store/products/does-not-exist-id`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer admin-tok' },
+      });
+      assert.equal(missingRes.status, 404);
+      const missingJson = (await missingRes.json()) as any;
+      assert.equal(missingJson.ok, false);
+      assert.equal(missingJson.deleted, false);
+
+      // 3. Delete Kit 1 via DELETE /api/store/products/:productId -> removes BOTH tables & ONLY exclusive media AFTER DB delete
+      const delKit1 = await fetch(`${baseUrl}/api/store/products/prod-kit-1`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer admin-tok' },
+      });
+      assert.equal(delKit1.status, 200);
+      const delKit1Json = (await delKit1.json()) as any;
+      assert.deepEqual(delKit1Json.deletedProductIds, ['prod-kit-1']);
+      assert.deepEqual(delKit1Json.deletedProjectIds, ['proj-kit-1']);
+      assert.equal(mockDb.tables.products.some((r) => r.id === 'prod-kit-1'), false);
+      assert.equal(mockDb.tables.projects.some((r) => r.id === 'proj-kit-1'), false);
+      // Storage remove happened strictly AFTER both DB deletes, and skipped shared.webp still used by Kit 2
+      assert.deepEqual(removedPaths, ['kits/radar-kit.webp']);
+      const dbProdIdx = mockDb.eventLog.findIndex((e) => e.startsWith('db_delete:products:prod-kit-1'));
+      const dbProjIdx = mockDb.eventLog.findIndex((e) => e.startsWith('db_delete:projects:proj-kit-1'));
+      const storageIdx = mockDb.eventLog.findIndex((e) => e.startsWith('storage_remove:kits/radar-kit.webp'));
+      assert.ok(dbProdIdx >= 0 && dbProjIdx >= 0 && storageIdx > dbProdIdx && storageIdx > dbProjIdx);
+
+      // Mobile catalog immediately excludes deleted Kit 1
+      const mobCatRes = await fetch(`${baseUrl}/api/mobile/catalog`, {
+        headers: { 'X-App-Key': 'del-test-key' },
+      });
+      assert.equal(mobCatRes.status, 200);
+      const mobCatJson = (await mobCatRes.json()) as any;
+      assert.equal(mobCatJson.data.products.some((p: any) => p.id === 'prod-kit-1'), false);
+      assert.equal(mobCatJson.data.projects.some((p: any) => p.id === 'proj-kit-1'), false);
+
+      // 4. Delete Kit 2 via DELETE /api/store/projects/:projectId -> removes BOTH tables & now cleans shared.webp too
+      removedPaths.length = 0;
+      const delKit2 = await fetch(`${baseUrl}/api/store/projects/proj-kit-2`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer admin-tok' },
+      });
+      assert.equal(delKit2.status, 200);
+      const delKit2Json = (await delKit2.json()) as any;
+      assert.deepEqual(delKit2Json.deletedProductIds, ['prod-kit-2']);
+      assert.deepEqual(delKit2Json.deletedProjectIds, ['proj-kit-2']);
+      assert.equal(mockDb.tables.products.some((r) => r.id === 'prod-kit-2'), false);
+      assert.equal(mockDb.tables.projects.some((r) => r.id === 'proj-kit-2'), false);
+      assert.equal(removedPaths.includes('kits/rover-kit.webp'), true);
+      assert.equal(removedPaths.includes('products/shared.webp'), true);
+
+      // 5. Delete Spare Part -> deletes ONLY products row without touching unrelated projects
+      mockDb.tables.projects.push({
+        id: 'proj-unrelated-1',
+        slug: 'unrelated-lab',
+        title: 'Unrelated Lab',
+        status: 'published',
+        data: { id: 'proj-unrelated-1', slug: 'unrelated-lab', title: 'Unrelated Lab' },
+      });
+      const delPart = await fetch(`${baseUrl}/api/store/products/prod-part-1`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer admin-tok' },
+      });
+      assert.equal(delPart.status, 200);
+      const delPartJson = (await delPart.json()) as any;
+      assert.deepEqual(delPartJson.deletedProductIds, ['prod-part-1']);
+      assert.deepEqual(delPartJson.deletedProjectIds, []);
+      assert.equal(mockDb.tables.products.length, 0);
+      assert.equal(mockDb.tables.projects.some((r) => r.id === 'proj-unrelated-1'), true);
+    } finally {
+      if (prevAppKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevAppKey;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
 
 
 

@@ -87,6 +87,19 @@ function writeCatalogSnapshot(products: Product[], projects: Project[], categori
   }
 }
 
+export function clearCatalogLocalCache(): void {
+  if (typeof window === 'undefined') return;
+  const backends = [window.localStorage, window.sessionStorage].filter(Boolean);
+  for (const store of backends) {
+    try {
+      store.removeItem(LOCAL_CACHE_KEY);
+      store.removeItem(LEGACY_SESSION_CACHE_KEY);
+    } catch {
+      // Ignore storage access restriction
+    }
+  }
+}
+
 interface CatalogContextValue {
   products: Product[];
   projects: Project[];

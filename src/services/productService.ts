@@ -1,6 +1,7 @@
 import {
   storeCreate,
   storeDelete,
+  StoreDeleteResponse,
   storeGet,
   storeList,
   storeUpdate,
@@ -171,6 +172,16 @@ export const productService = {
 
   invalidateCache(): void {
     publishedProductsCache.invalidate();
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage?.removeItem('cl_v6_catalog_swr_v1');
+        window.sessionStorage?.removeItem('cl_v6_catalog_swr_v1');
+        window.localStorage?.removeItem('cl_v4_catalog_swr_v1');
+        window.sessionStorage?.removeItem('cl_v4_catalog_swr_v1');
+      } catch {
+        // Ignore storage errors
+      }
+    }
   },
 
   async getPublishedProducts(options?: {
@@ -291,8 +302,9 @@ export const productService = {
     publishedProductsCache.invalidate();
   },
 
-  async deleteProduct(id: string): Promise<void> {
-    await storeDelete(PRODUCTS, id);
-    publishedProductsCache.invalidate();
+  async deleteProduct(id: string): Promise<StoreDeleteResponse> {
+    const res = await storeDelete(PRODUCTS, id);
+    this.invalidateCache();
+    return res;
   },
 };
