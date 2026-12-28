@@ -48,7 +48,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = memo(({ project, connecte
         {imageUrl && !imgError ? (
           <img
             src={imageUrl}
-            alt={project.title}
+            alt={`${project.title} — CraftoLearn DIY Electronics Kit India`}
             onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
             referrerPolicy="no-referrer"

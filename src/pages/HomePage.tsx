@@ -429,6 +429,50 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
         {/* 6. COMPACT BUILDER REVIEWS */}
         <HomeReviewsSection navigate={navigate} />
+
+        {/* 7. NATURAL BRAND & CATEGORY DISCOVERY BLOCK */}
+        <section
+          aria-label="About CraftoLearn"
+          className="bg-white border border-[#E1EAE1] rounded-2xl p-5 sm:p-6 shadow-botanical space-y-3"
+        >
+          <h2 className="text-base sm:text-lg font-bold text-[#111C15]">
+            CraftoLearn by Origlena — Pre-Tested DIY Electronics Kits &amp; Components in India
+          </h2>
+          <p className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed max-w-4xl">
+            CraftoLearn (also searched as Crafto Learn or Crafto), built by Origlena, delivers
+            bench-tested Arduino, ESP32 IoT, robotics, and school science fair kits paired with
+            interactive Digital Lab wiring guides, working code, and verified STEM certificates.
+            Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and
+            Pan-India — Free Delivery above ₹999.
+          </p>
+          <nav aria-label="Explore electronics categories" className="flex flex-wrap gap-2 pt-1">
+            {[
+              { label: 'Arduino Kits', href: '/kits/arduino' },
+              { label: 'ESP32 & IoT Kits', href: '/kits/esp32-iot' },
+              { label: 'Robotics Kits', href: '/kits/robotics' },
+              { label: 'School & Science Fair Kits', href: '/kits/school-science-fair' },
+              { label: 'Engineering Project Kits', href: '/kits/engineering-projects' },
+              { label: 'Microcontrollers', href: '/parts/microcontrollers' },
+              { label: 'Sensors', href: '/parts/sensors' },
+              { label: 'Motors & Drivers', href: '/parts/motors-drivers' },
+              { label: 'Displays & Modules', href: '/parts/displays-modules' },
+              { label: 'Breadboards & Wires', href: '/parts/breadboards-wires' },
+              { label: 'Public Build Guides', href: '/guides' },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(item.href);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#EEF6EC] hover:bg-[#E3F4E0] border border-[#DCEAD8] text-[11px] font-semibold text-[#0D5C23] transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </section>
       </div>
 
       <FindMyKitModal

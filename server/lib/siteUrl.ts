@@ -77,6 +77,29 @@ export function isVercelPreviewHost(hostHeader?: string | string[] | null): bool
     });
 }
 
+export function isNonCanonicalStagingHost(hostHeader?: string | string[] | null): boolean {
+  const raw = Array.isArray(hostHeader) ? hostHeader.join(',') : String(hostHeader || '');
+  const hosts = raw
+    .split(',')
+    .map((entry) => entry.trim().split(':')[0].toLowerCase())
+    .filter(Boolean);
+  if (hosts.length === 0) return false;
+  return hosts.some((host) => {
+    if (host.endsWith('.vercel.app')) return true;
+    if (
+      host === 'craftolearn.in' ||
+      host.endsWith('.craftolearn.in') ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host.endsWith('.local')
+    ) {
+      return false;
+    }
+    return true;
+  });
+}
+
 export function isNoIndexPath(pathname: string): boolean {
   const withoutQuery = String(pathname || '/').split('?')[0].split('#')[0];
   const clean = withoutQuery.replace(/\/+$/, '') || '/';

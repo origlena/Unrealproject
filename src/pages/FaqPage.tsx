@@ -71,7 +71,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
           Frequently Asked Questions
         </h1>
         <p className="text-sm text-ori-muted max-w-xl mx-auto">
-          Everything you need to know about our physical STEM kits, digital project guides, shipping, and curriculum compatibility.
+          Everything you need to know about CraftoLearn (Crafto Learn / Crafto) by Origlena — DIY electronics kits, digital project guides, West Bengal &amp; Pan-India shipping (free above ₹999), and 10-day DOA replacements.
         </p>
       </div>
 
@@ -158,6 +158,10 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
         <span className="text-ori-muted">·</span>
         <button type="button" onClick={() => navigate('/parts')} className="text-ori-accent hover:underline cursor-pointer">
           Browse Spare Parts
+        </button>
+        <span className="text-ori-muted">·</span>
+        <button type="button" onClick={() => navigate('/guides')} className="text-ori-accent hover:underline cursor-pointer">
+          Public Build Guides
         </button>
         <span className="text-ori-muted">·</span>
         <button type="button" onClick={() => navigate('/learn')} className="text-ori-accent hover:underline cursor-pointer">

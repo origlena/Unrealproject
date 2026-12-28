@@ -1,4 +1,9 @@
 import { BRAND, CANONICAL_SITE_URL, getCanonicalSiteUrl } from '../config/brand';
+import {
+  ALL_SEO_CATEGORIES,
+  BRAND_ALTERNATE_NAMES,
+  getSeoCategoryByPath,
+} from '../config/seoCategories';
 
 export { CANONICAL_SITE_URL };
 
@@ -20,6 +25,9 @@ export const DEFAULT_SEO_SETTINGS: SeoSettings = {
     'Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors & spare parts in India with step-by-step wiring, code & verified STEM certificates.',
   keywords: [
     'CraftoLearn',
+    'Crafto Learn',
+    'Crafto',
+    'Origlena',
     'DIY electronics kits India',
     'Arduino starter kit',
     'ESP32 IoT project kit',
@@ -117,7 +125,7 @@ function buildBaseGraph(): Record<string, unknown> {
   const org: Record<string, unknown> = {
     '@type': 'Organization',
     name: BRAND.name || 'CraftoLearn',
-    alternateName: 'Origlena',
+    alternateName: [...BRAND_ALTERNATE_NAMES],
     url: baseUrl,
     logo: `${baseUrl}/brand/logo-mark.png`,
     areaServed: 'IN',
@@ -146,6 +154,7 @@ function buildBaseGraph(): Record<string, unknown> {
       {
         '@type': 'WebSite',
         name: BRAND.name || 'CraftoLearn',
+        alternateName: [...BRAND_ALTERNATE_NAMES],
         url: baseUrl,
         potentialAction: {
           '@type': 'SearchAction',
@@ -308,6 +317,13 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
       'Explore beginner to advanced Arduino, ESP32 IoT & school science fair project kits complete with tested wiring diagrams and firmware.',
     collectionName: 'STEM Project Guides',
   },
+  '/guides': {
+    title: 'DIY Electronics Build Guides, Wiring & Viva Previews | CraftoLearn',
+    description:
+      'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for Arduino, ESP32 & robotics kits in India.',
+    collectionName: 'Public Build Guides Hub',
+    learningResource: true,
+  },
   '/learn': {
     title: 'Digital Lab — Interactive Arduino & ESP32 Guides | CraftoLearn',
     description:
@@ -425,6 +441,53 @@ export function applyRouteSeo(pathname: string): void {
     return;
   }
 
+  const seoCategory = getSeoCategoryByPath(p);
+  if (seoCategory) {
+    applySeoSettings(
+      undefined,
+      seoCategory.title,
+      seoCategory.metaDescription,
+      seoCategory.keywords.split(',').map((k) => k.trim()).filter(Boolean),
+      {
+        canonicalPath: seoCategory.path,
+        noindex: false,
+      }
+    );
+    const parentPath = seoCategory.type === 'kit' ? '/kits' : '/parts';
+    const parentName = seoCategory.type === 'kit' ? 'Complete Project Kits' : 'Spare Parts & Electronic Components';
+    setJsonLdScript('craftolearn-page-schema', {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          name: seoCategory.h1,
+          description: seoCategory.metaDescription,
+          url: `${baseUrl}${seoCategory.path}`,
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+            { '@type': 'ListItem', position: 2, name: parentName, item: `${baseUrl}${parentPath}` },
+            { '@type': 'ListItem', position: 3, name: seoCategory.label, item: `${baseUrl}${seoCategory.path}` },
+          ],
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: seoCategory.faqs.map((faq) => ({
+            '@type': 'Question',
+            name: faq.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: faq.answer,
+            },
+          })),
+        },
+      ],
+    });
+    return;
+  }
+
   // Canonicalize /products/:slug -> /product/:slug client-side as well
   const canonicalPath = p.startsWith('/products/')
     ? `/product/${p.slice('/products/'.length)}`
@@ -440,7 +503,7 @@ export function applyRouteSeo(pathname: string): void {
 }
 
 export function applyCollectionStructuredData(params: {
-  path: '/kits' | '/parts' | '/shop';
+  path: string;
   collectionName: string;
   description: string;
   items: Array<{
@@ -449,10 +512,13 @@ export function applyCollectionStructuredData(params: {
     image?: string;
     price?: number;
   }>;
+  parentBreadcrumb?: { name: string; path: string };
+  faqs?: ReadonlyArray<{ question: string; answer: string }>;
 }): void {
   if (typeof document === 'undefined') return;
   const baseUrl = getCanonicalBaseUrl();
-  const pageUrl = `${baseUrl}${params.path}`;
+  const cleanPath = normalizePath(params.path);
+  const pageUrl = `${baseUrl}${cleanPath}`;
   const listItems = (params.items || [])
     .filter((i) => i.name && i.urlPath)
     .slice(0, 20)
@@ -484,29 +550,67 @@ export function applyCollectionStructuredData(params: {
       };
     });
 
+  const breadcrumbItems: Array<Record<string, unknown>> = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+  ];
+  if (params.parentBreadcrumb) {
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 2,
+      name: params.parentBreadcrumb.name,
+      item: `${baseUrl}${normalizePath(params.parentBreadcrumb.path)}`,
+    });
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: params.collectionName,
+      item: pageUrl,
+    });
+  } else {
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 2,
+      name: params.collectionName,
+      item: pageUrl,
+    });
+  }
+
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'CollectionPage',
+      name: params.collectionName,
+      description: params.description,
+      url: pageUrl,
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbItems,
+    },
+    {
+      '@type': 'ItemList',
+      name: params.collectionName,
+      numberOfItems: listItems.length,
+      itemListElement: listItems,
+    },
+  ];
+
+  if (params.faqs && params.faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: params.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    });
+  }
+
   setJsonLdScript('craftolearn-page-schema', {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'CollectionPage',
-        name: params.collectionName,
-        description: params.description,
-        url: pageUrl,
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
-          { '@type': 'ListItem', position: 2, name: params.collectionName, item: pageUrl },
-        ],
-      },
-      {
-        '@type': 'ItemList',
-        name: params.collectionName,
-        numberOfItems: listItems.length,
-        itemListElement: listItems,
-      },
-    ],
+    '@graph': graph,
   });
 }
 
@@ -687,6 +791,108 @@ export function applyProductStructuredData(params: {
   });
 }
 
+export function applyGuideStructuredData(params: {
+  slug: string;
+  title: string;
+  description: string;
+  image?: string;
+  estimatedTime?: string;
+  steps: Array<{ name: string; text: string }>;
+  faqs?: Array<{ question: string; answer: string }>;
+}): void {
+  if (typeof document === 'undefined') return;
+  const baseUrl = getCanonicalBaseUrl();
+  const url = `${baseUrl}/guides/${encodeURIComponent(params.slug)}`;
+  const rawImg = params.image || `${baseUrl}/brand/og-cover.png`;
+  const imgUrl = /^https?:\/\//i.test(rawImg)
+    ? rawImg
+    : `${baseUrl}${rawImg.startsWith('/') ? rawImg : `/${rawImg}`}`;
+  const desc = (params.description || DEFAULT_SEO_SETTINGS.metaDescription)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
+
+  applySeoSettings(
+    undefined,
+    `${params.title} — Wiring & Build Guide | CraftoLearn`,
+    desc,
+    [
+      'CraftoLearn',
+      'Crafto Learn',
+      `${params.title} guide`,
+      'Arduino project guide India',
+      'ESP32 wiring tutorial',
+      'DIY electronics project',
+    ],
+    {
+      canonicalPath: `/guides/${params.slug}`,
+      ogImage: imgUrl,
+      ogType: 'article',
+      noindex: false,
+    }
+  );
+
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'HowTo',
+      name: params.title,
+      description: params.description || desc,
+      image: imgUrl,
+      url,
+      ...(params.estimatedTime ? { totalTime: params.estimatedTime } : {}),
+      step: (params.steps || []).slice(0, 12).map((s, idx) => ({
+        '@type': 'HowToStep',
+        position: idx + 1,
+        name: s.name,
+        text: s.text,
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'Build Guides', item: `${baseUrl}/guides` },
+        { '@type': 'ListItem', position: 3, name: params.title, item: url },
+      ],
+    },
+    {
+      '@type': 'LearningResource',
+      name: `${params.title} — Build Guide`,
+      description: desc,
+      url,
+      learningResourceType: 'Public STEM Project Guide & BOM',
+      educationalLevel: 'School & Engineering Students',
+      provider: {
+        '@type': 'Organization',
+        name: 'CraftoLearn',
+        url: baseUrl,
+      },
+    },
+  ];
+
+  if (params.faqs && params.faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: params.faqs
+        .filter((f) => f.question?.trim() && f.answer?.trim())
+        .slice(0, 15)
+        .map((f) => ({
+          '@type': 'Question',
+          name: f.question.trim(),
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer.trim(),
+          },
+        })),
+    });
+  }
+
+  setJsonLdScript('craftolearn-page-schema', {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  });
+}
+
 export function applyFaqStructuredData(faqs: Array<{ question: string; answer: string }>): void {
   if (typeof document === 'undefined' || !Array.isArray(faqs) || faqs.length === 0) return;
   const mainEntity = faqs
@@ -707,3 +913,6 @@ export function applyFaqStructuredData(faqs: Array<{ question: string; answer: s
     mainEntity,
   });
 }
+
+// Keep reference used for route discovery
+export const ALL_SEO_CATEGORY_PATHS = ALL_SEO_CATEGORIES.map((c) => c.path);

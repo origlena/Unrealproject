@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { BookOpen, Layers, RefreshCw, Search } from 'lucide-react';
+import { BookOpen, ChevronDown, Layers, RefreshCw, Search } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { KitCard } from '../components/shop/KitCard';
 import { EmptyState } from '../components/common/EmptyState';
@@ -8,13 +8,24 @@ import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 import { matchesFuzzyQuery } from '../utils/search';
 import { applyCollectionStructuredData } from '../utils/seoManager';
+import {
+  getSeoCategoryBySlug,
+  KIT_SEO_CATEGORIES,
+  matchesSeoCategory,
+} from '../config/seoCategories';
 
 interface KitsPageProps {
   navigate: (path: string) => void;
   currentSearch?: string;
+  categorySlug?: string;
 }
 
-export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch }) => {
+export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, categorySlug }) => {
+  const seoCategory = useMemo(
+    () => (categorySlug ? getSeoCategoryBySlug('kit', categorySlug) : undefined),
+    [categorySlug]
+  );
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const { kits, kitCategories, loading, refreshing, refresh } = useCatalog();
   const activeSearch =
     currentSearch !== undefined
@@ -68,10 +79,26 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch }) =
       const matchesCategory =
         selectedCategory === 'all' || safeString(kit.category).toLowerCase() === selCatLower;
 
+      const matchesSeo =
+        !seoCategory ||
+        matchesSeoCategory(
+          [
+            kit.title,
+            kit.shortDescription,
+            kit.description,
+            kit.category,
+            kit.difficulty,
+            ...(Array.isArray(kit.tags) ? kit.tags : []),
+          ]
+            .filter(Boolean)
+            .join(' '),
+          seoCategory
+        );
+
       const matchesDifficulty =
         selectedDifficulty === 'all' || safeString(kit.difficulty).toLowerCase() === selDiffLower;
 
-      return matchesQuery && matchesCategory && matchesDifficulty;
+      return matchesQuery && matchesCategory && matchesSeo && matchesDifficulty;
     });
 
     if (sortBy === 'featured') {
@@ -89,27 +116,44 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch }) =
       );
     }
     return [...list].sort((a, b) => safeNumber(b.price, 0) - safeNumber(a.price, 0));
-  }, [kits, searchQuery, selectedCategory, selectedDifficulty, sortBy]);
+  }, [kits, searchQuery, selectedCategory, selectedDifficulty, sortBy, seoCategory]);
 
   const hasFilters = Boolean(
     searchQuery.trim() || selectedCategory !== 'all' || selectedDifficulty !== 'all'
   );
 
   useEffect(() => {
-    if (!Array.isArray(kits) || kits.length === 0) return;
+    const targetList = filteredKits.length > 0 ? filteredKits : kits;
+    if (!Array.isArray(targetList) || targetList.length === 0) return;
+    if (seoCategory) {
+      applyCollectionStructuredData({
+        path: seoCategory.path,
+        collectionName: seoCategory.h1,
+        description: seoCategory.metaDescription,
+        parentBreadcrumb: { name: 'Complete Project Kits', path: '/kits' },
+        faqs: seoCategory.faqs,
+        items: targetList.slice(0, 20).map((kit) => ({
+          name: kit.title,
+          urlPath: kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`,
+          image: kit.image,
+          price: safeNumber(kit.price, 0) || undefined,
+        })),
+      });
+      return;
+    }
     applyCollectionStructuredData({
       path: '/kits',
       collectionName: 'Complete Project Kits',
       description:
         'Pre-tested Arduino, ESP32 IoT & robotics project kits with Digital Lab wiring guides, working code & verified STEM certificates across India.',
-      items: kits.slice(0, 20).map((kit) => ({
+      items: targetList.slice(0, 20).map((kit) => ({
         name: kit.title,
         urlPath: kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`,
         image: kit.image,
         price: safeNumber(kit.price, 0) || undefined,
       })),
     });
-  }, [kits]);
+  }, [kits, filteredKits, seoCategory]);
 
   return (
     <div className="bg-[#F7FAF6] min-h-screen animate-fade-slide-in">
@@ -120,11 +164,13 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch }) =
             <div className="flex items-center gap-2.5">
               <span className="w-1 h-6 rounded-full bg-[#0D5C23] shrink-0" aria-hidden="true" />
               <h1 className="text-xl sm:text-2xl font-bold text-[#111C15] tracking-[-0.02em]">
-                Project Kits
+                {seoCategory ? seoCategory.h1 : 'Project Kits'}
               </h1>
             </div>
-            <p className="text-xs sm:text-sm text-[#5B6B60] pl-3.5">
-              Complete hardware boxes paired with tested source code, wiring, and Digital Lab guides.
+            <p className="text-xs sm:text-sm text-[#5B6B60] pl-3.5 max-w-2xl">
+              {seoCategory
+                ? seoCategory.metaDescription
+                : 'Complete hardware boxes paired with tested source code, wiring, and Digital Lab guides.'}
             </p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
@@ -141,6 +187,54 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch }) =
             </span>
           </div>
         </div>
+
+        {/* SEO Sub-Category Links */}
+        <nav aria-label="Kit categories" className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <a
+            href="/kits"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/kits');
+            }}
+            className={`h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap border inline-flex items-center transition-colors shrink-0 ${
+              !seoCategory
+                ? 'bg-[#062811] text-[#A8F04B] border-[#062811]'
+                : 'bg-white text-[#0D5C23] border-[#E1EAE1] hover:border-[#0D5C23]/40'
+            }`}
+          >
+            All Kits
+          </a>
+          {KIT_SEO_CATEGORIES.map((cat) => {
+            const active = seoCategory?.slug === cat.slug;
+            return (
+              <a
+                key={cat.slug}
+                href={cat.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(cat.path);
+                }}
+                className={`h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap border inline-flex items-center transition-colors shrink-0 ${
+                  active
+                    ? 'bg-[#062811] text-[#A8F04B] border-[#062811]'
+                    : 'bg-white text-[#0D5C23] border-[#E1EAE1] hover:border-[#0D5C23]/40'
+                }`}
+              >
+                {cat.label}
+              </a>
+            );
+          })}
+          <a
+            href="/guides"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/guides');
+            }}
+            className="h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap border bg-[#EEF6EC] text-[#0D5C23] border-[#E1EAE1] hover:border-[#0D5C23]/40 inline-flex items-center shrink-0"
+          >
+            Build Guides
+          </a>
+        </nav>
 
         {/* Search + Difficulty + Sort */}
         <div className="flex flex-col sm:flex-row gap-2.5">
@@ -286,6 +380,53 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch }) =
               }}
             />
           </div>
+        )}
+        {/* Bottom SEO Editorial Guide + FAQ Accordion */}
+        {seoCategory && (
+          <section className="mt-8 bg-white border border-[#E1EAE1] rounded-2xl p-5 sm:p-7 space-y-6 shadow-botanical">
+            <div className="space-y-3 max-w-3xl">
+              <h2 className="text-lg sm:text-xl font-bold text-[#111C15]">
+                {seoCategory.bottomGuideTitle}
+              </h2>
+              {seoCategory.bottomGuideParagraphs.map((para, idx) => (
+                <p key={idx} className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
+                  {para}
+                </p>
+              ))}
+            </div>
+
+            <div className="pt-4 border-t border-[#E1EAE1] space-y-2">
+              <h3 className="text-base font-bold text-[#111C15]">
+                Frequently Asked Questions — {seoCategory.label}
+              </h3>
+              <div className="divide-y divide-[#E1EAE1]">
+                {seoCategory.faqs.map((faq, idx) => {
+                  const isOpen = openFaq === idx;
+                  return (
+                    <div key={idx} className="py-3">
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaq(isOpen ? null : idx)}
+                        className="w-full flex items-center justify-between gap-3 text-left text-sm font-semibold text-[#111C15] cursor-pointer"
+                      >
+                        <span>{faq.question}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#0D5C23] shrink-0 transition-transform ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <p className="mt-2 text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
+                          {faq.answer}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
         )}
       </div>
     </div>

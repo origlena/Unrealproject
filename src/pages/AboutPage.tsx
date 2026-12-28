@@ -17,7 +17,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
           Empowering the next generation of builders and inventors
         </h1>
         <p className="text-base text-ori-muted max-w-2xl mx-auto leading-relaxed">
-          CraftoLearn was born out of a simple observation: students spend years learning physics and computer science through textbooks, yet rarely get the chance to connect a real circuit or program an actual microcontroller.
+          CraftoLearn (also searched as Crafto Learn or Crafto), built by Origlena, was born out of a simple observation: students spend years learning physics and computer science through textbooks, yet rarely get the chance to connect a real circuit or program an actual microcontroller.
         </p>
       </div>
 
@@ -50,7 +50,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
           "Build real things. Learn how they work."
         </h2>
         <p className="text-sm text-ori-border leading-relaxed">
-          From smart plant watering sensors to obstacle-avoiding robotic vehicles, our mission is to make STEM education experiential, joyful, and rigorous. Each kit is assembled with carefully tested components and backed by comprehensive interactive digital lab materials.
+          From smart plant watering sensors to obstacle-avoiding robotic vehicles, our mission is to make STEM education experiential, joyful, and rigorous. Each kit is assembled with carefully tested components and backed by comprehensive interactive digital lab materials — dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India with free delivery above ₹999.
         </p>
         <nav aria-label="Explore CraftoLearn" className="pt-2 flex flex-wrap items-center gap-3">
           <button
@@ -66,6 +66,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
             className="px-4 py-2.5 border border-white/25 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             Browse Spare Parts
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/guides')}
+            className="px-4 py-2.5 border border-white/25 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            Public Build Guides
           </button>
           <button
             type="button"

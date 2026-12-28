@@ -4,20 +4,34 @@ import fs from "fs";
 import path from "path";
 import { GoogleGenAI } from "@google/genai";
 import {
+  buildDynamicLlmsTxt,
+  buildGoogleMerchantXml,
   buildRobotsTxt,
+  buildRootFallbackHtml,
+  buildServerCategoryStructuredData,
+  buildServerGuideStructuredData,
   buildServerProductStructuredData,
   buildSitemapXml,
   buildStaticPageStructuredData,
   CANONICAL_SITE_URL,
+  getAllSeoCategoryLinks,
   injectRouteMetaIntoHtml,
   loadDistIndexHtmlTemplate,
+  SeoCatalogProduct,
+  SeoCatalogProject,
   SitemapRecord,
   STATIC_PAGE_META_MAP,
 } from "./server/lib/seoHtml.js";
 import {
+  getSeoCategoryBySlug,
+  KIT_SEO_CATEGORIES,
+  matchesSeoCategory,
+  PART_SEO_CATEGORIES,
+} from "./src/config/seoCategories.js";
+import {
   getCanonicalSiteUrl,
   isNoIndexPath,
-  isVercelPreviewHost,
+  isNonCanonicalStagingHost,
 } from "./server/lib/siteUrl.js";
 import {
   AuthenticatedRequest,
@@ -772,6 +786,10 @@ export interface AppDependencies {
   addressStore?: AddressStore;
   geoFetcher?: GeoFetcher;
   mobileCatalogFetcher?: MobileCatalogFetcher;
+  seoCatalogFetcher?: () => Promise<{
+    products: SeoCatalogProduct[];
+    projects: SeoCatalogProject[];
+  }>;
   enableHtmlMetaRoutes?: boolean;
   htmlTemplate?: string;
 }
@@ -780,13 +798,46 @@ export function createApp(deps: AppDependencies = {}) {
   const app = express();
   app.set("trust proxy", 1);
 
-  // Prevent duplicate indexing of *.vercel.app preview/staging hosts & private routes
+  // Prevent duplicate indexing of *.vercel.app / non-production staging hosts & private routes
   app.use((req, res, next) => {
     const forwardedOrHost = req.headers["x-forwarded-host"] || req.headers.host;
-    if (isVercelPreviewHost(forwardedOrHost) || isNoIndexPath(req.path)) {
+    if (isNonCanonicalStagingHost(forwardedOrHost) || isNoIndexPath(req.path)) {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
     }
     next();
+  });
+
+  // 301 strip trailing slashes (except root "/" and "/api/*")
+  app.use((req, res, next) => {
+    if (
+      (req.method === "GET" || req.method === "HEAD") &&
+      req.path.length > 1 &&
+      req.path.endsWith("/") &&
+      !req.path.startsWith("/api/")
+    ) {
+      const stripped = req.path.replace(/\/+$/, "") || "/";
+      const queryIdx = req.originalUrl.indexOf("?");
+      const qs = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
+      return res.redirect(301, `${stripped}${qs}`);
+    }
+    next();
+  });
+
+  // 301 canonical redirects for legacy/singular storefront URLs
+  const SEO_REDIRECT_MAP: Record<string, string> = {
+    "/product": "/shop",
+    "/products": "/shop",
+    "/kit": "/kits",
+    "/part": "/parts",
+    "/components": "/parts",
+    "/guide": "/guides",
+  };
+  Object.entries(SEO_REDIRECT_MAP).forEach(([fromPath, toPath]) => {
+    app.get(fromPath, (req, res) => {
+      const queryIdx = req.originalUrl.indexOf("?");
+      const qs = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
+      res.redirect(301, `${toPath}${qs}`);
+    });
   });
 
   const requireAuth = createRequireAuth(deps.verifyToken);
@@ -2956,10 +3007,24 @@ Return pure JSON matching this exact schema:
     });
   });
 
-  app.get("/sitemap.xml", async (_req, res) => {
-    const baseUrl = getCanonicalSiteUrl();
-    const products: SitemapRecord[] = [];
-    const projects: SitemapRecord[] = [];
+  let seoCatalogCache: {
+    expiresAt: number;
+    data: { products: SeoCatalogProduct[]; projects: SeoCatalogProject[] };
+  } | null = null;
+
+  const fetchPublishedSeoCatalog = async (): Promise<{
+    products: SeoCatalogProduct[];
+    projects: SeoCatalogProject[];
+  }> => {
+    if (typeof deps.seoCatalogFetcher === "function") {
+      return deps.seoCatalogFetcher();
+    }
+    if (seoCatalogCache && Date.now() < seoCatalogCache.expiresAt) {
+      return seoCatalogCache.data;
+    }
+
+    const products: SeoCatalogProduct[] = [];
+    const projects: SeoCatalogProject[] = [];
 
     if (isSupabaseConfigured()) {
       try {
@@ -2967,50 +3032,144 @@ Return pure JSON matching this exact schema:
         const [prodRes, projRes] = await Promise.all([
           supabase
             .from("products")
-            .select("slug, updated_at, name, data")
+            .select("id, slug, updated_at, name, data")
             .eq("status", "published")
             .limit(1000),
           supabase
             .from("projects")
-            .select("slug, updated_at, title, data")
+            .select("id, slug, updated_at, title, data")
             .eq("status", "published")
             .limit(1000),
         ]);
 
         if (!prodRes.error && Array.isArray(prodRes.data)) {
           for (const row of prodRes.data) {
-            const dataObj = (row as any)?.data || {};
+            const d = (row as any)?.data || {};
             const image =
-              dataObj.thumbnail ||
-              (Array.isArray(dataObj.images) && dataObj.images[0]) ||
+              d.thumbnail ||
+              (Array.isArray(d.images) && d.images[0]) ||
               null;
+            const rawPrice = typeof d.price === "number" ? d.price : Number(d.price);
+            const rawCompare =
+              typeof d.compareAtPrice === "number" ? d.compareAtPrice : Number(d.compareAtPrice);
+            const rawStock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
+            const isPart = d.productType === "part" || d.product_type === "part";
+            const reviewCount = Number(d.reviewCount ?? d.ratingCount ?? 0);
+            const averageRating = Number(d.averageRating ?? d.rating ?? 0);
+            const faqs = Array.isArray(d.faqs)
+              ? d.faqs
+                  .filter((f: any) => f?.question && f?.answer)
+                  .map((f: any) => ({ question: String(f.question), answer: String(f.answer) }))
+              : undefined;
+
             products.push({
-              slug: (row as any)?.slug,
-              updatedAt: (row as any)?.updated_at,
-              title: (row as any)?.name || dataObj.name || null,
+              id: String((row as any)?.id || (row as any)?.slug || ""),
+              slug: String((row as any)?.slug || ""),
+              name: String((row as any)?.name || d.name || (row as any)?.slug || ""),
+              description: String(d.description || ""),
+              shortDescription: String(d.shortDescription || ""),
+              category: String(d.categoryName || d.category || ""),
+              productType: isPart ? "part" : "kit",
+              price: Number.isFinite(rawPrice) ? rawPrice : undefined,
+              compareAtPrice: Number.isFinite(rawCompare) ? rawCompare : undefined,
+              stock: Number.isFinite(rawStock) ? rawStock : 1,
               image,
+              sku: String(d.sku || (row as any)?.id || (row as any)?.slug || ""),
+              updatedAt: (row as any)?.updated_at || null,
+              projectId: d.projectId || null,
+              reviewCount: Number.isFinite(reviewCount) && reviewCount > 0 ? reviewCount : undefined,
+              averageRating: Number.isFinite(averageRating) && averageRating > 0 ? averageRating : undefined,
+              faqs,
             });
           }
         }
 
         if (!projRes.error && Array.isArray(projRes.data)) {
           for (const row of projRes.data) {
-            const dataObj = (row as any)?.data || {};
-            const image = dataObj.coverImage || dataObj.thumbnail || null;
+            const d = (row as any)?.data || {};
+            const image = d.coverImage || d.thumbnail || null;
+            const rawPrice = typeof d.price === "number" ? d.price : Number(d.price);
+            const rawStock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
+            const rawComponents = Array.isArray(d.components)
+              ? d.components
+              : Array.isArray(d.bom)
+                ? d.bom
+                : Array.isArray(d.kitContents)
+                  ? d.kitContents
+                  : [];
+            const components = rawComponents
+              .map((c: any) =>
+                typeof c === "string"
+                  ? { name: c }
+                  : c?.name
+                    ? { name: String(c.name), quantity: c.quantity ?? c.qty }
+                    : null
+              )
+              .filter(Boolean) as Array<{ name: string; quantity?: string | number }>;
+            const faqs = Array.isArray(d.faqs)
+              ? d.faqs
+                  .filter((f: any) => f?.question && f?.answer)
+                  .map((f: any) => ({ question: String(f.question), answer: String(f.answer) }))
+              : undefined;
+
             projects.push({
-              slug: (row as any)?.slug,
-              updatedAt: (row as any)?.updated_at,
-              title: (row as any)?.title || dataObj.title || null,
+              id: String((row as any)?.id || (row as any)?.slug || ""),
+              slug: String((row as any)?.slug || ""),
+              title: String((row as any)?.title || d.title || (row as any)?.slug || ""),
+              description: String(d.description || ""),
+              shortDescription: String(d.shortDescription || ""),
+              category: String(d.category || ""),
+              difficulty: d.difficulty ? String(d.difficulty) : undefined,
+              estimatedTime: d.estimatedTime ? String(d.estimatedTime) : undefined,
               image,
+              price: Number.isFinite(rawPrice) ? rawPrice : undefined,
+              stock: Number.isFinite(rawStock) ? rawStock : 1,
+              updatedAt: (row as any)?.updated_at || null,
+              components,
+              faqs,
+              learningObjectives: Array.isArray(d.learningObjectives)
+                ? d.learningObjectives.map((x: any) => String(x)).filter(Boolean)
+                : undefined,
             });
           }
         }
       } catch (err) {
-        console.warn("Sitemap Supabase lookup skipped:", (err as Error)?.message || err);
+        console.warn("SEO catalog Supabase lookup skipped:", (err as Error)?.message || err);
       }
     }
 
-    const xml = buildSitemapXml({ baseUrl, products, projects });
+    const result = { products, projects };
+    if (products.length > 0 || projects.length > 0) {
+      seoCatalogCache = { expiresAt: Date.now() + 5 * 60 * 1000, data: result };
+    }
+    return result;
+  };
+
+  app.get("/api/feeds/google-merchant.xml", async (_req, res) => {
+    const { products } = await fetchPublishedSeoCatalog();
+    const xml = buildGoogleMerchantXml(products);
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    res.status(200).send(xml);
+  });
+
+  app.get("/sitemap.xml", async (_req, res) => {
+    const baseUrl = getCanonicalSiteUrl();
+    const { products: rawProducts, projects: rawProjects } = await fetchPublishedSeoCatalog();
+    const products: SitemapRecord[] = rawProducts.map((p) => ({
+      slug: p.slug,
+      updatedAt: p.updatedAt,
+      title: p.name,
+      image: p.image,
+    }));
+    const projects: SitemapRecord[] = rawProjects.map((p) => ({
+      slug: p.slug,
+      updatedAt: p.updatedAt,
+      title: p.title,
+      image: p.image,
+    }));
+
+    const xml = buildSitemapXml({ baseUrl, products, projects, guides: projects });
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     res.status(200).send(xml);
@@ -3023,24 +3182,12 @@ Return pure JSON matching this exact schema:
     res.status(200).send(robots);
   });
 
-  app.get("/llms.txt", (_req, res) => {
-    const candidates = [
-      path.join(process.cwd(), "public", "llms.txt"),
-      path.join(process.cwd(), "dist", "llms.txt"),
-    ];
-    for (const filePath of candidates) {
-      if (fs.existsSync(filePath)) {
-        res.setHeader("Content-Type", "text/plain; charset=utf-8");
-        res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-        res.status(200).send(fs.readFileSync(filePath, "utf-8"));
-        return;
-      }
-    }
+  app.get("/llms.txt", async (_req, res) => {
+    const { products, projects } = await fetchPublishedSeoCatalog();
+    const content = buildDynamicLlmsTxt({ products, projects });
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-    res.status(200).send(
-      `# CraftoLearn\n\nOfficial Storefront: ${CANONICAL_SITE_URL}\nKits: ${CANONICAL_SITE_URL}/kits\nParts: ${CANONICAL_SITE_URL}/parts\nDigital Lab: ${CANONICAL_SITE_URL}/learn\nSitemap: ${CANONICAL_SITE_URL}/sitemap.xml\n`
-    );
+    res.status(200).send(content);
   });
 
   app.get("/api/health", (_req, res) => {
@@ -3081,17 +3228,149 @@ Return pure JSON matching this exact schema:
         return;
       }
 
+      const seoCatMatch = cleanPath.match(/^\/(kits|parts)\/([^/]+)$/);
+      if (seoCatMatch) {
+        const type = seoCatMatch[1] === "kits" ? "kit" : "part";
+        const category = getSeoCategoryBySlug(type, decodeURIComponent(seoCatMatch[2]));
+        if (category) {
+          const { products } = await fetchPublishedSeoCatalog();
+          const matching = products
+            .filter((p) => (p.productType === "part" ? "part" : "kit") === type)
+            .filter((p) =>
+              matchesSeoCategory(`${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`, category)
+            );
+          const displayItems = matching.length > 0 ? matching : products.filter((p) => (p.productType === "part" ? "part" : "kit") === type);
+          const siblingLinks = (type === "kit" ? KIT_SEO_CATEGORIES : PART_SEO_CATEGORIES).map((c) => ({
+            label: c.label,
+            href: c.path,
+          }));
+
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+          res.status(200).send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: category.title,
+              description: category.metaDescription,
+              keywords: category.keywords,
+              canonicalUrl: `${baseUrl}${category.path}`,
+              structuredData: buildServerCategoryStructuredData(category, displayItems),
+              rootFallbackHtml: buildRootFallbackHtml({
+                h1: category.h1,
+                summary: `${category.metaDescription} ${category.bottomGuideParagraphs[0]}`,
+                links: siblingLinks,
+                items: displayItems.slice(0, 16).map((item) => ({
+                  title: item.name,
+                  href: `/product/${encodeURIComponent(item.slug)}`,
+                  subtitle: item.price ? `₹${item.price}` : undefined,
+                })),
+                faqs: category.faqs,
+              }),
+            })
+          );
+          return;
+        }
+      }
+
+      const guideDetailMatch = cleanPath.match(/^\/guides\/([^/]+)$/);
+      if (guideDetailMatch) {
+        const slug = decodeURIComponent(guideDetailMatch[1]);
+        const canonicalUrl = `${baseUrl}/guides/${encodeURIComponent(slug)}`;
+        const { projects } = await fetchPublishedSeoCatalog();
+        const found = projects.find((p) => p.slug === slug);
+        if (found) {
+          const rawDesc = String(found.shortDescription || found.description || found.title)
+            .replace(/\s+/g, " ")
+            .trim();
+          const desc = rawDesc.slice(0, 160);
+          const fullImg = found.image
+            ? /^https?:\/\//i.test(found.image)
+              ? found.image
+              : `${baseUrl}${found.image.startsWith("/") ? found.image : `/${found.image}`}`
+            : undefined;
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+          res.status(200).send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: `${found.title} — Wiring & Build Guide | CraftoLearn`,
+              description: desc,
+              keywords: `CraftoLearn, ${found.title}, Arduino project guide India, DIY electronics wiring, BOM`,
+              canonicalUrl,
+              ogImage: fullImg,
+              ogType: "article",
+              structuredData: buildServerGuideStructuredData(found),
+              rootFallbackHtml: buildRootFallbackHtml({
+                h1: `${found.title} — Build Guide & BOM`,
+                summary: rawDesc,
+                links: [
+                  { label: "All Build Guides", href: "/guides" },
+                  { label: "Browse Complete Project Kits", href: "/kits" },
+                  { label: "Buy Individual Spare Parts", href: "/parts" },
+                ],
+                items: (found.components || []).slice(0, 15).map((c) => ({
+                  title: c.name,
+                  href: `/parts?q=${encodeURIComponent(c.name)}`,
+                  subtitle: c.quantity ? `Qty: ${c.quantity}` : undefined,
+                })),
+                faqs: found.faqs,
+              }),
+            })
+          );
+          return;
+        }
+      }
+
       const staticPreset = STATIC_PAGE_META_MAP[cleanPath];
       if (staticPreset) {
         const canonicalUrl = cleanPath === "/" ? `${baseUrl}/` : `${baseUrl}${cleanPath}`;
+        let itemList: Array<{ name: string; slug: string; price?: number; image?: string | null }> | undefined;
+        let fallbackLinks: Array<{ label: string; href: string }> = getAllSeoCategoryLinks();
+        if (cleanPath === "/") {
+          fallbackLinks = [
+            { label: "Complete Project Kits", href: "/kits" },
+            { label: "Spare Parts & Sensors", href: "/parts" },
+            { label: "Public Build Guides", href: "/guides" },
+            ...getAllSeoCategoryLinks(),
+          ];
+        } else if (cleanPath === "/kits" || cleanPath === "/parts" || cleanPath === "/shop" || cleanPath === "/guides") {
+          const { products, projects } = await fetchPublishedSeoCatalog();
+          if (cleanPath === "/guides") {
+            itemList = projects.slice(0, 20).map((g) => ({
+              name: g.title,
+              slug: g.slug,
+              image: g.image,
+            }));
+          } else {
+            const filtered =
+              cleanPath === "/shop"
+                ? products
+                : products.filter((p) => (p.productType === "part" ? "/parts" : "/kits") === cleanPath);
+            itemList = filtered.slice(0, 20).map((p) => ({
+              name: p.name,
+              slug: p.slug,
+              price: p.price,
+              image: p.image,
+            }));
+          }
+        }
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
         res.status(200).send(
           injectRouteMetaIntoHtml(rawHtml, {
             title: staticPreset.title,
             description: staticPreset.description,
+            keywords: staticPreset.keywords,
             canonicalUrl,
-            structuredData: buildStaticPageStructuredData(cleanPath),
+            structuredData: buildStaticPageStructuredData(cleanPath, itemList),
+            rootFallbackHtml: buildRootFallbackHtml({
+              h1: staticPreset.h1 || staticPreset.title,
+              summary: staticPreset.description,
+              links: fallbackLinks,
+              items: itemList?.map((it) => ({
+                title: it.name,
+                href: `${cleanPath === "/guides" ? "/guides" : "/product"}/${encodeURIComponent(it.slug)}`,
+                subtitle: it.price ? `₹${it.price}` : undefined,
+              })),
+            }),
           })
         );
         return;
@@ -3101,6 +3380,67 @@ Return pure JSON matching this exact schema:
       if (prodMatch) {
         const slug = decodeURIComponent(prodMatch[1]);
         const canonicalUrl = `${baseUrl}/product/${encodeURIComponent(slug)}`;
+
+        if (typeof deps.seoCatalogFetcher === "function") {
+          const { products } = await deps.seoCatalogFetcher();
+          const p = products.find((item) => item.slug === slug);
+          if (p) {
+            const rawDesc = String(p.shortDescription || p.description || p.name).replace(/\s+/g, " ").trim();
+            const desc = rawDesc.slice(0, 160);
+            const isPart = p.productType === "part";
+            const priceLabel = p.price && p.price > 0 ? ` — ₹${p.price.toLocaleString("en-IN")}` : "";
+            const fullImg = p.image
+              ? /^https?:\/\//i.test(p.image)
+                ? p.image
+                : `${baseUrl}${p.image.startsWith("/") ? p.image : `/${p.image}`}`
+              : undefined;
+            const reviewStats =
+              p.reviewCount && p.reviewCount > 0 && p.averageRating && p.averageRating > 0
+                ? { reviewCount: p.reviewCount, averageRating: p.averageRating }
+                : undefined;
+
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+            res.status(200).send(
+              injectRouteMetaIntoHtml(rawHtml, {
+                title: `${p.name}${priceLabel} | CraftoLearn`,
+                description: desc,
+                canonicalUrl,
+                ogImage: fullImg,
+                ogType: "product",
+                priceAmount: p.price,
+                priceCurrency: "INR",
+                structuredData: buildServerProductStructuredData({
+                  name: p.name,
+                  description: rawDesc,
+                  canonicalUrl,
+                  categoryLabel: isPart ? "Spare Parts" : "Project Kits",
+                  categoryPath: isPart ? "/parts" : "/kits",
+                  sku: p.sku || p.id || slug,
+                  image: fullImg,
+                  price: p.price,
+                  inStock: (p.stock ?? 1) > 0,
+                  isLearningKit: !isPart && Boolean(p.projectId),
+                  reviewStats,
+                  faqs: p.faqs,
+                }),
+                rootFallbackHtml: buildRootFallbackHtml({
+                  h1: p.name,
+                  summary: rawDesc,
+                  priceText: p.price ? `₹${p.price.toLocaleString("en-IN")}` : undefined,
+                  availabilityText: (p.stock ?? 1) > 0 ? "In Stock" : "Out of Stock",
+                  links: [
+                    { label: isPart ? "All Spare Parts" : "All Project Kits", href: isPart ? "/parts" : "/kits" },
+                    { label: "Public Build Guides", href: "/guides" },
+                  ],
+                  faqs: p.faqs,
+                }),
+              })
+            );
+            return;
+          }
+        }
+
         if (isSupabaseConfigured()) {
           const { data, error } = await getSupabaseAdmin()
             .from("products")
@@ -3124,6 +3464,15 @@ Return pure JSON matching this exact schema:
             const stock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
             const isPart = d.productType === "part" || d.product_type === "part";
             const priceLabel = price && price > 0 ? ` — ₹${price.toLocaleString("en-IN")}` : "";
+            const reviewCount = Number(d.reviewCount ?? d.ratingCount ?? 0);
+            const averageRating = Number(d.averageRating ?? d.rating ?? 0);
+            const reviewStats =
+              reviewCount > 0 && averageRating > 0 ? { reviewCount, averageRating } : undefined;
+            const faqs = Array.isArray(d.faqs)
+              ? d.faqs
+                  .filter((f: any) => f?.question && f?.answer)
+                  .map((f: any) => ({ question: String(f.question), answer: String(f.answer) }))
+              : undefined;
 
             res.setHeader("Content-Type", "text/html; charset=utf-8");
             res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
@@ -3147,6 +3496,19 @@ Return pure JSON matching this exact schema:
                   price,
                   inStock: stock > 0,
                   isLearningKit: !isPart && Boolean(d.projectId),
+                  reviewStats,
+                  faqs,
+                }),
+                rootFallbackHtml: buildRootFallbackHtml({
+                  h1: name,
+                  summary: rawDesc,
+                  priceText: price ? `₹${price.toLocaleString("en-IN")}` : undefined,
+                  availabilityText: stock > 0 ? "In Stock" : "Out of Stock",
+                  links: [
+                    { label: isPart ? "All Spare Parts" : "All Project Kits", href: isPart ? "/parts" : "/kits" },
+                    { label: "Public Build Guides", href: "/guides" },
+                  ],
+                  faqs,
                 }),
               })
             );
@@ -3220,6 +3582,15 @@ Return pure JSON matching this exact schema:
                   inStock: stock > 0,
                   isLearningKit: true,
                 }),
+                rootFallbackHtml: buildRootFallbackHtml({
+                  h1: name,
+                  summary: rawDesc,
+                  priceText: price ? `₹${price.toLocaleString("en-IN")}` : undefined,
+                  links: [
+                    { label: "Read Public Build Guide", href: `/guides/${encodeURIComponent(slug)}` },
+                    { label: "Complete Project Kits", href: "/kits" },
+                  ],
+                }),
               })
             );
             return;
@@ -3248,6 +3619,10 @@ Return pure JSON matching this exact schema:
             title: STATIC_PAGE_META_MAP["/verify-certificate"].title,
             description: STATIC_PAGE_META_MAP["/verify-certificate"].description,
             canonicalUrl: `${baseUrl}/verify-certificate`,
+            rootFallbackHtml: buildRootFallbackHtml({
+              h1: "Verify a CraftoLearn STEM Certificate",
+              summary: STATIC_PAGE_META_MAP["/verify-certificate"].description,
+            }),
           })
         );
         return;
@@ -3272,6 +3647,11 @@ Return pure JSON matching this exact schema:
           title: STATIC_PAGE_META_MAP["/"].title,
           description: STATIC_PAGE_META_MAP["/"].description,
           canonicalUrl: `${baseUrl}${cleanPath === "/" ? "/" : cleanPath}`,
+          rootFallbackHtml: buildRootFallbackHtml({
+            h1: STATIC_PAGE_META_MAP["/"].h1 || STATIC_PAGE_META_MAP["/"].title,
+            summary: STATIC_PAGE_META_MAP["/"].description,
+            links: getAllSeoCategoryLinks(),
+          }),
         })
       );
     } catch {
@@ -3283,8 +3663,13 @@ Return pure JSON matching this exact schema:
   if (process.env.VERCEL || process.env.NODE_ENV === "production" || deps.enableHtmlMetaRoutes) {
     app.get(
       [
+        "/",
         "/kits",
+        "/kits/:category",
         "/parts",
+        "/parts/:category",
+        "/guides",
+        "/guides/:slug",
         "/shop",
         "/projects",
         "/projects/:slug",
@@ -3295,6 +3680,10 @@ Return pure JSON matching this exact schema:
         "/about",
         "/faq",
         "/contact",
+        "/shipping",
+        "/returns",
+        "/privacy",
+        "/terms",
         "/verify-certificate",
         "/verify-certificate/:id",
       ],

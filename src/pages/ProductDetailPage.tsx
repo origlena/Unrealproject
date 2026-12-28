@@ -428,7 +428,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               {currentImage ? (
                 <img
                   src={currentImage}
-                  alt={product.name}
+                  alt={
+                    product.productType === 'part' || product.product_type === 'part'
+                      ? `${product.name} — Buy Electronic Components Online India | CraftoLearn`
+                      : `${product.name} — CraftoLearn DIY Electronics Kit India`
+                  }
                   fetchPriority="high"
                   decoding="sync"
                   className="w-full h-full object-cover"
@@ -475,7 +479,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                   >
                     <img
                       src={img}
-                      alt={`${product.name} - view ${idx + 1}`}
+                      alt={`${product.name} — CraftoLearn view ${idx + 1}`}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover"
@@ -711,14 +715,26 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     <p className="text-base font-bold text-[#111C15] pr-8">
                       {relatedProject.title}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/projects/${relatedProject.slug}`)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#0D5C23] text-white hover:bg-[#084218] transition-colors cursor-pointer"
-                    >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      Preview Lab Guide
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/projects/${relatedProject.slug}`)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#0D5C23] text-white hover:bg-[#084218] transition-colors cursor-pointer"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        Preview Lab Guide
+                      </button>
+                      <a
+                        href={`/guides/${encodeURIComponent(relatedProject.slug)}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(`/guides/${encodeURIComponent(relatedProject.slug)}`);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-[#DCE9E1] text-[#0D5C23] hover:bg-[#F7FAF6] transition-colors"
+                      >
+                        Read Public BOM &amp; Viva →
+                      </a>
+                    </div>
                   </div>
                 </div>
               )}
@@ -755,10 +771,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
             )}
 
             <div className="bg-white rounded-xl border border-[#E1EAE1] p-5 space-y-3.5">
-              <h3 className="text-base font-bold text-[#111C15] flex items-center gap-2">
+              <h2 className="text-base font-bold text-[#111C15] flex items-center gap-2">
                 <Layers className="w-4.5 h-4.5 text-[#0D5C23]" />
                 What&apos;s in the Box
-              </h3>
+              </h2>
               {product.includedItems && product.includedItems.length > 0 ? (
                 <ul className="divide-y divide-[#F2F4F3]">
                   {product.includedItems.map((item, idx) => (
@@ -773,6 +789,36 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                   Package includes lab-tested hardware components ready for immediate assembly.
                 </p>
               )}
+            </div>
+
+            {product.specs && product.specs.length > 0 && (
+              <div className="bg-white rounded-xl border border-[#E1EAE1] p-5 space-y-3">
+                <h2 className="text-base font-bold text-[#111C15]">Technical Specifications</h2>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {product.specs.map((spec, idx) => (
+                    <li
+                      key={idx}
+                      className="text-xs sm:text-sm text-[#111C15] bg-[#F7FAF6] border border-[#E1EAE1] rounded-lg px-3 py-2 font-medium"
+                    >
+                      {spec}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="bg-[#EEF6EC] rounded-xl border border-[#DCEAD8] p-5 space-y-2">
+              <h2 className="text-base font-bold text-[#111C15]">
+                Ideal For: Class 8–12 / ATL / Diploma / B.Tech
+              </h2>
+              <p className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
+                {product.recommendedClass
+                  ? `Recommended for ${product.recommendedClass}. `
+                  : 'Designed for school students (Class 8–12), Atal Tinkering Labs (ATL), polytechnic diploma labs, and engineering hobbyists across India. '}
+                Bench-tested by CraftoLearn (by Origlena) with fast dispatch across West Bengal
+                (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India — free delivery above
+                ₹999.
+              </p>
             </div>
 
             <UsedInProjects product={product} navigate={navigate} />

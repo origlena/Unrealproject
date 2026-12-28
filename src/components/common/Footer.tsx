@@ -165,14 +165,31 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
           </div>
         </div>
 
-        <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#C9DFCB]/80">
-          <p>© {new Date().getFullYear()} {BRAND.name} · Origlena</p>
-          <div className="flex items-center gap-4">
-            <button type="button" onClick={() => navigate('/returns')} className="hover:text-[#A8F04B] transition-colors cursor-pointer">Returns</button>
-            <span className="text-white/25">·</span>
-            <button type="button" onClick={() => navigate('/privacy')} className="hover:text-[#A8F04B] transition-colors cursor-pointer">Privacy</button>
-            <span className="text-white/25">·</span>
-            <button type="button" onClick={() => navigate('/terms')} className="hover:text-[#A8F04B] transition-colors cursor-pointer">Terms</button>
+        <div className="pt-4 border-t border-white/10 space-y-3">
+          <nav aria-label="Popular categories and guides" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#C9DFCB]/85">
+            <a href="/kits/arduino" onClick={(e) => { e.preventDefault(); navigate('/kits/arduino'); }} className="hover:text-[#A8F04B] transition-colors">Arduino Kits</a>
+            <a href="/kits/esp32-iot" onClick={(e) => { e.preventDefault(); navigate('/kits/esp32-iot'); }} className="hover:text-[#A8F04B] transition-colors">ESP32 &amp; IoT Kits</a>
+            <a href="/kits/robotics" onClick={(e) => { e.preventDefault(); navigate('/kits/robotics'); }} className="hover:text-[#A8F04B] transition-colors">Robotics Kits</a>
+            <a href="/kits/school-science-fair" onClick={(e) => { e.preventDefault(); navigate('/kits/school-science-fair'); }} className="hover:text-[#A8F04B] transition-colors">Science Fair Kits</a>
+            <a href="/parts/sensors" onClick={(e) => { e.preventDefault(); navigate('/parts/sensors'); }} className="hover:text-[#A8F04B] transition-colors">Sensors</a>
+            <a href="/parts/microcontrollers" onClick={(e) => { e.preventDefault(); navigate('/parts/microcontrollers'); }} className="hover:text-[#A8F04B] transition-colors">Microcontrollers</a>
+            <a href="/parts/motors-drivers" onClick={(e) => { e.preventDefault(); navigate('/parts/motors-drivers'); }} className="hover:text-[#A8F04B] transition-colors">Motors &amp; Drivers</a>
+            <a href="/guides" onClick={(e) => { e.preventDefault(); navigate('/guides'); }} className="hover:text-[#A8F04B] transition-colors font-semibold text-white">Build Guides</a>
+          </nav>
+
+          <p className="text-[11px] text-[#C9DFCB]/70">
+            CraftoLearn (Crafto Learn / Crafto) by Origlena — Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India · Free Delivery above ₹999.
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#C9DFCB]/80">
+            <p>© {new Date().getFullYear()} {BRAND.name} · Origlena</p>
+            <div className="flex items-center gap-4">
+              <button type="button" onClick={() => navigate('/returns')} className="hover:text-[#A8F04B] transition-colors cursor-pointer">Returns</button>
+              <span className="text-white/25">·</span>
+              <button type="button" onClick={() => navigate('/privacy')} className="hover:text-[#A8F04B] transition-colors cursor-pointer">Privacy</button>
+              <span className="text-white/25">·</span>
+              <button type="button" onClick={() => navigate('/terms')} className="hover:text-[#A8F04B] transition-colors cursor-pointer">Terms</button>
+            </div>
           </div>
         </div>
       </div>

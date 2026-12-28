@@ -70,7 +70,11 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
         {product.thumbnail && !imgError ? (
           <img
             src={product.thumbnail}
-            alt={product.name}
+            alt={
+              product.productType === 'part' || product.product_type === 'part'
+                ? `${product.name} — Buy Electronic Components Online India | CraftoLearn`
+                : `${product.name} — CraftoLearn DIY Electronics Kit India`
+            }
             onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
             referrerPolicy="no-referrer"

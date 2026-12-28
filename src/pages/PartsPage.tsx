@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { Cpu, RefreshCw, Search } from 'lucide-react';
+import { ChevronDown, Cpu, RefreshCw, Search } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { PartCard } from '../components/shop/PartCard';
 import { EmptyState } from '../components/common/EmptyState';
@@ -8,13 +8,24 @@ import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 import { matchesFuzzyQuery } from '../utils/search';
 import { applyCollectionStructuredData } from '../utils/seoManager';
+import {
+  getSeoCategoryBySlug,
+  matchesSeoCategory,
+  PART_SEO_CATEGORIES,
+} from '../config/seoCategories';
 
 interface PartsPageProps {
   navigate: (path: string) => void;
   currentSearch?: string;
+  categorySlug?: string;
 }
 
-export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch }) => {
+export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, categorySlug }) => {
+  const seoCategory = useMemo(
+    () => (categorySlug ? getSeoCategoryBySlug('part', categorySlug) : undefined),
+    [categorySlug]
+  );
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const { parts, partCategories, loading, refreshing, refresh } = useCatalog();
   const activeSearch =
     currentSearch !== undefined
@@ -73,9 +84,26 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch })
         (Boolean(selCatPrefixLower) && catNameLower === selCatPrefixLower) ||
         catNameLower === selCatLower;
 
+      const matchesSeo =
+        !seoCategory ||
+        matchesSeoCategory(
+          [
+            part.name,
+            part.shortDescription,
+            part.description,
+            part.categoryName,
+            part.sku,
+            ...(Array.isArray(part.tags) ? part.tags : []),
+            ...(Array.isArray(part.specs) ? part.specs : []),
+          ]
+            .filter(Boolean)
+            .join(' '),
+          seoCategory
+        );
+
       const matchesStock = !inStockOnly || safeNumber(part.stock, 0) > 0;
 
-      return matchesQuery && matchesCategory && matchesStock;
+      return matchesQuery && matchesCategory && matchesSeo && matchesStock;
     });
 
     if (sortBy === 'newest') {
@@ -85,25 +113,42 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch })
       return [...list].sort((a, b) => safeNumber(a.price, 0) - safeNumber(b.price, 0));
     }
     return [...list].sort((a, b) => safeNumber(b.price, 0) - safeNumber(a.price, 0));
-  }, [parts, searchQuery, selectedCategory, inStockOnly, sortBy]);
+  }, [parts, searchQuery, selectedCategory, inStockOnly, sortBy, seoCategory]);
 
   const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all' || inStockOnly);
 
   useEffect(() => {
-    if (!Array.isArray(parts) || parts.length === 0) return;
+    const targetList = filteredParts.length > 0 ? filteredParts : parts;
+    if (!Array.isArray(targetList) || targetList.length === 0) return;
+    if (seoCategory) {
+      applyCollectionStructuredData({
+        path: seoCategory.path,
+        collectionName: seoCategory.h1,
+        description: seoCategory.metaDescription,
+        parentBreadcrumb: { name: 'Spare Parts & Electronic Components', path: '/parts' },
+        faqs: seoCategory.faqs,
+        items: targetList.slice(0, 20).map((part) => ({
+          name: part.name,
+          urlPath: `/product/${part.slug || part.id}`,
+          image: part.thumbnail || part.images?.[0],
+          price: safeNumber(part.price, 0) || undefined,
+        })),
+      });
+      return;
+    }
     applyCollectionStructuredData({
       path: '/parts',
       collectionName: 'Spare Parts & Electronic Components',
       description:
         'Buy genuine Arduino, ESP32 boards, ultrasonic & IR sensors, L298N motor drivers, breadboards & jumper wires across India.',
-      items: parts.slice(0, 20).map((part) => ({
+      items: targetList.slice(0, 20).map((part) => ({
         name: part.name,
         urlPath: `/product/${part.slug || part.id}`,
         image: part.thumbnail || part.images?.[0],
         price: safeNumber(part.price, 0) || undefined,
       })),
     });
-  }, [parts]);
+  }, [parts, filteredParts, seoCategory]);
 
   return (
     <div className="bg-[#F7FAF6] min-h-screen animate-fade-slide-in">
@@ -114,11 +159,13 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch })
             <div className="flex items-center gap-2.5">
               <span className="w-1 h-6 rounded-full bg-[#0D5C23] shrink-0" aria-hidden="true" />
               <h1 className="text-xl sm:text-2xl font-bold text-[#111C15] tracking-[-0.02em]">
-                Spare Parts &amp; Components
+                {seoCategory ? seoCategory.h1 : 'Spare Parts & Components'}
               </h1>
             </div>
-            <p className="text-xs sm:text-sm text-[#5B6B60] pl-3.5">
-              Microcontrollers, sensors, motor drivers &amp; wires — 1-tap add with live stock.
+            <p className="text-xs sm:text-sm text-[#5B6B60] pl-3.5 max-w-2xl">
+              {seoCategory
+                ? seoCategory.metaDescription
+                : 'Microcontrollers, sensors, motor drivers & wires — 1-tap add with live stock.'}
             </p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
@@ -135,6 +182,54 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch })
             </span>
           </div>
         </div>
+
+        {/* SEO Sub-Category Links */}
+        <nav aria-label="Component categories" className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <a
+            href="/parts"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/parts');
+            }}
+            className={`h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap border inline-flex items-center transition-colors shrink-0 ${
+              !seoCategory
+                ? 'bg-[#062811] text-[#A8F04B] border-[#062811]'
+                : 'bg-white text-[#0D5C23] border-[#E1EAE1] hover:border-[#0D5C23]/40'
+            }`}
+          >
+            All Parts
+          </a>
+          {PART_SEO_CATEGORIES.map((cat) => {
+            const active = seoCategory?.slug === cat.slug;
+            return (
+              <a
+                key={cat.slug}
+                href={cat.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(cat.path);
+                }}
+                className={`h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap border inline-flex items-center transition-colors shrink-0 ${
+                  active
+                    ? 'bg-[#062811] text-[#A8F04B] border-[#062811]'
+                    : 'bg-white text-[#0D5C23] border-[#E1EAE1] hover:border-[#0D5C23]/40'
+                }`}
+              >
+                {cat.label}
+              </a>
+            );
+          })}
+          <a
+            href="/guides"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/guides');
+            }}
+            className="h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap border bg-[#EEF6EC] text-[#0D5C23] border-[#E1EAE1] hover:border-[#0D5C23]/40 inline-flex items-center shrink-0"
+          >
+            Build Guides
+          </a>
+        </nav>
 
         {/* Search + In Stock + Sort */}
         <div className="flex flex-col sm:flex-row gap-2.5">
@@ -285,6 +380,53 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch })
               }}
             />
           </div>
+        )}
+        {/* Bottom SEO Editorial Guide + FAQ Accordion */}
+        {seoCategory && (
+          <section className="mt-8 bg-white border border-[#E1EAE1] rounded-2xl p-5 sm:p-7 space-y-6 shadow-botanical">
+            <div className="space-y-3 max-w-3xl">
+              <h2 className="text-lg sm:text-xl font-bold text-[#111C15]">
+                {seoCategory.bottomGuideTitle}
+              </h2>
+              {seoCategory.bottomGuideParagraphs.map((para, idx) => (
+                <p key={idx} className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
+                  {para}
+                </p>
+              ))}
+            </div>
+
+            <div className="pt-4 border-t border-[#E1EAE1] space-y-2">
+              <h3 className="text-base font-bold text-[#111C15]">
+                Frequently Asked Questions — {seoCategory.label}
+              </h3>
+              <div className="divide-y divide-[#E1EAE1]">
+                {seoCategory.faqs.map((faq, idx) => {
+                  const isOpen = openFaq === idx;
+                  return (
+                    <div key={idx} className="py-3">
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaq(isOpen ? null : idx)}
+                        className="w-full flex items-center justify-between gap-3 text-left text-sm font-semibold text-[#111C15] cursor-pointer"
+                      >
+                        <span>{faq.question}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#0D5C23] shrink-0 transition-transform ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <p className="mt-2 text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
+                          {faq.answer}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
         )}
       </div>
     </div>

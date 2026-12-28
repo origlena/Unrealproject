@@ -2522,3 +2522,177 @@ describe('FCM HTTP v1 Push Sender & Mobile Device Token Endpoints', () => {
     }
   });
 });
+
+describe('V7.2 SEO & Organic Growth Engine', () => {
+  it('enforces 301 redirects, staging noindex, Merchant XML feed, dynamic llms.txt, sitemap, robots, and semantic crawler HTML', async () => {
+    const { createApp } = await import('../server');
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({
+        products: [
+          {
+            id: 'kit-1',
+            slug: 'ultrasonic-radar-kit',
+            name: 'Ultrasonic Radar & Sonar Kit',
+            shortDescription: 'Arduino Uno & HC-SR04 radar scanner kit with Digital Lab.',
+            description: 'Complete Arduino Uno & HC-SR04 ultrasonic radar kit for science fairs.',
+            category: 'Arduino Kits',
+            productType: 'kit',
+            price: 1299,
+            compareAtPrice: 1599,
+            stock: 10,
+            image: 'https://www.craftolearn.in/brand/og-cover.png',
+            sku: 'CL-RADAR-01',
+            updatedAt: '2026-12-20T00:00:00Z',
+            projectId: 'proj-radar',
+          },
+          {
+            id: 'part-1',
+            slug: 'hc-sr04-ultrasonic-sensor',
+            name: 'HC-SR04 Ultrasonic Sensor',
+            shortDescription: 'Distance sensor module 2cm-400cm.',
+            description: 'Bench-tested ultrasonic distance sensor.',
+            category: 'Sensors',
+            productType: 'part',
+            price: 75,
+            stock: 50,
+            image: '/brand/og-cover.png',
+            sku: 'CL-SENS-01',
+            updatedAt: '2026-12-21T00:00:00Z',
+          },
+        ],
+        projects: [
+          {
+            id: 'proj-radar',
+            slug: 'ultrasonic-radar',
+            title: 'Ultrasonic Radar Scanner',
+            shortDescription: 'Build an Arduino radar sonar scanner with servo sweep.',
+            description: 'Step-by-step Arduino ultrasonic radar build guide.',
+            category: 'Robotics',
+            difficulty: 'Beginner',
+            image: 'https://www.craftolearn.in/brand/og-cover.png',
+            updatedAt: '2026-12-22T00:00:00Z',
+            components: [
+              { name: 'Arduino Uno', quantity: 1 },
+              { name: 'HC-SR04 Ultrasonic Sensor', quantity: 1 },
+            ],
+            faqs: [
+              { question: 'Does it need soldering?', answer: 'No soldering required.' },
+            ],
+          },
+        ],
+      }),
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. 301 Redirects
+      const redirectChecks: Array<[string, string]> = [
+        ['/product', '/shop'],
+        ['/products', '/shop'],
+        ['/kit', '/kits'],
+        ['/part', '/parts'],
+        ['/components', '/parts'],
+        ['/guide', '/guides'],
+        ['/kits/', '/kits'],
+      ];
+      for (const [fromPath, expectedLocation] of redirectChecks) {
+        const res = await fetch(`${baseUrl}${fromPath}`, { redirect: 'manual' });
+        assert.equal(res.status, 301, `Expected 301 for ${fromPath}`);
+        assert.equal(res.headers.get('location'), expectedLocation, `Expected Location ${expectedLocation} for ${fromPath}`);
+      }
+
+      // 2. Staging host X-Robots-Tag: noindex, nofollow
+      const vercelRes = await fetch(`${baseUrl}/api/health`, {
+        headers: { Host: 'unrealproject.vercel.app' },
+      });
+      assert.equal(vercelRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+
+      const otherHostRes = await fetch(`${baseUrl}/api/health`, {
+        headers: { Host: 'staging.example.org' },
+      });
+      assert.equal(otherHostRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+
+      // 3. sitemap.xml
+      const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+      assert.equal(sitemapRes.status, 200);
+      const sitemapXml = await sitemapRes.text();
+      assert.ok(sitemapXml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
+      assert.ok(sitemapXml.includes('https://www.craftolearn.in/kits/arduino'));
+      assert.ok(sitemapXml.includes('https://www.craftolearn.in/parts/sensors'));
+      assert.ok(sitemapXml.includes('https://www.craftolearn.in/guides'));
+      assert.ok(sitemapXml.includes('https://www.craftolearn.in/guides/ultrasonic-radar'));
+      assert.ok(sitemapXml.includes('https://www.craftolearn.in/product/ultrasonic-radar-kit'));
+      assert.ok(!sitemapXml.includes('unrealproject.vercel.app'));
+
+      // 4. robots.txt
+      const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+      assert.equal(robotsRes.status, 200);
+      const robotsTxt = await robotsRes.text();
+      assert.ok(robotsTxt.includes('Allow: /api/feeds/google-merchant.xml'));
+      assert.ok(robotsTxt.includes('Allow: /guides'));
+      assert.ok(robotsTxt.includes('Allow: /llms.txt'));
+      assert.ok(robotsTxt.includes('Disallow: /api/'));
+      assert.ok(robotsTxt.includes('Sitemap: https://www.craftolearn.in/sitemap.xml'));
+
+      // 5. Google Merchant XML Feed
+      const feedRes = await fetch(`${baseUrl}/api/feeds/google-merchant.xml`);
+      assert.equal(feedRes.status, 200);
+      assert.ok((feedRes.headers.get('content-type') || '').includes('xml'));
+      const feedXml = await feedRes.text();
+      assert.ok(feedXml.includes('<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">'));
+      assert.ok(feedXml.includes('<g:brand>CraftoLearn</g:brand>'));
+      assert.ok(feedXml.includes('<g:price>1599.00 INR</g:price>'));
+      assert.ok(feedXml.includes('<g:sale_price>1299.00 INR</g:sale_price>'));
+      assert.ok(feedXml.includes('<g:price>0.00 INR</g:price>'));
+      assert.ok(feedXml.includes('<g:price>79.00 INR</g:price>'));
+      assert.ok(!feedXml.includes('unrealproject.vercel.app'));
+
+      // 6. Dynamic llms.txt
+      const llmsRes = await fetch(`${baseUrl}/llms.txt`);
+      assert.equal(llmsRes.status, 200);
+      const llmsTxt = await llmsRes.text();
+      assert.ok(llmsTxt.includes('CraftoLearn'));
+      assert.ok(llmsTxt.includes('Crafto Learn'));
+      assert.ok(llmsTxt.includes('Crafto'));
+      assert.ok(llmsTxt.includes('Origlena'));
+      assert.ok(llmsTxt.includes('Ultrasonic Radar & Sonar Kit'));
+      assert.ok(llmsTxt.includes('https://www.craftolearn.in/guides/ultrasonic-radar'));
+      assert.ok(!/razorpay/i.test(llmsTxt));
+
+      // 7. Crawler HTML fallback for /kits/arduino, /product/:slug, /guides/:slug
+      const catHtmlRes = await fetch(`${baseUrl}/kits/arduino`);
+      assert.equal(catHtmlRes.status, 200);
+      const catHtml = await catHtmlRes.text();
+      assert.ok(catHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/kits/arduino" />'));
+      assert.ok(catHtml.includes('<h1>Arduino Project Kits for Students &amp; Makers</h1>'));
+      assert.ok(catHtml.includes('"@type":"FAQPage"'));
+      assert.ok(catHtml.includes('"@type":"ItemList"'));
+      assert.ok(catHtml.includes('Crafto Learn'));
+
+      const prodHtmlRes = await fetch(`${baseUrl}/product/ultrasonic-radar-kit`);
+      assert.equal(prodHtmlRes.status, 200);
+      const prodHtml = await prodHtmlRes.text();
+      assert.ok(prodHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/product/ultrasonic-radar-kit" />'));
+      assert.ok(prodHtml.includes('Ultrasonic Radar &amp; Sonar Kit'));
+      assert.ok(!prodHtml.includes('aggregateRating'), 'Must not fabricate aggregateRating without approved reviews');
+
+      const guideHtmlRes = await fetch(`${baseUrl}/guides/ultrasonic-radar`);
+      assert.equal(guideHtmlRes.status, 200);
+      const guideHtml = await guideHtmlRes.text();
+      assert.ok(guideHtml.includes('"@type":"HowTo"'));
+      assert.ok(guideHtml.includes('"@type":"FAQPage"'));
+      assert.ok(guideHtml.includes('Arduino Uno'));
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+

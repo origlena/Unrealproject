@@ -78,7 +78,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
         {product.thumbnail && !imgError ? (
           <img
             src={product.thumbnail}
-            alt={safeName}
+            alt={`${safeName} — Buy Electronic Components Online India | CraftoLearn`}
             onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
             referrerPolicy="no-referrer"

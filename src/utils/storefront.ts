@@ -264,6 +264,7 @@ export function shouldShowMiniCart(pathname: string): boolean {
 
 const FOOTER_ALLOWED_EXACT_PATHS = new Set([
   '/',
+  '/guides',
   '/about',
   '/contact',
   '/privacy',
@@ -279,7 +280,12 @@ export function shouldShowFooter(pathname: string): boolean {
   if (FOOTER_ALLOWED_EXACT_PATHS.has(path)) {
     return true;
   }
-  if (path.startsWith('/verify-certificate/')) {
+  if (
+    path.startsWith('/verify-certificate/') ||
+    path.startsWith('/guides/') ||
+    path.startsWith('/kits/') ||
+    path.startsWith('/parts/')
+  ) {
     return true;
   }
   return false;

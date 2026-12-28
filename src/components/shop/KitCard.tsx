@@ -83,7 +83,7 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
         {kit.image && !imgError ? (
           <img
             src={kit.image}
-            alt={kit.title}
+            alt={`${kit.title} — CraftoLearn DIY Electronics Kit India`}
             onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
             referrerPolicy="no-referrer"

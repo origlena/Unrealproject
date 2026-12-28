@@ -35,6 +35,12 @@ const ProductDetailPage = lazy(() =>
 const ProjectsPage = lazy(() =>
   import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage }))
 );
+const GuidesPage = lazy(() =>
+  import('./pages/GuidesPage').then((m) => ({ default: m.GuidesPage }))
+);
+const GuideDetailPage = lazy(() =>
+  import('./pages/GuideDetailPage').then((m) => ({ default: m.GuideDetailPage }))
+);
 const CartPage = lazy(() =>
   import('./pages/CartPage').then((m) => ({ default: m.CartPage }))
 );
@@ -146,9 +152,23 @@ export function AppContent() {
   }, [currentPath, currentSearch]);
 
   useEffect(() => {
+    const LEGACY_CLIENT_REDIRECTS: Record<string, string> = {
+      '/product': '/shop',
+      '/products': '/shop',
+      '/kit': '/kits',
+      '/part': '/parts',
+      '/components': '/parts',
+      '/guide': '/guides',
+    };
+    const redirectTarget = LEGACY_CLIENT_REDIRECTS[currentPath];
+    if (redirectTarget) {
+      window.history.replaceState({}, '', `${redirectTarget}${currentSearch || ''}`);
+      setCurrentPath(redirectTarget);
+      return;
+    }
     applyRouteSeo(currentPath);
     trackPageView(currentPath, typeof document !== 'undefined' ? document.title : '');
-  }, [currentPath]);
+  }, [currentPath, currentSearch]);
 
   const navigate = useCallback((path: string, options?: NavigateOptions) => {
     const nextPathname = normalizePathname(path);
@@ -189,13 +209,29 @@ export function AppContent() {
       return <HomePage navigate={navigate} />;
     }
 
-    // 2. Dual Storefronts: /kits, /parts, /shop
+    // 2. Dual Storefronts & SEO Sub-Categories: /kits, /kits/:category, /parts, /parts/:category, /guides, /guides/:slug, /shop
     if (path === '/kits') {
       return <KitsPage navigate={navigate} currentSearch={currentSearch} />;
+    }
+    if (path.startsWith('/kits/')) {
+      const categorySlug = path.slice('/kits/'.length).split('/')[0];
+      return <KitsPage navigate={navigate} currentSearch={currentSearch} categorySlug={categorySlug} />;
     }
 
     if (path === '/parts') {
       return <PartsPage navigate={navigate} currentSearch={currentSearch} />;
+    }
+    if (path.startsWith('/parts/')) {
+      const categorySlug = path.slice('/parts/'.length).split('/')[0];
+      return <PartsPage navigate={navigate} currentSearch={currentSearch} categorySlug={categorySlug} />;
+    }
+
+    if (path === '/guides') {
+      return <GuidesPage navigate={navigate} />;
+    }
+    if (path.startsWith('/guides/')) {
+      const slug = path.slice('/guides/'.length).split('/')[0];
+      return <GuideDetailPage slug={slug} navigate={navigate} />;
     }
 
     if (path === '/shop') {
