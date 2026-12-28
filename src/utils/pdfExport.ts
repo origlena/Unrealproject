@@ -142,3 +142,91 @@ export async function downloadCertificatePdf(
     }
   }
 }
+
+/**
+ * Exports the fixed 1123x794 A4 Landscape certificate element as a crisp PNG image.
+ */
+export async function downloadCertificatePng(
+  elementId: string,
+  filename = 'CraftoLearn-Certificate.png'
+): Promise<boolean> {
+  const element =
+    document.getElementById(elementId) || document.getElementById('certificate-canvas');
+  if (!element) return false;
+
+  let sandbox: HTMLDivElement | null = null;
+  try {
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+    await waitForImages(element);
+
+    sandbox = document.createElement('div');
+    sandbox.setAttribute('aria-hidden', 'true');
+    sandbox.style.position = 'fixed';
+    sandbox.style.left = '-10000px';
+    sandbox.style.top = '0';
+    sandbox.style.width = `${CERTIFICATE_WIDTH}px`;
+    sandbox.style.height = `${CERTIFICATE_HEIGHT}px`;
+    sandbox.style.overflow = 'hidden';
+    sandbox.style.backgroundColor = '#FFFDF7';
+    sandbox.style.zIndex = '-1';
+    sandbox.style.pointerEvents = 'none';
+
+    const clone = element.cloneNode(true) as HTMLElement;
+    clone.style.transform = 'none';
+    clone.style.width = `${CERTIFICATE_WIDTH}px`;
+    clone.style.height = `${CERTIFICATE_HEIGHT}px`;
+    clone.style.margin = '0';
+    clone.style.boxShadow = 'none';
+    clone.id = `${element.id}-png-clone`;
+
+    sandbox.appendChild(clone);
+    document.body.appendChild(sandbox);
+
+    await waitForImages(clone);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    let dataUrl = '';
+    try {
+      const canvas = await html2canvas(clone, {
+        scale: 2.5,
+        width: CERTIFICATE_WIDTH,
+        height: CERTIFICATE_HEIGHT,
+        windowWidth: CERTIFICATE_WIDTH,
+        windowHeight: CERTIFICATE_HEIGHT,
+        backgroundColor: '#FFFDF7',
+        useCORS: true,
+        allowTaint: false,
+        logging: false,
+        imageTimeout: 8000,
+      });
+      dataUrl = canvas.toDataURL('image/png', 1.0);
+    } catch {
+      dataUrl = await toPng(clone, {
+        quality: 0.98,
+        pixelRatio: 2.5,
+        width: CERTIFICATE_WIDTH,
+        height: CERTIFICATE_HEIGHT,
+        backgroundColor: '#FFFDF7',
+        cacheBust: true,
+        skipAutoScale: true,
+      });
+    }
+
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    return true;
+  } catch (err) {
+    console.error('Error exporting certificate PNG:', err);
+    return false;
+  } finally {
+    if (sandbox && sandbox.parentNode) {
+      sandbox.parentNode.removeChild(sandbox);
+    }
+  }
+}

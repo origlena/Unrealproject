@@ -173,9 +173,11 @@ describe('Payment Fulfillment Guard & Certificate ID', () => {
     assert.equal(shouldFulfillPayment({ paymentStatus: 'paid', entitlementsGranted: true }), false);
   });
 
-  it('generates server-side certificate IDs matching ORI-CERT-YYYY-XXXXXX', () => {
+  it('generates server-side certificate IDs matching CL-CERT-YYYY-XXXXXX by default and honors custom prefixes', () => {
     const certId = generateCertificateId();
-    assert.match(certId, /^ORI-CERT-\d{4}-[A-Z0-9]{6}$/);
+    assert.match(certId, /^CL-CERT-\d{4}-[A-Z0-9]{6}$/);
+    const legacyId = generateCertificateId('ORI-CERT');
+    assert.match(legacyId, /^ORI-CERT-\d{4}-[A-Z0-9]{6}$/);
   });
 });
 
@@ -4190,6 +4192,539 @@ describe('CraftoLearn Admin AI Copilot (Multi-Provider Agent)', () => {
     } finally {
       if (prevGem === undefined) delete process.env.GEMINI_API_KEY;
       else process.env.GEMINI_API_KEY = prevGem;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
+describe('V9 Digital Lab Multi-Step Curriculum, Expiring Photo Submissions & Dual-Signature Certificates', () => {
+  function createV9MockSupabase() {
+    const tables: Record<string, any[]> = {
+      projects: [
+        {
+          id: 'proj-kit-1',
+          slug: 'esp32-radar-kit',
+          title: 'ESP32 Ultrasonic Radar Kit',
+          status: 'published',
+          data: {
+            id: 'proj-kit-1',
+            slug: 'esp32-radar-kit',
+            title: 'ESP32 Ultrasonic Radar Kit',
+            category: 'Robotics',
+            difficulty: 'Beginner',
+            curriculumSteps: [
+              {
+                id: 's1',
+                order: 1,
+                stepType: 'intro',
+                title: 'Intro & BOM',
+                estimatedMinutes: 10,
+                contentMarkdown: 'Unpack kit.',
+                bomItems: [{ partName: 'ESP32 DevKit', qty: 1 }],
+              },
+              {
+                id: 's2',
+                order: 2,
+                stepType: 'submission',
+                title: 'Upload Build Photo',
+                estimatedMinutes: 5,
+                contentMarkdown: 'Upload a clear photo.',
+                submissionPrompt: 'Take a photo of your radar build.',
+              },
+            ],
+          },
+        },
+      ],
+      products: [
+        {
+          id: 'prod-part-1',
+          slug: 'hc-sr04-spare-part',
+          name: 'HC-SR04 Ultrasonic Sensor',
+          product_type: 'part',
+          status: 'published',
+          data: { productType: 'part', sku: 'CL-PRT-001' },
+        },
+      ],
+      orders: [
+        {
+          id: 'ord-kit-owner',
+          user_id: 'uid-kit-buyer',
+          payment_status: 'verified',
+          order_status: 'confirmed',
+          data: {
+            paymentStatus: 'verified',
+            orderStatus: 'confirmed',
+            items: [
+              {
+                productId: 'prod-kit-1',
+                productSlug: 'esp32-radar-kit',
+                linkedProjectSlug: 'esp32-radar-kit',
+                productType: 'kit',
+                title: 'ESP32 Ultrasonic Radar Kit',
+              },
+            ],
+          },
+        },
+        {
+          id: 'ord-part-only',
+          user_id: 'uid-part-buyer',
+          payment_status: 'verified',
+          order_status: 'confirmed',
+          data: {
+            paymentStatus: 'verified',
+            orderStatus: 'confirmed',
+            items: [
+              {
+                productId: 'prod-part-1',
+                productSlug: 'hc-sr04-spare-part',
+                productType: 'part',
+                title: 'HC-SR04 Ultrasonic Sensor',
+                linkedProjectSlug: 'esp32-radar-kit',
+              },
+            ],
+          },
+        },
+      ],
+      user_entitlements: [],
+      submissions: [],
+      certificates: [],
+      site_content: [
+        {
+          id: 'certificate_config',
+          data: {
+            issuerName: 'CraftoLearn by Origlena',
+            issuerTagline: 'Hands-On STEM & DIY Electronics Lab',
+            certificatePrefix: 'CL-CERT',
+            signatory1: {
+              id: 'signatory_1',
+              name: 'P. Sengupta',
+              title: 'Founder & Lead Engineer',
+              designation: 'Founder & Lead Engineer',
+              organization: 'CraftoLearn by Origlena',
+              signatureUrl: 'https://www.craftolearn.in/sig1.png',
+              enabled: true,
+            },
+            signatory2: {
+              id: 'signatory_2',
+              name: 'Dr. A. Sharma',
+              title: 'ATL Mentor & Academic Director',
+              designation: 'ATL Mentor & Academic Director',
+              organization: 'Technical Evaluation Board',
+              signatureUrl: 'https://www.craftolearn.in/sig2.png',
+              enabled: true,
+            },
+          },
+        },
+      ],
+      user_notifications: [],
+      users: [
+        { id: 'uid-kit-buyer', email: 'student@craftolearn.in', data: { name: 'Aarav Sen', email: 'student@craftolearn.in' } },
+        { id: 'uid-part-buyer', email: 'partbuyer@craftolearn.in', data: { name: 'Part Buyer', email: 'partbuyer@craftolearn.in' } },
+        { id: 'uid-unpurchased', email: 'other@craftolearn.in', data: { name: 'Other User', email: 'other@craftolearn.in' } },
+        { id: 'uid-admin-1', email: 'admin@craftolearn.in', data: { name: 'Admin', role: 'admin' } },
+      ],
+    };
+
+    const storageFiles = new Map<string, { bucket: string; contentType: string; bytes: number }>();
+
+    const makeQuery = (table: string) => {
+      if (!tables[table]) tables[table] = [];
+      let filters: Array<(r: any) => boolean> = [];
+      let singleMode: 'none' | 'single' | 'maybeSingle' = 'none';
+      let orderCol: string | null = null;
+      let orderAsc = true;
+      let limitCount: number | null = null;
+      let pendingInsert: any[] | null = null;
+      let pendingUpdate: Record<string, any> | null = null;
+      let pendingUpsert: any[] | null = null;
+      let pendingDelete = false;
+
+      const exec = async () => {
+        if (pendingInsert) {
+          const inserted = pendingInsert.map((item) => ({
+            id: item.id || `sub-${Math.random().toString(36).slice(2, 10)}`,
+            created_at: item.created_at || new Date().toISOString(),
+            updated_at: item.updated_at || new Date().toISOString(),
+            ...item,
+          }));
+          tables[table].push(...inserted);
+          return { data: singleMode !== 'none' ? inserted[0] : inserted, error: null };
+        }
+        if (pendingUpsert) {
+          const out: any[] = [];
+          for (const item of pendingUpsert) {
+            const idx = tables[table].findIndex((r) => r.id && r.id === item.id);
+            if (idx >= 0) {
+              tables[table][idx] = { ...tables[table][idx], ...item };
+              out.push(tables[table][idx]);
+            } else {
+              const row = { id: item.id || `row-${Math.random().toString(36).slice(2, 10)}`, ...item };
+              tables[table].push(row);
+              out.push(row);
+            }
+          }
+          return { data: singleMode !== 'none' ? out[0] : out, error: null };
+        }
+        if (pendingUpdate) {
+          const matched = tables[table].filter((r) => filters.every((fn) => fn(r)));
+          for (const r of matched) Object.assign(r, pendingUpdate);
+          return { data: singleMode !== 'none' ? matched[0] || null : matched, error: null };
+        }
+        if (pendingDelete) {
+          tables[table] = tables[table].filter((r) => !filters.every((fn) => fn(r)));
+          return { data: null, error: null };
+        }
+
+        let resRows = tables[table].filter((r) => filters.every((fn) => fn(r)));
+        if (orderCol) {
+          const col = orderCol;
+          resRows.sort((a, b) => {
+            const av = a[col] ?? '';
+            const bv = b[col] ?? '';
+            return orderAsc ? (av > bv ? 1 : av < bv ? -1 : 0) : av < bv ? 1 : av > bv ? -1 : 0;
+          });
+        }
+        if (limitCount !== null) resRows = resRows.slice(0, limitCount);
+        if (singleMode === 'single') {
+          return resRows[0] ? { data: resRows[0], error: null } : { data: null, error: { message: 'Not found' } };
+        }
+        if (singleMode === 'maybeSingle') {
+          return { data: resRows[0] || null, error: null };
+        }
+        return { data: resRows, error: null };
+      };
+
+      const chain: any = {
+        select: () => chain,
+        insert: (vals: any) => {
+          pendingInsert = Array.isArray(vals) ? vals : [vals];
+          return chain;
+        },
+        upsert: (vals: any) => {
+          pendingUpsert = Array.isArray(vals) ? vals : [vals];
+          return chain;
+        },
+        update: (vals: Record<string, any>) => {
+          pendingUpdate = vals;
+          return chain;
+        },
+        delete: () => {
+          pendingDelete = true;
+          return chain;
+        },
+        eq: (col: string, val: any) => {
+          filters.push((r) => r[col] === val);
+          return chain;
+        },
+        neq: (col: string, val: any) => {
+          filters.push((r) => r[col] !== val);
+          return chain;
+        },
+        in: (col: string, vals: any[]) => {
+          filters.push((r) => vals.includes(r[col]));
+          return chain;
+        },
+        not: (col: string, op: string, val: any) => {
+          if (op === 'is' && val === null) filters.push((r) => r[col] !== null && r[col] !== undefined);
+          return chain;
+        },
+        is: (col: string, val: any) => {
+          filters.push((r) => (val === null ? r[col] === null || r[col] === undefined : r[col] === val));
+          return chain;
+        },
+        lt: (col: string, val: any) => {
+          filters.push((r) => r[col] != null && r[col] < val);
+          return chain;
+        },
+        lte: (col: string, val: any) => {
+          filters.push((r) => r[col] != null && r[col] <= val);
+          return chain;
+        },
+        order: (col: string, opts?: { ascending?: boolean }) => {
+          orderCol = col;
+          orderAsc = opts?.ascending !== false;
+          return chain;
+        },
+        limit: (n: number) => {
+          limitCount = n;
+          return chain;
+        },
+        maybeSingle: () => {
+          singleMode = 'maybeSingle';
+          return exec();
+        },
+        single: () => {
+          singleMode = 'single';
+          return exec();
+        },
+        then: (resolve: any, reject: any) => exec().then(resolve, reject),
+      };
+      return chain;
+    };
+
+    const storage = {
+      from: (bucket: string) => ({
+        upload: async (path: string, buffer: Buffer, opts?: { contentType?: string }) => {
+          storageFiles.set(path, { bucket, contentType: opts?.contentType || 'application/octet-stream', bytes: buffer.length });
+          return { data: { path }, error: null };
+        },
+        createSignedUrl: async (path: string, expiresIn: number) => ({
+          data: storageFiles.has(path)
+            ? { signedUrl: `https://signed.craftolearn.test/${bucket}/${path}?exp=${expiresIn}` }
+            : null,
+          error: storageFiles.has(path) ? null : { message: 'Missing file' },
+        }),
+        remove: async (paths: string[]) => {
+          for (const p of paths) storageFiles.delete(p);
+          return { data: paths.map((p) => ({ name: p })), error: null };
+        },
+      }),
+    };
+
+    return {
+      tables,
+      storageFiles,
+      from: (table: string) => makeQuery(table),
+      storage,
+    };
+  }
+
+  it('resolves V9 curriculumSteps directly and falls back cleanly from legacy modules[]', async () => {
+    const { resolveProjectCurriculumSteps } = await import('../server/lib/curriculum');
+
+    const v9Steps = resolveProjectCurriculumSteps({
+      title: 'Radar Kit',
+      curriculumSteps: [
+        {
+          id: 'step-a',
+          order: 1,
+          stepType: 'pin_config',
+          title: 'Wiring',
+          estimatedMinutes: 15,
+          contentMarkdown: 'Connect TRIG to D9.',
+          pinConfigs: [{ fromComponent: 'HC-SR04', fromPin: 'TRIG', toBoard: 'Arduino', toPin: 'D9' }],
+        },
+      ],
+    });
+    assert.equal(v9Steps.length, 1);
+    assert.equal(v9Steps[0].stepType, 'pin_config');
+
+    const legacySteps = resolveProjectCurriculumSteps({
+      title: 'Legacy Kit',
+      modules: [
+        { title: 'Overview', type: 'intro', content: 'Intro text', published: true },
+        { title: 'Firmware', type: 'programming', code: 'void setup() {}', codeLanguage: 'arduino', published: true },
+      ],
+    });
+    assert.ok(legacySteps.length >= 2);
+    assert.equal(legacySteps[0].stepType, 'intro');
+    assert.equal(legacySteps[1].stepType, 'code');
+  });
+
+  it('accepts signatures upload folder in sanitizeUploadFolder', () => {
+    assert.equal(sanitizeUploadFolder('signatures'), 'signatures');
+  });
+
+  it('enforces kit-only entitlement, 1.5MB/MIME/note validation, 5-day auto-purge, cron auth, approve/reject, and zero-PII dual-sig verification', async () => {
+    const { createApp } = await import('../server');
+    const { cleanupExpiredSubmissionPhotos } = await import('../server/lib/submissions');
+
+    const prevAppKey = process.env.MOBILE_APP_API_KEY;
+    const prevCronSecret = process.env.CRON_SECRET;
+    process.env.MOBILE_APP_API_KEY = 'v9-mobile-key';
+    delete process.env.CRON_SECRET;
+
+    const mockDb = createV9MockSupabase();
+    const adminAlerts: any[] = [];
+    const studentAlerts: any[] = [];
+
+    const app = createApp({
+      verifyToken: async (token: string) => {
+        if (token === 'kit-tok') return { uid: 'uid-kit-buyer', email: 'student@craftolearn.in', admin: false } as any;
+        if (token === 'part-tok') return { uid: 'uid-part-buyer', email: 'partbuyer@craftolearn.in', admin: false } as any;
+        if (token === 'other-tok') return { uid: 'uid-unpurchased', email: 'other@craftolearn.in', admin: false } as any;
+        if (token === 'admin-tok') return { uid: 'uid-admin-1', email: 'admin@craftolearn.in', admin: true } as any;
+        throw new Error('Invalid token');
+      },
+      submissionsSupabase: mockDb,
+      notifyAdminsFn: async (payload: any) => {
+        adminAlerts.push(payload);
+      },
+      notifyStudentFn: async (userId: string, payload: any) => {
+        studentAlerts.push({ userId, ...payload });
+      },
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    const tinyWebp = `data:image/webp;base64,${Buffer.from('RIFF....WEBPfakebytes').toString('base64')}`;
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // 1. Unpurchased & spare-part-only buyers MUST get 403 on both web & mobile submit
+      for (const tok of ['other-tok', 'part-tok']) {
+        const webDeny = await fetch(`${baseUrl}/api/learn/esp32-radar-kit/submit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({ fileBase64: tinyWebp, contentType: 'image/webp', buildNote: 'Test' }),
+        });
+        assert.equal(webDeny.status, 403);
+
+        const mobDeny = await fetch(`${baseUrl}/api/mobile/learn/esp32-radar-kit/submit`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-App-Key': 'v9-mobile-key',
+            Authorization: `Bearer ${tok}`,
+          },
+          body: JSON.stringify({ fileBase64: tinyWebp, contentType: 'image/webp', buildNote: 'Test' }),
+        });
+        assert.equal(mobDeny.status, 403);
+      }
+
+      // 2. Reject bad MIME, > 1.5MB, and buildNote > 300 chars
+      const badMime = await fetch(`${baseUrl}/api/learn/esp32-radar-kit/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer kit-tok' },
+        body: JSON.stringify({ fileBase64: 'data:text/plain;base64,aGVsbG8=', contentType: 'text/plain' }),
+      });
+      assert.equal(badMime.status, 400);
+
+      const bigBuf = Buffer.alloc(1.6 * 1024 * 1024, 1).toString('base64');
+      const tooBig = await fetch(`${baseUrl}/api/learn/esp32-radar-kit/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer kit-tok' },
+        body: JSON.stringify({ fileBase64: bigBuf, contentType: 'image/webp' }),
+      });
+      assert.equal(tooBig.status, 413);
+
+      const longNote = await fetch(`${baseUrl}/api/learn/esp32-radar-kit/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer kit-tok' },
+        body: JSON.stringify({ fileBase64: tinyWebp, contentType: 'image/webp', buildNote: 'x'.repeat(301) }),
+      });
+      assert.equal(longNote.status, 400);
+
+      // 3. Valid kit owner upload succeeds, sets 5-day expiry, notifies admins
+      const okSubmit = await fetch(`${baseUrl}/api/learn/esp32-radar-kit/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer kit-tok' },
+        body: JSON.stringify({ fileBase64: tinyWebp, contentType: 'image/webp', buildNote: 'Radar sweeps cleanly.' }),
+      });
+      assert.equal(okSubmit.status, 201);
+      const okJson = (await okSubmit.json()) as any;
+      assert.equal(okJson.ok, true);
+      assert.equal(okJson.data.status, 'pending');
+      assert.ok(okJson.data.photoExpiresAt);
+      const firstSubId = okJson.data.id;
+      const firstPhotoPath = mockDb.tables.submissions[0].photo_path;
+      assert.match(firstPhotoPath, /^uid-kit-buyer\/submissions\/esp32-radar-kit-\d+\.webp$/);
+      assert.equal(mockDb.storageFiles.has(firstPhotoPath), true);
+      assert.equal(adminAlerts.length, 1);
+
+      // 4. Reject requires note
+      const badReject = await fetch(`${baseUrl}/api/admin/submissions/${firstSubId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-tok' },
+        body: JSON.stringify({ action: 'reject', note: '' }),
+      });
+      assert.equal(badReject.status, 400);
+
+      // 5. Reject with note sets rejected & notifies student
+      const okReject = await fetch(`${baseUrl}/api/admin/submissions/${firstSubId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-tok' },
+        body: JSON.stringify({ action: 'reject', note: 'Please show the ESP32 wiring clearly.' }),
+      });
+      assert.equal(okReject.status, 200);
+      assert.equal(mockDb.tables.submissions[0].status, 'rejected');
+      assert.equal(studentAlerts.length, 1);
+
+      // 6. Re-upload deletes previous photo & stores new photo
+      const resubmit = await fetch(`${baseUrl}/api/learn/esp32-radar-kit/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer kit-tok' },
+        body: JSON.stringify({ fileBase64: tinyWebp, contentType: 'image/webp', buildNote: 'Clearer wiring shot.' }),
+      });
+      assert.equal(resubmit.status, 201);
+      const newPhotoPath = mockDb.tables.submissions[0].photo_path;
+      assert.equal(mockDb.storageFiles.has(firstPhotoPath), false);
+      assert.equal(mockDb.storageFiles.has(newPhotoPath), true);
+
+      // 7. Cron endpoint fails closed (503 unset, 401 wrong token, 200 valid token)
+      const cronUnset = await fetch(`${baseUrl}/api/cron/cleanup-submissions`);
+      assert.equal(cronUnset.status, 503);
+
+      process.env.CRON_SECRET = 'super-cron-secret';
+      const cronWrong = await fetch(`${baseUrl}/api/cron/cleanup-submissions`, {
+        headers: { Authorization: 'Bearer wrong-token' },
+      });
+      assert.equal(cronWrong.status, 401);
+
+      // Expire the photo manually by backdating photo_expires_at
+      mockDb.tables.submissions[0].photo_expires_at = new Date(Date.now() - 60_000).toISOString();
+      mockDb.tables.submissions[0].data.photoExpiresAt = mockDb.tables.submissions[0].photo_expires_at;
+
+      const cronOk = await fetch(`${baseUrl}/api/cron/cleanup-submissions`, {
+        headers: { Authorization: 'Bearer super-cron-secret' },
+      });
+      assert.equal(cronOk.status, 200);
+      assert.equal(mockDb.storageFiles.has(newPhotoPath), false);
+      assert.equal(mockDb.tables.submissions[0].photo_path, null);
+      assert.ok(mockDb.tables.submissions[0].photo_purged_at);
+      assert.equal(mockDb.tables.submissions[0].status, 'expired');
+      assert.ok(mockDb.tables.submissions[0].review_note.includes('5 days'));
+
+      // 8. Fresh upload -> Approve issues CL-CERT-* dual-signature cert & public verify leaks zero PII
+      const freshSub = await fetch(`${baseUrl}/api/mobile/learn/esp32-radar-kit/submit`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'v9-mobile-key',
+          Authorization: 'Bearer kit-tok',
+        },
+        body: JSON.stringify({ fileBase64: tinyWebp, contentType: 'image/webp', buildNote: 'Final working radar!' }),
+      });
+      assert.equal(freshSub.status, 201);
+
+      const approveRes = await fetch(`${baseUrl}/api/admin/submissions/${firstSubId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-tok' },
+        body: JSON.stringify({ action: 'approve', note: 'Great build!' }),
+      });
+      assert.equal(approveRes.status, 200);
+      const approveJson = (await approveRes.json()) as any;
+      const certId = approveJson.data.certificate.certificateId;
+      assert.match(certId, /^CL-CERT-\d{4}-[A-Z0-9]{6}$/);
+      assert.equal(approveJson.data.certificate.signatoriesSnapshot.length, 2);
+
+      // Running cleanup after approval must NOT revoke/touch certificate or status
+      const approvedPhotoPath = mockDb.tables.submissions[0].photo_path;
+      mockDb.tables.submissions[0].photo_expires_at = new Date(Date.now() - 60_000).toISOString();
+      mockDb.tables.submissions[0].data.photoExpiresAt = mockDb.tables.submissions[0].photo_expires_at;
+      await cleanupExpiredSubmissionPhotos(mockDb);
+      assert.equal(mockDb.storageFiles.has(approvedPhotoPath), false);
+      assert.equal(mockDb.tables.submissions[0].status, 'approved');
+      assert.equal(mockDb.tables.certificates.length, 1);
+
+      // Public verify returns dual signatories and zero private email/phone
+      const verifyRes = await fetch(`${baseUrl}/api/certificates/verify/${certId}`);
+      assert.equal(verifyRes.status, 200);
+      const verifyJson = (await verifyRes.json()) as any;
+      const serialized = JSON.stringify(verifyJson);
+      assert.equal(verifyJson.certificate.signatoriesSnapshot.length, 2);
+      assert.equal(verifyJson.certificate.issuerName, 'CraftoLearn by Origlena');
+      assert.equal(serialized.includes('student@craftolearn.in'), false);
+    } finally {
+      if (prevAppKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevAppKey;
+      if (prevCronSecret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = prevCronSecret;
       await new Promise<void>((resolve) => srv.close(() => resolve()));
     }
   });

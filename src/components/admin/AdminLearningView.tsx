@@ -6,6 +6,8 @@ import { certificateService } from '../../services/certificateService';
 import { useAuth } from '../../context/AuthContext';
 import { CertificateModal } from '../certificate/CertificateModal';
 import { AdminLearningModuleModal } from './AdminLearningModuleModal';
+import { AdminCurriculumBuilder } from './AdminCurriculumBuilder';
+import { AdminBuildSubmissionsQueue } from './AdminBuildSubmissionsQueue';
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
@@ -55,7 +57,7 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
   const [selectedProjectId, setSelectedProjectId] = useState<string>(initialProjectId || '');
   const [selectedKit, setSelectedKit] = useState<AdminCatalogKit | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [activeSubTab, setActiveSubTab] = useState<'modules' | 'submissions'>('modules');
+  const [activeSubTab, setActiveSubTab] = useState<'curriculum' | 'v9_submissions' | 'modules' | 'submissions'>('curriculum');
   const [loading, setLoading] = useState(true);
   const [savingModules, setSavingModules] = useState(false);
 
@@ -90,6 +92,7 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
       stock: kit.stock,
       sku: kit.sku,
       modules: Array.isArray(kit.modules) ? kit.modules : [],
+      curriculumSteps: Array.isArray((base as any).curriculumSteps) ? (base as any).curriculumSteps : [],
       createdAt: base.createdAt || new Date().toISOString(),
       updatedAt: base.updatedAt || new Date().toISOString(),
     } as Project;
@@ -172,6 +175,34 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
     );
     setSelectedProjectId(nextProjectId);
     return nextProjectId;
+  };
+
+  const handleSaveCurriculumSteps = async (nextSteps: any[]) => {
+    if (!selectedProject) return;
+    setSavingModules(true);
+    try {
+      const targetProjectId = await ensureLinkedProjectId();
+      if (!targetProjectId) throw new Error('Unable to resolve linked Digital Lab project.');
+      await learningService.saveProjectCurriculumSteps(targetProjectId, nextSteps);
+      setSelectedProject((prev) =>
+        prev ? { ...prev, id: targetProjectId, curriculumSteps: nextSteps } : null
+      );
+      setKits((prev) =>
+        prev.map((k) =>
+          k.productId === selectedKit?.productId
+            ? {
+                ...k,
+                projectId: targetProjectId,
+                labSynced: true,
+                labEnabled: nextSteps.length > 0,
+                project: { ...(k.project || {}), curriculumSteps: nextSteps },
+              }
+            : k
+        )
+      );
+    } finally {
+      setSavingModules(false);
+    }
   };
 
   const handleSaveModule = async (moduleData: ProjectLabModule) => {
@@ -521,7 +552,36 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex border-b border-stone-200 gap-2">
+      <div className="flex flex-wrap border-b border-stone-200 gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('curriculum')}
+          className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors cursor-pointer flex items-center gap-2 ${
+            activeSubTab === 'curriculum'
+              ? 'border-b-2 border-[#0D5C23] text-[#0D5C23] bg-white font-extrabold'
+              : 'text-stone-500 hover:text-stone-900'
+          }`}
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>Multi-Step Builder (V9)</span>
+          <span className="px-2 py-0.5 bg-[#EEF6EC] text-[#0D5C23] rounded-md text-[10px]">
+            {selectedProject?.curriculumSteps?.length || 0}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('v9_submissions')}
+          className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors cursor-pointer flex items-center gap-2 ${
+            activeSubTab === 'v9_submissions'
+              ? 'border-b-2 border-[#0D5C23] text-[#0D5C23] bg-white font-extrabold'
+              : 'text-stone-500 hover:text-stone-900'
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          <span>Build Submissions</span>
+        </button>
+
         <button
           type="button"
           onClick={() => setActiveSubTab('modules')}
@@ -532,7 +592,7 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
           }`}
         >
           <Layers className="w-4 h-4" />
-          <span>Curriculum Modules & Lessons</span>
+          <span>Legacy Modules</span>
           <span className="px-2 py-0.5 bg-stone-100 text-stone-700 rounded-md text-[10px]">
             {selectedProject?.modules?.length || 0}
           </span>
@@ -548,7 +608,7 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
           }`}
         >
           <Award className="w-4 h-4" />
-          <span>Student Submissions & Certificates</span>
+          <span>Legacy Submissions</span>
           {pendingSubmissionsCount > 0 && (
             <span className="px-2 py-0.5 bg-amber-500 text-white font-black rounded-md text-[10px]">
               {pendingSubmissionsCount} pending
@@ -556,6 +616,21 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
           )}
         </button>
       </div>
+
+      {/* V9 SUB-TAB 1: MULTI-STEP CURRICULUM BUILDER */}
+      {activeSubTab === 'curriculum' && selectedProject && (
+        <AdminCurriculumBuilder
+          projectTitle={selectedProject.title}
+          initialSteps={selectedProject.curriculumSteps || []}
+          saving={savingModules}
+          onSave={handleSaveCurriculumSteps}
+        />
+      )}
+
+      {/* V9 SUB-TAB 2: 5-DAY EXPIRING BUILD SUBMISSIONS QUEUE */}
+      {activeSubTab === 'v9_submissions' && (
+        <AdminBuildSubmissionsQueue navigate={navigate} />
+      )}
 
       {/* SUB-TAB 1: MODULES LIST */}
       {activeSubTab === 'modules' && selectedProject && (

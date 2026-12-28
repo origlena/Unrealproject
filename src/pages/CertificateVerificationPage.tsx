@@ -104,7 +104,7 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value.toUpperCase())}
-              placeholder="ORI-CERT-2026-XXXXXX"
+              placeholder="CL-CERT-2026-XXXXXX"
               className="w-full h-10 pl-9 pr-3 bg-[#F7FAF6] sm:bg-transparent rounded-lg text-sm font-mono font-bold text-[#111C15] uppercase placeholder:font-mono placeholder:text-[#5B6B60]/60 focus:outline-hidden"
             />
           </div>
@@ -254,11 +254,49 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
                   </div>
                 </div>
 
+                {/* Dual Signatories Snapshot */}
+                {result.signatoriesSnapshot && result.signatoriesSnapshot.length > 0 && (
+                  <div className="space-y-2.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
+                      Authorized Signatories
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {result.signatoriesSnapshot
+                        .filter((sig) => sig && sig.enabled !== false && sig.name)
+                        .slice(0, 2)
+                        .map((sig, idx) => (
+                          <div
+                            key={sig.id || idx}
+                            className="p-4 bg-[#F7FAF6] border border-[#E1EAE1] rounded-2xl flex flex-col items-start gap-1.5"
+                          >
+                            {sig.signatureUrl && (
+                              <img
+                                src={sig.signatureUrl}
+                                alt={`${sig.name} signature`}
+                                className="h-9 max-w-[160px] object-contain"
+                                referrerPolicy="no-referrer"
+                              />
+                            )}
+                            <p className="text-sm font-extrabold text-[#111C15]">{sig.name}</p>
+                            <p className="text-[11px] font-bold text-[#0D5C23]">
+                              {sig.title || sig.designation}
+                            </p>
+                            {sig.organization && (
+                              <p className="text-[10px] text-[#5B6B60]">{sig.organization}</p>
+                            )}
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Issuing Authority Statement */}
                 <div className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-2xl flex items-start gap-3 text-xs text-emerald-950">
                   <Award className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
-                    <span className="font-bold block">Issuing Authority: CraftoLearn STEM & Robotics Labs</span>
+                    <span className="font-bold block">
+                      Issuing Authority: {result.issuerName || 'CraftoLearn by Origlena'}
+                    </span>
                     <p className="text-emerald-800/90 text-[11px] leading-relaxed">
                       This record matches the immutable credential snapshot registered in the CraftoLearn verification database.
                     </p>
@@ -295,7 +333,7 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
                 <div className="p-4 bg-stone-50 border border-stone-200 rounded-2xl max-w-md mx-auto text-left text-xs text-stone-600 space-y-1.5">
                   <span className="font-bold text-stone-800 block">Verification Tips:</span>
                   <ul className="list-disc pl-4 space-y-1 text-stone-600 text-[11px]">
-                    <li>Ensure the Certificate ID matches <strong className="font-mono text-stone-800">ORI-CERT-YYYY-XXXXXX</strong> (or legacy <strong className="font-mono text-stone-800">CL-CERT-YYYY-XXXXXX</strong>).</li>
+                    <li>Ensure the Certificate ID matches <strong className="font-mono text-stone-800">CL-CERT-YYYY-XXXXXX</strong> (or legacy <strong className="font-mono text-stone-800">ORI-CERT-YYYY-XXXXXX</strong>).</li>
                     <li>Check for typographical errors in the random alphanumeric suffix.</li>
                     <li>Contact CraftoLearn support if you believe this is in error.</li>
                   </ul>

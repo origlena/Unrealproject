@@ -7,18 +7,26 @@ const SETTINGS_COLLECTION = 'site_content';
 const CERT_SETTINGS_DOC = 'certificate_config';
 
 export const DEFAULT_CERTIFICATE_SETTINGS: CertificateSettings = {
+  issuerName: 'CraftoLearn by Origlena',
+  issuerTagline: 'Hands-On STEM & DIY Electronics Lab',
+  certificatePrefix: 'CL-CERT',
+  certificateTitle: 'Certificate of Course Completion',
+  bodyStatement:
+    'for demonstrating verified technical mastery, completing all hands-on hardware builds, circuit validation benchmarks, and practical assessment requirements for',
   signatory1: {
     id: 'signatory_1',
     name: 'P. Sengupta',
-    designation: 'Lead Hardware Mentor',
-    organization: 'CraftoLearn STEM Labs',
+    designation: 'Founder & Lead Engineer',
+    title: 'Founder & Lead Engineer',
+    organization: 'CraftoLearn by Origlena',
     signatureUrl: '',
     enabled: true,
   },
   signatory2: {
     id: 'signatory_2',
     name: 'Dr. A. Sharma',
-    designation: 'Academic Director',
+    designation: 'ATL Mentor & Academic Director',
+    title: 'ATL Mentor & Academic Director',
     organization: 'Technical Evaluation Board',
     signatureUrl: '',
     enabled: true,
@@ -48,10 +56,19 @@ export const certificateService = {
       const data = await storeGet<any>(SETTINGS_COLLECTION, CERT_SETTINGS_DOC);
       if (data) {
         return {
+          issuerName:
+            String(data.issuerName || DEFAULT_CERTIFICATE_SETTINGS.issuerName)
+              .replace(/Origlena Labs/gi, 'Origlena')
+              .trim(),
+          issuerTagline: data.issuerTagline || DEFAULT_CERTIFICATE_SETTINGS.issuerTagline,
+          certificatePrefix: String(data.certificatePrefix || 'CL-CERT').trim().toUpperCase(),
+          certificateTitle: data.certificateTitle || DEFAULT_CERTIFICATE_SETTINGS.certificateTitle,
+          bodyStatement: data.bodyStatement || DEFAULT_CERTIFICATE_SETTINGS.bodyStatement,
           signatory1: {
             id: 'signatory_1',
             name: data.signatory1?.name || DEFAULT_CERTIFICATE_SETTINGS.signatory1.name,
-            designation: data.signatory1?.designation || DEFAULT_CERTIFICATE_SETTINGS.signatory1.designation,
+            designation: data.signatory1?.designation || data.signatory1?.title || DEFAULT_CERTIFICATE_SETTINGS.signatory1.designation,
+            title: data.signatory1?.title || data.signatory1?.designation || DEFAULT_CERTIFICATE_SETTINGS.signatory1.title,
             organization: data.signatory1?.organization || DEFAULT_CERTIFICATE_SETTINGS.signatory1.organization,
             signatureUrl: data.signatory1?.signatureUrl || '',
             enabled: data.signatory1?.enabled ?? true,
@@ -59,7 +76,8 @@ export const certificateService = {
           signatory2: {
             id: 'signatory_2',
             name: data.signatory2?.name || DEFAULT_CERTIFICATE_SETTINGS.signatory2.name,
-            designation: data.signatory2?.designation || DEFAULT_CERTIFICATE_SETTINGS.signatory2.designation,
+            designation: data.signatory2?.designation || data.signatory2?.title || DEFAULT_CERTIFICATE_SETTINGS.signatory2.designation,
+            title: data.signatory2?.title || data.signatory2?.designation || DEFAULT_CERTIFICATE_SETTINGS.signatory2.title,
             organization: data.signatory2?.organization || DEFAULT_CERTIFICATE_SETTINGS.signatory2.organization,
             signatureUrl: data.signatory2?.signatureUrl || '',
             enabled: data.signatory2?.enabled ?? true,
@@ -83,11 +101,24 @@ export const certificateService = {
     adminEmail?: string
   ): Promise<CertificateSettings> {
     const nowIso = new Date().toISOString();
+    const s1Title = (settings.signatory1.designation || settings.signatory1.title || '').trim();
+    const s2Title = (settings.signatory2.designation || settings.signatory2.title || '').trim();
     const payload = {
+      issuerName: (settings.issuerName || DEFAULT_CERTIFICATE_SETTINGS.issuerName || 'CraftoLearn by Origlena')
+        .replace(/Origlena Labs/gi, 'Origlena')
+        .trim(),
+      issuerTagline: (settings.issuerTagline || DEFAULT_CERTIFICATE_SETTINGS.issuerTagline || '').trim(),
+      certificatePrefix: String(settings.certificatePrefix || 'CL-CERT')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, '') || 'CL-CERT',
+      certificateTitle: (settings.certificateTitle || DEFAULT_CERTIFICATE_SETTINGS.certificateTitle || '').trim(),
+      bodyStatement: (settings.bodyStatement || DEFAULT_CERTIFICATE_SETTINGS.bodyStatement || '').trim(),
       signatory1: {
         id: 'signatory_1',
         name: (settings.signatory1.name || '').trim(),
-        designation: (settings.signatory1.designation || '').trim(),
+        designation: s1Title,
+        title: s1Title,
         organization: (settings.signatory1.organization || '').trim(),
         signatureUrl: settings.signatory1.signatureUrl || '',
         enabled: Boolean(settings.signatory1.enabled),
@@ -95,7 +126,8 @@ export const certificateService = {
       signatory2: {
         id: 'signatory_2',
         name: (settings.signatory2.name || '').trim(),
-        designation: (settings.signatory2.designation || '').trim(),
+        designation: s2Title,
+        title: s2Title,
         organization: (settings.signatory2.organization || '').trim(),
         signatureUrl: settings.signatory2.signatureUrl || '',
         enabled: Boolean(settings.signatory2.enabled),
@@ -106,7 +138,7 @@ export const certificateService = {
 
     await storeSet(SETTINGS_COLLECTION, CERT_SETTINGS_DOC, payload, true);
     return {
-      ...settings,
+      ...payload,
       updatedAt: nowIso,
       updatedBy: adminEmail || 'Admin',
     };
@@ -298,6 +330,10 @@ export const certificateService = {
         projectDifficulty: cert.projectDifficulty,
         projectSkills: cert.projectSkills,
         projectDescription: cert.projectDescription,
+        issuerName: cert.issuerName,
+        issuerTagline: cert.issuerTagline,
+        verificationUrl: cert.verificationUrl,
+        signatoriesSnapshot: cert.signatoriesSnapshot,
         issuedAt: cert.issuedAt,
         status: 'VERIFIED',
         projectSlug: cert.projectSlug,
@@ -334,6 +370,21 @@ export const certificateService = {
    * Helper to safely map a stored certificate record to a Certificate interface.
    */
   mapDocToCertificate(id: string, data: any): Certificate {
+    const rawSigs = Array.isArray(data.signatoriesSnapshot) && data.signatoriesSnapshot.length > 0
+      ? data.signatoriesSnapshot
+      : [data.signatory1, data.signatory2].filter(Boolean);
+    const signatoriesSnapshot = rawSigs.length > 0
+      ? rawSigs.map((s: any, idx: number) => ({
+          id: s.id || `signatory_${idx + 1}`,
+          name: s.name || '',
+          designation: s.designation || s.title || '',
+          title: s.title || s.designation || '',
+          organization: s.organization || '',
+          signatureUrl: s.signatureUrl || '',
+          enabled: s.enabled !== false,
+        }))
+      : undefined;
+
     return {
       id,
       certificateId: data.certificateId || id,
@@ -341,20 +392,29 @@ export const certificateService = {
       userEmail: data.userEmail || data.studentEmail || '',
       projectId: data.projectId || '',
       submissionId: data.submissionId || '',
-      studentNameSnapshot: data.studentNameSnapshot || data.studentName || data.userName || 'Student Maker',
+      studentNameSnapshot: data.studentNameSnapshot || data.recipientName || data.studentName || data.userName || 'Student Maker',
       projectNameSnapshot: data.projectNameSnapshot || data.projectTitle || 'STEM Project',
       projectSlug: data.projectSlug || '',
       projectCategory: data.projectCategory || data.category || '',
       projectDifficulty: data.projectDifficulty || '',
       projectDescription: data.projectDescription || '',
-      projectSkills: Array.isArray(data.projectSkills) ? data.projectSkills : undefined,
+      projectSkills: Array.isArray(data.projectSkills)
+        ? data.projectSkills
+        : Array.isArray(data.skills)
+          ? data.skills
+          : undefined,
       projectKitComponents: Array.isArray(data.projectKitComponents) ? data.projectKitComponents : undefined,
       hoursEstimate: data.hoursEstimate || undefined,
       issuedAt: data.issuedAt || data.issueDate || new Date().toISOString(),
-      approvedBy: data.approvedBy || data.instructorName || 'CraftoLearn Academic Review Board',
+      approvedBy: data.approvedBy || data.instructorName || 'CraftoLearn by Origlena',
       verificationId: data.verificationId || data.certificateId || id,
+      verificationUrl: data.verificationUrl || `https://www.craftolearn.in/verify-certificate/${data.certificateId || id}`,
+      issuerName: String(data.issuerName || data.organizationName || 'CraftoLearn by Origlena').replace(/Origlena Labs/gi, 'Origlena'),
+      issuerTagline: data.issuerTagline || 'Hands-On STEM & DIY Electronics Lab',
       status: data.status === 'revoked' ? 'revoked' : 'active',
-      signatoriesSnapshot: Array.isArray(data.signatoriesSnapshot) ? data.signatoriesSnapshot : undefined,
+      signatory1: signatoriesSnapshot?.[0],
+      signatory2: signatoriesSnapshot?.[1],
+      signatoriesSnapshot,
       createdAt: data.createdAt || new Date().toISOString(),
       updatedAt: data.updatedAt || new Date().toISOString(),
     };

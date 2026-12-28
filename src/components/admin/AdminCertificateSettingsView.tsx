@@ -5,6 +5,7 @@ import {
 } from '../../services/certificateService';
 import { CertificateSettings, CertificateSignatory } from '../../types';
 import { CertificateTemplate, ScaledCertificatePreview } from '../certificate/CertificateTemplate';
+import { storageService } from '../../services/storageService';
 import { useAuth } from '../../context/AuthContext';
 import {
   Award,
@@ -62,34 +63,38 @@ export const AdminCertificateSettingsView: React.FC = () => {
     setSaveSuccess(false);
   };
 
-  // Safe file upload handler with type and size validation
-  const handleSignatureUpload = (
+  const [uploadingSig, setUploadingSig] = useState<'signatory1' | 'signatory2' | null>(null);
+
+  // Upload transparent PNG signatures to catalog-media/signatures/ via POST /api/admin/upload
+  const handleSignatureUpload = async (
     key: 'signatory1' | 'signatory2',
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
-    const validTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+    const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-      setErrorMessage('Please upload a valid image file (PNG, JPG, WEBP, or SVG).');
+      setErrorMessage('Please upload a transparent PNG, JPG, or WebP signature image.');
       return;
     }
 
-    // Validate max file size (1MB max for clean embedding)
     if (file.size > 1024 * 1024) {
       setErrorMessage('Signature image must be under 1MB in size.');
       return;
     }
 
-    setErrorMessage(null);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      handleSignatoryChange(key, 'signatureUrl', dataUrl);
-    };
-    reader.readAsDataURL(file);
+    try {
+      setUploadingSig(key);
+      setErrorMessage(null);
+      const uploadedUrl = await storageService.uploadImage(file, 'signatures');
+      handleSignatoryChange(key, 'signatureUrl', uploadedUrl);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Signature upload failed. Please try again.');
+    } finally {
+      setUploadingSig(null);
+      e.target.value = '';
+    }
   };
 
   const handleRemoveSignature = (key: 'signatory1' | 'signatory2') => {
@@ -118,24 +123,28 @@ export const AdminCertificateSettingsView: React.FC = () => {
 
   // Dummy certificate for live admin preview
   const dummyCertificate: any = {
-    id: 'ORI-DEMO-CERT',
-    certificateNumber: 'CL-2026-PREVIEW',
+    id: `${settings.certificatePrefix || 'CL-CERT'}-2026-PREVIEW`,
+    certificateId: `${settings.certificatePrefix || 'CL-CERT'}-2026-PREVIEW`,
     userId: 'preview-user',
-    userName: 'Aarav Patel',
     userEmail: 'student@example.com',
     projectId: 'smart-plant-guardian',
-    projectTitle: 'Smart Plant Guardian with Soil Analytics',
+    submissionId: 'preview-sub',
+    studentNameSnapshot: 'Aarav Patel',
+    projectNameSnapshot: 'Smart Plant Guardian with Soil Analytics',
     projectSlug: 'smart-plant-guardian',
-    kitSku: 'CL-KIT-001',
+    projectCategory: 'IoT & Automation',
+    projectDifficulty: 'Beginner',
     issuedAt: new Date().toISOString(),
-    verificationCode: 'VERIFY-CL-DEMO-001',
-    verificationUrl: 'https://craftolearn.com/verify/CL-2026-PREVIEW',
-    issuer: settings.issuerName,
-    signatories: [
+    approvedBy: settings.signatory1.name || 'CraftoLearn by Origlena',
+    verificationId: `${settings.certificatePrefix || 'CL-CERT'}-2026-PREVIEW`,
+    verificationUrl: `https://www.craftolearn.in/verify-certificate/${settings.certificatePrefix || 'CL-CERT'}-2026-PREVIEW`,
+    issuerName: settings.issuerName || 'CraftoLearn by Origlena',
+    issuerTagline: settings.issuerTagline || 'Hands-On STEM & DIY Electronics Lab',
+    signatoriesSnapshot: [
       settings.signatory1.enabled ? settings.signatory1 : null,
       settings.signatory2.enabled ? settings.signatory2 : null,
     ].filter(Boolean),
-    status: 'issued',
+    status: 'active',
   };
 
   if (loading) {
@@ -202,18 +211,52 @@ export const AdminCertificateSettingsView: React.FC = () => {
               <FileCheck className="w-4 h-4 text-orange-500" /> General Certification Info
             </h2>
 
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-stone-900 mb-1">
+                  Issuing Organization / Program
+                </label>
+                <input
+                  type="text"
+                  value={settings.issuerName || ''}
+                  onChange={(e) => {
+                    setSettings({ ...settings, issuerName: e.target.value });
+                    setSaveSuccess(false);
+                  }}
+                  placeholder="CraftoLearn by Origlena"
+                  className="w-full px-3.5 py-2.5 text-xs border border-stone-200 rounded-xl bg-stone-50 text-stone-900 font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-900 mb-1">
+                  Certificate Prefix
+                </label>
+                <input
+                  type="text"
+                  value={settings.certificatePrefix || 'CL-CERT'}
+                  onChange={(e) => {
+                    setSettings({ ...settings, certificatePrefix: e.target.value.toUpperCase() });
+                    setSaveSuccess(false);
+                  }}
+                  placeholder="CL-CERT"
+                  className="w-full px-3.5 py-2.5 text-xs border border-stone-200 rounded-xl bg-stone-50 text-stone-900 font-mono font-bold uppercase"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="block text-xs font-bold text-stone-900 mb-1">
-                Issuing Organization / Program
+                Issuer Tagline
               </label>
               <input
                 type="text"
-                value={settings.issuerName}
+                value={settings.issuerTagline || ''}
                 onChange={(e) => {
-                  setSettings({ ...settings, issuerName: e.target.value });
+                  setSettings({ ...settings, issuerTagline: e.target.value });
                   setSaveSuccess(false);
                 }}
-                className="w-full px-3.5 py-2.5 text-xs border border-stone-200 rounded-xl bg-stone-50 text-stone-900 font-bold"
+                placeholder="Hands-On STEM & DIY Electronics Lab"
+                className="w-full px-3.5 py-2.5 text-xs border border-stone-200 rounded-xl bg-stone-50 text-stone-900"
               />
             </div>
 
@@ -223,7 +266,7 @@ export const AdminCertificateSettingsView: React.FC = () => {
               </label>
               <input
                 type="text"
-                value={settings.certificateTitle}
+                value={settings.certificateTitle || ''}
                 onChange={(e) => {
                   setSettings({ ...settings, certificateTitle: e.target.value });
                   setSaveSuccess(false);
@@ -238,7 +281,7 @@ export const AdminCertificateSettingsView: React.FC = () => {
               </label>
               <textarea
                 rows={3}
-                value={settings.bodyStatement}
+                value={settings.bodyStatement || ''}
                 onChange={(e) => {
                   setSettings({ ...settings, bodyStatement: e.target.value });
                   setSaveSuccess(false);
@@ -314,12 +357,12 @@ export const AdminCertificateSettingsView: React.FC = () => {
                 </div>
               ) : (
                 <label className="flex items-center justify-center gap-2 p-3 bg-white border border-dashed border-stone-300 hover:border-stone-400 rounded-xl text-xs font-bold text-stone-600 cursor-pointer transition-colors">
-                  <Upload className="w-4 h-4 text-orange-500" />
-                  <span>Upload Signature File</span>
+                  <Upload className="w-4 h-4 text-[#0D5C23]" />
+                  <span>{uploadingSig === 'signatory1' ? 'Uploading...' : 'Upload Transparent PNG'}</span>
                   <input
                     type="file"
-                    accept="image/*"
-                    onChange={(e) => handleSignatureUpload('signatory1', e)}
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => void handleSignatureUpload('signatory1', e)}
                     className="hidden"
                   />
                 </label>
@@ -393,12 +436,12 @@ export const AdminCertificateSettingsView: React.FC = () => {
                 </div>
               ) : (
                 <label className="flex items-center justify-center gap-2 p-3 bg-white border border-dashed border-stone-300 hover:border-stone-400 rounded-xl text-xs font-bold text-stone-600 cursor-pointer transition-colors">
-                  <Upload className="w-4 h-4 text-orange-500" />
-                  <span>Upload Signature File</span>
+                  <Upload className="w-4 h-4 text-[#0D5C23]" />
+                  <span>{uploadingSig === 'signatory2' ? 'Uploading...' : 'Upload Transparent PNG'}</span>
                   <input
                     type="file"
-                    accept="image/*"
-                    onChange={(e) => handleSignatureUpload('signatory2', e)}
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => void handleSignatureUpload('signatory2', e)}
                     className="hidden"
                   />
                 </label>

@@ -1,7 +1,128 @@
 import crypto from 'node:crypto';
 import { requireSupabaseAdmin } from './supabaseAdmin.js';
 
-export function generateCertificateId(): string {
+export const DEFAULT_ISSUER_NAME = 'CraftoLearn by Origlena';
+export const DEFAULT_ISSUER_TAGLINE = 'Hands-On STEM & DIY Electronics Lab';
+export const DEFAULT_CERTIFICATE_PREFIX = 'CL-CERT';
+const CANONICAL_PUBLIC_ORIGIN = 'https://www.craftolearn.in';
+
+export interface CertificateSignatorySnapshot {
+  id: string;
+  name: string;
+  title: string;
+  designation: string;
+  organization?: string;
+  signatureUrl: string;
+  enabled: boolean;
+}
+
+export interface CertificateConfig {
+  issuerName: string;
+  issuerTagline: string;
+  certificatePrefix: string;
+  signatory1: CertificateSignatorySnapshot;
+  signatory2: CertificateSignatorySnapshot;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export const DEFAULT_CERTIFICATE_CONFIG: CertificateConfig = {
+  issuerName: DEFAULT_ISSUER_NAME,
+  issuerTagline: DEFAULT_ISSUER_TAGLINE,
+  certificatePrefix: DEFAULT_CERTIFICATE_PREFIX,
+  signatory1: {
+    id: 'signatory_1',
+    name: 'P. Sengupta',
+    title: 'Founder & Lead Engineer',
+    designation: 'Founder & Lead Engineer',
+    organization: 'CraftoLearn by Origlena',
+    signatureUrl: '',
+    enabled: true,
+  },
+  signatory2: {
+    id: 'signatory_2',
+    name: 'Dr. A. Sharma',
+    title: 'ATL Mentor & Academic Director',
+    designation: 'ATL Mentor & Academic Director',
+    organization: 'Technical Evaluation Board',
+    signatureUrl: '',
+    enabled: true,
+  },
+};
+
+function sanitizePrefix(raw?: unknown): string {
+  const cleaned = String(raw || DEFAULT_CERTIFICATE_PREFIX)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 16);
+  return cleaned || DEFAULT_CERTIFICATE_PREFIX;
+}
+
+function sanitizeSafeUrl(raw?: unknown): string {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (val.startsWith('https://') || val.startsWith('http://') || val.startsWith('data:image/png;base64,')) {
+    return val;
+  }
+  return '';
+}
+
+function normalizeSignatory(
+  raw: any,
+  fallback: CertificateSignatorySnapshot,
+  id: 'signatory_1' | 'signatory_2'
+): CertificateSignatorySnapshot {
+  const title = String(raw?.title || raw?.designation || fallback.title).trim();
+  return {
+    id,
+    name: String(raw?.name || fallback.name).trim(),
+    title,
+    designation: title,
+    organization: String(raw?.organization || fallback.organization || '').trim(),
+    signatureUrl: sanitizeSafeUrl(raw?.signatureUrl),
+    enabled: raw?.enabled === undefined ? true : Boolean(raw.enabled),
+  };
+}
+
+export function normalizeCertificateConfig(raw: any): CertificateConfig {
+  if (!raw || typeof raw !== 'object') {
+    return DEFAULT_CERTIFICATE_CONFIG;
+  }
+  const source = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+  return {
+    issuerName: String(source.issuerName || DEFAULT_ISSUER_NAME)
+      .replace(/Origlena Labs/gi, 'Origlena')
+      .trim() || DEFAULT_ISSUER_NAME,
+    issuerTagline: String(source.issuerTagline || DEFAULT_ISSUER_TAGLINE).trim(),
+    certificatePrefix: sanitizePrefix(source.certificatePrefix),
+    signatory1: normalizeSignatory(source.signatory1, DEFAULT_CERTIFICATE_CONFIG.signatory1, 'signatory_1'),
+    signatory2: normalizeSignatory(source.signatory2, DEFAULT_CERTIFICATE_CONFIG.signatory2, 'signatory_2'),
+    updatedAt: typeof source.updatedAt === 'string' ? source.updatedAt : undefined,
+    updatedBy: typeof source.updatedBy === 'string' ? source.updatedBy : undefined,
+  };
+}
+
+export async function loadCertificateConfig(supabaseOverride?: any): Promise<CertificateConfig> {
+  try {
+    const supabase = supabaseOverride || requireSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('site_content')
+      .select('id, data')
+      .eq('id', 'certificate_config')
+      .maybeSingle();
+    if (error || !data) {
+      return DEFAULT_CERTIFICATE_CONFIG;
+    }
+    return normalizeCertificateConfig(data.data || data);
+  } catch {
+    return DEFAULT_CERTIFICATE_CONFIG;
+  }
+}
+
+export function generateCertificateId(prefix: string = DEFAULT_CERTIFICATE_PREFIX): string {
+  const safePrefix = sanitizePrefix(prefix);
   const year = new Date().getFullYear();
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let suffix = '';
@@ -9,23 +130,70 @@ export function generateCertificateId(): string {
   for (let i = 0; i < 6; i++) {
     suffix += chars[bytes[i] % chars.length];
   }
-  return `ORI-CERT-${year}-${suffix}`;
+  return `${safePrefix}-${year}-${suffix}`;
 }
 
 export function sanitizePublicCertificate(certId: string, data: Record<string, any>) {
+  const safeCertId = String(data.certificateId || certId).trim().toUpperCase();
+  const statusRaw = String(data.status || 'active').toLowerCase();
+  const normalizedStatus = statusRaw === 'revoked' ? 'revoked' : statusRaw === 'issued' ? 'issued' : 'active';
+
+  const sig1 = data.signatory1
+    ? normalizeSignatory(data.signatory1, DEFAULT_CERTIFICATE_CONFIG.signatory1, 'signatory_1')
+    : Array.isArray(data.signatoriesSnapshot) && data.signatoriesSnapshot[0]
+      ? normalizeSignatory(data.signatoriesSnapshot[0], DEFAULT_CERTIFICATE_CONFIG.signatory1, 'signatory_1')
+      : undefined;
+
+  const sig2 = data.signatory2
+    ? normalizeSignatory(data.signatory2, DEFAULT_CERTIFICATE_CONFIG.signatory2, 'signatory_2')
+    : Array.isArray(data.signatoriesSnapshot) && data.signatoriesSnapshot[1]
+      ? normalizeSignatory(data.signatoriesSnapshot[1], DEFAULT_CERTIFICATE_CONFIG.signatory2, 'signatory_2')
+      : undefined;
+
+  const signatoriesSnapshot = [sig1, sig2].filter(Boolean) as CertificateSignatorySnapshot[];
+
+  const skills = Array.isArray(data.skills)
+    ? data.skills.map((s: unknown) => String(s || '').trim()).filter(Boolean)
+    : Array.isArray(data.projectSkills)
+      ? data.projectSkills.map((s: unknown) => String(s || '').trim()).filter(Boolean)
+      : [];
+
+  const issuerName = String(data.issuerName || data.organizationName || DEFAULT_ISSUER_NAME)
+    .replace(/Origlena Labs/gi, 'Origlena')
+    .trim();
+
+  const rawStudentName = String(data.recipientName || data.studentName || data.studentNameSnapshot || 'Student Maker').trim();
+  const safeStudentName = rawStudentName.includes('@') ? 'Student Maker' : rawStudentName || 'Student Maker';
+
+  // Strictly NO private recipient email, phone, address, or raw userId leaked publicly
   return {
-    id: certId,
-    certificateId: data.certificateId || certId,
-    studentName: data.studentName || 'Student',
-    projectTitle: data.projectTitle || 'STEM Project',
-    projectId: data.projectId || '',
-    category: data.category || '',
-    issueDate: data.issueDate || data.createdAt || '',
-    status: data.status || 'issued',
-    instructorName: data.instructorName || '',
-    organizationName: data.organizationName || 'CraftoLearn',
+    id: safeCertId,
+    certificateId: safeCertId,
+    studentName: safeStudentName,
+    recipientName: safeStudentName,
+    projectTitle: String(data.projectTitle || data.projectNameSnapshot || 'STEM Hardware Project').trim(),
+    projectId: String(data.projectId || '').trim(),
+    projectSlug: String(data.projectSlug || '').trim(),
+    category: String(data.category || data.projectCategory || '').trim(),
+    projectDifficulty: String(data.projectDifficulty || '').trim(),
+    projectDescription: String(data.projectDescription || '').trim(),
+    skills,
+    projectSkills: skills,
+    issueDate: String(data.issuedAt || data.issueDate || data.createdAt || ''),
+    issuedAt: String(data.issuedAt || data.issueDate || data.createdAt || ''),
+    status: normalizedStatus,
+    instructorName: String(data.instructorName || sig1?.name || '').trim(),
+    organizationName: issuerName,
+    issuerName,
+    issuerTagline: String(data.issuerTagline || DEFAULT_ISSUER_TAGLINE).trim(),
+    verificationUrl: String(
+      data.verificationUrl || `${CANONICAL_PUBLIC_ORIGIN}/verify-certificate/${safeCertId}`
+    ).trim(),
+    ...(sig1 ? { signatory1: sig1 } : {}),
+    ...(sig2 ? { signatory2: sig2 } : {}),
+    ...(signatoriesSnapshot.length > 0 ? { signatoriesSnapshot } : {}),
     revokedAt: data.revokedAt || null,
-    revocationReason: data.status === 'revoked' ? data.revocationReason || null : null,
+    revocationReason: normalizedStatus === 'revoked' ? data.revocationReason || null : null,
   };
 }
 
@@ -36,12 +204,17 @@ export async function issueCertificateServer(params: {
   studentEmail?: string;
   projectId: string;
   projectTitle: string;
+  projectSlug?: string;
   category?: string;
+  projectDifficulty?: string;
+  projectDescription?: string;
+  skills?: string[];
   instructorName?: string;
   organizationName?: string;
   submissionId?: string;
+  supabaseOverride?: any;
 }) {
-  const supabase = requireSupabaseAdmin();
+  const supabase = params.supabaseOverride || requireSupabaseAdmin();
 
   if (!params.studentId || !params.studentName || !params.projectId || !params.projectTitle) {
     throw Object.assign(
@@ -50,8 +223,21 @@ export async function issueCertificateServer(params: {
     );
   }
 
-  const certificateId = generateCertificateId();
+  const config = await loadCertificateConfig(supabase);
+  const certificateId = generateCertificateId(config.certificatePrefix);
   const nowIso = new Date().toISOString();
+  const verificationUrl = `${CANONICAL_PUBLIC_ORIGIN}/verify-certificate/${certificateId}`;
+  const issuerName = (params.organizationName || config.issuerName || DEFAULT_ISSUER_NAME)
+    .replace(/Origlena Labs/gi, 'Origlena')
+    .trim();
+  const skills = Array.isArray(params.skills) && params.skills.length > 0
+    ? params.skills.map((s) => String(s || '').trim()).filter(Boolean)
+    : ['Circuit Wiring & Pinout', 'Microcontroller Programming', 'Sensor Testing & Calibration', 'Hardware Build Verification'];
+
+  const signatoriesSnapshot = [
+    config.signatory1.enabled ? config.signatory1 : null,
+    config.signatory2.enabled ? config.signatory2 : null,
+  ].filter(Boolean) as CertificateSignatorySnapshot[];
 
   const record = {
     id: certificateId,
@@ -59,15 +245,32 @@ export async function issueCertificateServer(params: {
     userId: params.studentId,
     studentId: params.studentId,
     studentName: params.studentName.trim(),
+    recipientName: params.studentName.trim(),
+    studentNameSnapshot: params.studentName.trim(),
     studentEmail: (params.studentEmail || '').trim().toLowerCase(),
+    recipientEmail: (params.studentEmail || '').trim().toLowerCase(),
     projectId: params.projectId.trim(),
+    projectSlug: (params.projectSlug || params.projectId || '').trim(),
     projectTitle: params.projectTitle.trim(),
+    projectNameSnapshot: params.projectTitle.trim(),
     category: (params.category || 'STEM & Robotics').trim(),
+    projectCategory: (params.category || 'STEM & Robotics').trim(),
+    projectDifficulty: (params.projectDifficulty || '').trim(),
+    projectDescription: (params.projectDescription || '').trim(),
+    skills,
+    projectSkills: skills,
     submissionId: params.submissionId || null,
-    instructorName: (params.instructorName || '').trim(),
-    organizationName: (params.organizationName || 'CraftoLearn').trim(),
+    instructorName: (params.instructorName || config.signatory1.name || '').trim(),
+    organizationName: issuerName,
+    issuerName,
+    issuerTagline: config.issuerTagline,
+    signatory1: config.signatory1,
+    signatory2: config.signatory2,
+    signatoriesSnapshot,
+    verificationUrl,
     issueDate: nowIso,
-    status: 'issued',
+    issuedAt: nowIso,
+    status: 'active',
     issuedBy: params.issuedByUid,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -79,7 +282,7 @@ export async function issueCertificateServer(params: {
     user_id: params.studentId,
     project_id: params.projectId.trim(),
     submission_id: params.submissionId || null,
-    status: 'issued',
+    status: 'active',
     data: record,
   });
 
@@ -91,8 +294,9 @@ export async function revokeCertificateServer(params: {
   certificateId: string;
   revokedByUid: string;
   reason?: string;
+  supabaseOverride?: any;
 }) {
-  const supabase = requireSupabaseAdmin();
+  const supabase = params.supabaseOverride || requireSupabaseAdmin();
   const cleanId = String(params.certificateId || '').trim().toUpperCase();
   if (!cleanId) {
     throw Object.assign(new Error('certificateId is required.'), { status: 400 });
@@ -137,8 +341,8 @@ export async function revokeCertificateServer(params: {
   return { id: row.id, ...nextData };
 }
 
-export async function verifyCertificateServer(certificateId: string) {
-  const supabase = requireSupabaseAdmin();
+export async function verifyCertificateServer(certificateId: string, supabaseOverride?: any) {
+  const supabase = supabaseOverride || requireSupabaseAdmin();
   const cleanId = String(certificateId || '').trim().toUpperCase();
   if (!cleanId) return null;
 
@@ -161,4 +365,25 @@ export async function verifyCertificateServer(certificateId: string) {
   if (!row) return null;
 
   return sanitizePublicCertificate(row.id, { ...(row.data || {}), status: row.status });
+}
+
+export async function listUserCertificatesServer(userId: string, supabaseOverride?: any) {
+  const supabase = supabaseOverride || requireSupabaseAdmin();
+  const { data: rows, error } = await supabase
+    .from('certificates')
+    .select('id, certificate_id, user_id, project_id, submission_id, status, data, created_at, updated_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+
+  return (rows || []).map((row: any) =>
+    sanitizePublicCertificate(row.id, {
+      ...(row.data || {}),
+      id: row.id,
+      certificateId: row.certificate_id || row.id,
+      projectId: row.project_id || row.data?.projectId || '',
+      status: row.status || row.data?.status || 'active',
+      createdAt: row.created_at || row.data?.createdAt || '',
+    })
+  );
 }

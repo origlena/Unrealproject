@@ -1,4 +1,5 @@
 import "dotenv/config";
+import crypto from "node:crypto";
 import express from "express";
 import fs from "fs";
 import path from "path";
@@ -125,6 +126,13 @@ import {
   syncAllKitsToProjects,
   syncProductKitToProject,
 } from "./server/lib/catalogSync.js";
+import {
+  cleanupExpiredSubmissionPhotos,
+  getStudentLearnPayload,
+  listAdminSubmissions,
+  reviewSubmission,
+  submitBuildPhoto,
+} from "./server/lib/submissions.js";
 
 function logDbRouteError(context: string, err: any) {
   if (err instanceof SupabaseConfigError || err?.status === 503) {
@@ -799,6 +807,9 @@ export interface AppDependencies {
   }>;
   adminCatalogSupabase?: any;
   adminAgentSupabase?: any;
+  submissionsSupabase?: any;
+  notifyAdminsFn?: (payload: any) => Promise<any>;
+  notifyStudentFn?: (userId: string, payload: any) => Promise<any>;
   aiFetchImpl?: typeof fetch;
   adminAgentActionSecret?: string;
   enableHtmlMetaRoutes?: boolean;
@@ -990,6 +1001,8 @@ export function createApp(deps: AppDependencies = {}) {
     createMobileRouter(deps.verifyToken, {
       addressStore: deps.addressStore,
       catalogFetcher: deps.mobileCatalogFetcher,
+      submissionsSupabase: deps.submissionsSupabase,
+      notifyAdminsFn: deps.notifyAdminsFn,
     })
   );
 
@@ -2098,7 +2111,10 @@ export function createApp(deps: AppDependencies = {}) {
 
   app.get("/api/certificates/verify/:certId", trackRateLimit, async (req, res) => {
     try {
-      const cert = await verifyCertificateServer(String(req.params.certId || ""));
+      const cert = await verifyCertificateServer(
+        String(req.params.certId || ""),
+        deps.submissionsSupabase
+      );
       if (!cert) {
         return res.status(404).json({ error: "Certificate not found." });
       }
@@ -2111,6 +2127,138 @@ export function createApp(deps: AppDependencies = {}) {
           status === 503
             ? "Credential registry database is not configured yet."
             : "Unable to verify certificate right now.",
+      });
+    }
+  });
+
+  // --- CraftoLearn V9: 5-Day Expiring Photo Submission Review & Daily Cleanup Cron ---
+  app.get("/api/cron/cleanup-submissions", async (req, res) => {
+    try {
+      const configuredSecret = String(process.env.CRON_SECRET || "").trim();
+      if (!configuredSecret) {
+        return res.status(503).json({
+          ok: false,
+          error: "CRON_SECRET is not configured on the server.",
+        });
+      }
+      const authHeader = String(req.headers.authorization || "").trim();
+      const bearerToken = authHeader.toLowerCase().startsWith("bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
+      const expectedDigest = crypto.createHash("sha256").update(configuredSecret, "utf8").digest();
+      const providedDigest = crypto.createHash("sha256").update(bearerToken || "__missing__", "utf8").digest();
+      if (!bearerToken || !crypto.timingSafeEqual(expectedDigest, providedDigest)) {
+        return res.status(401).json({ ok: false, error: "Unauthorized cron invocation." });
+      }
+
+      const summary = await cleanupExpiredSubmissionPhotos(deps.submissionsSupabase);
+      return res.json({ ok: true, data: summary });
+    } catch (err: any) {
+      logDbRouteError("GET /api/cron/cleanup-submissions error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || "Failed to clean up expired submission photos.",
+      });
+    }
+  });
+
+  app.get(
+    "/api/admin/submissions",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const statusFilter = typeof req.query.status === "string" ? req.query.status : "all";
+        const submissions = await listAdminSubmissions({
+          supabase: deps.submissionsSupabase,
+          status: statusFilter,
+        });
+        return res.json({ ok: true, data: submissions });
+      } catch (err: any) {
+        logDbRouteError("GET /api/admin/submissions error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({
+          ok: false,
+          error: err?.message || "Unable to load build submissions.",
+        });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/submissions/:id/review",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const submissionId = String(req.params.id || "").trim();
+        const action = String(req.body?.action || "").trim().toLowerCase();
+        const note = typeof req.body?.note === "string" ? req.body.note : "";
+        const result = await reviewSubmission({
+          supabase: deps.submissionsSupabase,
+          submissionId,
+          action: action === "approve" ? "approve" : action === "reject" ? "reject" : (action as any),
+          note,
+          adminUserId: req.user!.uid,
+          adminName: req.user!.name || req.user!.email || "CraftoLearn Review Board",
+          notifyStudentFn: deps.notifyStudentFn,
+        });
+        return res.json({ ok: true, data: result });
+      } catch (err: any) {
+        const status = Number(err?.status) || 500;
+        if (status >= 500) logDbRouteError("POST /api/admin/submissions/:id/review error", err);
+        return res.status(status).json({
+          ok: false,
+          error: err?.message || "Unable to review submission.",
+        });
+      }
+    }
+  );
+
+  app.get("/api/learn/:slug", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const slug = String(req.params.slug || "").trim();
+      const payload = await getStudentLearnPayload({
+        supabase: deps.submissionsSupabase,
+        userId: req.user!.uid,
+        projectSlug: slug,
+        isAdmin: isUserAdmin(req.user),
+      });
+      return res.json({ ok: true, data: payload });
+    } catch (err: any) {
+      const status = Number(err?.status) || 500;
+      if (status >= 500) logDbRouteError("GET /api/learn/:slug error", err);
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || "Unable to load Digital Lab.",
+      });
+    }
+  });
+
+  app.post("/api/learn/:slug/submit", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const slug = String(req.params.slug || "").trim();
+      const body = req.body || {};
+      const submitted = await submitBuildPhoto({
+        supabase: deps.submissionsSupabase,
+        userId: req.user!.uid,
+        userEmail: String(req.user!.email || ""),
+        userName: String(req.user!.name || "Student Maker"),
+        isAdmin: isUserAdmin(req.user),
+        projectSlug: slug,
+        fileBase64: body.fileBase64 ?? body.photoBase64 ?? body.imageBase64,
+        contentType: body.contentType ?? body.mimeType,
+        buildNote: body.buildNote ?? body.note ?? "",
+        notifyAdminsFn: deps.notifyAdminsFn,
+      });
+      return res.status(201).json({ ok: true, data: submitted });
+    } catch (err: any) {
+      const status = Number(err?.status) || 500;
+      if (status >= 500) logDbRouteError("POST /api/learn/:slug/submit error", err);
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || "Unable to submit build photo.",
       });
     }
   });

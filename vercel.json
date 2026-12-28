@@ -6,6 +6,12 @@
       "includeFiles": "dist/index.html"
     }
   },
+  "crons": [
+    {
+      "path": "/api/cron/cleanup-submissions",
+      "schedule": "0 3 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -247,6 +247,46 @@ export interface ProjectLabModule {
   resources?: Array<{ title: string; url: string; type: string }>;
 }
 
+export type CurriculumStepType =
+  | 'intro'
+  | 'pin_config'
+  | 'code'
+  | 'testing_viva'
+  | 'submission';
+
+export type CurriculumCodeLanguage = 'arduino' | 'cpp' | 'micropython';
+
+export interface CurriculumBomItem {
+  partName: string;
+  qty: string | number;
+  linkedPartSlug?: string;
+}
+
+export interface CurriculumPinConfig {
+  fromComponent: string;
+  fromPin: string;
+  toBoard: string;
+  toPin: string;
+  wireColor?: string;
+  voltageWarning?: string;
+}
+
+export interface CurriculumStep {
+  id: string;
+  order: number;
+  stepType: CurriculumStepType;
+  title: string;
+  estimatedMinutes: number;
+  contentMarkdown: string;
+  imageUrl?: string;
+  bomItems?: CurriculumBomItem[];
+  pinConfigs?: CurriculumPinConfig[];
+  codeSnippet?: string;
+  codeLanguage?: CurriculumCodeLanguage;
+  vivaQuestions?: ProjectVivaQuestion[];
+  submissionPrompt?: string;
+}
+
 export interface WiringNode {
   id: string;
   name: string;
@@ -319,6 +359,8 @@ export interface Project {
   // Lab
   labEnabled?: boolean;
   modules?: ProjectLabModule[];
+  curriculumSteps?: CurriculumStep[];
+  submissionPrompt?: string;
   
   // SEO
   metaTitle?: string;
@@ -601,7 +643,7 @@ export interface UserProjectProgress {
   updatedAt: string;
 }
 
-export type SubmissionStatus = 'pending' | 'reviewed' | 'approved' | 'changes_requested';
+export type SubmissionStatus = 'pending' | 'reviewed' | 'approved' | 'rejected' | 'expired' | 'changes_requested';
 
 export interface ProjectSubmission {
   id: string;
@@ -612,12 +654,18 @@ export interface ProjectSubmission {
   projectTitle: string;
   projectSlug: string;
   photoUrls: string[];
+  photoSignedUrl?: string | null;
+  photoExpiresAt?: string | null;
+  photoPurgedAt?: string | null;
+  hoursRemaining?: number | null;
+  buildNote?: string;
   videoUrl?: string;
   description: string;
   codeUrl?: string;
   reflection?: string;
   status: SubmissionStatus;
   feedback?: string;
+  reviewNote?: string;
   createdAt: string;
   updatedAt: string;
   reviewedAt?: string;
@@ -634,12 +682,18 @@ export interface CertificateSignatory {
   id: string; // 'signatory_1' | 'signatory_2'
   name: string;
   designation: string;
+  title?: string;
   organization?: string;
   signatureUrl?: string; // Data URL or storage URL
   enabled: boolean;
 }
 
 export interface CertificateSettings {
+  issuerName?: string;
+  issuerTagline?: string;
+  certificatePrefix?: string;
+  certificateTitle?: string;
+  bodyStatement?: string;
   signatory1: CertificateSignatory;
   signatory2: CertificateSignatory;
   updatedAt?: string;
@@ -665,7 +719,12 @@ export interface Certificate {
   issuedAt: string;
   approvedBy: string;
   verificationId: string;
+  verificationUrl?: string;
+  issuerName?: string;
+  issuerTagline?: string;
   status: CertificateStatus;
+  signatory1?: CertificateSignatory;
+  signatory2?: CertificateSignatory;
   signatoriesSnapshot?: CertificateSignatory[];
   createdAt: string;
   updatedAt: string;
@@ -680,6 +739,10 @@ export interface PublicCertificateVerification {
   projectDifficulty?: string;
   projectSkills?: string[];
   projectDescription?: string;
+  issuerName?: string;
+  issuerTagline?: string;
+  verificationUrl?: string;
+  signatoriesSnapshot?: CertificateSignatory[];
   issuedAt?: string;
   status?: 'VERIFIED' | 'REVOKED' | 'NOT_FOUND' | 'ERROR';
   projectSlug?: string;

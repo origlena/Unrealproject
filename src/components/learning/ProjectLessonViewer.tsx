@@ -4,6 +4,7 @@ import { learningService } from '../../services/learningService';
 import { useAuth } from '../../context/AuthContext';
 import { ProjectSubmissionForm } from './ProjectSubmissionForm';
 import { InteractivePinoutDiagram } from './InteractivePinoutDiagram';
+import { CurriculumStepperView } from './CurriculumStepperView';
 import { Badge } from '../common/Badge';
 import {
   extractWiringChecklist,
@@ -59,6 +60,11 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
   const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>({});
   const [existingSubmission, setExistingSubmission] = useState<ProjectSubmission | null>(null);
   const [loadingProgress, setLoadingProgress] = useState(true);
+  const [v9LabData, setV9LabData] = useState<{
+    curriculumSteps: any[];
+    submission: any | null;
+    certificate: any | null;
+  } | null>(null);
 
   // Wiring View State
   const [wiringViewMode, setWiringViewMode] = useState<'interactive' | 'static'>('interactive');
@@ -181,6 +187,22 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
         if (submission) {
           setExistingSubmission(submission);
         }
+
+        // Load V9 normalized Digital Lab state when project uses multi-step curriculum
+        if (project.slug && Array.isArray(project.curriculumSteps) && project.curriculumSteps.length > 0) {
+          try {
+            const labPayload = await learningService.fetchStudentLearnLab(project.slug);
+            if (labPayload && Array.isArray(labPayload.curriculumSteps) && labPayload.curriculumSteps.length > 0) {
+              setV9LabData({
+                curriculumSteps: labPayload.curriculumSteps,
+                submission: labPayload.submission || null,
+                certificate: labPayload.certificate || null,
+              });
+            }
+          } catch {
+            // Fall back to client-side project.curriculumSteps if offline or API unavailable
+          }
+        }
       } catch (err) {
         console.warn('Error loading learning data from Supabase:', err);
       } finally {
@@ -188,7 +210,7 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
       }
     };
     loadUserData();
-  }, [currentUser, project.id]);
+  }, [currentUser, project.id, project.slug, project.curriculumSteps]);
 
   // Compute total steps from buildSteps and modules
   const buildSteps = project.buildSteps || [];
@@ -299,6 +321,32 @@ export const ProjectLessonViewer: React.FC<ProjectLessonViewerProps> = ({ projec
   ].filter((s) => s.available);
 
   const currentSectionIdx = sections.findIndex((s) => s.id === activeTab);
+
+  // V9 Multi-Step Curriculum Mode: render when project has structured curriculumSteps[]
+  const activeV9Steps =
+    v9LabData?.curriculumSteps && v9LabData.curriculumSteps.length > 0
+      ? v9LabData.curriculumSteps
+      : project.curriculumSteps && project.curriculumSteps.length > 0
+      ? project.curriculumSteps
+      : [];
+
+  if (activeV9Steps.length > 0) {
+    return (
+      <CurriculumStepperView
+        project={project}
+        steps={activeV9Steps}
+        initialSubmission={v9LabData?.submission || existingSubmission}
+        initialCertificate={v9LabData?.certificate || null}
+        navigate={navigate}
+        onSubmissionUpdated={(sub) => {
+          setExistingSubmission(sub);
+          setV9LabData((prev) =>
+            prev ? { ...prev, submission: sub } : { curriculumSteps: activeV9Steps, submission: sub, certificate: null }
+          );
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-8 relative">

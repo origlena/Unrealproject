@@ -33,6 +33,8 @@ import { isValidUuid } from '../payments/webhookProcessor.js';
 import { attachOrderLabMeta } from './orderLab.js';
 import { normalizeNotificationRow, notifyAdmins } from './notifications.js';
 import { getCanonicalSiteUrl } from './siteUrl.js';
+import { listUserCertificatesServer, verifyCertificateServer } from './certificates.js';
+import { getStudentLearnPayload, submitBuildPhoto } from './submissions.js';
 
 export interface MobileUser extends VerifiedUser {
   id: string;
@@ -245,6 +247,8 @@ export function createMobileRouter(
     addressStore?: AddressStore;
     catalogFetcher?: MobileCatalogFetcher;
     deviceStore?: DeviceTokenStore;
+    submissionsSupabase?: any;
+    notifyAdminsFn?: (payload: any) => Promise<any>;
   } = {}
 ): Router {
   const router = Router();
@@ -1141,6 +1145,89 @@ export function createMobileRouter(
         });
       } catch (err: any) {
         return sendError(res, err, 'Unable to unregister device token.');
+      }
+    }
+  );
+
+  // 13. V9 Digital Lab Curriculum, 5-Day Expiring Photo Submission & Certificates
+  router.get(
+    '/learn/:slug',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const slug = String(req.params.slug || '').trim();
+        const payload = await getStudentLearnPayload({
+          supabase: options.submissionsSupabase,
+          userId: req.user!.id,
+          projectSlug: slug,
+          isAdmin: isUserAdmin(req.user),
+        });
+        return res.status(200).json({ ok: true, data: payload });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to load Digital Lab curriculum.');
+      }
+    }
+  );
+
+  router.post(
+    '/learn/:slug/submit',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const slug = String(req.params.slug || '').trim();
+        const body = req.body || {};
+        const submitted = await submitBuildPhoto({
+          supabase: options.submissionsSupabase,
+          userId: req.user!.id,
+          userEmail: String(req.user!.email || ''),
+          userName: String(req.user!.name || 'Student Maker'),
+          isAdmin: isUserAdmin(req.user),
+          projectSlug: slug,
+          fileBase64: body.fileBase64 ?? body.photoBase64 ?? body.imageBase64,
+          contentType: body.contentType ?? body.mimeType,
+          buildNote: body.buildNote ?? body.note ?? '',
+          notifyAdminsFn: options.notifyAdminsFn,
+        });
+        return res.status(201).json({ ok: true, data: submitted });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to submit build photo.');
+      }
+    }
+  );
+
+  router.get(
+    '/certificates',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const certs = await listUserCertificatesServer(
+          req.user!.id,
+          options.submissionsSupabase
+        );
+        return res.status(200).json({ ok: true, data: certs });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to load certificates.');
+      }
+    }
+  );
+
+  router.get(
+    '/certificates/:certId',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const certId = String(req.params.certId || '').trim().toUpperCase();
+        const cert = await verifyCertificateServer(certId, options.submissionsSupabase);
+        if (!cert) {
+          return res.status(404).json({ ok: false, error: 'Certificate not found.' });
+        }
+        return res.status(200).json({ ok: true, data: cert });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to load certificate.');
       }
     }
   );

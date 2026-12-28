@@ -371,10 +371,13 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
       });
 
   const baseOrigin =
-    BRAND.siteUrl || (typeof window !== 'undefined' ? window.location.origin : 'https://craftolearn.com');
+    BRAND.siteUrl ||
+    (typeof window !== 'undefined' ? window.location.origin : 'https://www.craftolearn.in');
   const displayHost = baseOrigin.replace(/^https?:\/\//, '').replace(/\/+$/, '');
   const fullVerificationUrl =
-    verificationUrl || `${baseOrigin}/verify-certificate/${certificate.certificateId}`;
+    verificationUrl ||
+    certificate.verificationUrl ||
+    `${baseOrigin}/verify-certificate/${certificate.certificateId}`;
 
   useEffect(() => {
     let active = true;
@@ -446,6 +449,16 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
   const difficultyLabel = (certificate.projectDifficulty || 'Intermediate').trim();
   const durationLabel = (certificate.hoursEstimate || 'Hands-on Lab Verified').trim();
   const categoryLabel = (certificate.projectCategory || 'STEM & Embedded').trim();
+  const issuerDisplay = (
+    certificate.issuerName ||
+    settings?.issuerName ||
+    `${BRAND.name} by Origlena`
+  ).trim();
+  const issuerTaglineDisplay = (
+    certificate.issuerTagline ||
+    settings?.issuerTagline ||
+    'OFFICIAL COURSE COMPLETION CREDENTIAL'
+  ).trim();
 
   const resolvedId = elementId || 'certificate-canvas';
 
@@ -604,7 +617,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               lineHeight: 1.2,
             }}
           >
-            OFFICIAL COURSE COMPLETION CREDENTIAL
+            {issuerTaglineDisplay}
           </div>
         </div>
 
@@ -984,7 +997,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               {sigLeft.name}
             </div>
             <div style={{ fontSize: '9px', fontWeight: 700, color: '#1D4ED8', letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: '1px', lineHeight: 1.2 }}>
-              {sigLeft.designation}
+              {sigLeft.title || sigLeft.designation}
             </div>
             {sigLeft.organization && (
               <div style={{ fontSize: '8.5px', fontWeight: 500, color: '#64748B', marginTop: '1px', lineHeight: 1.15 }}>
@@ -1066,7 +1079,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               {sigRight.name}
             </div>
             <div style={{ fontSize: '9px', fontWeight: 700, color: '#0D5C23', letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: '1px', lineHeight: 1.2 }}>
-              {sigRight.designation}
+              {sigRight.title || sigRight.designation}
             </div>
             {sigRight.organization && (
               <div style={{ fontSize: '8.5px', fontWeight: 500, color: '#64748B', marginTop: '1px', lineHeight: 1.15 }}>
@@ -1176,7 +1189,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             textOverflow: 'ellipsis',
           }}
         >
-          {`Issued by ${BRAND.name} • Authenticated via Hardware Build Submission • Verify at ${displayHost}/verify-certificate/${certificate.certificateId}`}
+          {`Issued by ${issuerDisplay} • Authenticated via Hardware Build Submission • Verify at ${displayHost}/verify-certificate/${certificate.certificateId}`}
         </div>
       </div>
     </div>

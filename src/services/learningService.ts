@@ -1,3 +1,4 @@
+import { apiRequest } from '../lib/api';
 import {
   storeCreate,
   storeDelete,
@@ -6,7 +7,7 @@ import {
   storeSet,
   storeUpdate,
 } from '../lib/supabaseStore';
-import { UserProjectProgress, ProjectSubmission, SubmissionStatus } from '../types';
+import { UserProjectProgress, ProjectSubmission, SubmissionStatus, CurriculumStep } from '../types';
 import { orderService } from './orderService';
 
 const PROGRESS_COLLECTION = 'user_progress';
@@ -334,5 +335,84 @@ export const learningService = {
       labEnabled: modules.length > 0,
       updatedAt: new Date().toISOString(),
     });
+  },
+
+  /**
+   * Saves V9 ordered curriculumSteps[] for a project kit (Single Source of Truth).
+   */
+  async saveProjectCurriculumSteps(projectId: string, curriculumSteps: CurriculumStep[]): Promise<void> {
+    if (!projectId) return;
+    const ordered = curriculumSteps.map((step, idx) => ({ ...step, order: idx + 1 }));
+    await storeUpdate('projects', projectId, {
+      curriculumSteps: ordered,
+      labEnabled: ordered.length > 0,
+      updatedAt: new Date().toISOString(),
+    });
+  },
+
+  /**
+   * Fetches V9 Digital Lab payload (normalized steps, submission status, certificate).
+   */
+  async fetchStudentLearnLab(slug: string): Promise<{
+    project: Record<string, any>;
+    isUnlocked: boolean;
+    curriculumSteps: CurriculumStep[];
+    totalSteps: number;
+    submission: any | null;
+    certificate: any | null;
+  }> {
+    const res = await apiRequest<{ ok: boolean; data: any }>(
+      `/api/learn/${encodeURIComponent(slug)}`,
+      { authRequired: true }
+    );
+    return res.data;
+  },
+
+  /**
+   * Uploads a compressed build photo (<= 1.5 MB) to private expiring storage.
+   */
+  async submitBuildPhoto(
+    slug: string,
+    payload: { fileBase64: string; contentType: string; buildNote?: string }
+  ): Promise<any> {
+    const res = await apiRequest<{ ok: boolean; data: any }>(
+      `/api/learn/${encodeURIComponent(slug)}/submit`,
+      {
+        method: 'POST',
+        authRequired: true,
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data;
+  },
+
+  /**
+   * Admin: fetches expiring build photo submissions queue with 15-min signed preview URLs.
+   */
+  async fetchAdminSubmissions(status: string = 'all'): Promise<any[]> {
+    const res = await apiRequest<{ ok: boolean; data: any[] }>(
+      `/api/admin/submissions?status=${encodeURIComponent(status)}`,
+      { authRequired: true }
+    );
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  /**
+   * Admin: approves (issues CL-CERT-* dual-signature cert) or rejects (requests re-upload) a submission.
+   */
+  async reviewAdminSubmission(
+    submissionId: string,
+    action: 'approve' | 'reject',
+    note?: string
+  ): Promise<{ submission: any; certificate: any | null }> {
+    const res = await apiRequest<{ ok: boolean; data: any }>(
+      `/api/admin/submissions/${encodeURIComponent(submissionId)}/review`,
+      {
+        method: 'POST',
+        authRequired: true,
+        body: JSON.stringify({ action, note: note || '' }),
+      }
+    );
+    return res.data;
   },
 };

@@ -141,6 +141,10 @@ export function resolveEffectiveProductType(
 }
 
 const PRESERVED_CURRICULUM_FIELDS = [
+  'curriculumSteps',
+  'curriculum',
+  'steps',
+  'submissionPrompt',
   'modules',
   'lessons',
   'buildSteps',
