@@ -22,6 +22,7 @@ import { AdminFeedbackView } from '../components/admin/AdminFeedbackView';
 import { AdminCertificateSettingsView } from '../components/admin/AdminCertificateSettingsView';
 import { AdminSeoSettingsView } from '../components/admin/AdminSeoSettingsView';
 import { AdminNotificationsView } from '../components/admin/AdminNotificationsView';
+import { AdminAiCopilot } from '../components/admin/AdminAiCopilot';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -121,6 +122,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [copilotProviderReady, setCopilotProviderReady] = useState(false);
 
   const loadAllAdminResources = async () => {
     try {
@@ -144,6 +147,35 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
       void loadAllAdminResources();
     }
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setIsCopilotOpen((prev) => !prev);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !isEditable) {
+        e.preventDefault();
+        setIsCopilotOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === 'Escape' && isCopilotOpen) {
+        setIsCopilotOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAdmin, isCopilotOpen]);
 
   const handleTabChange = (next: string) => {
     const resolved = resolveTabAlias(next);
@@ -256,14 +288,32 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="h-8 px-3 rounded-lg border border-[#E1EAE1] bg-[#F7FAF6] hover:bg-[#EEF6EC] text-xs font-bold text-[#111C15] hover:text-[#0D5C23] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-        >
-          <span>View Store</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsCopilotOpen(true)}
+            className="h-8 px-3 rounded-lg bg-[#0B5D2A] hover:bg-[#084218] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            title="Open CraftoLearn AI Copilot (Ctrl+K)"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>AI Copilot</span>
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                copilotProviderReady ? 'bg-[#8AE842]' : 'bg-amber-300'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="h-8 px-3 rounded-lg border border-[#E1EAE1] bg-[#F7FAF6] hover:bg-[#EEF6EC] text-xs font-bold text-[#111C15] hover:text-[#0D5C23] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <span>View Store</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
@@ -466,6 +516,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
           products={products}
         />
       )}
+
+      <AdminAiCopilot
+        isOpen={isCopilotOpen}
+        onClose={() => setIsCopilotOpen(false)}
+        activeTab={currentTab === 'catalog' ? catalogSubTab : currentTab === 'storefront' ? storefrontSubTab : currentTab}
+        onNavigateTab={(tab, entityId) => {
+          handleTabChange(tab);
+          if (tab === 'learning' && entityId) {
+            setFocusedProjectId(entityId);
+          }
+          setIsCopilotOpen(false);
+        }}
+        onDataChanged={loadAllAdminResources}
+        onProviderReadyChange={setCopilotProviderReady}
+      />
     </div>
   );
 };

@@ -68,6 +68,7 @@ import {
 } from "./server/lib/supabaseAdmin.js";
 import { createStoreRouter } from "./server/lib/storeRouter.js";
 import { createMobileRouter, MobileCatalogFetcher } from "./server/lib/mobileRouter.js";
+import { createAdminAgentRouter } from "./server/lib/adminAgentRouter.js";
 import {
   AddressStore,
   createUserAddress,
@@ -797,6 +798,9 @@ export interface AppDependencies {
     projects: SeoCatalogProject[];
   }>;
   adminCatalogSupabase?: any;
+  adminAgentSupabase?: any;
+  aiFetchImpl?: typeof fetch;
+  adminAgentActionSecret?: string;
   enableHtmlMetaRoutes?: boolean;
   htmlTemplate?: string;
 }
@@ -852,6 +856,11 @@ export function createApp(deps: AppDependencies = {}) {
     windowMs: 60 * 1000,
     maxRequests: 20,
     message: "AI generation rate limit reached. Please wait a minute before trying again.",
+  });
+  const agentRateLimit = createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 30,
+    message: "Too many AI Copilot requests. Please wait a minute before trying again.",
   });
   const trackRateLimit = createRateLimiter({
     windowMs: 60 * 1000,
@@ -2490,6 +2499,22 @@ export function createApp(deps: AppDependencies = {}) {
         return res.status(status).json({ error: err?.message || "Unable to ensure Digital Lab project." });
       }
     }
+  );
+
+  // Multi-Provider Autonomous AI Ops Agent ("CraftoLearn Admin Copilot")
+  app.use(
+    "/api/admin/ai-agent",
+    requireAuth,
+    requireAdmin,
+    agentRateLimit,
+    createAdminAgentRouter({
+      supabaseOverride: deps.adminAgentSupabase || deps.adminCatalogSupabase,
+      fetchImpl: deps.aiFetchImpl,
+      actionSecret: deps.adminAgentActionSecret,
+      onInvalidateSeoCache: () => {
+        seoCatalogCache = null;
+      },
+    })
   );
 
   // Protect ALL /api/admin/* routes with requireAuth + requireAdmin + rate limiting

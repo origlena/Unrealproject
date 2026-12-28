@@ -3135,5 +3135,608 @@ describe('Unified Catalog Sync & Slug Overwrite Protection', () => {
   });
 });
 
+describe('CraftoLearn Admin AI Copilot (Multi-Provider Agent)', () => {
+  function createInMemorySupabase() {
+    const tables: Record<string, any[]> = {
+      products: [
+        {
+          id: '30000000-0000-4000-8000-000000000001',
+          slug: 'smart-auto-plant-watering-kit',
+          name: 'Smart Auto Plant Watering Kit',
+          sku: 'CL-KIT-001',
+          product_type: 'kit',
+          status: 'published',
+          price: 1499,
+          stock: 10,
+          data: {
+            id: '30000000-0000-4000-8000-000000000001',
+            slug: 'smart-auto-plant-watering-kit',
+            name: 'Smart Auto Plant Watering Kit',
+            sku: 'CL-KIT-001',
+            productType: 'kit',
+            status: 'published',
+            price: 1499,
+            mrp: 1999,
+            stock: 10,
+            images: [],
+            linkedProjectSlug: 'smart-auto-plant-watering-kit',
+          },
+        },
+      ],
+      projects: [],
+      orders: [],
+      coupons: [],
+      faqs: [],
+      announcements: [],
+      upi_sessions: [],
+      unmatched_upi_credits: [],
+      users: [{ id: 'uid-admin-1', email: 'admin@craftolearn.in' }],
+      user_notifications: [],
+      user_device_tokens: [],
+      admin_ai_sessions: [],
+      admin_ai_audit_logs: [],
+    };
+
+    const makeQuery = (table: string) => {
+      if (!tables[table]) tables[table] = [];
+      let rows = [...tables[table]];
+      const filters: Array<(r: any) => boolean> = [];
+      let singleMode: 'none' | 'single' | 'maybeSingle' = 'none';
+      let orderCol: string | null = null;
+      let orderAsc = true;
+      let limitCount: number | null = null;
+      let pendingInsert: any[] | null = null;
+      let pendingUpdate: Record<string, any> | null = null;
+      let pendingDelete = false;
+      let pendingUpsert: any[] | null = null;
+
+      const applyFilters = (src: any[]) =>
+        src.filter((r) => filters.every((fn) => fn(r)));
+
+      const finalize = async () => {
+        if (pendingInsert) {
+          const inserted = pendingInsert.map((item) => ({
+            id: item.id || `gen-${Math.random().toString(36).slice(2, 10)}`,
+            ...item,
+          }));
+          tables[table].push(...inserted);
+          return {
+            data: singleMode !== 'none' ? inserted[0] || null : inserted,
+            error: null,
+          };
+        }
+        if (pendingUpsert) {
+          const out: any[] = [];
+          for (const item of pendingUpsert) {
+            const idx = tables[table].findIndex((r) => r.id && r.id === item.id);
+            if (idx >= 0) {
+              tables[table][idx] = { ...tables[table][idx], ...item };
+              out.push(tables[table][idx]);
+            } else {
+              const row = { id: item.id || `gen-${Math.random().toString(36).slice(2, 10)}`, ...item };
+              tables[table].push(row);
+              out.push(row);
+            }
+          }
+          return { data: singleMode !== 'none' ? out[0] || null : out, error: null };
+        }
+        if (pendingUpdate) {
+          const matched = applyFilters(tables[table]);
+          for (const r of matched) {
+            Object.assign(r, pendingUpdate);
+          }
+          return {
+            data: singleMode !== 'none' ? matched[0] || null : matched,
+            error: null,
+          };
+        }
+        if (pendingDelete) {
+          const keep = tables[table].filter((r) => !filters.every((fn) => fn(r)));
+          tables[table] = keep;
+          return { data: null, error: null };
+        }
+
+        let resRows = applyFilters(rows);
+        if (orderCol) {
+          const col = orderCol;
+          resRows.sort((a, b) => {
+            const av = a[col] ?? '';
+            const bv = b[col] ?? '';
+            return orderAsc ? (av > bv ? 1 : av < bv ? -1 : 0) : av < bv ? 1 : av > bv ? -1 : 0;
+          });
+        }
+        if (limitCount !== null) resRows = resRows.slice(0, limitCount);
+        if (singleMode === 'single') {
+          return resRows[0]
+            ? { data: resRows[0], error: null }
+            : { data: null, error: { message: 'Row not found' } };
+        }
+        if (singleMode === 'maybeSingle') {
+          return { data: resRows[0] || null, error: null };
+        }
+        return { data: resRows, error: null };
+      };
+
+      const chain: any = {
+        select() {
+          return chain;
+        },
+        eq(col: string, val: any) {
+          filters.push((r) => r[col] === val);
+          return chain;
+        },
+        neq(col: string, val: any) {
+          filters.push((r) => r[col] !== val);
+          return chain;
+        },
+        in(col: string, vals: any[]) {
+          filters.push((r) => vals.includes(r[col]));
+          return chain;
+        },
+        ilike(col: string, pattern: string) {
+          const needle = String(pattern).replace(/%/g, '').toLowerCase();
+          filters.push((r) => String(r[col] || '').toLowerCase().includes(needle));
+          return chain;
+        },
+        order(col: string, opts?: { ascending?: boolean }) {
+          orderCol = col;
+          orderAsc = opts?.ascending !== false;
+          return chain;
+        },
+        limit(n: number) {
+          limitCount = n;
+          return chain;
+        },
+        single() {
+          singleMode = 'single';
+          return chain;
+        },
+        maybeSingle() {
+          singleMode = 'maybeSingle';
+          return chain;
+        },
+        insert(payload: any) {
+          pendingInsert = Array.isArray(payload) ? payload : [payload];
+          return chain;
+        },
+        upsert(payload: any) {
+          pendingUpsert = Array.isArray(payload) ? payload : [payload];
+          return chain;
+        },
+        update(payload: Record<string, any>) {
+          pendingUpdate = payload;
+          return chain;
+        },
+        delete() {
+          pendingDelete = true;
+          return chain;
+        },
+        then(onFulfilled: any, onRejected: any) {
+          return finalize().then(onFulfilled, onRejected);
+        },
+      };
+      return chain;
+    };
+
+    return {
+      tables,
+      from(table: string) {
+        return makeQuery(table);
+      },
+    };
+  }
+
+  it('normalizes tool calling requests and responses across Gemini, OpenAI (incl. o4-mini), Anthropic, and Groq/OpenRouter', async () => {
+    const {
+      formatGeminiRequest,
+      parseGeminiResponse,
+      formatOpenAiRequest,
+      parseOpenAiResponse,
+      formatAnthropicRequest,
+      parseAnthropicResponse,
+    } = await import('../server/lib/aiProviders');
+
+    const sampleTools = [
+      {
+        name: 'get_store_pulse',
+        description: 'Fetch live store metrics',
+        parameters: { type: 'object' as const, properties: { days: { type: 'number' } } },
+      },
+    ];
+    const sampleMsgs = [{ role: 'user' as const, content: 'Daily ops brief' }];
+
+    // Gemini format + parse
+    const gemReq = formatGeminiRequest({
+      systemPrompt: 'Sys',
+      messages: sampleMsgs,
+      tools: sampleTools,
+      maxTokens: 1024,
+      temperature: 0.2,
+    });
+    assert.equal(gemReq.tools[0].functionDeclarations[0].name, 'get_store_pulse');
+    const gemParsed = parseGeminiResponse(
+      {
+        candidates: [
+          {
+            finishReason: 'STOP',
+            content: {
+              parts: [
+                { text: 'Checking pulse...' },
+                { functionCall: { name: 'get_store_pulse', args: { days: 7 } } },
+              ],
+            },
+          },
+        ],
+        usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 8, totalTokenCount: 20 },
+      },
+      'gemini-2.5-flash',
+      150
+    );
+    assert.equal(gemParsed.provider, 'gemini');
+    assert.equal(gemParsed.toolCalls.length, 1);
+    assert.deepEqual(gemParsed.toolCalls[0].args, { days: 7 });
+    assert.equal(gemParsed.usage.totalTokens, 20);
+
+    // OpenAI standard vs reasoning model (o4-mini)
+    const oaiStd = formatOpenAiRequest({
+      model: 'gpt-4o-mini',
+      systemPrompt: 'Sys',
+      messages: sampleMsgs,
+      tools: sampleTools,
+      temperature: 0.3,
+    });
+    assert.equal(oaiStd.temperature, 0.3);
+    assert.ok(oaiStd.max_tokens);
+    assert.equal(oaiStd.tools[0].function.name, 'get_store_pulse');
+
+    const oaiReasoning = formatOpenAiRequest({
+      model: 'o4-mini',
+      systemPrompt: 'Sys',
+      messages: sampleMsgs,
+      tools: sampleTools,
+      temperature: 0.3,
+    });
+    assert.equal(oaiReasoning.temperature, undefined);
+    assert.ok(oaiReasoning.max_completion_tokens);
+
+    const oaiParsed = parseOpenAiResponse(
+      {
+        choices: [
+          {
+            finish_reason: 'tool_calls',
+            message: {
+              content: null,
+              tool_calls: [
+                {
+                  id: 'call_1',
+                  function: { name: 'get_store_pulse', arguments: '{"days":30}' },
+                },
+              ],
+            },
+          },
+        ],
+        usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+      },
+      'groq',
+      'llama-3.3-70b-versatile',
+      90
+    );
+    assert.equal(oaiParsed.provider, 'groq');
+    assert.equal(oaiParsed.toolCalls[0].id, 'call_1');
+    assert.deepEqual(oaiParsed.toolCalls[0].args, { days: 30 });
+
+    // Anthropic format + parse
+    const antReq = formatAnthropicRequest({
+      model: 'claude-3-5-sonnet-20241022',
+      systemPrompt: 'Sys',
+      messages: sampleMsgs,
+      tools: sampleTools,
+    });
+    assert.equal(antReq.tools[0].input_schema.type, 'object');
+    const antParsed = parseAnthropicResponse(
+      {
+        stop_reason: 'tool_use',
+        content: [
+          { type: 'text', text: 'Let me check.' },
+          { type: 'tool_use', id: 'toolu_99', name: 'get_store_pulse', input: { days: 14 } },
+        ],
+        usage: { input_tokens: 20, output_tokens: 11 },
+      },
+      'claude-3-5-sonnet-20241022',
+      210
+    );
+    assert.equal(antParsed.provider, 'anthropic');
+    assert.equal(antParsed.toolCalls[0].id, 'toolu_99');
+    assert.deepEqual(antParsed.toolCalls[0].args, { days: 14 });
+    assert.equal(antParsed.usage.totalTokens, 31);
+  });
+
+  it('fails over automatically from HTTP 429 primary provider to secondary provider with fallbackTrail', async () => {
+    const { callLLMWithFailover } = await import('../server/lib/aiProviders');
+
+    const prevGem = process.env.GEMINI_API_KEY;
+    const prevOai = process.env.OPENAI_API_KEY;
+    const prevAnt = process.env.ANTHROPIC_API_KEY;
+    const prevGroq = process.env.GROQ_API_KEY;
+    process.env.GEMINI_API_KEY = 'test-gem-key';
+    process.env.OPENAI_API_KEY = 'test-oai-key';
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.GROQ_API_KEY;
+
+    try {
+      const mockFetch = (async (url: string) => {
+        if (String(url).includes('generativelanguage.googleapis.com')) {
+          return new Response(JSON.stringify({ error: { message: 'Rate limited' } }), {
+            status: 429,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [{ finish_reason: 'stop', message: { content: 'Failover succeeded via OpenAI!' } }],
+            usage: { prompt_tokens: 8, completion_tokens: 6, total_tokens: 14 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }) as typeof fetch;
+
+      const result = await callLLMWithFailover({
+        provider: 'auto',
+        complexity: 'fast',
+        systemPrompt: 'Sys',
+        messages: [{ role: 'user', content: 'Hello' }],
+        fetchImpl: mockFetch,
+      });
+
+      assert.equal(result.response.provider, 'openai');
+      assert.equal(result.response.text, 'Failover succeeded via OpenAI!');
+      assert.equal(result.fallbackTrail.length, 2);
+      assert.equal(result.fallbackTrail[0].provider, 'gemini');
+      assert.equal(result.fallbackTrail[0].ok, false);
+      assert.equal(result.fallbackTrail[0].status, 429);
+      assert.equal(result.fallbackTrail[1].provider, 'openai');
+      assert.equal(result.fallbackTrail[1].ok, true);
+    } finally {
+      if (prevGem === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGem;
+      if (prevOai === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = prevOai;
+      if (prevAnt === undefined) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = prevAnt;
+      if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
+      else process.env.GROQ_API_KEY = prevGroq;
+    }
+  });
+
+  it('enforces Tier-2 draft rules (spare part unlinked & draft; kit auto-syncs to projects)', async () => {
+    const { executeAdminAgentTool } = await import('../server/lib/adminAgentTools');
+    const mockDb = createInMemorySupabase();
+    const ctx = {
+      supabase: mockDb,
+      adminUser: { uid: 'uid-admin-1', email: 'admin@craftolearn.in' },
+      actionSecret: 'unit-test-secret-123',
+      createdDrafts: [] as any[],
+      pendingActions: [] as any[],
+      quickLinks: [] as any[],
+    };
+
+    const partRes = await executeAdminAgentTool(
+      'draft_spare_part',
+      {
+        name: 'ESP32 DevKit V1 30-Pin',
+        price: 399,
+        mrp: 549,
+        category: 'Microcontrollers',
+        shortDescription: '3.3V WiFi/BLE microcontroller dev board.',
+        linkedProjectSlug: 'should-be-stripped',
+        status: 'published',
+      },
+      ctx
+    );
+    assert.equal(partRes.ok, true);
+    assert.equal(partRes.tier, 2);
+    const createdPart = mockDb.tables.products.find((p) => p.product_type === 'part');
+    assert.ok(createdPart);
+    assert.equal(createdPart.status, 'draft');
+    assert.equal(createdPart.data.linkedProjectSlug, null);
+    assert.equal(createdPart.data.projectSlug, null);
+    assert.equal(createdPart.data.projectId, null);
+
+    const kitRes = await executeAdminAgentTool(
+      'draft_project_kit',
+      {
+        name: 'Smart Ultrasonic Parking Assistant Kit',
+        price: 1299,
+        mrp: 1799,
+        difficulty: 'Beginner',
+        shortDescription: 'Arduino Uno 5V parking assistant kit with HC-SR04.',
+      },
+      ctx
+    );
+    assert.equal(kitRes.ok, true);
+    assert.equal(kitRes.tier, 2);
+    const createdKit = mockDb.tables.products.find(
+      (p) => p.slug === 'smart-ultrasonic-parking-assistant-kit'
+    );
+    assert.ok(createdKit);
+    assert.equal(createdKit.status, 'draft');
+    assert.equal(createdKit.product_type, 'kit');
+    const syncedProject = mockDb.tables.projects.find(
+      (pr) => pr.slug === 'smart-ultrasonic-parking-assistant-kit'
+    );
+    assert.ok(syncedProject, 'Expected draft_project_kit to auto-sync into public.projects');
+  });
+
+  it('validates HMAC-SHA256 Tier-3 action tokens (valid passes; tampered, expired, wrong admin rejected with 403)', async () => {
+    const {
+      executeConfirmedAction,
+      signAdminActionToken,
+      verifyAdminActionToken,
+    } = await import('../server/lib/adminAgentTools');
+    const secret = 'test-hmac-secret-value';
+
+    const { token: validToken } = signAdminActionToken(
+      {
+        adminUserId: 'uid-admin-1',
+        actionType: 'update_product_pricing_stock',
+        payload: {
+          productId: '30000000-0000-4000-8000-000000000001',
+          price: 1399,
+          mrp: 1999,
+          stock: 15,
+          status: 'published',
+        },
+        ttlMs: 60_000,
+      },
+      secret
+    );
+
+    assert.equal(verifyAdminActionToken(validToken, 'uid-admin-1', secret).valid, true);
+    assert.equal(verifyAdminActionToken(validToken, 'uid-other-admin', secret).valid, false);
+    assert.equal(verifyAdminActionToken(`${validToken}tamper`, 'uid-admin-1', secret).valid, false);
+
+    const { token: expiredToken } = signAdminActionToken(
+      {
+        adminUserId: 'uid-admin-1',
+        actionType: 'sync_kits_to_labs',
+        payload: {},
+        ttlMs: -5_000,
+      },
+      secret
+    );
+    assert.equal(verifyAdminActionToken(expiredToken, 'uid-admin-1', secret).valid, false);
+
+    const mockDb = createInMemorySupabase();
+    const wrongAdminExec = await executeConfirmedAction({
+      supabase: mockDb,
+      adminUser: { uid: 'uid-other-admin', email: 'other@craftolearn.in' },
+      actionToken: validToken,
+      actionSecret: secret,
+    });
+    assert.equal(wrongAdminExec.ok, false);
+    assert.equal((wrongAdminExec as { ok: false; status: number }).status, 403);
+
+    const okExec = await executeConfirmedAction({
+      supabase: mockDb,
+      adminUser: { uid: 'uid-admin-1', email: 'admin@craftolearn.in' },
+      actionToken: validToken,
+      actionSecret: secret,
+    });
+    assert.equal(okExec.ok, true);
+    assert.equal(mockDb.tables.products[0].price, 1399);
+    assert.equal(mockDb.tables.products[0].stock, 15);
+  });
+
+  it('enforces 401/403 auth guards and full happy path on /api/admin/ai-agent/*', async () => {
+    const { createApp } = await import('../server');
+    const prevGem = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'mock-gemini-key';
+    const mockDb = createInMemorySupabase();
+    const actionSecret = 'route-test-secret';
+
+    const app = createApp({
+      verifyToken: async (token: string) => {
+        if (token === 'admin-tok') return { uid: 'uid-admin-1', email: 'admin@craftolearn.in', admin: true };
+        if (token === 'user-tok') return { uid: 'uid-user-1', email: 'buyer@craftolearn.in', admin: false };
+        throw new Error('Invalid token');
+      },
+      adminAgentSupabase: mockDb,
+      adminAgentActionSecret: actionSecret,
+      aiFetchImpl: (async () =>
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                finishReason: 'STOP',
+                content: { parts: [{ text: '**Ops Brief:** Store is healthy with 1 published kit.' }] },
+              },
+            ],
+            usageMetadata: { promptTokenCount: 15, candidatesTokenCount: 12, totalTokenCount: 27 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )) as typeof fetch,
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // Unauthenticated -> 401
+      const unauthProviders = await fetch(`${baseUrl}/api/admin/ai-agent/providers`);
+      assert.equal(unauthProviders.status, 401);
+      const unauthChat = await fetch(`${baseUrl}/api/admin/ai-agent/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Hi' }),
+      });
+      assert.equal(unauthChat.status, 401);
+
+      // Non-admin -> 403
+      const userProviders = await fetch(`${baseUrl}/api/admin/ai-agent/providers`, {
+        headers: { Authorization: 'Bearer user-tok' },
+      });
+      assert.equal(userProviders.status, 403);
+      const userAudit = await fetch(`${baseUrl}/api/admin/ai-agent/audit`, {
+        headers: { Authorization: 'Bearer user-tok' },
+      });
+      assert.equal(userAudit.status, 403);
+
+      // Admin -> 200 providers, chat, sessions, audit
+      const adminProviders = await fetch(`${baseUrl}/api/admin/ai-agent/providers`, {
+        headers: { Authorization: 'Bearer admin-tok' },
+      });
+      assert.equal(adminProviders.status, 200);
+      const provJson = (await adminProviders.json()) as any;
+      assert.equal(provJson.ok, true);
+      assert.equal(provJson.data.anyConfigured, true);
+
+      const chatRes = await fetch(`${baseUrl}/api/admin/ai-agent/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer admin-tok',
+        },
+        body: JSON.stringify({ message: 'Give me ops brief', provider: 'auto', context: { activeTab: 'dashboard' } }),
+      });
+      assert.equal(chatRes.status, 200);
+      const chatJson = (await chatRes.json()) as any;
+      assert.equal(chatJson.ok, true);
+      assert.equal(chatJson.data.providerUsed, 'gemini');
+      assert.ok(chatJson.data.replyMarkdown.includes('Ops Brief'));
+
+      // Bad action token -> 403
+      const badConfirm = await fetch(`${baseUrl}/api/admin/ai-agent/confirm-action`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer admin-tok',
+        },
+        body: JSON.stringify({ actionToken: 'invalid.token' }),
+      });
+      assert.equal(badConfirm.status, 403);
+
+      const sessRes = await fetch(`${baseUrl}/api/admin/ai-agent/sessions`, {
+        headers: { Authorization: 'Bearer admin-tok' },
+      });
+      assert.equal(sessRes.status, 200);
+
+      const auditRes = await fetch(`${baseUrl}/api/admin/ai-agent/audit`, {
+        headers: { Authorization: 'Bearer admin-tok' },
+      });
+      assert.equal(auditRes.status, 200);
+    } finally {
+      if (prevGem === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGem;
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+
+
 
 
