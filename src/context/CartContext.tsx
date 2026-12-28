@@ -8,6 +8,7 @@ import {
   validateCouponRemote,
 } from '../services/couponService';
 import { clampCartQuantity } from '../utils/storefront';
+import { trackAddToCart, trackRemoveFromCart } from '../utils/analytics';
 
 export interface CartToast {
   id: number;
@@ -404,14 +405,19 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     setItems(updated);
     void persistToAccount(updated);
+    trackAddToCart(product, safeAddQty);
     triggerAddedFeedback(product.name);
     return { success: true, message: 'Added to cart!' };
   };
 
   const removeFromCart = (productId: string) => {
+    const removed = items.find((item) => item.product.id === productId);
     const updated = items.filter((item) => item.product.id !== productId);
     setItems(updated);
     void persistToAccount(updated);
+    if (removed) {
+      trackRemoveFromCart(removed.product, removed.quantity);
+    }
     if (items.length > 0 && updated.length === 0) {
       removeCoupon();
     }
@@ -441,11 +447,17 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
 
     const clamped = clampCartQuantity(requested, maxStock);
+    const delta = clamped - existing.quantity;
     const updated = items.map((item) =>
       item.product.id === productId ? { ...item, quantity: clamped } : item
     );
     setItems(updated);
     void persistToAccount(updated);
+    if (delta > 0) {
+      trackAddToCart(existing.product, delta);
+    } else if (delta < 0) {
+      trackRemoveFromCart(existing.product, Math.abs(delta));
+    }
     return { success: true };
   };
 

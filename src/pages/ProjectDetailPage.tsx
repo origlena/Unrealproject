@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Project, Product } from '../types';
 import { projectService } from '../services/projectService';
 import { productService } from '../services/productService';
@@ -12,6 +12,7 @@ import { SmartCompatibilityWidget } from '../components/smart/SmartCompatibility
 import { WishlistButton } from '../components/common/WishlistButton';
 import { ProjectShopParts } from '../components/projects/ProjectShopParts';
 import { applyProductStructuredData } from '../utils/seoManager';
+import { trackViewItem } from '../utils/analytics';
 import {
   ArrowLeft,
   Clock,
@@ -56,6 +57,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
     rejectionReason?: string;
   } | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const lastViewedProjectIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const loadProject = async () => {
@@ -121,6 +123,18 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
       isLearningKit: true,
     });
   }, [project, connectedProduct, slug]);
+
+  useEffect(() => {
+    if (loading || !project?.id) return;
+    if (lastViewedProjectIdRef.current === project.id) return;
+    lastViewedProjectIdRef.current = project.id;
+    trackViewItem({
+      item_id: connectedProduct?.id || project.id,
+      item_name: project.title,
+      item_category: 'kit',
+      price: connectedProduct?.price ?? project.price ?? 0,
+    });
+  }, [loading, project, connectedProduct]);
 
   // Check purchase and verification status whenever user or project/connectedProduct changes
   useEffect(() => {

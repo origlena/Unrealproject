@@ -14,6 +14,7 @@ import { PageSkeleton } from './components/common/PageSkeleton';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { shouldHideMobileBottomNav, shouldShowFooter, shouldShowMiniCart } from './utils/storefront';
 import { applyRouteSeo } from './utils/seoManager';
+import { trackPageView } from './utils/analytics';
 
 // Core first-paint route (eagerly loaded for instant /)
 import { HomePage } from './pages/HomePage';
@@ -146,6 +147,7 @@ export function AppContent() {
 
   useEffect(() => {
     applyRouteSeo(currentPath);
+    trackPageView(currentPath, typeof document !== 'undefined' ? document.title : '');
   }, [currentPath]);
 
   const navigate = useCallback((path: string, options?: NavigateOptions) => {

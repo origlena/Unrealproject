@@ -3,6 +3,7 @@ import { Order } from '../types';
 import { orderService } from '../services/orderService';
 import { paymentService } from '../services/paymentService';
 import { getOrderItemDigitalLabSlug, getOrderDigitalLabSlugs, orderHasDigitalLab } from '../utils/orderLab';
+import { trackPurchaseOnce } from '../utils/analytics';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
 import { CheckoutStepper } from '../components/common/CheckoutStepper';
@@ -54,6 +55,11 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
       fetchOrder();
     }
   }, [orderId]);
+
+  useEffect(() => {
+    if (!order || order.paymentStatus !== 'paid') return;
+    trackPurchaseOnce(order);
+  }, [order]);
 
   const handleCopyOrderId = (id: string) => {
     navigator.clipboard.writeText(id);

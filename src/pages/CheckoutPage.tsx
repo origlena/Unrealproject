@@ -12,6 +12,7 @@ import {
 import { BRAND } from '../config/brand';
 import { checkShippingServiceability, computeShippingFee } from '../utils/shipping';
 import { buildAuthUrl, CheckoutPaymentMode } from '../utils/storefront';
+import { trackBeginCheckout } from '../utils/analytics';
 import { SavedAddress } from '../types';
 import { EmptyState } from '../components/common/EmptyState';
 import { CouponBox } from '../components/common/CouponBox';
@@ -43,6 +44,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
   const { currentUser, userProfile, loading: authLoading } = useAuth();
   const addressSectionRef = useRef<HTMLDivElement | null>(null);
   const submitLockRef = useRef(false);
+  const trackedCheckoutKeyRef = useRef<string | null>(null);
 
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<SavedAddress | null>(null);
@@ -120,6 +122,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
   const discount = appliedCoupon ? appliedCoupon.discountAmount : 0;
   const shipping = computeShippingFee(subtotal);
   const total = Math.max(0, subtotal - discount + shipping);
+
+  useEffect(() => {
+    if (authLoading || !currentUser || items.length === 0) return;
+    const cartKey = `${items.map((i) => `${i.product.id}:${i.quantity}`).join('|')}|${appliedCoupon?.code || ''}`;
+    if (trackedCheckoutKeyRef.current === cartKey) return;
+    trackedCheckoutKeyRef.current = cartKey;
+    trackBeginCheckout(items, total, appliedCoupon?.code);
+  }, [authLoading, currentUser, items, total, appliedCoupon?.code]);
 
   if (items.length === 0) {
     return (

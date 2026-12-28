@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Product, Project } from '../types';
 import { productService } from '../services/productService';
 import { projectService } from '../services/projectService';
@@ -14,6 +14,7 @@ import { checkShippingServiceability } from '../utils/shipping';
 import { buildAuthUrl } from '../utils/storefront';
 import { buildParentShareMessage, triggerShareWithParent } from '../utils/shareParent';
 import { applyProductStructuredData } from '../utils/seoManager';
+import { trackViewItem } from '../utils/analytics';
 import {
   ShoppingBag,
   CheckCircle2,
@@ -56,6 +57,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   const [addedMessage, setAddedMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [shareToast, setShareToast] = useState<string | null>(null);
+  const lastViewedProductIdRef = useRef<string | null>(null);
 
   const [pincode, setPincode] = useState('');
   const [pincodeLoading, setPincodeLoading] = useState(false);
@@ -309,6 +311,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
       isLearningKit: !isPart && Boolean(product.projectId || relatedProject),
     });
   }, [product, relatedProject, slug]);
+
+  useEffect(() => {
+    if (!product?.id) return;
+    if (lastViewedProductIdRef.current === product.id) return;
+    lastViewedProductIdRef.current = product.id;
+    trackViewItem(product);
+  }, [product]);
 
   if (loading) {
     return <PageSkeleton variant="detail" />;
