@@ -138,7 +138,7 @@ export const AdminCertificateSettingsView: React.FC = () => {
     approvedBy: settings.signatory1.name || 'CraftoLearn by Origlena',
     verificationId: `${settings.certificatePrefix || 'CL-CERT'}-2026-PREVIEW`,
     verificationUrl: `https://www.craftolearn.in/verify-certificate/${settings.certificatePrefix || 'CL-CERT'}-2026-PREVIEW`,
-    issuerName: settings.issuerName || 'CraftoLearn by Origlena',
+    issuerName: settings.issuerName || 'CraftoLearn (by Origlena)',
     issuerTagline: settings.issuerTagline || 'Hands-On STEM & DIY Electronics Lab',
     signatoriesSnapshot: [
       settings.signatory1.enabled ? settings.signatory1 : null,
@@ -461,7 +461,7 @@ export const AdminCertificateSettingsView: React.FC = () => {
             </span>
           </div>
 
-          <div className="p-3 bg-stone-900 rounded-xl overflow-hidden">
+          <div className="p-3 bg-[#F4F2FA] border border-[#DDD6EE] rounded-xl overflow-hidden">
             <ScaledCertificatePreview>
               <CertificateTemplate
                 elementId="certificate-preview-canvas"

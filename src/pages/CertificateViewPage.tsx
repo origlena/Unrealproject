@@ -166,10 +166,12 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
             <button
               type="button"
               onClick={() => navigate('/account')}
-              className="p-2 border border-[#E1EAE1] hover:border-[#C8C8C0] hover:bg-[#F7FAF6] rounded-lg text-[#111C15] transition-colors cursor-pointer shrink-0"
+              aria-label="Back"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 border border-[#E1EAE1] hover:border-[#C8C8C0] hover:bg-[#F7FAF6] rounded-lg text-xs font-semibold text-[#111C15] transition-colors cursor-pointer shrink-0"
               title="Back to Account"
             >
               <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Back</span>
             </button>
             <div className="min-w-0">
               <span className="text-[10px] font-bold uppercase tracking-widest text-[#111C15] flex items-center gap-1.5">

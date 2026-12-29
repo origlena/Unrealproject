@@ -1,10 +1,19 @@
-import React, { useState, useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Certificate, CertificateSettings, CertificateSignatory } from '../../types';
-import { BRAND } from '../../config/brand';
+import {
+  buildCenterWatermarkRings,
+  buildGuillocheFramePaths,
+  buildScallopedCirclePath,
+  buildStarburstRings,
+  CERT_CANVAS_HEIGHT,
+  CERT_CANVAS_WIDTH,
+  CERT_PALETTE,
+  resolveCertificateDisplayFields,
+} from '../../utils/certificateGuilloche';
 
-export const CERTIFICATE_WIDTH = 1123;
-export const CERTIFICATE_HEIGHT = 794;
+export const CERTIFICATE_WIDTH = CERT_CANVAS_WIDTH;
+export const CERTIFICATE_HEIGHT = CERT_CANVAS_HEIGHT;
 
 interface CertificateTemplateProps {
   certificate: Certificate;
@@ -24,8 +33,7 @@ interface ScaledCertificatePreviewProps {
 
 /**
  * Responsive ResizeObserver frame that keeps the fixed 1123×794 A4 Landscape
- * certificate fully visible and crisp on any screen size with zero wrapping.
- * Print CSS resets the transform to render full-bleed A4 landscape.
+ * certificate fully visible and crisp on any screen size with zero clipping.
  */
 export const ScaledCertificatePreview: React.FC<ScaledCertificatePreviewProps> = ({
   children,
@@ -40,8 +48,7 @@ export const ScaledCertificatePreview: React.FC<ScaledCertificatePreviewProps> =
 
     const updateScale = (width: number) => {
       if (width <= 0) return;
-      const next = Math.min(1, width / CERTIFICATE_WIDTH);
-      setScale(next);
+      setScale(Math.min(1, width / CERTIFICATE_WIDTH));
     };
 
     updateScale(el.getBoundingClientRect().width);
@@ -63,6 +70,8 @@ export const ScaledCertificatePreview: React.FC<ScaledCertificatePreviewProps> =
   const scaledWidth = Math.round(CERTIFICATE_WIDTH * scale);
   const scaledHeight = Math.round(CERTIFICATE_HEIGHT * scale);
 
+  const scaleBucket = scale < 0.55 ? 'sm' : scale < 0.85 ? 'md' : 'lg';
+
   return (
     <div
       ref={hostRef}
@@ -81,17 +90,20 @@ export const ScaledCertificatePreview: React.FC<ScaledCertificatePreviewProps> =
           width: `${scaledWidth}px`,
           height: `${scaledHeight}px`,
           position: 'relative',
+          overflow: 'hidden',
+          isolation: 'isolate',
+          boxShadow: '0 22px 54px rgba(43, 20, 84, 0.14), 0 4px 12px rgba(43, 20, 84, 0.06)',
           flexShrink: 0,
         }}
       >
         <div
+          key={scaleBucket}
           className="certificate-scale-inner"
           style={{
             width: `${CERTIFICATE_WIDTH}px`,
             height: `${CERTIFICATE_HEIGHT}px`,
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
-            willChange: 'transform',
           }}
         >
           {children}
@@ -101,239 +113,307 @@ export const ScaledCertificatePreview: React.FC<ScaledCertificatePreviewProps> =
   );
 };
 
-function buildScallopedRosettePath(
-  cx: number,
-  cy: number,
-  outerR: number,
-  innerR: number,
-  points: number
-): string {
-  const step = Math.PI / points;
-  const coords: string[] = [];
-  for (let i = 0; i < points * 2; i++) {
-    const r = i % 2 === 0 ? outerR : innerR;
-    const angle = i * step - Math.PI / 2;
-    const x = cx + Math.cos(angle) * r;
-    const y = cy + Math.sin(angle) * r;
-    coords.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`);
+async function fetchUrlAsDataUrl(url: string): Promise<string | null> {
+  if (!url || url.startsWith('data:')) return url || null;
+  try {
+    const response = await fetch(url, { mode: 'cors' });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
   }
-  coords.push('Z');
-  return coords.join(' ');
 }
 
-function getRecipientFontSize(name: string): number {
-  const len = name.trim().length;
-  if (len <= 24) return 46;
-  if (len <= 32) return 39;
-  if (len <= 42) return 32;
-  return 26;
-}
-
-function deriveTrackSubtitle(category?: string): string {
-  const cleaned = (category || '').trim();
-  if (!cleaned) {
-    return 'In Practical Hardware Engineering, Embedded Systems & Applied Innovation';
-  }
-  return `In ${cleaned} Engineering, Hardware Prototyping & Systems Mastery`;
-}
-
-function deriveDescription(certificate: Certificate): string {
-  const raw = (certificate.projectDescription || '').trim();
-  if (raw.length > 0) {
-    return raw.length > 165 ? `${raw.slice(0, 162).trim()}...` : raw;
-  }
-  return 'Successfully engineered, assembled, wired, programmed, and verified a working hardware build meeting all practical STEM lab evaluation benchmarks.';
-}
-
-function deriveSkills(certificate: Certificate): string[] {
-  const explicit = (certificate.projectSkills || []).map((s) => s.trim()).filter(Boolean);
-  if (explicit.length >= 2) {
-    return explicit.slice(0, 6);
-  }
-
-  const fromComponents = (certificate.projectKitComponents || [])
-    .map((c) => c.trim())
-    .filter(Boolean)
-    .map((c) => `${c} Integration`);
-
-  const defaults = [
-    'Circuit Design & Schematic Wiring',
-    'Microcontroller Firmware & Logic',
-    'Sensor Integration & Calibration',
-    'Hardware Debugging & Diagnostics',
-    'Power Distribution & Safety Checks',
-    'System Testing & Project Documentation',
-  ];
-
-  const merged = [...explicit, ...fromComponents, ...defaults];
-  const unique: string[] = [];
-  for (const item of merged) {
-    if (!unique.some((u) => u.toLowerCase() === item.toLowerCase())) {
-      unique.push(item);
-    }
-    if (unique.length >= 6) break;
-  }
-  return unique;
-}
-
-const CornerMedallion: React.FC<{
-  position: 'tl' | 'tr' | 'bl' | 'br';
-  goldGradId: string;
-}> = ({ position, goldGradId }) => {
-  const transforms: Record<'tl' | 'tr' | 'bl' | 'br', string> = {
-    tl: '',
-    tr: 'scale(-1, 1)',
-    bl: 'scale(1, -1)',
-    br: 'scale(-1, -1)',
-  };
-  const posStyle: React.CSSProperties = {
-    position: 'absolute',
-    width: '96px',
-    height: '96px',
-    pointerEvents: 'none',
-    ...(position === 'tl' ? { top: '14px', left: '14px' } : {}),
-    ...(position === 'tr' ? { top: '14px', right: '14px' } : {}),
-    ...(position === 'bl' ? { bottom: '14px', left: '14px' } : {}),
-    ...(position === 'br' ? { bottom: '14px', right: '14px' } : {}),
-  };
-
+const CornerStarburstSvg: React.FC<{
+  cx: number;
+  cy: number;
+  goldId: string;
+}> = ({ cx, cy, goldId }) => {
+  const rings = useMemo(() => buildStarburstRings(cx, cy), [cx, cy]);
   return (
-    <svg
-      width="96"
-      height="96"
-      viewBox="0 0 96 96"
-      fill="none"
-      style={posStyle}
-      aria-hidden="true"
-    >
-      <g transform={position === 'tl' ? undefined : `translate(${position === 'tr' || position === 'br' ? 96 : 0}, ${position === 'bl' || position === 'br' ? 96 : 0}) ${transforms[position]}`}>
-        {/* Outer corner bracket */}
-        <path d="M4 86V12C4 7.58 7.58 4 12 4H86" stroke="#0D5C23" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M12 72V18C12 14.69 14.69 12 18 12H72" stroke={`url(#${goldGradId})`} strokeWidth="1.6" strokeLinecap="round" />
-        {/* PCB trace lines */}
-        <path d="M22 60V34L34 22H60" stroke="#4E9E18" strokeWidth="1.2" opacity="0.85" />
-        <path d="M30 50V38L38 30H50" stroke="#0D5C23" strokeWidth="1.2" opacity="0.8" />
-        {/* Solder pads */}
-        <circle cx="22" cy="60" r="3" fill="#FFFDF7" stroke="#4E9E18" strokeWidth="1.5" />
-        <circle cx="60" cy="22" r="3" fill="#FFFDF7" stroke="#4E9E18" strokeWidth="1.5" />
-        <circle cx="30" cy="50" r="2.5" fill="#0D5C23" />
-        <circle cx="50" cy="30" r="2.5" fill="#0D5C23" />
-        {/* Corner diamond medallion */}
-        <circle cx="20" cy="20" r="10.5" fill="#062811" stroke={`url(#${goldGradId})`} strokeWidth="2" />
-        <path d="M20 13L25 20L20 27L15 20Z" fill="#4E9E18" />
-        <circle cx="20" cy="20" r="2.4" fill="#FEF3C7" />
-        {/* Micro ticks */}
-        <line x1="76" y1="8" x2="76" y2="14" stroke="#D97706" strokeWidth="1.2" />
-        <line x1="8" y1="76" x2="14" y2="76" stroke="#D97706" strokeWidth="1.2" />
-      </g>
-    </svg>
+    <g>
+      <polygon points={rings.outerGold} fill="none" stroke={`url(#${goldId})`} strokeWidth="1.5" />
+      <polygon points={rings.outerPurple} fill="#FFFFFF" stroke={CERT_PALETTE.lavender} strokeWidth="1.3" />
+      <polygon points={rings.midLavender} fill="#EFEBF9" stroke={CERT_PALETTE.royalPurple} strokeWidth="1.1" />
+      <polygon points={rings.innerGold} fill="#FFFDF7" stroke={`url(#${goldId})`} strokeWidth="1.3" />
+      <polygon points={rings.corePurple} fill={CERT_PALETTE.periwinkle} stroke={CERT_PALETTE.royalPurple} strokeWidth="1" />
+      <circle cx={cx} cy={cy} r="2.8" fill={CERT_PALETTE.gold} />
+    </g>
   );
 };
 
-const SideCircuitWatermark: React.FC<{ side: 'left' | 'right' }> = ({ side }) => (
-  <svg
-    width="170"
-    height="540"
-    viewBox="0 0 170 540"
-    fill="none"
-    aria-hidden="true"
-    style={{
-      position: 'absolute',
-      top: '125px',
-      [side]: '34px',
-      opacity: 0.06,
-      pointerEvents: 'none',
-      transform: side === 'right' ? 'scaleX(-1)' : undefined,
-    }}
-  >
-    <g stroke="#1D4ED8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M0 36H48L72 60V124L44 152H14" />
-      <path d="M0 78H34L54 98V176L88 210V290" />
-      <path d="M18 220H56L76 240V320L46 350H0" />
-      <path d="M0 390H52L84 422V486L56 514H12" />
-      <path d="M24 446H46L66 466V528" />
+const FestiveCornerConfettiSvg: React.FC = () => (
+  <g>
+    {/* Top-Left Festive Confetti (kept strictly left of center crest) */}
+    <path
+      d="M174 52 C194 44, 210 64, 190 76 C174 86, 194 108, 214 96 C228 87, 218 68, 206 78 C196 86, 212 120, 224 134"
+      fill="none"
+      stroke={CERT_PALETTE.royalPurple}
+      strokeWidth="5.2"
+      strokeLinecap="round"
+    />
+    <path
+      d="M174 52 C194 44, 210 64, 190 76 C174 86, 194 108, 214 96 C228 87, 218 68, 206 78 C196 86, 212 120, 224 134"
+      fill="none"
+      stroke={CERT_PALETTE.goldHighlight}
+      strokeWidth="2.8"
+      strokeLinecap="round"
+    />
+    <path
+      d="M58 214 C72 196, 98 206, 86 226 C78 238, 60 228, 72 216"
+      fill="none"
+      stroke={CERT_PALETTE.royalPurple}
+      strokeWidth="4.6"
+      strokeLinecap="round"
+    />
+    <path
+      d="M58 214 C72 196, 98 206, 86 226 C78 238, 60 228, 72 216"
+      fill="none"
+      stroke={CERT_PALETTE.goldHighlight}
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+    <path
+      d="M126 196 L154 210 L132 230 L162 246 L140 264"
+      fill="none"
+      stroke={CERT_PALETTE.royalPurple}
+      strokeWidth="5.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M126 196 L154 210 L132 230 L162 246 L140 264"
+      fill="none"
+      stroke="#C9BFE6"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* TL Small Triangles, Rectangles, Dots & Sparkles */}
+    <polygon points="186,160 202,168 188,182" fill={CERT_PALETTE.goldHighlight} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.3" />
+    <rect x="228" y="144" width="18" height="6" rx="2" transform="rotate(-18 237 147)" fill={CERT_PALETTE.gold} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.1" />
+    <rect x="190" y="196" width="18" height="6" rx="2" transform="rotate(-38 199 199)" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.1" />
+    <rect x="70" y="170" width="16" height="5.5" rx="2" transform="rotate(52 78 173)" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.1" />
+    <circle cx="176" cy="96" r="3.4" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1" />
+    <circle cx="158" cy="184" r="3" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1" />
+    <circle cx="94" cy="242" r="3.2" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1" />
+    <circle cx="88" cy="270" r="2.8" fill="#E5DAFA" stroke={CERT_PALETTE.royalPurple} strokeWidth="0.9" />
+    {/* 4-point sparkles TL */}
+    <path d="M254 58 L256.5 64 L262.5 66.5 L256.5 69 L254 75 L251.5 69 L245.5 66.5 L251.5 64 Z" fill={CERT_PALETTE.gold} />
+    <path d="M262 112 L264 116 L268 118 L264 120 L262 124 L260 120 L256 118 L260 116 Z" fill={CERT_PALETTE.gold} />
+    <path d="M242 182 L244.2 187 L249.2 189.2 L244.2 191.4 L242 196.4 L239.8 191.4 L234.8 189.2 L239.8 187 Z" fill={CERT_PALETTE.gold} />
+    <path d="M196 254 L198 259 L203 261 L198 263 L196 268 L194 263 L189 261 L194 259 Z" fill={CERT_PALETTE.gold} />
+    {/* Starburst micro rays TL */}
+    <g stroke={CERT_PALETTE.gold} strokeWidth="1.1" strokeLinecap="round" opacity="0.85">
+      <line x1="176" y1="128" x2="176" y2="146" />
+      <line x1="167" y1="137" x2="185" y2="137" />
+      <line x1="170" y1="131" x2="182" y2="143" />
+      <line x1="182" y1="131" x2="170" y2="143" />
     </g>
-    <g stroke="#0F172A" strokeWidth="1.5" strokeLinecap="round">
-      <path d="M88 290H126L146 310V370" />
-      <path d="M72 60H116L134 78V130" />
-      <path d="M60 198H102L118 182" />
-      <path d="M52 368H104L122 386" />
-      {/* IC Chip outline */}
-      <rect x="26" y="250" width="44" height="44" rx="5" fill="#1D4ED8" fillOpacity="0.18" />
-      <line x1="16" y1="262" x2="26" y2="262" />
-      <line x1="16" y1="272" x2="26" y2="272" />
-      <line x1="16" y1="282" x2="26" y2="282" />
-      <line x1="70" y1="262" x2="80" y2="262" />
-      <line x1="70" y1="272" x2="80" y2="272" />
-      <line x1="70" y1="282" x2="80" y2="282" />
-      <line x1="38" y1="240" x2="38" y2="250" />
-      <line x1="48" y1="240" x2="48" y2="250" />
-      <line x1="58" y1="240" x2="58" y2="250" />
-      <line x1="38" y1="294" x2="38" y2="304" />
-      <line x1="48" y1="294" x2="48" y2="304" />
-      <line x1="58" y1="294" x2="58" y2="304" />
+
+    {/* Top-Right Festive Confetti (kept strictly right of center crest) */}
+    <path
+      d="M884 218 C896 198, 922 204, 916 226 C910 242, 932 238, 944 220 C954 206, 976 210, 970 232"
+      fill="none"
+      stroke={CERT_PALETTE.royalPurple}
+      strokeWidth="5.2"
+      strokeLinecap="round"
+    />
+    <path
+      d="M884 218 C896 198, 922 204, 916 226 C910 242, 932 238, 944 220 C954 206, 976 210, 970 232"
+      fill="none"
+      stroke={CERT_PALETTE.goldHighlight}
+      strokeWidth="2.8"
+      strokeLinecap="round"
+    />
+    <path
+      d="M910 72 L932 54 L942 82 L966 64 L978 88"
+      fill="none"
+      stroke={CERT_PALETTE.royalPurple}
+      strokeWidth="5.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M910 72 L932 54 L942 82 L966 64 L978 88"
+      fill="none"
+      stroke="#C9BFE6"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M1044 212 L1068 228 L1046 244 L1072 260"
+      fill="none"
+      stroke={CERT_PALETTE.royalPurple}
+      strokeWidth="5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M1044 212 L1068 228 L1046 244 L1072 260"
+      fill="none"
+      stroke="#C9BFE6"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* TR Small Triangles, Rectangles, Dots & Sparkles */}
+    <polygon points="894,132 908,154 888,160" fill={CERT_PALETTE.goldHighlight} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.3" />
+    <rect x="876" y="102" width="18" height="6" rx="2" transform="rotate(64 885 105)" fill={CERT_PALETTE.gold} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.1" />
+    <rect x="974" y="168" width="18" height="6" rx="2" transform="rotate(-42 983 171)" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.1" />
+    <circle cx="898" cy="64" r="3.4" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1" />
+    <circle cx="868" cy="186" r="3" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1" />
+    <circle cx="944" cy="176" r="3.2" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1" />
+    <circle cx="972" cy="272" r="2.8" fill="#E5DAFA" stroke={CERT_PALETTE.royalPurple} strokeWidth="0.9" />
+    {/* 4-point sparkles TR */}
+    <path d="M874 68 L876.5 74 L882.5 76.5 L876.5 79 L874 85 L871.5 79 L865.5 76.5 L871.5 74 Z" fill={CERT_PALETTE.gold} />
+    <path d="M862 110 L864 114 L868 116 L864 118 L862 122 L860 118 L856 116 L860 114 Z" fill={CERT_PALETTE.gold} />
+    <path d="M1014 196 L1016.5 202 L1022.5 204.5 L1016.5 207 L1014 213 L1011.5 207 L1005.5 204.5 L1011.5 202 Z" fill={CERT_PALETTE.gold} />
+    <g stroke={CERT_PALETTE.gold} strokeWidth="1.1" strokeLinecap="round" opacity="0.85">
+      <line x1="944" y1="126" x2="944" y2="144" />
+      <line x1="935" y1="135" x2="953" y2="135" />
+      <line x1="938" y1="129" x2="950" y2="141" />
+      <line x1="950" y1="129" x2="938" y2="141" />
     </g>
-    <g fill="#4E9E18">
-      <circle cx="14" cy="152" r="5" />
-      <circle cx="88" cy="290" r="6" />
-      <circle cx="146" cy="370" r="5" />
-      <circle cx="134" cy="130" r="5" />
-      <circle cx="118" cy="182" r="4.5" />
-      <circle cx="122" cy="386" r="4.5" />
-      <circle cx="12" cy="514" r="5" />
-      <circle cx="66" cy="528" r="5" />
-    </g>
-    <g fill="#0D5C23">
-      <circle cx="48" cy="36" r="4" />
-      <circle cx="34" cy="78" r="4" />
-      <circle cx="56" cy="220" r="4.5" />
-      <circle cx="52" cy="390" r="4.5" />
-      <circle cx="126" cy="290" r="4" />
-    </g>
-  </svg>
+
+    {/* Delicate Bottom-Left & Bottom-Right Starburst Accents */}
+    <path d="M142 608 L145.5 616.5 L154 620 L145.5 623.5 L142 632 L138.5 623.5 L130 620 L138.5 616.5 Z" fill="none" stroke={CERT_PALETTE.gold} strokeWidth="1.3" />
+    <circle cx="114" cy="606" r="2.8" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="0.9" />
+    <circle cx="76" cy="596" r="2.4" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="0.9" />
+
+    <path d="M982 608 L985.5 616.5 L994 620 L985.5 623.5 L982 632 L978.5 623.5 L970 620 L978.5 616.5 Z" fill="none" stroke={CERT_PALETTE.gold} strokeWidth="1.3" />
+    <circle cx="1014" cy="604" r="2.8" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="0.9" />
+    <circle cx="1046" cy="594" r="2.4" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="0.9" />
+  </g>
 );
 
-const HandwrittenSignatureSvg: React.FC<{ variant: 'mentor' | 'director' }> = ({ variant }) =>
-  variant === 'mentor' ? (
-    <svg width="150" height="36" viewBox="0 0 150 36" fill="none" aria-hidden="true">
-      <path
-        d="M8 27C14 14 23 5 27 8C30 11 20 26 24 26C28 26 36 16 40 16C43 16 40 24 44 24C49 24 56 12 60 12C64 12 58 26 63 25C68 24 76 15 80 18C83 20 79 25 84 24C91 22 100 10 106 14C110 17 104 25 110 24C118 22 128 19 142 18"
-        stroke="#0F172A"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+const SignatoryBlock: React.FC<{
+  signatory: CertificateSignatory;
+  dataUrl?: string;
+  compact: boolean;
+}> = ({ signatory, dataUrl, compact }) => {
+  const sigSrc = dataUrl || signatory.signatureUrl;
+  const roleLabel = (signatory.title || signatory.designation || 'Authorized Signatory').trim();
+  const orgLabel = (signatory.organization || 'CraftoLearn').trim();
+
+  return (
+    <div
+      style={{
+        width: compact ? '136px' : '168px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        textAlign: 'center',
+        flexShrink: 0,
+      }}
+    >
+      <div
+        style={{
+          height: '40px',
+          width: '100%',
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'center',
+          marginBottom: '4px',
+        }}
+      >
+        {sigSrc ? (
+          <img
+            src={sigSrc}
+            alt={signatory.name}
+            crossOrigin={sigSrc.startsWith('http') ? 'anonymous' : undefined}
+            style={{
+              maxHeight: '36px',
+              maxWidth: compact ? '130px' : '156px',
+              width: 'auto',
+              objectFit: 'contain',
+              display: 'block',
+            }}
+          />
+        ) : (
+          <span
+            style={{
+              fontFamily: "'Great Vibes', 'Playfair Display', Georgia, cursive",
+              fontSize: compact ? '25px' : '27px',
+              fontWeight: 400,
+              color: CERT_PALETTE.royalPurple,
+              lineHeight: 1,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {signatory.name}
+          </span>
+        )}
+      </div>
+
+      <div
+        style={{
+          width: '100%',
+          height: '1.5px',
+          backgroundColor: CERT_PALETTE.royalPurple,
+          opacity: 0.78,
+        }}
       />
-      <path
-        d="M16 30C46 27 88 26 132 25"
-        stroke="#1D4ED8"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        opacity="0.7"
-      />
-    </svg>
-  ) : (
-    <svg width="150" height="36" viewBox="0 0 150 36" fill="none" aria-hidden="true">
-      <path
-        d="M10 25C16 11 24 6 26 10C28 16 16 30 22 28C30 25 36 11 41 11C45 11 39 24 46 24C52 24 58 14 63 14C67 14 64 23 70 23C76 23 82 9 87 10C91 11 86 24 93 23C99 22 106 16 112 18C117 19 124 21 140 15"
-        stroke="#0F172A"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M32 30C62 28 96 26 138 23"
-        stroke="#0D5C23"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        opacity="0.75"
-      />
-    </svg>
+
+      <div
+        style={{
+          marginTop: '4px',
+          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+          fontSize: '12.5px',
+          fontWeight: 700,
+          color: CERT_PALETTE.royalPurple,
+          lineHeight: 1.15,
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          maxWidth: '100%',
+        }}
+      >
+        {signatory.name}
+      </div>
+
+      <div
+        style={{
+          marginTop: '2px',
+          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+          fontSize: '8.5px',
+          fontWeight: 700,
+          color: CERT_PALETTE.mutedInk,
+          letterSpacing: '0.05em',
+          textTransform: 'uppercase',
+          lineHeight: 1.15,
+        }}
+      >
+        {roleLabel}
+      </div>
+
+      <div
+        style={{
+          marginTop: '1px',
+          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+          fontSize: '9px',
+          fontWeight: 500,
+          color: CERT_PALETTE.mutedInk,
+          lineHeight: 1.15,
+        }}
+      >
+        {orgLabel}
+      </div>
+    </div>
   );
+};
 
 /**
- * Vibrant, colorful, prestigious A4 Landscape (1123×794) Course Completion Certificate.
- * Built 100% with inline SVG artwork and explicit Hex/RGBA styles so html2canvas PDF export
- * and @media print match the screen output 1:1 with zero Tailwind v4 oklch() issues.
+ * CraftoLearn Official Purple, Lavender & Metallic Gold Guilloché Achievement Certificate
+ * Fixed 1123×794 A4 Landscape canvas using strictly explicit Hex/RGBA colors and
+ * pure inline SVG geometry for exact 1:1 browser preview, print, PNG, and A4 PDF output.
  */
 export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
   certificate,
@@ -346,49 +426,78 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
 }) => {
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [logoDataUrl, setLogoDataUrl] = useState<string>('');
+  const [sigDataUrls, setSigDataUrls] = useState<Record<string, string>>({});
 
-  const borderGradId = `cl-border-${reactId}`;
   const goldGradId = `cl-gold-${reactId}`;
-  const sealRadialId = `cl-seal-rad-${reactId}`;
-  const sealInnerId = `cl-seal-in-${reactId}`;
-  const topArcId = `cl-arc-top-${reactId}`;
-  const botArcId = `cl-arc-bot-${reactId}`;
-  const flourishLeftId = `cl-fl-l-${reactId}`;
-  const flourishRightId = `cl-fl-r-${reactId}`;
+  const sealGoldId = `cl-seal-gold-${reactId}`;
+  const sealPurpleId = `cl-seal-purple-${reactId}`;
+  const crestTopArcId = `cl-crest-top-${reactId}`;
+  const crestBotArcId = `cl-crest-bot-${reactId}`;
+  const sealTopArcId = `cl-seal-top-${reactId}`;
+  const sealBotArcId = `cl-seal-bot-${reactId}`;
 
-  const rosettePath = buildScallopedRosettePath(68, 60, 52, 46, 28);
+  const resolved = useMemo(
+    () =>
+      resolveCertificateDisplayFields(certificate, {
+        verificationUrl,
+        overrideSignatories,
+        signatories,
+        settings,
+      }),
+    [certificate, verificationUrl, overrideSignatories, signatories, settings]
+  );
 
-  const formattedDate = certificate.issuedAt
-    ? new Date(certificate.issuedAt).toLocaleDateString('en-US', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : new Date().toLocaleDateString('en-US', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
+  const guilloche = useMemo(() => buildGuillocheFramePaths(), []);
+  const watermarkRings = useMemo(() => buildCenterWatermarkRings(), []);
+  const officialSealPath = useMemo(() => buildScallopedCirclePath(55, 50, 46, 41.5, 24), []);
+  const verifiedRibbonPath = useMemo(() => buildScallopedCirclePath(26, 22, 18.5, 16, 14), []);
 
-  const baseOrigin =
-    BRAND.siteUrl ||
-    (typeof window !== 'undefined' ? window.location.origin : 'https://www.craftolearn.in');
-  const displayHost = baseOrigin.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-  const fullVerificationUrl =
-    verificationUrl ||
-    certificate.verificationUrl ||
-    `${baseOrigin}/verify-certificate/${certificate.certificateId}`;
-
+  // Preload same-origin logo-mark.png to inline DataURL for guaranteed CORS-free html2canvas capture
   useEffect(() => {
     let active = true;
-    if (!fullVerificationUrl) return;
-    QRCode.toDataURL(fullVerificationUrl, {
+    fetchUrlAsDataUrl('/brand/logo-mark.png').then((dataUrl) => {
+      if (active && dataUrl) setLogoDataUrl(dataUrl);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Preload remote signatory PNGs to DataURLs gracefully
+  useEffect(() => {
+    let active = true;
+    const urls = resolved.signatories.map((s) => s.signatureUrl).filter(Boolean);
+    if (urls.length === 0) return;
+    Promise.all(
+      urls.map(async (u) => {
+        const d = await fetchUrlAsDataUrl(u);
+        return [u, d] as const;
+      })
+    ).then((pairs) => {
+      if (!active) return;
+      const map: Record<string, string> = {};
+      for (const [u, d] of pairs) {
+        if (d) map[u] = d;
+      }
+      setSigDataUrls((prev) => ({ ...prev, ...map }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [resolved.signatories]);
+
+  // Generate crisp dark-purple QR code encoding https://www.craftolearn.in/verify-certificate/{id}
+  useEffect(() => {
+    let active = true;
+    if (!resolved.verificationUrl) return;
+    QRCode.toDataURL(resolved.verificationUrl, {
       margin: 1,
       width: 240,
       errorCorrectionLevel: 'M',
       color: {
-        dark: '#0F172A',
-        light: '#FFFFFF',
+        dark: CERT_PALETTE.qrDark,
+        light: CERT_PALETTE.paper,
       },
     })
       .then((url) => {
@@ -398,92 +507,33 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
     return () => {
       active = false;
     };
-  }, [fullVerificationUrl]);
-
-  const defaultSignatories: CertificateSignatory[] = [
-    {
-      id: 'signatory_1',
-      name: 'P. Sengupta',
-      designation: 'Lead Hardware Mentor',
-      organization: `${BRAND.name} STEM Labs`,
-      signatureUrl: '',
-      enabled: true,
-    },
-    {
-      id: 'signatory_2',
-      name: 'Dr. A. Sharma',
-      designation: 'Academic Director',
-      organization: 'Technical Evaluation Board',
-      signatureUrl: '',
-      enabled: true,
-    },
-  ];
-
-  const settingsSignatories = settings
-    ? [settings.signatory1, settings.signatory2].filter(Boolean)
-    : undefined;
-
-  const rawSignatories: CertificateSignatory[] =
-    overrideSignatories && overrideSignatories.length > 0
-      ? overrideSignatories
-      : signatories && signatories.length > 0
-      ? signatories
-      : settingsSignatories && settingsSignatories.length > 0
-      ? settingsSignatories
-      : certificate.signatoriesSnapshot && certificate.signatoriesSnapshot.length > 0
-      ? certificate.signatoriesSnapshot
-      : defaultSignatories;
-
-  const activeSignatories = rawSignatories.filter((s) => s && s.enabled && s.name.trim().length > 0);
-  const sigLeft = activeSignatories[0] || defaultSignatories[0];
-  const sigRight = activeSignatories[1] || defaultSignatories[1];
-
-  const studentName = (certificate.studentNameSnapshot || 'Student Maker').trim();
-  const recipientFontSize = getRecipientFontSize(studentName);
-  const projectName = (certificate.projectNameSnapshot || 'STEM Hardware Engineering Project').trim();
-  const trackSubtitle = deriveTrackSubtitle(certificate.projectCategory);
-  const projectSummary = deriveDescription(certificate);
-  const skills = deriveSkills(certificate);
-  const isRevoked = certificate.status === 'revoked';
-
-  const difficultyLabel = (certificate.projectDifficulty || 'Intermediate').trim();
-  const durationLabel = (certificate.hoursEstimate || 'Hands-on Lab Verified').trim();
-  const categoryLabel = (certificate.projectCategory || 'STEM & Embedded').trim();
-  const issuerDisplay = (
-    certificate.issuerName ||
-    settings?.issuerName ||
-    `${BRAND.name} by Origlena`
-  ).trim();
-  const issuerTaglineDisplay = (
-    certificate.issuerTagline ||
-    settings?.issuerTagline ||
-    'OFFICIAL COURSE COMPLETION CREDENTIAL'
-  ).trim();
+  }, [resolved.verificationUrl]);
 
   const resolvedId = elementId || 'certificate-canvas';
+  const hasTwoSignatories = resolved.signatories.length >= 2;
+  const sig1 = resolved.signatories[0];
+  const sig2 = hasTwoSignatories ? resolved.signatories[1] : undefined;
+  const projectFontSize = resolved.projectTitle.length > 56 ? 20 : 24;
 
   return (
     <div
       id={resolvedId}
-      data-certificate-id={certificate.certificateId}
+      data-certificate-id={resolved.certificateId}
       className={`certificate-container ${className}`}
       style={{
         position: 'relative',
         width: `${CERTIFICATE_WIDTH}px`,
         height: `${CERTIFICATE_HEIGHT}px`,
         overflow: 'hidden',
-        backgroundColor: '#FFFDF7',
-        backgroundImage:
-          'radial-gradient(ellipse 85% 65% at 50% 42%, #FFFFFF 0%, #FFFDF7 52%, #FDF5E6 100%)',
-        color: '#0F172A',
-        fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
+        backgroundColor: CERT_PALETTE.paper,
+        color: CERT_PALETTE.royalPurple,
+        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
         boxSizing: 'border-box',
-        boxShadow: '0 24px 60px rgba(15, 23, 42, 0.16), 0 4px 14px rgba(15, 23, 42, 0.08)',
         WebkitPrintColorAdjust: 'exact',
         printColorAdjust: 'exact',
       }}
     >
-      {/* Shared SVG Security Frame, Multi-color Gradient Border & Definitions */}
+      {/* FULL-BLEED INLINE SVG LAYER: Guilloché Frame, Medallion Watermark, Starbursts & Confetti */}
       <svg
         width={CERTIFICATE_WIDTH}
         height={CERTIFICATE_HEIGHT}
@@ -496,701 +546,711 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           width: `${CERTIFICATE_WIDTH}px`,
           height: `${CERTIFICATE_HEIGHT}px`,
           pointerEvents: 'none',
+          zIndex: 1,
         }}
       >
         <defs>
-          <linearGradient id={borderGradId} x1="0" y1="0" x2={CERTIFICATE_WIDTH} y2={CERTIFICATE_HEIGHT} gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#062811" />
-            <stop offset="35%" stopColor="#0D5C23" />
-            <stop offset="70%" stopColor="#4E9E18" />
-            <stop offset="100%" stopColor="#D97706" />
-          </linearGradient>
           <linearGradient id={goldGradId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#B45309" />
-            <stop offset="38%" stopColor="#FBBF24" />
-            <stop offset="65%" stopColor="#FDE68A" />
-            <stop offset="100%" stopColor="#D97706" />
+            <stop offset="0%" stopColor={CERT_PALETTE.goldDeep} />
+            <stop offset="35%" stopColor={CERT_PALETTE.goldHighlight} />
+            <stop offset="68%" stopColor={CERT_PALETTE.gold} />
+            <stop offset="100%" stopColor={CERT_PALETTE.goldDeep} />
           </linearGradient>
         </defs>
 
-        {/* Subtle outer forest pin border */}
-        <rect x="4" y="4" width="1115" height="786" rx="8" stroke="#062811" strokeWidth="1.5" opacity="0.88" />
-        {/* Main PCB Forest gradient security frame */}
-        <rect x="11" y="11" width="1101" height="772" rx="6" stroke={`url(#${borderGradId})`} strokeWidth="5.5" />
-        {/* Inner metallic gold double-hairline frame */}
-        <rect x="22" y="22" width="1079" height="750" rx="4" stroke={`url(#${goldGradId})`} strokeWidth="1.5" />
-        <rect x="28" y="28" width="1067" height="738" rx="3" stroke="rgba(8, 46, 23, 0.22)" strokeWidth="0.9" strokeDasharray="5 3" />
+        {/* Crisp Paper Surface */}
+        <rect x="0" y="0" width={CERTIFICATE_WIDTH} height={CERTIFICATE_HEIGHT} fill={CERT_PALETTE.paper} />
 
-        {/* Subtle guilloche wave accent along top & bottom inner rails */}
-        <path
-          d="M130 22 Q160 15 190 22 T250 22 T310 22 T370 22 T430 22 T490 22 T550 22 T610 22 T670 22 T730 22 T790 22 T850 22 T910 22 T970 22"
-          stroke="#0D5C23"
-          strokeWidth="0.7"
-          opacity="0.22"
-          fill="none"
-        />
-        <path
-          d="M130 772 Q160 779 190 772 T250 772 T310 772 T370 772 T430 772 T490 772 T550 772 T610 772 T670 772 T730 772 T790 772 T850 772 T910 772 T970 772"
-          stroke="#4E9E18"
-          strokeWidth="0.7"
-          opacity="0.24"
-          fill="none"
-        />
+        {/* Ultra-Faint Center Concentric Guilloché Medallion Watermark */}
+        <g opacity="0.055" fill="none">
+          {watermarkRings.map((d, idx) => (
+            <path
+              key={`wm-${idx}`}
+              d={d}
+              stroke={idx % 2 === 0 ? CERT_PALETTE.lavender : CERT_PALETTE.gold}
+              strokeWidth="1.2"
+            />
+          ))}
+        </g>
 
-        {/* Delicate top & bottom center diamonds on inner rail */}
-        <path d="M561.5 16L567 22L561.5 28L556 22Z" fill="#0D5C23" />
-        <path d="M561.5 766L567 772L561.5 778L556 772Z" fill="#4E9E18" />
+        {/* Outer Woven Guilloché Security Border */}
+        <g fill="none">
+          {/* Outer frame containment lines */}
+          <rect x="13" y="13" width="1097" height="754" stroke={CERT_PALETTE.gold} strokeWidth="1.2" opacity="0.9" />
+          <rect x="15" y="15" width="1093" height="750" stroke={CERT_PALETTE.lavender} strokeWidth="0.9" opacity="0.7" />
+
+          {/* Interlocking braided guilloché wave curves */}
+          {guilloche.purpleWaves.map((d, idx) => (
+            <path key={`gp-${idx}`} d={d} stroke={CERT_PALETTE.lavender} strokeWidth="0.9" opacity="0.72" />
+          ))}
+          {guilloche.goldWaves.map((d, idx) => (
+            <path key={`gg-${idx}`} d={d} stroke={CERT_PALETTE.gold} strokeWidth="0.85" opacity="0.7" />
+          ))}
+
+          {/* Left & Right Mid-Edge Scalloped Wave Accents */}
+          {guilloche.sideLobesPurple.map((d, idx) => (
+            <path key={`slp-${idx}`} d={d} stroke={CERT_PALETTE.lavender} strokeWidth="0.95" opacity="0.75" />
+          ))}
+          {guilloche.sideLobesGold.map((d, idx) => (
+            <path key={`slg-${idx}`} d={d} stroke={CERT_PALETTE.gold} strokeWidth="0.9" opacity="0.78" />
+          ))}
+
+          {/* Corner Rosette Loops */}
+          {guilloche.cornerRosettes.map((d, idx) => (
+            <path
+              key={`cr-${idx}`}
+              d={d}
+              stroke={idx % 2 === 0 ? CERT_PALETTE.lavender : CERT_PALETTE.gold}
+              strokeWidth="1.15"
+              fill={idx % 2 === 0 ? 'rgba(255,255,255,0.65)' : 'none'}
+            />
+          ))}
+
+          {/* Double Inner Hairline Frame */}
+          <rect x="37" y="37" width="1049" height="706" stroke={`url(#${goldGradId})`} strokeWidth="1.5" />
+          <rect x="42" y="42" width="1039" height="696" stroke={CERT_PALETTE.royalPurple} strokeWidth="1.1" opacity="0.85" />
+        </g>
+
+        {/* 4 Inner Corner 8-Point Starbursts */}
+        <CornerStarburstSvg cx={98} cy={96} goldId={goldGradId} />
+        <CornerStarburstSvg cx={1025} cy={96} goldId={goldGradId} />
+        <CornerStarburstSvg cx={92} cy={690} goldId={goldGradId} />
+        <CornerStarburstSvg cx={1031} cy={690} goldId={goldGradId} />
+
+        {/* Festive Confetti Accents (Corners only — clear of header & footer) */}
+        <FestiveCornerConfettiSvg />
       </svg>
 
-      {/* 4 Colorful SVG Corner Medallions */}
-      <CornerMedallion position="tl" goldGradId={goldGradId} />
-      <CornerMedallion position="tr" goldGradId={goldGradId} />
-      <CornerMedallion position="bl" goldGradId={goldGradId} />
-      <CornerMedallion position="br" goldGradId={goldGradId} />
+      {/* Optional Subtle Revoked Watermark Overlay */}
+      {resolved.isRevoked && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+            zIndex: 5,
+          }}
+        >
+          <div
+            style={{
+              transform: 'rotate(-24deg)',
+              border: `5px solid ${CERT_PALETTE.revokedCrimson}`,
+              color: CERT_PALETTE.revokedCrimson,
+              padding: '10px 38px',
+              borderRadius: '12px',
+              fontSize: '48px',
+              fontWeight: 900,
+              letterSpacing: '0.24em',
+              opacity: 0.22,
+              backgroundColor: 'rgba(255,255,255,0.75)',
+            }}
+          >
+            REVOKED
+          </div>
+        </div>
+      )}
 
-      {/* Subtle PCB Circuit-Board Watermarks strictly in outer left & right margins */}
-      <SideCircuitWatermark side="left" />
-      <SideCircuitWatermark side="right" />
-
-      {/* Main Content Layout (Safe area inside security frame) */}
+      {/* FOREGROUND CERTIFICATE CONTENT */}
       <div
         style={{
           position: 'relative',
           zIndex: 2,
           width: '100%',
           height: '100%',
-          padding: '44px 72px 32px 72px',
+          padding: '48px 68px 62px 68px',
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'space-between',
           alignItems: 'center',
+          justifyContent: 'space-between',
           textAlign: 'center',
         }}
       >
-        {/* 1. TOP HEADER & OFFICIAL CRAFTOLEARN LOGO */}
-        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-          <div style={{ width: '100%', maxWidth: '820px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '18px' }}>
-            <div
-              style={{
-                flex: 1,
-                height: '1.5px',
-                backgroundImage: 'linear-gradient(90deg, rgba(11,93,42,0) 0%, #0D5C23 60%, #4E9E18 100%)',
-              }}
-            />
-            <img
-              src="/brand/logo-full.png"
-              alt={BRAND.name}
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-              }}
-              style={{
-                height: '62px',
-                width: 'auto',
-                objectFit: 'contain',
-                display: 'block',
-                flexShrink: 0,
-              }}
-            />
-            <div
-              style={{
-                flex: 1,
-                height: '1.5px',
-                backgroundImage: 'linear-gradient(90deg, #4E9E18 0%, #0D5C23 40%, rgba(11,93,42,0) 100%)',
-              }}
-            />
-          </div>
+        {/* TOP-CENTER OFFICIAL CREST EMBLEM + MAIN HEADING + 3-DIAMOND DIVIDER */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+          {/* Official Royal Purple & Metallic Gold Crest Emblem */}
+          <svg
+            width="98"
+            height="98"
+            viewBox="0 0 98 98"
+            fill="none"
+            aria-hidden="true"
+            style={{ display: 'block', marginBottom: '6px' }}
+          >
+            <defs>
+              <linearGradient id={`${goldGradId}-crest`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor={CERT_PALETTE.goldHighlight} />
+                <stop offset="50%" stopColor={CERT_PALETTE.gold} />
+                <stop offset="100%" stopColor={CERT_PALETTE.goldDeep} />
+              </linearGradient>
+              <path id={crestTopArcId} d="M 49 82.5 A 33.5 33.5 0 1 1 49 15.5 A 33.5 33.5 0 1 1 49 82.5" />
+              <path id={crestBotArcId} d="M 49 10.5 A 38.5 38.5 0 1 0 49 87.5 A 38.5 38.5 0 1 0 49 10.5" />
+            </defs>
 
-          {/* Micro-label */}
+            <circle cx="49" cy="49" r="46.5" fill={CERT_PALETTE.royalPurple} stroke={`url(#${goldGradId}-crest)`} strokeWidth="2.8" />
+            <circle cx="49" cy="49" r="42.5" fill="none" stroke={CERT_PALETTE.goldHighlight} strokeWidth="0.9" />
+            <circle cx="49" cy="49" r="29" fill="none" stroke={CERT_PALETTE.gold} strokeWidth="1" />
+
+            {/* Circular Crest Micro-Text */}
+            <text
+              fill={CERT_PALETTE.goldHighlight}
+              fontSize="4.9"
+              fontWeight="700"
+              letterSpacing="0.65"
+              fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+            >
+              <textPath href={`#${crestTopArcId}`} startOffset="50%" textAnchor="middle">
+                CRAFTOLEARN • BY ORIGLENA
+              </textPath>
+            </text>
+            <text
+              fill={CERT_PALETTE.goldHighlight}
+              fontSize="5.0"
+              fontWeight="700"
+              letterSpacing="1.2"
+              fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+            >
+              <textPath href={`#${crestBotArcId}`} startOffset="50%" textAnchor="middle">
+                OFFICIAL SEAL
+              </textPath>
+            </text>
+
+            {/* Tiny Gold Stars at 3 & 9 o'clock */}
+            <polygon points="14,46 15,48.5 17.5,48.5 15.5,50 16.2,52.5 14,51 11.8,52.5 12.5,50 10.5,48.5 13,48.5" fill={CERT_PALETTE.goldHighlight} />
+            <polygon points="84,46 85,48.5 87.5,48.5 85.5,50 86.2,52.5 84,51 81.8,52.5 82.5,50 80.5,48.5 83,48.5" fill={CERT_PALETTE.goldHighlight} />
+
+            {/* Inner Emblem Disk */}
+            <circle cx="49" cy="49" r="23.5" fill="#FFFFFF" stroke={CERT_PALETTE.gold} strokeWidth="1.6" />
+            {/* Inline Vector Emblem Fallback (always crisp even before PNG loads) */}
+            <g transform="translate(30, 30) scale(0.074)">
+              <circle cx="256" cy="256" r="205" fill="#F4F1FA" />
+              <path d="M106 238 L256 314 L406 238 L256 162 Z" fill="#E8F5EC" stroke="#2B1454" strokeWidth="22" strokeLinejoin="round" />
+              <path d="M106 238 L256 314 L256 448 L106 372 Z" fill="#FFFFFF" stroke="#2B1454" strokeWidth="22" strokeLinejoin="round" />
+              <path d="M406 238 L256 314 L256 448 L406 372 Z" fill="#EDE7F6" stroke="#2B1454" strokeWidth="22" strokeLinejoin="round" />
+              <circle cx="256" cy="146" r="36" fill="#C8A24A" stroke="#2B1454" strokeWidth="16" />
+            </g>
+            {(logoDataUrl || '/brand/logo-mark.png') && (
+              <image
+                href={logoDataUrl || '/brand/logo-mark.png'}
+                x="30"
+                y="30"
+                width="38"
+                height="38"
+                preserveAspectRatio="xMidYMid meet"
+              />
+            )}
+          </svg>
+
+          {/* Primary Heading: Certificate */}
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontSize: '56px',
+              fontWeight: 700,
+              color: CERT_PALETTE.royalPurple,
+              letterSpacing: '-0.015em',
+              lineHeight: 1.0,
+            }}
+          >
+            Certificate
+          </h1>
+
+          {/* Subtitle: OF ACHIEVEMENT */}
           <div
             style={{
-              marginTop: '1px',
-              padding: '3px 14px',
-              borderRadius: '999px',
-              backgroundColor: '#EEF6EC',
-              border: '1px solid #C6E6D0',
-              fontSize: '9px',
-              fontWeight: 800,
-              letterSpacing: '0.26em',
-              color: '#0D5C23',
+              marginTop: '6px',
+              fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+              fontSize: '17px',
+              fontWeight: 600,
+              color: CERT_PALETTE.deepViolet,
+              letterSpacing: '0.28em',
               textTransform: 'uppercase',
               lineHeight: 1.2,
             }}
           >
-            {issuerTaglineDisplay}
+            OF ACHIEVEMENT
           </div>
+
+          {/* Iconic 3-Diamond Geometric Divider */}
+          <svg
+            width="430"
+            height="24"
+            viewBox="0 0 430 24"
+            fill="none"
+            aria-hidden="true"
+            style={{ marginTop: '8px', display: 'block' }}
+          >
+            {/* Left double horizontal lines */}
+            <line x1="10" y1="10.5" x2="176" y2="10.5" stroke={CERT_PALETTE.lavender} strokeWidth="1.2" />
+            <line x1="28" y1="13.5" x2="174" y2="13.5" stroke={CERT_PALETTE.gold} strokeWidth="1" />
+            {/* Right double horizontal lines */}
+            <line x1="254" y1="10.5" x2="420" y2="10.5" stroke={CERT_PALETTE.lavender} strokeWidth="1.2" />
+            <line x1="256" y1="13.5" x2="402" y2="13.5" stroke={CERT_PALETTE.gold} strokeWidth="1" />
+            {/* Left lavender diamond */}
+            <polygon points="187,5 194,12 187,19 180,12" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.3" />
+            {/* Center deep purple diamond */}
+            <polygon points="215,1.5 225.5,12 215,22.5 204.5,12" fill={CERT_PALETTE.diamondCenter} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.5" />
+            <polygon points="215,5.5 221.5,12 215,18.5 208.5,12" fill="none" stroke={CERT_PALETTE.goldHighlight} strokeWidth="0.9" />
+            {/* Right lavender diamond */}
+            <polygon points="243,5 250,12 243,19 236,12" fill={CERT_PALETTE.softLavender} stroke={CERT_PALETTE.royalPurple} strokeWidth="1.3" />
+          </svg>
         </div>
 
-        {/* 2. MAIN TITLE BLOCK */}
-        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-          <h1
-            style={{
-              margin: 0,
-              fontFamily: "'Cinzel', Georgia, serif",
-              fontSize: '33px',
-              fontWeight: 800,
-              letterSpacing: '0.09em',
-              color: '#0F172A',
-              textTransform: 'uppercase',
-              lineHeight: 1.12,
-            }}
-          >
-            Certificate of Course Completion
-          </h1>
-
-          {/* Multi-color horizontal accent divider bar */}
-          <div
-            style={{
-              width: '320px',
-              height: '4px',
-              borderRadius: '999px',
-              backgroundImage: 'linear-gradient(90deg, #062811 0%, #0D5C23 40%, #4E9E18 75%, #D97706 100%)',
-            }}
-          />
-
+        {/* RECIPIENT & COMPLETED PROJECT BLOCK */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            width: '100%',
+            marginTop: '2px',
+          }}
+        >
           <p
             style={{
               margin: 0,
-              fontSize: '12px',
-              fontStyle: 'italic',
+              fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+              fontSize: '15px',
               fontWeight: 500,
-              color: '#475569',
-              letterSpacing: '0.02em',
+              color: CERT_PALETTE.bodyInk,
               lineHeight: 1.3,
             }}
           >
-            {trackSubtitle}
-          </p>
-        </div>
-
-        {/* 3. RECIPIENT SECTION */}
-        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-          <p
-            style={{
-              margin: 0,
-              fontFamily: "'Playfair Display', Georgia, serif",
-              fontStyle: 'italic',
-              fontSize: '15px',
-              fontWeight: 600,
-              color: '#475569',
-              lineHeight: 1.25,
-            }}
-          >
-            This certificate is proudly awarded to
+            This is to certify that
           </p>
 
+          {/* Recipient Name (Great Vibes Formal Script) */}
           <h2
             style={{
-              margin: '2px 0 0 0',
-              fontFamily: "'Playfair Display', Georgia, serif",
-              fontSize: `${recipientFontSize}px`,
-              fontWeight: 800,
-              color: '#0F172A',
-              letterSpacing: '0.015em',
+              margin: '6px 0 0 0',
+              fontFamily: "'Great Vibes', 'Playfair Display', Georgia, cursive",
+              fontSize: `${resolved.recipientFontSize}px`,
+              fontWeight: 400,
+              color: CERT_PALETTE.royalPurple,
               lineHeight: 1.08,
-              maxWidth: '900px',
-              wordBreak: 'break-word',
+              maxWidth: '880px',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              textShadow: '0 1px 0 rgba(200, 162, 74, 0.3)',
+              padding: '0 14px',
             }}
           >
-            {studentName}
+            {resolved.recipientName}
           </h2>
 
-          {/* Ornamental Gold & PCB Forest SVG Flourish Underline */}
-          <svg width="460" height="14" viewBox="0 0 460 14" fill="none" aria-hidden="true" style={{ marginTop: '2px' }}>
-            <defs>
-              <linearGradient id={flourishLeftId} x1="0" y1="0" x2="215" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="rgba(217,119,6,0)" />
-                <stop offset="55%" stopColor="#D97706" />
-                <stop offset="100%" stopColor="#0D5C23" />
-              </linearGradient>
-              <linearGradient id={flourishRightId} x1="245" y1="0" x2="460" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#0D5C23" />
-                <stop offset="45%" stopColor="#D97706" />
-                <stop offset="100%" stopColor="rgba(217,119,6,0)" />
-              </linearGradient>
-            </defs>
-            <path d="M12 7H214" stroke={`url(#${flourishLeftId})`} strokeWidth="2" strokeLinecap="round" />
-            <path d="M246 7H448" stroke={`url(#${flourishRightId})`} strokeWidth="2" strokeLinecap="round" />
-            <path d="M230 1.5L236.5 7L230 12.5L223.5 7Z" fill="#0D5C23" stroke="#FBBF24" strokeWidth="1" />
-            <circle cx="215" cy="7" r="2.2" fill="#D97706" />
-            <circle cx="245" cy="7" r="2.2" fill="#D97706" />
+          {/* Calligraphic Purple & Gold Swash Underline */}
+          <svg
+            width="280"
+            height="18"
+            viewBox="0 0 280 18"
+            fill="none"
+            aria-hidden="true"
+            style={{ display: 'block', marginTop: '2px' }}
+          >
+            <path
+              d="M14 13 C68 6, 178 4, 246 8 C264 9.2, 266 15, 250 15.5 C239 15.8, 237 11, 245 9.5"
+              stroke={CERT_PALETTE.royalPurple}
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            />
+            <path
+              d="M22 14.5 C86 8.5, 184 6.8, 248 10.5 C258 11.2, 259 13.5, 250 14"
+              stroke={CERT_PALETTE.gold}
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
           </svg>
 
           <p
             style={{
-              margin: '2px 0 0 0',
-              fontSize: '12px',
+              margin: '8px 0 0 0',
+              fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+              fontSize: '14px',
               fontWeight: 500,
-              color: '#334155',
+              color: CERT_PALETTE.bodyInk,
               maxWidth: '760px',
               lineHeight: 1.4,
             }}
           >
-            for demonstrating verified technical mastery, completing all hands-on hardware builds,
-            circuit validation benchmarks, and practical assessment requirements for
+            has been awarded this certificate in recognition of successfully building and completing the project
           </p>
-        </div>
 
-        {/* 4. COURSE & PROJECT HIGHLIGHT PLAQUE */}
-        <div
-          style={{
-            width: '100%',
-            maxWidth: '860px',
-            padding: '2px',
-            borderRadius: '10px',
-            backgroundImage: 'linear-gradient(90deg, #062811 0%, #0D5C23 38%, #4E9E18 72%, #D97706 100%)',
-            boxSizing: 'border-box',
-          }}
-        >
+          {/* Completed Project Title */}
+          <h3
+            style={{
+              margin: '8px 0 0 0',
+              fontFamily: "'Cinzel', 'Playfair Display', Georgia, serif",
+              fontSize: `${projectFontSize}px`,
+              fontWeight: 700,
+              color: CERT_PALETTE.royalPurple,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              lineHeight: 1.2,
+              maxWidth: '820px',
+              maxHeight: '58px',
+              display: 'block',
+              overflow: 'hidden',
+            }}
+          >
+            {resolved.projectTitle}
+          </h3>
+
+          {/* Presentation Line Flanked by Diamond-Tipped Rules */}
           <div
             style={{
-              position: 'relative',
-              backgroundColor: '#F6FAF7',
-              borderRadius: '8px',
-              padding: '11px 28px 10px 28px',
+              marginTop: '10px',
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
-              gap: '5px',
-              boxSizing: 'border-box',
+              justifyContent: 'center',
+              gap: '10px',
+              maxWidth: '860px',
             }}
           >
-            {/* Tiny corner ticks inside plaque */}
-            <span style={{ position: 'absolute', top: '6px', left: '8px', width: '8px', height: '8px', borderTop: '1.5px solid #0D5C23', borderLeft: '1.5px solid #0D5C23' }} />
-            <span style={{ position: 'absolute', top: '6px', right: '8px', width: '8px', height: '8px', borderTop: '1.5px solid #4E9E18', borderRight: '1.5px solid #4E9E18' }} />
-            <span style={{ position: 'absolute', bottom: '6px', left: '8px', width: '8px', height: '8px', borderBottom: '1.5px solid #D97706', borderLeft: '1.5px solid #D97706' }} />
-            <span style={{ position: 'absolute', bottom: '6px', right: '8px', width: '8px', height: '8px', borderBottom: '1.5px solid #062811', borderRight: '1.5px solid #062811' }} />
-
-            <h3
+            <svg width="92" height="14" viewBox="0 0 92 14" fill="none" aria-hidden="true">
+              <line x1="2" y1="7" x2="72" y2="7" stroke={CERT_PALETTE.lavender} strokeWidth="1.1" />
+              <path d="M81 1 L83 5 L87 7 L83 9 L81 13 L79 9 L75 7 L79 5 Z" fill={CERT_PALETTE.periwinkle} stroke={CERT_PALETTE.royalPurple} strokeWidth="0.9" />
+            </svg>
+            <span
               style={{
-                margin: 0,
-                fontSize: '18.5px',
-                fontWeight: 800,
-                color: '#0F172A',
-                textTransform: 'uppercase',
-                letterSpacing: '0.045em',
-                lineHeight: 1.2,
-              }}
-            >
-              {projectName}
-            </h3>
-
-            <p
-              style={{
-                margin: 0,
-                fontSize: '11px',
+                fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                fontSize: '13.5px',
                 fontWeight: 500,
-                color: '#475569',
-                maxWidth: '760px',
-                lineHeight: 1.35,
+                color: CERT_PALETTE.bodyInk,
+                lineHeight: 1.3,
               }}
             >
-              {projectSummary}
-            </p>
-
-            {/* Compact inline Difficulty / Category / Duration badges */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '2px', flexWrap: 'wrap' }}>
-              {[
-                { label: categoryLabel, dot: '#0D5C23' },
-                { label: `Level: ${difficultyLabel}`, dot: '#4E9E18' },
-                { label: durationLabel, dot: '#D97706' },
-              ].map((badge) => (
-                <span
-                  key={badge.label}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    padding: '2px 9px',
-                    borderRadius: '999px',
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #E2E8F0',
-                    fontSize: '9.5px',
-                    fontWeight: 700,
-                    fontFamily: "'JetBrains Mono', monospace",
-                    color: '#0F172A',
-                    letterSpacing: '0.03em',
-                    lineHeight: 1.3,
-                  }}
-                >
-                  <span
-                    style={{
-                      width: '6px',
-                      height: '6px',
-                      borderRadius: '999px',
-                      backgroundColor: badge.dot,
-                      display: 'inline-block',
-                      flexShrink: 0,
-                    }}
-                  />
-                  {badge.label}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* 5. VERIFIED SKILLS / MODULES COMPLETED PANEL */}
-        <div
-          style={{
-            width: '100%',
-            maxWidth: '860px',
-            backgroundColor: 'rgba(255, 255, 255, 0.88)',
-            border: '1px solid #E2E8F0',
-            borderRadius: '8px',
-            overflow: 'hidden',
-            boxSizing: 'border-box',
-          }}
-        >
-          <div
-            style={{
-              height: '3px',
-              width: '100%',
-              backgroundImage: 'linear-gradient(90deg, #062811 0%, #0D5C23 38%, #4E9E18 72%, #D97706 100%)',
-            }}
-          />
-          <div style={{ padding: '8px 22px 10px 22px' }}>
-            <div
-              style={{
-                fontSize: '9.5px',
-                fontWeight: 800,
-                letterSpacing: '0.2em',
-                color: '#0F172A',
-                textTransform: 'uppercase',
-                marginBottom: '6px',
-              }}
-            >
-              Verified Skills &amp; Course Competencies
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                columnGap: '28px',
-                rowGap: '5px',
-                textAlign: 'left',
-              }}
-            >
-              {skills.map((skill, idx) => {
-                const color = idx % 2 === 0 ? '#0D5C23' : '#4E9E18';
-                return (
-                  <div
-                    key={`${skill}-${idx}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      minWidth: 0,
-                    }}
-                  >
-                    <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
-                      <path d="M5 0.5L9.5 5L5 9.5L0.5 5Z" fill={color} />
-                    </svg>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        color: '#1E293B',
-                        lineHeight: 1.25,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {skill}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* 6. BOTTOM 5-PART CREDENTIAL & AUTHENTICATION FOOTER */}
-        <div
-          style={{
-            width: '100%',
-            display: 'grid',
-            gridTemplateColumns: '192px 1fr 136px 1fr 158px',
-            alignItems: 'end',
-            gap: '14px',
-            paddingTop: '4px',
-          }}
-        >
-          {/* Left: Credential Metadata Card */}
-          <div
-            style={{
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #CBD5E1',
-              borderTop: '2.5px solid #0F172A',
-              borderRadius: '6px',
-              padding: '9px 11px',
-              textAlign: 'left',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-              boxSizing: 'border-box',
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-          >
-            <div>
-              <div style={{ fontSize: '7.5px', fontWeight: 700, color: '#64748B', letterSpacing: '0.12em' }}>
-                CERTIFICATE ID
-              </div>
-              <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#0F172A', marginTop: '1px', wordBreak: 'break-all' }}>
-                {certificate.certificateId}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '7.5px', fontWeight: 700, color: '#64748B', letterSpacing: '0.12em' }}>
-                COMPLETED ON
-              </div>
-              <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#0F172A', marginTop: '1px' }}>
-                {formattedDate}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '7.5px', fontWeight: 700, color: '#64748B', letterSpacing: '0.12em' }}>
-                STATUS
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '1px' }}>
-                <span
-                  style={{
-                    width: '7px',
-                    height: '7px',
-                    borderRadius: '999px',
-                    backgroundColor: isRevoked ? '#DC2626' : '#059669',
-                    display: 'inline-block',
-                    flexShrink: 0,
-                  }}
-                />
-                <span
-                  style={{
-                    fontSize: '9.5px',
-                    fontWeight: 800,
-                    color: isRevoked ? '#991B1B' : '#065F46',
-                    letterSpacing: '0.06em',
-                  }}
-                >
-                  {isRevoked ? 'REVOKED' : 'VERIFIED'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Signature 1: Lead Mentor */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: '2px' }}>
-            <div style={{ height: '38px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', marginBottom: '2px' }}>
-              {sigLeft.signatureUrl ? (
-                <img
-                  src={sigLeft.signatureUrl}
-                  alt={sigLeft.name}
-                  crossOrigin={sigLeft.signatureUrl.startsWith('http') ? 'anonymous' : undefined}
-                  style={{ maxHeight: '36px', maxWidth: '150px', objectFit: 'contain' }}
-                />
-              ) : (
-                <HandwrittenSignatureSvg variant="mentor" />
-              )}
-            </div>
-            <div style={{ width: '100%', maxWidth: '175px', height: '1.5px', backgroundColor: '#0F172A', opacity: 0.72 }} />
-            <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', marginTop: '5px', lineHeight: 1.15 }}>
-              {sigLeft.name}
-            </div>
-            <div style={{ fontSize: '9px', fontWeight: 700, color: '#1D4ED8', letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: '1px', lineHeight: 1.2 }}>
-              {sigLeft.title || sigLeft.designation}
-            </div>
-            {sigLeft.organization && (
-              <div style={{ fontSize: '8.5px', fontWeight: 500, color: '#64748B', marginTop: '1px', lineHeight: 1.15 }}>
-                {sigLeft.organization}
-              </div>
-            )}
-          </div>
-
-          {/* Center: Embossed Metallic Foil Rosette Seal with Crossed Ribbons */}
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '-6px' }}>
-            <svg width="136" height="142" viewBox="0 0 136 142" fill="none" aria-hidden="true">
-              <defs>
-                <radialGradient id={sealRadialId} cx="42%" cy="35%" r="65%">
-                  <stop offset="0%" stopColor="#FEF3C7" />
-                  <stop offset="42%" stopColor="#FBBF24" />
-                  <stop offset="78%" stopColor="#D97706" />
-                  <stop offset="100%" stopColor="#92400E" />
-                </radialGradient>
-                <radialGradient id={sealInnerId} cx="40%" cy="32%" r="70%">
-                  <stop offset="0%" stopColor="#FFFBEB" />
-                  <stop offset="50%" stopColor="#FDE68A" />
-                  <stop offset="100%" stopColor="#D97706" />
-                </radialGradient>
-                <path id={topArcId} d="M35 60 A33 33 0 1 1 101 60" />
-                <path id={botArcId} d="M101 60 A33 33 0 1 1 35 60" />
-              </defs>
-
-              {/* Crossed Ribbon Tails behind Seal */}
-              <path d="M54 84L30 136L47 128L58 140L72 96Z" fill="#062811" />
-              <path d="M55 86L34 132" stroke="#4E9E18" strokeWidth="1.2" opacity="0.65" />
-              <path d="M82 84L106 136L89 128L78 140L64 96Z" fill="#0D5C23" />
-              <path d="M81 86L102 132" stroke="#FBBF24" strokeWidth="1.2" opacity="0.7" />
-
-              {/* Outer Scalloped Gold Foil Rosette */}
-              <path d={rosettePath} fill={`url(#${sealRadialId})`} stroke="#92400E" strokeWidth="1.2" />
-
-              {/* Deep Forest Inner Ring */}
-              <circle cx="68" cy="60" r="39" fill="#062811" stroke="#FDE68A" strokeWidth="1.6" />
-              <circle cx="68" cy="60" r="26.5" fill={`url(#${sealInnerId})`} stroke="#FBBF24" strokeWidth="1.4" />
-
-              {/* Circular Stamp Text */}
-              <text fill="#FEF3C7" fontSize="6.6" fontWeight="800" letterSpacing="1.1">
-                <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
-                  {`${BRAND.name.toUpperCase()} • STEM`}
-                </textPath>
-              </text>
-              <text fill="#FDE68A" fontSize="5.8" fontWeight="700" letterSpacing="0.9">
-                <textPath href={`#${botArcId}`} startOffset="50%" textAnchor="middle">
-                  VERIFIED CREDENTIAL
-                </textPath>
-              </text>
-
-              {/* Center Emblem: Gear + Star */}
-              <circle cx="68" cy="60" r="14" fill="none" stroke="#92400E" strokeWidth="1" strokeDasharray="3 2" />
-              <path
-                d="M68 46L71.6 55.4L81.6 55.9L73.8 62.2L76.4 71.9L68 66.4L59.6 71.9L62.2 62.2L54.4 55.9L64.4 55.4Z"
-                fill="#062811"
-              />
-              <circle cx="68" cy="60" r="4" fill="#0D5C23" stroke="#FEF3C7" strokeWidth="1.1" />
+              {`Presented by ${resolved.issuerName} on ${resolved.formattedIssueDate}`}
+            </span>
+            <svg width="92" height="14" viewBox="0 0 92 14" fill="none" aria-hidden="true">
+              <path d="M11 1 L13 5 L17 7 L13 9 L11 13 L9 9 L5 7 L9 5 Z" fill={CERT_PALETTE.periwinkle} stroke={CERT_PALETTE.royalPurple} strokeWidth="0.9" />
+              <line x1="20" y1="7" x2="90" y2="7" stroke={CERT_PALETTE.lavender} strokeWidth="1.1" />
             </svg>
           </div>
 
-          {/* Signature 2: Academic Director / Founder */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: '2px' }}>
-            <div style={{ height: '38px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', marginBottom: '2px' }}>
-              {sigRight.signatureUrl ? (
-                <img
-                  src={sigRight.signatureUrl}
-                  alt={sigRight.name}
-                  crossOrigin={sigRight.signatureUrl.startsWith('http') ? 'anonymous' : undefined}
-                  style={{ maxHeight: '36px', maxWidth: '150px', objectFit: 'contain' }}
-                />
-              ) : (
-                <HandwrittenSignatureSvg variant="director" />
-              )}
+          {/* Optional Compact Skills Line (rendered cleanly only when skills[] is provided) */}
+          {resolved.skills.length > 0 && (
+            <div
+              style={{
+                marginTop: '6px',
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: '9.5px',
+                fontWeight: 600,
+                color: CERT_PALETTE.verifyInk,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+              }}
+            >
+              {`SKILLS VERIFIED: ${resolved.skills.join(' • ')}`}
             </div>
-            <div style={{ width: '100%', maxWidth: '175px', height: '1.5px', backgroundColor: '#0F172A', opacity: 0.72 }} />
-            <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', marginTop: '5px', lineHeight: 1.15 }}>
-              {sigRight.name}
-            </div>
-            <div style={{ fontSize: '9px', fontWeight: 700, color: '#0D5C23', letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: '1px', lineHeight: 1.2 }}>
-              {sigRight.title || sigRight.designation}
-            </div>
-            {sigRight.organization && (
-              <div style={{ fontSize: '8.5px', fontWeight: 500, color: '#64748B', marginTop: '1px', lineHeight: 1.15 }}>
-                {sigRight.organization}
+          )}
+        </div>
+
+        {/* BOTTOM AUTHENTICATION FOOTER ROW (Centered inside corner starbursts) */}
+        <div
+          style={{
+            width: '100%',
+            paddingLeft: '78px',
+            paddingRight: '78px',
+            boxSizing: 'border-box',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: '12px',
+            marginTop: '6px',
+          }}
+        >
+          {/* LEFT — Rounded Credential Metadata Box + VERIFIED Green Scalloped Badge */}
+          <div
+            style={{
+              width: '286px',
+              border: `1.5px solid ${CERT_PALETTE.boxBorder}`,
+              borderRadius: '10px',
+              backgroundColor: 'rgba(255, 255, 255, 0.96)',
+              padding: '9px 11px',
+              boxSizing: 'border-box',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              flexShrink: 0,
+            }}
+          >
+            <div
+              style={{
+                textAlign: 'left',
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: '8.7px',
+                fontWeight: 500,
+                color: CERT_PALETTE.royalPurple,
+                lineHeight: 1.55,
+                textTransform: 'uppercase',
+                minWidth: 0,
+                flex: 1,
+              }}
+            >
+              <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {`CREDENTIAL ID: ${resolved.certificateId}`}
               </div>
+              <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {`DATE OF ISSUE: ${resolved.formattedIssueDate.toUpperCase()}`}
+              </div>
+              <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {`STATUS: ${resolved.isRevoked ? 'REVOKED' : 'REGISTERED & VERIFIED'}`}
+              </div>
+              <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {`REGISTRY: ${resolved.registryLabel}`}
+              </div>
+            </div>
+
+            {/* Scalloped Green VERIFIED Ribbon Emblem */}
+            <svg width="44" height="54" viewBox="0 0 52 62" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+              {/* Two green ribbon tails */}
+              <path
+                d="M17 34 L12 58 L20 53 L24 58 L26 38 Z"
+                fill={resolved.isRevoked ? CERT_PALETTE.revokedCrimson : CERT_PALETTE.verifiedEmerald}
+                stroke={resolved.isRevoked ? CERT_PALETTE.revokedCrimsonDark : CERT_PALETTE.verifiedEmeraldDark}
+                strokeWidth="1"
+              />
+              <path
+                d="M35 34 L40 58 L32 53 L28 58 L26 38 Z"
+                fill={resolved.isRevoked ? CERT_PALETTE.revokedCrimson : CERT_PALETTE.verifiedEmerald}
+                stroke={resolved.isRevoked ? CERT_PALETTE.revokedCrimsonDark : CERT_PALETTE.verifiedEmeraldDark}
+                strokeWidth="1"
+              />
+              {/* Scalloped Circle */}
+              <path
+                d={verifiedRibbonPath}
+                fill={resolved.isRevoked ? CERT_PALETTE.revokedCrimson : CERT_PALETTE.verifiedEmerald}
+                stroke={resolved.isRevoked ? CERT_PALETTE.revokedCrimsonDark : CERT_PALETTE.verifiedEmeraldDark}
+                strokeWidth="1.2"
+              />
+              <circle cx="26" cy="22" r="14" fill="none" stroke="#FFFFFF" strokeWidth="0.9" opacity="0.8" />
+              <text
+                x="26"
+                y="24.2"
+                fill="#FFFFFF"
+                fontSize="5.8"
+                fontWeight="800"
+                textAnchor="middle"
+                letterSpacing="0.4"
+                fontFamily="'Plus Jakarta Sans', sans-serif"
+              >
+                {resolved.isRevoked ? 'REVOKED' : 'VERIFIED'}
+              </text>
+            </svg>
+          </div>
+
+          {/* CENTER — Smart 1-or-2 Signatories + Embossed Purple-Gold Official Seal */}
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              gap: hasTwoSignatories ? '10px' : '22px',
+              minWidth: 0,
+            }}
+          >
+            {/* Signatory 1 (Always left of Official Seal) */}
+            <SignatoryBlock
+              signatory={sig1}
+              dataUrl={sig1.signatureUrl ? sigDataUrls[sig1.signatureUrl] : undefined}
+              compact={hasTwoSignatories}
+            />
+
+            {/* Embossed Purple-Gold Official Ribbon Seal SVG */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: '0px' }}>
+              <svg width="90" height="100" viewBox="0 0 110 122" fill="none" aria-hidden="true">
+                <defs>
+                  <radialGradient id={sealGoldId} cx="38%" cy="35%" r="65%">
+                    <stop offset="0%" stopColor={CERT_PALETTE.goldHighlight} />
+                    <stop offset="52%" stopColor={CERT_PALETTE.gold} />
+                    <stop offset="100%" stopColor={CERT_PALETTE.goldShadow} />
+                  </radialGradient>
+                  <radialGradient id={sealPurpleId} cx="42%" cy="38%" r="65%">
+                    <stop offset="0%" stopColor="#42227A" />
+                    <stop offset="65%" stopColor={CERT_PALETTE.royalPurple} />
+                    <stop offset="100%" stopColor="#1B0B38" />
+                  </radialGradient>
+                  <path id={sealTopArcId} d="M 55 78 A 28 28 0 1 1 55 22 A 28 28 0 1 1 55 78" />
+                  <path id={sealBotArcId} d="M 55 17.5 A 32.5 32.5 0 1 0 55 82.5 A 32.5 32.5 0 1 0 55 17.5" />
+                </defs>
+
+                {/* Two Crossed Purple Ribbon Tails Trimmed in Gold */}
+                <path d="M40 76 L24 118 L39 111 L47 119 L57 84 Z" fill={CERT_PALETTE.royalPurple} stroke={CERT_PALETTE.gold} strokeWidth="1.4" />
+                <path d="M70 76 L86 118 L71 111 L63 119 L53 84 Z" fill="#463278" stroke={CERT_PALETTE.gold} strokeWidth="1.4" />
+
+                {/* Scalloped Metallic Gold Outer Rim */}
+                <path d={officialSealPath} fill={`url(#${sealGoldId})`} stroke={CERT_PALETTE.goldDeep} strokeWidth="1.1" />
+
+                {/* Deep Royal Purple Inner Seal */}
+                <circle cx="55" cy="50" r="35" fill={`url(#${sealPurpleId})`} stroke={CERT_PALETTE.goldHighlight} strokeWidth="1.3" />
+                <circle cx="55" cy="50" r="24" fill="none" stroke={CERT_PALETTE.gold} strokeWidth="1" />
+
+                {/* Circular Gold Text */}
+                <text
+                  fill={CERT_PALETTE.goldHighlight}
+                  fontSize="4.6"
+                  fontWeight="700"
+                  letterSpacing="0.55"
+                  fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+                >
+                  <textPath href={`#${sealTopArcId}`} startOffset="50%" textAnchor="middle">
+                    CRAFTOLEARN • OFFICIAL SEAL
+                  </textPath>
+                </text>
+                <text
+                  fill={CERT_PALETTE.goldHighlight}
+                  fontSize="4.9"
+                  fontWeight="700"
+                  letterSpacing="1.0"
+                  fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+                >
+                  <textPath href={`#${sealBotArcId}`} startOffset="50%" textAnchor="middle">
+                    {`★ ${resolved.issueYear} ★`}
+                  </textPath>
+                </text>
+
+                {/* Tiny Gold Accent Dots at 3 & 9 o'clock */}
+                <circle cx="25.5" cy="52" r="1.3" fill={CERT_PALETTE.goldHighlight} />
+                <circle cx="84.5" cy="52" r="1.3" fill={CERT_PALETTE.goldHighlight} />
+
+                {/* Inner Laurel & Star Emblem */}
+                <path
+                  d="M42 54 C39 46, 43 38, 49 35 M68 54 C71 46, 67 38, 61 35"
+                  stroke={CERT_PALETTE.goldHighlight}
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+                <polygon
+                  points="55,39 57.6,45.8 64.8,46.2 59.2,50.8 61,57.8 55,53.8 49,57.8 50.8,50.8 45.2,46.2 52.4,45.8"
+                  fill={CERT_PALETTE.goldHighlight}
+                />
+              </svg>
+            </div>
+
+            {/* Signatory 2 (Only rendered right of Official Seal when 2 signatories configured) */}
+            {sig2 && (
+              <SignatoryBlock
+                signatory={sig2}
+                dataUrl={sig2.signatureUrl ? sigDataUrls[sig2.signatureUrl] : undefined}
+                compact={hasTwoSignatories}
+              />
             )}
           </div>
 
-          {/* Right: Scannable QR Verification Card */}
+          {/* RIGHT — Framed QR Verification Box */}
           <div
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #C6E6D0',
-              borderBottom: '2.5px solid #0D5C23',
-              borderRadius: '6px',
-              padding: '7px 8px 6px 8px',
+              width: '124px',
+              border: `1.5px solid ${CERT_PALETTE.boxBorder}`,
+              borderRadius: '10px',
+              backgroundColor: CERT_PALETTE.paper,
+              padding: '7px 8px',
+              boxSizing: 'border-box',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               gap: '4px',
-              boxSizing: 'border-box',
+              flexShrink: 0,
             }}
           >
             <div
               style={{
-                width: '74px',
-                height: '74px',
-                border: '1px solid #E2E8F0',
-                borderRadius: '4px',
-                backgroundColor: '#FFFFFF',
+                fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                fontSize: '8.2px',
+                fontWeight: 700,
+                letterSpacing: '0.07em',
+                color: CERT_PALETTE.royalPurple,
+                textTransform: 'uppercase',
+                lineHeight: 1.1,
+              }}
+            >
+              SCAN TO VERIFY
+            </div>
+
+            <div
+              style={{
+                width: '62px',
+                height: '62px',
+                backgroundColor: CERT_PALETTE.paper,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: '2px',
-                boxSizing: 'border-box',
               }}
             >
               {qrDataUrl ? (
                 <img
                   src={qrDataUrl}
-                  alt="Certificate Verification QR Code"
-                  style={{ width: '68px', height: '68px', display: 'block', imageRendering: 'pixelated' }}
+                  alt="Scan to verify certificate QR code"
+                  style={{ width: '62px', height: '62px', display: 'block', imageRendering: 'pixelated' }}
                 />
               ) : (
                 <div
                   style={{
-                    width: '68px',
-                    height: '68px',
-                    backgroundColor: '#F1F5F9',
+                    width: '62px',
+                    height: '62px',
+                    border: `1px solid ${CERT_PALETTE.boxBorder}`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    fontFamily: "'JetBrains Mono', monospace",
                     fontSize: '8px',
                     fontWeight: 700,
-                    color: '#64748B',
-                    fontFamily: "'JetBrains Mono', monospace",
+                    color: CERT_PALETTE.verifyInk,
                   }}
                 >
                   QR
                 </div>
               )}
             </div>
+
             <div
               style={{
-                fontSize: '8px',
-                fontWeight: 800,
-                letterSpacing: '0.14em',
-                color: '#1D4ED8',
-                textTransform: 'uppercase',
-                lineHeight: 1.1,
-              }}
-            >
-              Scan to Verify
-            </div>
-            <div
-              style={{
-                fontSize: '7px',
-                fontWeight: 600,
                 fontFamily: "'JetBrains Mono', monospace",
-                color: '#64748B',
-                lineHeight: 1.1,
-                maxWidth: '140px',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
+                fontSize: '7px',
+                fontWeight: 500,
+                color: CERT_PALETTE.verifyInk,
+                lineHeight: 1.25,
+                textAlign: 'center',
+                width: '100%',
               }}
             >
-              {displayHost}/verify
+              <div style={{ whiteSpace: 'nowrap' }}>craftolearn.in/verify/</div>
+              <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {resolved.certificateId}
+              </div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* 7. BOTTOM MICRO-PRINT SECURITY STRIP */}
-        <div
-          style={{
-            width: '100%',
-            borderTop: '1px dashed rgba(15, 23, 42, 0.18)',
-            paddingTop: '6px',
-            marginTop: '2px',
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: '9px',
-            fontWeight: 500,
-            color: '#64748B',
-            letterSpacing: '0.03em',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {`Issued by ${issuerDisplay} • Authenticated via Hardware Build Submission • Verify at ${displayHost}/verify-certificate/${certificate.certificateId}`}
-        </div>
+      {/* BOTTOM EDGE SECURITY MICRO-TEXT STRIP (Outside Outer Border) */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '5px',
+          left: '24px',
+          right: '24px',
+          zIndex: 3,
+          textAlign: 'center',
+          fontFamily: "'JetBrains Mono', monospace",
+          fontSize: '8.5px',
+          fontWeight: 600,
+          color: CERT_PALETTE.royalPurple,
+          letterSpacing: '0.05em',
+          textTransform: 'uppercase',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
+        {`CRAFTOLEARN BY ORIGLENA • OFFICIAL ACHIEVEMENT REGISTRY • VERIFIABLE CREDENTIAL ID: ${resolved.certificateId} • AUTHENTICATED HARDWARE PROJECT COMPLETION`}
       </div>
     </div>
   );
