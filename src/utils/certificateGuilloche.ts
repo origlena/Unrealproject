@@ -4,6 +4,7 @@ const DEFAULT_BRAND_NAME = 'CraftoLearn';
 
 export const CERT_CANVAS_WIDTH = 1123;
 export const CERT_CANVAS_HEIGHT = 794;
+export const CERT_FRAME_HEIGHT = 774;
 
 export const CERT_PALETTE = {
   royalPurple: '#2B1454',
@@ -43,7 +44,7 @@ export interface GuillocheBorderGeometry {
  */
 export function buildGuillocheFramePaths(
   width = CERT_CANVAS_WIDTH,
-  height = CERT_CANVAS_HEIGHT
+  height = CERT_FRAME_HEIGHT
 ): GuillocheBorderGeometry {
   const outerPad = 14;
   const bandCenterOffset = 25; // distance from canvas edge to center of the 22px guilloché ribbon
@@ -261,11 +262,11 @@ export function buildStarburstRings(cx = 54, cy = 54): {
 
 export function resolveRecipientFontSize(name: string): number {
   const len = String(name || '').trim().length;
-  if (len <= 22) return 56;
-  if (len <= 28) return 48;
-  if (len <= 34) return 42;
-  if (len <= 42) return 36;
-  return 30;
+  if (len <= 22) return 54;
+  if (len <= 28) return 46;
+  if (len <= 34) return 40;
+  if (len <= 42) return 34;
+  return 28;
 }
 
 export function formatCertificateIssueDate(rawDate?: string): string {

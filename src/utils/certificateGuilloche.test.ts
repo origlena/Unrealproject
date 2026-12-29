@@ -34,10 +34,10 @@ test('generates valid purple-gold guilloche paths, starbursts, and center waterm
 });
 
 test('auto-scales recipient name font size, registry label, and resolves 1-or-2 signatories cleanly', () => {
-  assert.equal(resolveRecipientFontSize('Aarav Patel'), 56);
-  assert.equal(resolveRecipientFontSize('Rohan Chatterjee-Sen Gupta'), 48);
-  assert.equal(resolveRecipientFontSize('Ananya Subramanian Venkatraman'), 42);
-  assert.equal(resolveRecipientFontSize('A Very Long Student Full Name Exceeding 42 Characters'), 30);
+  assert.equal(resolveRecipientFontSize('Aarav Patel'), 54);
+  assert.equal(resolveRecipientFontSize('Rohan Chatterjee-Sen Gupta'), 46);
+  assert.equal(resolveRecipientFontSize('Ananya Subramanian Venkatraman'), 40);
+  assert.equal(resolveRecipientFontSize('A Very Long Student Full Name Exceeding 42 Characters'), 28);
 
   assert.equal(
     resolveRegistryLabel('ESP32 Smart Plant Guardian & Soil Analytics Kit', 'IoT & Automation'),
@@ -110,7 +110,7 @@ test('auto-scales recipient name font size, registry label, and resolves 1-or-2 
   assert.equal(oneSig.issuerName, 'CraftoLearn (by Origlena)');
 });
 
-test('CertificateTemplate has zero placeholder strings and zero html2canvas-unsafe CSS classes', () => {
+test('CertificateTemplate has zero placeholder strings, zero text clipping, and index.html loads Google Fonts with crossorigin', () => {
   const templatePath = path.resolve(process.cwd(), 'src/components/certificate/CertificateTemplate.tsx');
   const source = fs.readFileSync(templatePath, 'utf8');
 
@@ -126,9 +126,19 @@ test('CertificateTemplate has zero placeholder strings and zero html2canvas-unsa
     'border-image',
     'willChange',
     'WebkitLineClamp',
+    'overflow-hidden',
+    'line-clamp',
+    'textOverflow',
   ];
 
   for (const token of forbiddenTokens) {
     assert.ok(!source.includes(token), `Forbidden token "${token}" found in CertificateTemplate.tsx`);
   }
+
+  const indexHtmlPath = path.resolve(process.cwd(), 'index.html');
+  const html = fs.readFileSync(indexHtmlPath, 'utf8');
+  assert.ok(
+    html.includes('fonts.googleapis.com/css2') && html.includes('crossorigin="anonymous"'),
+    'index.html Google Fonts stylesheet link must include crossorigin="anonymous"'
+  );
 });

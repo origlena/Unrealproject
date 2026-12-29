@@ -4,10 +4,10 @@ import { jsPDF } from 'jspdf';
 import { CERTIFICATE_HEIGHT, CERTIFICATE_WIDTH } from '../components/certificate/CertificateTemplate';
 
 const FONT_LOAD_SPECS = [
-  "700 56px 'Playfair Display'",
-  "400 56px 'Great Vibes'",
+  "700 52px 'Playfair Display'",
+  "400 54px 'Great Vibes'",
   "700 24px 'Cinzel'",
-  "600 17px 'Plus Jakarta Sans'",
+  "600 16px 'Plus Jakarta Sans'",
   "600 10px 'JetBrains Mono'",
 ];
 
@@ -114,7 +114,10 @@ function saveDataUrlToA4Pdf(imgData: string, filename: string): void {
   pdf.save(filename);
 }
 
-async function prepareUnscaledClone(element: HTMLElement, suffix: string): Promise<{
+async function prepareUnscaledClone(
+  element: HTMLElement,
+  suffix: string
+): Promise<{
   sandbox: HTMLDivElement;
   clone: HTMLElement;
 }> {
@@ -124,7 +127,7 @@ async function prepareUnscaledClone(element: HTMLElement, suffix: string): Promi
   const sandbox = document.createElement('div');
   sandbox.setAttribute('aria-hidden', 'true');
   sandbox.style.position = 'fixed';
-  sandbox.style.left = '-10000px';
+  sandbox.style.left = '-9999px';
   sandbox.style.top = '0';
   sandbox.style.width = `${CERTIFICATE_WIDTH}px`;
   sandbox.style.height = `${CERTIFICATE_HEIGHT}px`;
@@ -147,14 +150,64 @@ async function prepareUnscaledClone(element: HTMLElement, suffix: string): Promi
   document.body.appendChild(sandbox);
 
   await waitForImages(clone);
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await document.fonts.ready;
+  await new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  );
 
   return { sandbox, clone };
 }
 
 /**
+ * Renders the offscreen unscaled 1123×794 certificate clone to a crisp high-DPI PNG
+ * using html-to-image (native browser engine, avoiding html2canvas baseline slicing),
+ * with html2canvas kept strictly as a fallback.
+ */
+async function renderCertificateCloneToPng(
+  element: HTMLElement,
+  suffix: string
+): Promise<string> {
+  let sandbox: HTMLDivElement | null = null;
+  try {
+    const prepared = await prepareUnscaledClone(element, suffix);
+    sandbox = prepared.sandbox;
+
+    try {
+      return await toPng(prepared.clone, {
+        quality: 1.0,
+        pixelRatio: 2.5,
+        width: CERTIFICATE_WIDTH,
+        height: CERTIFICATE_HEIGHT,
+        backgroundColor: '#FFFFFF',
+        cacheBust: true,
+        skipAutoScale: true,
+      });
+    } catch (primaryError) {
+      console.warn('html-to-image export failed, falling back to html2canvas:', primaryError);
+      const canvas = await html2canvas(prepared.clone, {
+        scale: 2.5,
+        width: CERTIFICATE_WIDTH,
+        height: CERTIFICATE_HEIGHT,
+        windowWidth: CERTIFICATE_WIDTH,
+        windowHeight: CERTIFICATE_HEIGHT,
+        backgroundColor: '#FFFFFF',
+        useCORS: true,
+        allowTaint: false,
+        logging: false,
+        imageTimeout: 8000,
+      });
+      return canvas.toDataURL('image/png', 1.0);
+    }
+  } finally {
+    if (sandbox && sandbox.parentNode) {
+      sandbox.parentNode.removeChild(sandbox);
+    }
+  }
+}
+
+/**
  * Exports the fixed 1123×794 A4 Landscape certificate element to a high-DPI
- * single-page landscape A4 PDF (297mm × 210mm) using html2canvas + jsPDF.
+ * single-page landscape A4 PDF (297mm × 210mm) via html-to-image + jsPDF.
  */
 export async function downloadCertificatePdf(
   elementId: string,
@@ -168,58 +221,20 @@ export async function downloadCertificatePdf(
     return false;
   }
 
-  let sandbox: HTMLDivElement | null = null;
-
   try {
-    const prepared = await prepareUnscaledClone(element, 'export-clone');
-    sandbox = prepared.sandbox;
-
-    const canvas = await html2canvas(prepared.clone, {
-      scale: 2.5,
-      width: CERTIFICATE_WIDTH,
-      height: CERTIFICATE_HEIGHT,
-      windowWidth: CERTIFICATE_WIDTH,
-      windowHeight: CERTIFICATE_HEIGHT,
-      backgroundColor: '#FFFFFF',
-      useCORS: true,
-      allowTaint: false,
-      logging: false,
-      imageTimeout: 8000,
-    });
-
-    const imgData = canvas.toDataURL('image/png', 1.0);
-    saveDataUrlToA4Pdf(imgData, filename);
+    const pngDataUrl = await renderCertificateCloneToPng(element, 'export-clone');
+    saveDataUrlToA4Pdf(pngDataUrl, filename);
     return true;
-  } catch (primaryError) {
-    console.warn('html2canvas PDF export failed, attempting PNG fallback:', primaryError);
-
-    try {
-      const target = (sandbox?.firstElementChild as HTMLElement | null) || element;
-      const fallbackData = await toPng(target, {
-        quality: 0.98,
-        pixelRatio: 2.5,
-        width: CERTIFICATE_WIDTH,
-        height: CERTIFICATE_HEIGHT,
-        backgroundColor: '#FFFFFF',
-        cacheBust: true,
-        skipAutoScale: true,
-      });
-      saveDataUrlToA4Pdf(fallbackData, filename);
-      return true;
-    } catch (fallbackError) {
-      console.error('Error generating certificate PDF, opening print dialog:', fallbackError);
-      window.print();
-      return false;
-    }
-  } finally {
-    if (sandbox && sandbox.parentNode) {
-      sandbox.parentNode.removeChild(sandbox);
-    }
+  } catch (err) {
+    console.error('Error generating certificate PDF, opening print dialog:', err);
+    window.print();
+    return false;
   }
 }
 
 /**
- * Exports the fixed 1123×794 A4 Landscape certificate element as a crisp PNG image.
+ * Exports the fixed 1123×794 A4 Landscape certificate element as a crisp PNG image
+ * using html-to-image as the primary exporter.
  */
 export async function downloadCertificatePng(
   elementId: string,
@@ -229,38 +244,8 @@ export async function downloadCertificatePng(
     document.getElementById(elementId) || document.getElementById('certificate-canvas');
   if (!element) return false;
 
-  let sandbox: HTMLDivElement | null = null;
   try {
-    const prepared = await prepareUnscaledClone(element, 'png-clone');
-    sandbox = prepared.sandbox;
-
-    let dataUrl = '';
-    try {
-      const canvas = await html2canvas(prepared.clone, {
-        scale: 2.5,
-        width: CERTIFICATE_WIDTH,
-        height: CERTIFICATE_HEIGHT,
-        windowWidth: CERTIFICATE_WIDTH,
-        windowHeight: CERTIFICATE_HEIGHT,
-        backgroundColor: '#FFFFFF',
-        useCORS: true,
-        allowTaint: false,
-        logging: false,
-        imageTimeout: 8000,
-      });
-      dataUrl = canvas.toDataURL('image/png', 1.0);
-    } catch {
-      dataUrl = await toPng(prepared.clone, {
-        quality: 0.98,
-        pixelRatio: 2.5,
-        width: CERTIFICATE_WIDTH,
-        height: CERTIFICATE_HEIGHT,
-        backgroundColor: '#FFFFFF',
-        cacheBust: true,
-        skipAutoScale: true,
-      });
-    }
-
+    const dataUrl = await renderCertificateCloneToPng(element, 'png-clone');
     const link = document.createElement('a');
     link.href = dataUrl;
     link.download = filename;
@@ -271,9 +256,5 @@ export async function downloadCertificatePng(
   } catch (err) {
     console.error('Error exporting certificate PNG:', err);
     return false;
-  } finally {
-    if (sandbox && sandbox.parentNode) {
-      sandbox.parentNode.removeChild(sandbox);
-    }
   }
 }

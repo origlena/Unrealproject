@@ -312,16 +312,19 @@ const SignatoryBlock: React.FC<{
         alignItems: 'center',
         textAlign: 'center',
         flexShrink: 0,
+        overflow: 'visible',
       }}
     >
       <div
         style={{
-          height: '40px',
+          height: '44px',
           width: '100%',
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
-          marginBottom: '4px',
+          paddingBottom: '6px',
+          boxSizing: 'border-box',
+          overflow: 'visible',
         }}
       >
         {sigSrc ? (
@@ -331,7 +334,7 @@ const SignatoryBlock: React.FC<{
             crossOrigin={sigSrc.startsWith('http') ? 'anonymous' : undefined}
             style={{
               maxHeight: '36px',
-              maxWidth: compact ? '130px' : '156px',
+              maxWidth: compact ? '132px' : '160px',
               width: 'auto',
               objectFit: 'contain',
               display: 'block',
@@ -341,11 +344,13 @@ const SignatoryBlock: React.FC<{
           <span
             style={{
               fontFamily: "'Great Vibes', 'Playfair Display', Georgia, cursive",
-              fontSize: compact ? '25px' : '27px',
+              fontSize: compact ? '24px' : '26px',
               fontWeight: 400,
               color: CERT_PALETTE.royalPurple,
-              lineHeight: 1,
+              lineHeight: 1.2,
+              paddingBottom: '2px',
               whiteSpace: 'nowrap',
+              overflow: 'visible',
             }}
           >
             {signatory.name}
@@ -356,55 +361,55 @@ const SignatoryBlock: React.FC<{
       <div
         style={{
           width: '100%',
-          height: '1.5px',
-          backgroundColor: CERT_PALETTE.royalPurple,
-          opacity: 0.78,
-        }}
-      />
-
-      <div
-        style={{
-          marginTop: '4px',
-          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-          fontSize: '12.5px',
-          fontWeight: 700,
-          color: CERT_PALETTE.royalPurple,
-          lineHeight: 1.15,
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          maxWidth: '100%',
+          borderTop: `1px solid ${CERT_PALETTE.royalPurple}`,
+          paddingTop: '5px',
+          marginTop: 0,
+          overflow: 'visible',
         }}
       >
-        {signatory.name}
-      </div>
+        <div
+          style={{
+            fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+            fontSize: '12px',
+            fontWeight: 700,
+            color: CERT_PALETTE.royalPurple,
+            lineHeight: 1.35,
+            whiteSpace: 'nowrap',
+            overflow: 'visible',
+          }}
+        >
+          {signatory.name}
+        </div>
 
-      <div
-        style={{
-          marginTop: '2px',
-          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-          fontSize: '8.5px',
-          fontWeight: 700,
-          color: CERT_PALETTE.mutedInk,
-          letterSpacing: '0.05em',
-          textTransform: 'uppercase',
-          lineHeight: 1.15,
-        }}
-      >
-        {roleLabel}
-      </div>
+        <div
+          style={{
+            marginTop: '1px',
+            fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+            fontSize: '8.5px',
+            fontWeight: 700,
+            color: CERT_PALETTE.mutedInk,
+            letterSpacing: '0.05em',
+            textTransform: 'uppercase',
+            lineHeight: 1.35,
+            overflow: 'visible',
+          }}
+        >
+          {roleLabel}
+        </div>
 
-      <div
-        style={{
-          marginTop: '1px',
-          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-          fontSize: '9px',
-          fontWeight: 500,
-          color: CERT_PALETTE.mutedInk,
-          lineHeight: 1.15,
-        }}
-      >
-        {orgLabel}
+        <div
+          style={{
+            marginTop: '1px',
+            fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+            fontSize: '9px',
+            fontWeight: 500,
+            color: CERT_PALETTE.mutedInk,
+            lineHeight: 1.35,
+            overflow: 'visible',
+          }}
+        >
+          {orgLabel}
+        </div>
       </div>
     </div>
   );
@@ -573,11 +578,11 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           ))}
         </g>
 
-        {/* Outer Woven Guilloché Security Border */}
+        {/* Outer Woven Guilloché Security Border (Raised 774px frame height for clean bottom strip) */}
         <g fill="none">
           {/* Outer frame containment lines */}
-          <rect x="13" y="13" width="1097" height="754" stroke={CERT_PALETTE.gold} strokeWidth="1.2" opacity="0.9" />
-          <rect x="15" y="15" width="1093" height="750" stroke={CERT_PALETTE.lavender} strokeWidth="0.9" opacity="0.7" />
+          <rect x="13" y="13" width="1097" height="748" stroke={CERT_PALETTE.gold} strokeWidth="1.2" opacity="0.9" />
+          <rect x="15" y="15" width="1093" height="744" stroke={CERT_PALETTE.lavender} strokeWidth="0.9" opacity="0.7" />
 
           {/* Interlocking braided guilloché wave curves */}
           {guilloche.purpleWaves.map((d, idx) => (
@@ -607,15 +612,15 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           ))}
 
           {/* Double Inner Hairline Frame */}
-          <rect x="37" y="37" width="1049" height="706" stroke={`url(#${goldGradId})`} strokeWidth="1.5" />
-          <rect x="42" y="42" width="1039" height="696" stroke={CERT_PALETTE.royalPurple} strokeWidth="1.1" opacity="0.85" />
+          <rect x="37" y="37" width="1049" height="700" stroke={`url(#${goldGradId})`} strokeWidth="1.5" />
+          <rect x="42" y="42" width="1039" height="690" stroke={CERT_PALETTE.royalPurple} strokeWidth="1.1" opacity="0.85" />
         </g>
 
         {/* 4 Inner Corner 8-Point Starbursts */}
         <CornerStarburstSvg cx={98} cy={96} goldId={goldGradId} />
         <CornerStarburstSvg cx={1025} cy={96} goldId={goldGradId} />
-        <CornerStarburstSvg cx={92} cy={690} goldId={goldGradId} />
-        <CornerStarburstSvg cx={1031} cy={690} goldId={goldGradId} />
+        <CornerStarburstSvg cx={92} cy={682} goldId={goldGradId} />
+        <CornerStarburstSvg cx={1031} cy={682} goldId={goldGradId} />
 
         {/* Festive Confetti Accents (Corners only — clear of header & footer) */}
         <FestiveCornerConfettiSvg />
@@ -660,25 +665,26 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           zIndex: 2,
           width: '100%',
           height: '100%',
-          padding: '48px 68px 62px 68px',
+          padding: '44px 68px 68px 68px',
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'space-between',
           textAlign: 'center',
+          overflow: 'visible',
         }}
       >
         {/* TOP-CENTER OFFICIAL CREST EMBLEM + MAIN HEADING + 3-DIAMOND DIVIDER */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', overflow: 'visible' }}>
           {/* Official Royal Purple & Metallic Gold Crest Emblem */}
           <svg
-            width="98"
-            height="98"
+            width="90"
+            height="90"
             viewBox="0 0 98 98"
             fill="none"
             aria-hidden="true"
-            style={{ display: 'block', marginBottom: '6px' }}
+            style={{ display: 'block', marginBottom: '4px' }}
           >
             <defs>
               <linearGradient id={`${goldGradId}-crest`} x1="0" y1="0" x2="1" y2="1">
@@ -749,11 +755,12 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             style={{
               margin: 0,
               fontFamily: "'Playfair Display', Georgia, serif",
-              fontSize: '56px',
+              fontSize: '52px',
               fontWeight: 700,
               color: CERT_PALETTE.royalPurple,
               letterSpacing: '-0.015em',
-              lineHeight: 1.0,
+              lineHeight: 1.35,
+              overflow: 'visible',
             }}
           >
             Certificate
@@ -762,14 +769,15 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           {/* Subtitle: OF ACHIEVEMENT */}
           <div
             style={{
-              marginTop: '6px',
+              marginTop: '0px',
               fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-              fontSize: '17px',
+              fontSize: '16px',
               fontWeight: 600,
               color: CERT_PALETTE.deepViolet,
               letterSpacing: '0.28em',
               textTransform: 'uppercase',
-              lineHeight: 1.2,
+              lineHeight: 1.35,
+              overflow: 'visible',
             }}
           >
             OF ACHIEVEMENT
@@ -778,11 +786,11 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           {/* Iconic 3-Diamond Geometric Divider */}
           <svg
             width="430"
-            height="24"
+            height="22"
             viewBox="0 0 430 24"
             fill="none"
             aria-hidden="true"
-            style={{ marginTop: '8px', display: 'block' }}
+            style={{ marginTop: '4px', display: 'block' }}
           >
             {/* Left double horizontal lines */}
             <line x1="10" y1="10.5" x2="176" y2="10.5" stroke={CERT_PALETTE.lavender} strokeWidth="1.2" />
@@ -807,50 +815,50 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             flexDirection: 'column',
             alignItems: 'center',
             width: '100%',
-            marginTop: '2px',
+            marginTop: '0px',
+            overflow: 'visible',
           }}
         >
           <p
             style={{
               margin: 0,
               fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-              fontSize: '15px',
+              fontSize: '14.5px',
               fontWeight: 500,
               color: CERT_PALETTE.bodyInk,
-              lineHeight: 1.3,
+              lineHeight: 1.4,
+              overflow: 'visible',
             }}
           >
             This is to certify that
           </p>
 
-          {/* Recipient Name (Great Vibes Formal Script) */}
+          {/* Recipient Name (Great Vibes Formal Script — generous vertical room for ascenders & descenders) */}
           <h2
             style={{
-              margin: '6px 0 0 0',
+              margin: 0,
               fontFamily: "'Great Vibes', 'Playfair Display', Georgia, cursive",
               fontSize: `${resolved.recipientFontSize}px`,
               fontWeight: 400,
               color: CERT_PALETTE.royalPurple,
-              lineHeight: 1.08,
-              maxWidth: '880px',
+              lineHeight: 1.45,
+              padding: '6px 16px 14px',
               whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
+              overflow: 'visible',
               textShadow: '0 1px 0 rgba(200, 162, 74, 0.3)',
-              padding: '0 14px',
             }}
           >
             {resolved.recipientName}
           </h2>
 
-          {/* Calligraphic Purple & Gold Swash Underline */}
+          {/* Calligraphic Purple & Gold Swash Underline cleanly below recipient name */}
           <svg
             width="280"
-            height="18"
+            height="16"
             viewBox="0 0 280 18"
             fill="none"
             aria-hidden="true"
-            style={{ display: 'block', marginTop: '2px' }}
+            style={{ display: 'block', marginTop: '-4px' }}
           >
             <path
               d="M14 13 C68 6, 178 4, 246 8 C264 9.2, 266 15, 250 15.5 C239 15.8, 237 11, 245 9.5"
@@ -868,13 +876,14 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
 
           <p
             style={{
-              margin: '8px 0 0 0',
+              margin: '4px 0 0 0',
               fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-              fontSize: '14px',
+              fontSize: '13.5px',
               fontWeight: 500,
               color: CERT_PALETTE.bodyInk,
-              maxWidth: '760px',
-              lineHeight: 1.4,
+              maxWidth: '780px',
+              lineHeight: 1.45,
+              overflow: 'visible',
             }}
           >
             has been awarded this certificate in recognition of successfully building and completing the project
@@ -883,18 +892,18 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           {/* Completed Project Title */}
           <h3
             style={{
-              margin: '8px 0 0 0',
+              margin: '2px 0 0 0',
               fontFamily: "'Cinzel', 'Playfair Display', Georgia, serif",
               fontSize: `${projectFontSize}px`,
               fontWeight: 700,
               color: CERT_PALETTE.royalPurple,
               letterSpacing: '0.04em',
               textTransform: 'uppercase',
-              lineHeight: 1.2,
-              maxWidth: '820px',
-              maxHeight: '58px',
+              lineHeight: 1.35,
+              padding: '4px 20px',
+              maxWidth: '860px',
               display: 'block',
-              overflow: 'hidden',
+              overflow: 'visible',
             }}
           >
             {resolved.projectTitle}
@@ -903,12 +912,13 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           {/* Presentation Line Flanked by Diamond-Tipped Rules */}
           <div
             style={{
-              marginTop: '10px',
+              marginTop: '4px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: '10px',
               maxWidth: '860px',
+              overflow: 'visible',
             }}
           >
             <svg width="92" height="14" viewBox="0 0 92 14" fill="none" aria-hidden="true">
@@ -921,7 +931,8 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
                 fontSize: '13.5px',
                 fontWeight: 500,
                 color: CERT_PALETTE.bodyInk,
-                lineHeight: 1.3,
+                lineHeight: 1.4,
+                overflow: 'visible',
               }}
             >
               {`Presented by ${resolved.issuerName} on ${resolved.formattedIssueDate}`}
@@ -936,13 +947,15 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           {resolved.skills.length > 0 && (
             <div
               style={{
-                marginTop: '6px',
+                marginTop: '4px',
                 fontFamily: "'JetBrains Mono', monospace",
                 fontSize: '9.5px',
                 fontWeight: 600,
                 color: CERT_PALETTE.verifyInk,
                 letterSpacing: '0.06em',
                 textTransform: 'uppercase',
+                lineHeight: 1.4,
+                overflow: 'visible',
               }}
             >
               {`SKILLS VERIFIED: ${resolved.skills.join(' • ')}`}
@@ -954,55 +967,61 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
         <div
           style={{
             width: '100%',
-            paddingLeft: '78px',
-            paddingRight: '78px',
+            paddingLeft: '76px',
+            paddingRight: '76px',
             boxSizing: 'border-box',
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'space-between',
             gap: '12px',
-            marginTop: '6px',
+            marginTop: '4px',
+            overflow: 'visible',
           }}
         >
           {/* LEFT — Rounded Credential Metadata Box + VERIFIED Green Scalloped Badge */}
           <div
             style={{
-              width: '286px',
+              width: '296px',
               border: `1.5px solid ${CERT_PALETTE.boxBorder}`,
               borderRadius: '10px',
               backgroundColor: 'rgba(255, 255, 255, 0.96)',
-              padding: '9px 11px',
+              padding: '12px 14px',
               boxSizing: 'border-box',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '8px',
               flexShrink: 0,
+              overflow: 'visible',
             }}
           >
             <div
               style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
                 textAlign: 'left',
                 fontFamily: "'JetBrains Mono', monospace",
-                fontSize: '8.7px',
+                fontSize: '8.5px',
                 fontWeight: 500,
                 color: CERT_PALETTE.royalPurple,
-                lineHeight: 1.55,
+                lineHeight: 1.45,
                 textTransform: 'uppercase',
                 minWidth: 0,
                 flex: 1,
+                overflow: 'visible',
               }}
             >
-              <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'visible' }}>
                 {`CREDENTIAL ID: ${resolved.certificateId}`}
               </div>
-              <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
                 {`DATE OF ISSUE: ${resolved.formattedIssueDate.toUpperCase()}`}
               </div>
-              <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
                 {`STATUS: ${resolved.isRevoked ? 'REVOKED' : 'REGISTERED & VERIFIED'}`}
               </div>
-              <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
                 {`REGISTRY: ${resolved.registryLabel}`}
               </div>
             </div>
@@ -1147,17 +1166,18 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
           {/* RIGHT — Framed QR Verification Box */}
           <div
             style={{
-              width: '124px',
+              width: '132px',
               border: `1.5px solid ${CERT_PALETTE.boxBorder}`,
               borderRadius: '10px',
               backgroundColor: CERT_PALETTE.paper,
-              padding: '7px 8px',
+              padding: '8px 10px 10px',
               boxSizing: 'border-box',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               gap: '4px',
               flexShrink: 0,
+              overflow: 'visible',
             }}
           >
             <div
@@ -1168,7 +1188,8 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
                 letterSpacing: '0.07em',
                 color: CERT_PALETTE.royalPurple,
                 textTransform: 'uppercase',
-                lineHeight: 1.1,
+                lineHeight: 1.35,
+                overflow: 'visible',
               }}
             >
               SCAN TO VERIFY
@@ -1176,8 +1197,8 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
 
             <div
               style={{
-                width: '62px',
-                height: '62px',
+                width: '68px',
+                height: '68px',
                 backgroundColor: CERT_PALETTE.paper,
                 display: 'flex',
                 alignItems: 'center',
@@ -1188,13 +1209,13 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
                 <img
                   src={qrDataUrl}
                   alt="Scan to verify certificate QR code"
-                  style={{ width: '62px', height: '62px', display: 'block', imageRendering: 'pixelated' }}
+                  style={{ width: '68px', height: '68px', display: 'block', imageRendering: 'pixelated' }}
                 />
               ) : (
                 <div
                   style={{
-                    width: '62px',
-                    height: '62px',
+                    width: '68px',
+                    height: '68px',
                     border: `1px solid ${CERT_PALETTE.boxBorder}`,
                     display: 'flex',
                     alignItems: 'center',
@@ -1213,16 +1234,18 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             <div
               style={{
                 fontFamily: "'JetBrains Mono', monospace",
-                fontSize: '7px',
+                fontSize: '7.5px',
                 fontWeight: 500,
                 color: CERT_PALETTE.verifyInk,
-                lineHeight: 1.25,
+                lineHeight: 1.35,
                 textAlign: 'center',
                 width: '100%',
+                wordBreak: 'break-word',
+                overflow: 'visible',
               }}
             >
-              <div style={{ whiteSpace: 'nowrap' }}>craftolearn.in/verify/</div>
-              <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>craftolearn.in/verify/</div>
+              <div style={{ fontWeight: 700, overflow: 'visible' }}>
                 {resolved.certificateId}
               </div>
             </div>
@@ -1230,24 +1253,30 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
         </div>
       </div>
 
-      {/* BOTTOM EDGE SECURITY MICRO-TEXT STRIP (Outside Outer Border) */}
+      {/* BOTTOM EDGE SECURITY MICRO-TEXT STRIP (Safely inside 794px canvas below 774px frame) */}
       <div
         style={{
           position: 'absolute',
-          bottom: '5px',
+          bottom: '4px',
           left: '24px',
           right: '24px',
+          height: '20px',
           zIndex: 3,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingBottom: '4px',
+          boxSizing: 'border-box',
           textAlign: 'center',
           fontFamily: "'JetBrains Mono', monospace",
-          fontSize: '8.5px',
+          fontSize: '8px',
           fontWeight: 600,
           color: CERT_PALETTE.royalPurple,
           letterSpacing: '0.05em',
           textTransform: 'uppercase',
+          lineHeight: 1.3,
           whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
+          overflow: 'visible',
         }}
       >
         {`CRAFTOLEARN BY ORIGLENA • OFFICIAL ACHIEVEMENT REGISTRY • VERIFIABLE CREDENTIAL ID: ${resolved.certificateId} • AUTHENTICATED HARDWARE PROJECT COMPLETION`}
