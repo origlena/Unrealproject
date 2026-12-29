@@ -334,7 +334,7 @@ function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[
     const token = match[0];
     if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
-        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-[#111C15]">
+        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-[#0F172A]">
           {token.slice(2, -2)}
         </strong>
       );
@@ -342,7 +342,7 @@ function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[
       nodes.push(
         <code
           key={`${keyPrefix}-c-${idx}`}
-          className="px-1 py-0.5 rounded bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] font-mono text-[11px]"
+          className="px-1 py-0.5 rounded bg-[#EFF6FF] border border-[#DCE9E1] text-[#0B5D2A] font-mono text-[11px]"
         >
           {token.slice(1, -1)}
         </code>
@@ -357,7 +357,7 @@ function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[
             href={linkMatch[2]}
             target={isExternal ? '_blank' : undefined}
             rel={isExternal ? 'noopener noreferrer' : undefined}
-            className="text-[#0B5D2A] underline underline-offset-2 font-medium hover:text-[#084218]"
+            className="text-[#0B5D2A] underline underline-offset-2 font-medium hover:text-[#1D4ED8]"
           >
             {linkMatch[1]}
           </a>
@@ -475,7 +475,7 @@ const SafeMarkdown: React.FC<{ content: string }> = ({ content }) => {
           return (
             <pre
               key={`b-${bIdx}`}
-              className="overflow-x-auto rounded-lg border border-[#DCE9E1] bg-[#111C15] p-3 text-[11px] font-mono text-[#EBF4EE]"
+              className="overflow-x-auto rounded-lg border border-[#DCE9E1] bg-[#0F172A] p-3 text-[11px] font-mono text-[#EBF4EE]"
             >
               <code>{block.lines.join('\n')}</code>
             </pre>
@@ -487,7 +487,7 @@ const SafeMarkdown: React.FC<{ content: string }> = ({ content }) => {
           const text = raw.replace(/^#+\s+/, '');
           const cls =
             level <= 2
-              ? 'text-[14px] font-extrabold text-[#111C15] pt-1'
+              ? 'text-[14px] font-extrabold text-[#0F172A] pt-1'
               : 'text-[13px] font-bold text-[#0B5D2A] pt-0.5';
           return (
             <div key={`b-${bIdx}`} className={cls}>
@@ -524,12 +524,12 @@ const SafeMarkdown: React.FC<{ content: string }> = ({ content }) => {
           const header = parseRow(block.lines[0]);
           const bodyRows = block.lines.slice(1).map(parseRow);
           return (
-            <div key={`b-${bIdx}`} className="overflow-x-auto rounded-lg border border-[#E1EAE1]">
+            <div key={`b-${bIdx}`} className="overflow-x-auto rounded-lg border border-[#E5E7EB]">
               <table className="w-full text-left text-[11px] border-collapse">
-                <thead className="bg-[#F7FAF6] border-b border-[#E1EAE1]">
+                <thead className="bg-[#F7F8FA] border-b border-[#E5E7EB]">
                   <tr>
                     {header.map((cell, cIdx) => (
-                      <th key={`th-${bIdx}-${cIdx}`} className="px-2.5 py-1.5 font-bold text-[#111C15] whitespace-nowrap">
+                      <th key={`th-${bIdx}-${cIdx}`} className="px-2.5 py-1.5 font-bold text-[#0F172A] whitespace-nowrap">
                         {renderInlineMarkdown(cell, `th-${bIdx}-${cIdx}`)}
                       </th>
                     ))}
@@ -995,24 +995,24 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="CraftoLearn Admin Copilot">
       {/* Subtle Backdrop */}
       <div
-        className="fixed inset-0 bg-[#111C15]/25 backdrop-blur-[1px] transition-opacity"
+        className="fixed inset-0 bg-[#0F172A]/25 backdrop-blur-[1px] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Drawer Panel */}
       <div
-        className={`relative z-10 h-[100dvh] max-h-[100dvh] bg-white border-l border-[#E1EAE1] shadow-2xl flex flex-col transition-all duration-200 ${drawerWidthClass}`}
+        className={`relative z-10 h-[100dvh] max-h-[100dvh] bg-white border-l border-[#E5E7EB] shadow-2xl flex flex-col transition-all duration-200 ${drawerWidthClass}`}
       >
         {/* Header */}
-        <div className="px-4 py-3 border-b border-[#E1EAE1] bg-white flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 py-3 border-b border-[#E5E7EB] bg-white flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-[#0B5D2A] text-white flex items-center justify-center shrink-0">
               <Bot className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-extrabold text-[#111C15] truncate">
+                <h2 className="text-sm font-extrabold text-[#0F172A] truncate">
                   CraftoLearn Copilot
                 </h2>
                 <span
@@ -1026,7 +1026,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                   }
                 />
               </div>
-              <p className="text-[10px] font-medium text-[#5B6B60] truncate">
+              <p className="text-[10px] font-medium text-[#334155] truncate">
                 Context: <span className="font-mono text-[#0B5D2A]">{activeTab}</span> · 4-Tier Guarded Ops
               </p>
             </div>
@@ -1036,7 +1036,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
             <button
               type="button"
               onClick={handleNewChat}
-              className="p-1.5 rounded-lg border border-[#E1EAE1] text-[#5B6B60] hover:text-[#0B5D2A] hover:bg-[#F7FAF6] cursor-pointer"
+              className="p-1.5 rounded-lg border border-[#E5E7EB] text-[#334155] hover:text-[#0B5D2A] hover:bg-[#F7F8FA] cursor-pointer"
               title="New conversation"
               aria-label="New conversation"
             >
@@ -1047,8 +1047,8 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
               onClick={() => setViewMode((m) => (m === 'history' ? 'chat' : 'history'))}
               className={`p-1.5 rounded-lg border cursor-pointer ${
                 viewMode === 'history'
-                  ? 'border-[#0B5D2A] bg-[#EEF6EC] text-[#0B5D2A]'
-                  : 'border-[#E1EAE1] text-[#5B6B60] hover:text-[#0B5D2A] hover:bg-[#F7FAF6]'
+                  ? 'border-[#0B5D2A] bg-[#EFF6FF] text-[#0B5D2A]'
+                  : 'border-[#E5E7EB] text-[#334155] hover:text-[#0B5D2A] hover:bg-[#F7F8FA]'
               }`}
               title="Saved sessions"
               aria-label="Saved sessions"
@@ -1060,8 +1060,8 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
               onClick={() => setViewMode((m) => (m === 'audit' ? 'chat' : 'audit'))}
               className={`p-1.5 rounded-lg border cursor-pointer ${
                 viewMode === 'audit'
-                  ? 'border-[#0B5D2A] bg-[#EEF6EC] text-[#0B5D2A]'
-                  : 'border-[#E1EAE1] text-[#5B6B60] hover:text-[#0B5D2A] hover:bg-[#F7FAF6]'
+                  ? 'border-[#0B5D2A] bg-[#EFF6FF] text-[#0B5D2A]'
+                  : 'border-[#E5E7EB] text-[#334155] hover:text-[#0B5D2A] hover:bg-[#F7F8FA]'
               }`}
               title="AI Audit Log"
               aria-label="AI Audit Log"
@@ -1071,7 +1071,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
             <button
               type="button"
               onClick={() => setExpanded((e) => !e)}
-              className="hidden sm:inline-flex p-1.5 rounded-lg border border-[#E1EAE1] text-[#5B6B60] hover:text-[#111C15] hover:bg-[#F7FAF6] cursor-pointer"
+              className="hidden sm:inline-flex p-1.5 rounded-lg border border-[#E5E7EB] text-[#334155] hover:text-[#0F172A] hover:bg-[#F7F8FA] cursor-pointer"
               title={expanded ? 'Compact drawer' : 'Expand full workspace'}
               aria-label={expanded ? 'Compact drawer' : 'Expand full workspace'}
             >
@@ -1080,7 +1080,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg border border-[#E1EAE1] text-[#5B6B60] hover:text-[#111C15] hover:bg-[#F7FAF6] cursor-pointer"
+              className="p-1.5 rounded-lg border border-[#E5E7EB] text-[#334155] hover:text-[#0F172A] hover:bg-[#F7F8FA] cursor-pointer"
               title="Close Copilot (Esc)"
               aria-label="Close Copilot"
             >
@@ -1090,8 +1090,8 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
         </div>
 
         {/* Provider / Model Switcher Bar */}
-        <div className="px-4 py-2 border-b border-[#E1EAE1] bg-[#F7FAF6] flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#5B6B60] shrink-0">
+        <div className="px-4 py-2 border-b border-[#E5E7EB] bg-[#F7F8FA] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#334155] shrink-0">
             <Sparkles className="w-3.5 h-3.5 text-[#0B5D2A]" />
             <span>Model</span>
           </div>
@@ -1100,7 +1100,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
             value={selectedChoice}
             onChange={(e) => setSelectedChoice(e.target.value)}
             aria-label="Select AI provider and model"
-            className="flex-1 min-w-0 max-w-[290px] h-7 px-2 rounded-lg border border-[#DCE9E1] bg-white text-[11px] font-semibold text-[#111C15] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/20"
+            className="flex-1 min-w-0 max-w-[290px] h-7 px-2 rounded-lg border border-[#DCE9E1] bg-white text-[11px] font-semibold text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/20"
           >
             <option value="auto::auto">Auto (Smart Route + Failover)</option>
             {providers.map((provider) => (
@@ -1126,7 +1126,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
             onClick={() => void handleTestProviders()}
             disabled={testingProviders}
             title="Test configured AI provider keys and function-calling health"
-            className="h-7 px-2 rounded-lg border border-[#DCE9E1] bg-white hover:bg-[#EEF6EC] text-[10px] font-bold text-[#0B5D2A] inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-60"
+            className="h-7 px-2 rounded-lg border border-[#DCE9E1] bg-white hover:bg-[#EFF6FF] text-[10px] font-bold text-[#0B5D2A] inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-60"
           >
             {testingProviders ? (
               <Loader2 className="w-3 h-3 animate-spin" />
@@ -1141,19 +1141,19 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
         {showDiagnostics && (
           <div className="px-4 py-2.5 border-b border-[#DCE9E1] bg-white space-y-2 shrink-0">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#111C15]">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0F172A]">
                 Provider &amp; Tool-Call Health
               </span>
               <button
                 type="button"
                 onClick={() => setShowDiagnostics(false)}
-                className="text-[10px] font-bold text-[#5B6B60] hover:text-[#111C15] cursor-pointer"
+                className="text-[10px] font-bold text-[#334155] hover:text-[#0F172A] cursor-pointer"
               >
                 Hide
               </button>
             </div>
             {testingProviders ? (
-              <div className="text-[11px] text-[#5B6B60] flex items-center gap-1.5 py-1">
+              <div className="text-[11px] text-[#334155] flex items-center gap-1.5 py-1">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0B5D2A]" />
                 <span>Pinging configured LLM APIs with tool-call schema check...</span>
               </div>
@@ -1164,22 +1164,22 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                     key={`${r.provider}-${r.model}`}
                     className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between gap-2 ${
                       r.ok
-                        ? 'border-[#DCE9E1] bg-[#F7FAF6] text-[#111C15]'
+                        ? 'border-[#DCE9E1] bg-[#F7F8FA] text-[#0F172A]'
                         : 'border-red-200 bg-red-50/70 text-red-900'
                     }`}
                   >
                     <div className="min-w-0 truncate">
                       <span className="font-mono font-bold uppercase">{r.provider}</span>
-                      <span className="text-[#5B6B60] ml-1.5 font-mono">{r.model}</span>
+                      <span className="text-[#334155] ml-1.5 font-mono">{r.model}</span>
                       {r.error && <span className="block text-red-700 truncate">{r.error}</span>}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 font-mono font-bold">
                       {r.ok ? (
                         <>
-                          <span className="px-1.5 py-0.5 rounded bg-[#EEF6EC] text-[#0B5D2A]">
+                          <span className="px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#0B5D2A]">
                             {r.supportsTools ? 'Tools OK' : 'Text Only'}
                           </span>
-                          <span className="text-[#5B6B60]">{r.latencyMs}ms</span>
+                          <span className="text-[#334155]">{r.latencyMs}ms</span>
                         </>
                       ) : (
                         <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-800">FAIL</span>
@@ -1197,7 +1197,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
           {viewMode === 'history' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-extrabold text-[#111C15] uppercase tracking-wider">
+                <h3 className="text-xs font-extrabold text-[#0F172A] uppercase tracking-wider">
                   Saved Ops Sessions
                 </h3>
                 <button
@@ -1209,12 +1209,12 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                 </button>
               </div>
               {loadingPanel ? (
-                <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#5B6B60]">
+                <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#334155]">
                   <Loader2 className="w-4 h-4 animate-spin text-[#0B5D2A]" />
                   <span>Loading sessions...</span>
                 </div>
               ) : sessions.length === 0 ? (
-                <div className="p-5 rounded-xl border border-[#E1EAE1] bg-white text-center text-xs text-[#5B6B60]">
+                <div className="p-5 rounded-xl border border-[#E5E7EB] bg-white text-center text-xs text-[#334155]">
                   No saved threads yet. Start a conversation to keep history across reloads.
                 </div>
               ) : (
@@ -1222,15 +1222,15 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                   {sessions.map((s) => (
                     <div
                       key={s.id}
-                      className="p-3 rounded-xl border border-[#E1EAE1] bg-white hover:border-[#0B5D2A]/40 transition-colors flex items-start justify-between gap-2"
+                      className="p-3 rounded-xl border border-[#E5E7EB] bg-white hover:border-[#0B5D2A]/40 transition-colors flex items-start justify-between gap-2"
                     >
                       <button
                         type="button"
                         onClick={() => handleOpenSession(s)}
                         className="text-left flex-1 min-w-0 cursor-pointer"
                       >
-                        <div className="text-xs font-bold text-[#111C15] truncate">{s.title}</div>
-                        <div className="mt-1 flex items-center gap-2 text-[10px] text-[#5B6B60] font-mono">
+                        <div className="text-xs font-bold text-[#0F172A] truncate">{s.title}</div>
+                        <div className="mt-1 flex items-center gap-2 text-[10px] text-[#334155] font-mono">
                           <span>{s.provider}</span>
                           <span>·</span>
                           <span>{formatTimestamp(s.updated_at)}</span>
@@ -1254,7 +1254,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
           {viewMode === 'audit' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-extrabold text-[#111C15] uppercase tracking-wider">
+                <h3 className="text-xs font-extrabold text-[#0F172A] uppercase tracking-wider">
                   Recent AI Audit Log
                 </h3>
                 <button
@@ -1266,12 +1266,12 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                 </button>
               </div>
               {loadingPanel ? (
-                <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#5B6B60]">
+                <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#334155]">
                   <Loader2 className="w-4 h-4 animate-spin text-[#0B5D2A]" />
                   <span>Loading audit logs...</span>
                 </div>
               ) : auditLogs.length === 0 ? (
-                <div className="p-5 rounded-xl border border-[#E1EAE1] bg-white text-center text-xs text-[#5B6B60]">
+                <div className="p-5 rounded-xl border border-[#E5E7EB] bg-white text-center text-xs text-[#334155]">
                   No audit entries recorded yet.
                 </div>
               ) : (
@@ -1279,16 +1279,16 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                   {auditLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="p-3 rounded-xl border border-[#E1EAE1] bg-white space-y-1"
+                      className="p-3 rounded-xl border border-[#E5E7EB] bg-white space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono font-bold text-[#111C15] truncate">
+                        <span className="text-[11px] font-mono font-bold text-[#0F172A] truncate">
                           {log.tool_name || log.event_type}
                         </span>
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
                             log.ok
-                              ? 'bg-[#EEF6EC] text-[#0B5D2A]'
+                              ? 'bg-[#EFF6FF] text-[#0B5D2A]'
                               : 'bg-red-50 text-red-700'
                           }`}
                         >
@@ -1317,20 +1317,20 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                       <span className="px-2 py-0.5 rounded bg-[#0B5D2A] text-white text-[10px] font-bold tracking-wide">
                         OPS AGENT
                       </span>
-                      <span className="text-[11px] font-semibold text-[#5B6B60]">
+                      <span className="text-[11px] font-semibold text-[#334155]">
                         English &amp; Hinglish Ready
                       </span>
                     </div>
-                    <h3 className="text-sm font-extrabold text-[#111C15]">
+                    <h3 className="text-sm font-extrabold text-[#0F172A]">
                       Ask anything about CraftoLearn live data or draft kits safely.
                     </h3>
-                    <p className="text-xs text-[#5B6B60] leading-relaxed">
+                    <p className="text-xs text-[#334155] leading-relaxed">
                       Tier 1 reads run automatically. Tier 2 saves strictly as drafts. Tier 3 live mutations always ask for confirmation with a Before → After diff. UTR approvals, refunds, and deletes remain locked to manual review.
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-[10px] font-extrabold text-[#5B6B60] uppercase tracking-wider px-0.5">
+                    <div className="text-[10px] font-extrabold text-[#334155] uppercase tracking-wider px-0.5">
                       1-Click Ops Playbooks
                     </div>
                     <div className="grid grid-cols-1 gap-2">
@@ -1339,14 +1339,14 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                           key={pb.command}
                           type="button"
                           onClick={() => void sendMessage(pb.prompt, pb.playbookId)}
-                          className="p-3 rounded-xl border border-[#E1EAE1] bg-white hover:border-[#0B5D2A] hover:bg-[#F7FAF6] text-left transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                          className="p-3 rounded-xl border border-[#E5E7EB] bg-white hover:border-[#0B5D2A] hover:bg-[#F7F8FA] text-left transition-colors flex items-center justify-between gap-2 cursor-pointer"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-[#111C15]">{pb.label}</span>
+                              <span className="text-xs font-bold text-[#0F172A]">{pb.label}</span>
                               <span className="text-[10px] font-mono text-[#0B5D2A]">{pb.command}</span>
                             </div>
-                            <p className="text-[11px] text-[#5B6B60] truncate">{pb.description}</p>
+                            <p className="text-[11px] text-[#334155] truncate">{pb.description}</p>
                           </div>
                           <ArrowRight className="w-3.5 h-3.5 text-[#0B5D2A] shrink-0" />
                         </button>
@@ -1371,7 +1371,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                       {!msg.isError && msg.groundingStatus && (
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {msg.groundingStatus === 'verified_db' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] text-[10px] font-bold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFF6FF] border border-[#DCE9E1] text-[#0B5D2A] text-[10px] font-bold">
                               <CheckCircle2 className="w-3 h-3" />
                               <span>
                                 Verified Live DB · {(msg.traceSteps || []).length} tool
@@ -1382,14 +1382,14 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                               </span>
                             </span>
                           ) : msg.groundingStatus === 'draft_created' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] text-[10px] font-bold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFF6FF] border border-[#DCE9E1] text-[#0B5D2A] text-[10px] font-bold">
                               <span>
                                 Draft Saved · {(msg.traceSteps || []).length} tool
                                 {(msg.traceSteps || []).length === 1 ? '' : 's'}
                               </span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F7FAF6] border border-[#E1EAE1] text-[#5B6B60] text-[10px] font-semibold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F7F8FA] border border-[#E5E7EB] text-[#334155] text-[10px] font-semibold">
                               <span>General Chat (No DB query)</span>
                             </span>
                           )}
@@ -1403,34 +1403,34 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0B5D2A]">
                               Verified Live Catalog Snapshot
                             </span>
-                            <span className="text-[10px] font-mono text-[#5B6B60]">
+                            <span className="text-[10px] font-mono text-[#334155]">
                               {msg.verifiedSnapshots.catalogAudit.drafts} draft(s)
                             </span>
                           </div>
                           <div className="grid grid-cols-4 gap-1.5">
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
-                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0F172A]">
                                 {msg.verifiedSnapshots.catalogAudit.totalProducts}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">Products</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">Products</div>
                             </div>
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
                               <div className="text-xs font-mono font-extrabold text-[#0B5D2A]">
                                 {msg.verifiedSnapshots.catalogAudit.totalKits}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">Kits</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">Kits</div>
                             </div>
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
-                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0F172A]">
                                 {msg.verifiedSnapshots.catalogAudit.totalParts}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">Parts</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">Parts</div>
                             </div>
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
-                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0F172A]">
                                 {msg.verifiedSnapshots.catalogAudit.totalProjects}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">Labs</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">Labs</div>
                             </div>
                           </div>
 
@@ -1443,11 +1443,11 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                                 {msg.verifiedSnapshots.catalogAudit.issues.slice(0, 10).map((issue) => (
                                   <div
                                     key={issue.id}
-                                    className="rounded-lg border border-[#E1EAE1] bg-[#FAFBF9] px-2.5 py-2 flex items-start justify-between gap-2"
+                                    className="rounded-lg border border-[#E5E7EB] bg-[#FAFBF9] px-2.5 py-2 flex items-start justify-between gap-2"
                                   >
                                     <div className="min-w-0">
                                       <div className="flex items-center gap-1.5 flex-wrap">
-                                        <span className="font-mono text-[10px] font-extrabold text-[#111C15]">
+                                        <span className="font-mono text-[10px] font-extrabold text-[#0F172A]">
                                           #{issue.index}
                                         </span>
                                         <span
@@ -1456,16 +1456,16 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                                               ? 'bg-red-100 text-red-800'
                                               : issue.severity === 'medium'
                                               ? 'bg-amber-100 text-amber-900'
-                                              : 'bg-[#EEF6EC] text-[#0B5D2A]'
+                                              : 'bg-[#EFF6FF] text-[#0B5D2A]'
                                           }`}
                                         >
                                           {issue.issueCode}
                                         </span>
-                                        <span className="text-[11px] font-bold text-[#111C15] truncate">
+                                        <span className="text-[11px] font-bold text-[#0F172A] truncate">
                                           {issue.name}
                                         </span>
                                         {issue.sku && (
-                                          <span className="font-mono text-[9px] text-[#5B6B60]">
+                                          <span className="font-mono text-[9px] text-[#334155]">
                                             {issue.sku}
                                           </span>
                                         )}
@@ -1478,7 +1478,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                                       type="button"
                                       disabled={sending}
                                       onClick={() => void sendMessage(issue.fixPrompt)}
-                                      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#0B5D2A] hover:bg-[#084218] disabled:opacity-50 text-white text-[10px] font-bold cursor-pointer"
+                                      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#0B5D2A] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-[10px] font-bold cursor-pointer"
                                     >
                                       <Wrench className="w-2.5 h-2.5" />
                                       <span>Fix with AI</span>
@@ -1497,28 +1497,28 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0B5D2A]">
                               Verified Revenue ({msg.verifiedSnapshots.storeMetrics.windowDays}d)
                             </span>
-                            <span className="text-[10px] font-mono text-[#5B6B60]">
+                            <span className="text-[10px] font-mono text-[#334155]">
                               AOV {formatInr(msg.verifiedSnapshots.storeMetrics.aovInr)}
                             </span>
                           </div>
                           <div className="grid grid-cols-3 gap-1.5">
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
                               <div className="text-xs font-mono font-extrabold text-[#0B5D2A]">
                                 {formatInr(msg.verifiedSnapshots.storeMetrics.totalRevenueInr)}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">Revenue</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">Revenue</div>
                             </div>
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
-                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0F172A]">
                                 {msg.verifiedSnapshots.storeMetrics.paidOrders}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">Paid Orders</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">Paid Orders</div>
                             </div>
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
-                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0F172A]">
                                 {msg.verifiedSnapshots.storeMetrics.pendingOrders}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">Pending</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">Pending</div>
                             </div>
                           </div>
                         </div>
@@ -1530,29 +1530,29 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                             Verified Live Ops Queue
                           </span>
                           <div className="grid grid-cols-4 gap-1.5">
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
-                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0F172A]">
                                 {msg.verifiedSnapshots.pendingOps.pendingManualUtrs}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">UTRs</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">UTRs</div>
                             </div>
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
                               <div className="text-xs font-mono font-extrabold text-[#0B5D2A]">
                                 {msg.verifiedSnapshots.pendingOps.ordersToPackAndShip}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">To Ship</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">To Ship</div>
                             </div>
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
-                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0F172A]">
                                 {msg.verifiedSnapshots.pendingOps.lowStockCount}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">Low Stock</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">Low Stock</div>
                             </div>
-                            <div className="rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] px-2 py-1.5 text-center">
-                              <div className="text-xs font-mono font-extrabold text-[#111C15]">
+                            <div className="rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-1.5 text-center">
+                              <div className="text-xs font-mono font-extrabold text-[#0F172A]">
                                 {msg.verifiedSnapshots.pendingOps.outOfStockCount}
                               </div>
-                              <div className="text-[9px] font-semibold text-[#5B6B60]">Out Stock</div>
+                              <div className="text-[9px] font-semibold text-[#334155]">Out Stock</div>
                             </div>
                           </div>
                         </div>
@@ -1568,22 +1568,22 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <Database className="w-3.5 h-3.5 text-[#0B5D2A] shrink-0" />
-                                <span className="text-[11px] font-extrabold text-[#111C15] truncate">
+                                <span className="text-[11px] font-extrabold text-[#0F172A] truncate">
                                   {tp.title}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="px-1.5 py-0.5 rounded bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] text-[9px] font-bold">
+                                <span className="px-1.5 py-0.5 rounded bg-[#EFF6FF] border border-[#DCE9E1] text-[#0B5D2A] text-[9px] font-bold">
                                   Verified Live Supabase
                                 </span>
-                                <span className="text-[10px] font-mono text-[#5B6B60]">
+                                <span className="text-[10px] font-mono text-[#334155]">
                                   {tp.returnedCount}/{tp.totalCount} row{tp.totalCount === 1 ? '' : 's'}
                                 </span>
                               </div>
                             </div>
 
                             {tp.querySummary && (
-                              <div className="text-[10px] font-mono text-[#5B6B60] truncate">
+                              <div className="text-[10px] font-mono text-[#334155] truncate">
                                 {tp.querySummary}
                                 {tp.redactedFields.length > 0
                                   ? ` · redacted: ${tp.redactedFields.join(', ')}`
@@ -1592,14 +1592,14 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                             )}
 
                             {tp.rows.length > 0 && tp.columns.length > 0 ? (
-                              <div className="overflow-x-auto max-h-56 overflow-y-auto rounded-lg border border-[#E1EAE1]">
+                              <div className="overflow-x-auto max-h-56 overflow-y-auto rounded-lg border border-[#E5E7EB]">
                                 <table className="w-full text-left text-[10px] border-collapse">
-                                  <thead className="bg-[#F7FAF6] border-b border-[#E1EAE1] sticky top-0">
+                                  <thead className="bg-[#F7F8FA] border-b border-[#E5E7EB] sticky top-0">
                                     <tr>
                                       {tp.columns.map((col) => (
                                         <th
                                           key={col}
-                                          className="px-2 py-1 font-mono font-bold text-[#111C15] whitespace-nowrap"
+                                          className="px-2 py-1 font-mono font-bold text-[#0F172A] whitespace-nowrap"
                                         >
                                           {col}
                                         </th>
@@ -1624,7 +1624,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                                 </table>
                               </div>
                             ) : (
-                              <div className="text-[10px] text-[#5B6B60] italic">No rows returned.</div>
+                              <div className="text-[10px] text-[#334155] italic">No rows returned.</div>
                             )}
                           </div>
                         ))}
@@ -1633,7 +1633,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                         className={`rounded-2xl rounded-tl-sm border px-4 py-3 space-y-2 ${
                           msg.isError
                             ? 'border-red-200 bg-red-50/70'
-                            : 'border-[#E1EAE1] bg-white'
+                            : 'border-[#E5E7EB] bg-white'
                         }`}
                       >
                         <SafeMarkdown content={msg.content} />
@@ -1655,7 +1655,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                                   type="button"
                                   disabled={sending}
                                   onClick={() => void sendMessage(msg.retryPrompt, msg.retryPlaybookId)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#084218] disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
                                 >
                                   <RefreshCw className="w-3 h-3" />
                                   <span>Retry</span>
@@ -1682,7 +1682,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                               <button
                                 type="button"
                                 onClick={() => void handleCopyMarkdown(msg)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#E1EAE1] text-[10px] font-bold text-[#5B6B60] hover:text-[#0B5D2A] hover:bg-[#F7FAF6] cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#E5E7EB] text-[10px] font-bold text-[#334155] hover:text-[#0B5D2A] hover:bg-[#F7F8FA] cursor-pointer"
                               >
                                 {copiedId === msg.id ? (
                                   <>
@@ -1699,7 +1699,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleDownloadMarkdown(msg)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#E1EAE1] text-[10px] font-bold text-[#5B6B60] hover:text-[#0B5D2A] hover:bg-[#F7FAF6] cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#E5E7EB] text-[10px] font-bold text-[#334155] hover:text-[#0B5D2A] hover:bg-[#F7F8FA] cursor-pointer"
                               >
                                 <Download className="w-3 h-3" />
                                 <span>.md</span>
@@ -1716,13 +1716,13 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
 
                       {/* Collapsible Agent Trace Pill */}
                       {(msg.providerUsed || (msg.traceSteps && msg.traceSteps.length > 0)) && (
-                        <div className="rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] overflow-hidden">
+                        <div className="rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] overflow-hidden">
                           <button
                             type="button"
                             onClick={() =>
                               setExpandedTraces((prev) => ({ ...prev, [msg.id]: !prev[msg.id] }))
                             }
-                            className="w-full px-3 py-1.5 flex items-center justify-between gap-2 text-[10px] font-semibold text-[#47564C] hover:bg-[#EEF6EC] cursor-pointer"
+                            className="w-full px-3 py-1.5 flex items-center justify-between gap-2 text-[10px] font-semibold text-[#47564C] hover:bg-[#EFF6FF] cursor-pointer"
                           >
                             <div className="flex items-center gap-2 min-w-0 truncate">
                               <span className="font-mono font-bold text-[#0B5D2A]">
@@ -1730,7 +1730,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                               </span>
                               <span className="text-[#7A877E] truncate">{msg.modelUsed}</span>
                               {msg.traceSteps && msg.traceSteps.length > 0 && (
-                                <span className="text-[#5B6B60]">
+                                <span className="text-[#334155]">
                                   · {msg.traceSteps.length} tool{msg.traceSteps.length === 1 ? '' : 's'}
                                 </span>
                               )}
@@ -1748,7 +1748,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                           </button>
 
                           {expandedTraces[msg.id] && (
-                            <div className="px-3 py-2 border-t border-[#E1EAE1] bg-white space-y-1.5 text-[10px]">
+                            <div className="px-3 py-2 border-t border-[#E5E7EB] bg-white space-y-1.5 text-[10px]">
                               {msg.fallbackTrail && msg.fallbackTrail.length > 1 && (
                                 <div className="pb-1.5 mb-1.5 border-b border-[#F0F4F1] text-amber-800 bg-amber-50/60 px-2 py-1 rounded">
                                   Failover trail:{' '}
@@ -1763,10 +1763,10 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                                 (msg.traceSteps || []).map((t, idx) => (
                                   <div key={`${msg.id}-t-${idx}`} className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
-                                      <span className="font-mono font-bold text-[#111C15]">
+                                      <span className="font-mono font-bold text-[#0F172A]">
                                         R{t.round} · {t.toolName}
                                       </span>
-                                      <span className="ml-1.5 text-[#5B6B60]">{t.summary}</span>
+                                      <span className="ml-1.5 text-[#334155]">{t.summary}</span>
                                     </div>
                                     <span
                                       className={`font-mono shrink-0 ${
@@ -1792,18 +1792,18 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="px-1.5 py-0.5 rounded bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] text-[10px] font-bold uppercase">
+                                <span className="px-1.5 py-0.5 rounded bg-[#EFF6FF] border border-[#DCE9E1] text-[#0B5D2A] text-[10px] font-bold uppercase">
                                   DRAFT · {draft.entityType.replace('_', ' ')}
                                 </span>
                                 {draft.sku && (
-                                  <span className="text-[10px] font-mono text-[#5B6B60]">{draft.sku}</span>
+                                  <span className="text-[10px] font-mono text-[#334155]">{draft.sku}</span>
                                 )}
                               </div>
-                              <div className="mt-1 text-xs font-extrabold text-[#111C15]">
+                              <div className="mt-1 text-xs font-extrabold text-[#0F172A]">
                                 {draft.title}
                               </div>
                               {draft.slug && (
-                                <div className="text-[10px] font-mono text-[#5B6B60] truncate">
+                                <div className="text-[10px] font-mono text-[#334155] truncate">
                                   /{draft.slug}
                                 </div>
                               )}
@@ -1836,7 +1836,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                           <button
                             type="button"
                             onClick={() => onNavigateTab(draft.editorTab, draft.entityId || draft.id)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#084218] text-white text-[11px] font-bold cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white text-[11px] font-bold cursor-pointer"
                           >
                             <span>Open in Editor</span>
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -1865,7 +1865,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                                     Confirm Required · Tier 3
                                   </span>
                                 </div>
-                                <h4 className="mt-1 text-xs font-extrabold text-[#111C15]">
+                                <h4 className="mt-1 text-xs font-extrabold text-[#0F172A]">
                                   {proposal.title}
                                 </h4>
                                 <p className="text-[11px] text-[#47564C]">{proposal.summary}</p>
@@ -1886,7 +1886,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                                   <tbody className="divide-y divide-amber-100">
                                     {diffKeys.map((k) => (
                                       <tr key={k}>
-                                        <td className="px-2 py-1 font-mono text-[#5B6B60]">{k}</td>
+                                        <td className="px-2 py-1 font-mono text-[#334155]">{k}</td>
                                         <td className="px-2 py-1 font-mono text-[#7A877E]">
                                           {formatDiffVal(proposal.before?.[k])}
                                         </td>
@@ -1909,12 +1909,12 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                             )}
 
                             {state.status === 'executed' ? (
-                              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0B5D2A] bg-[#EEF6EC] border border-[#DCE9E1] rounded-lg px-2.5 py-2">
+                              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0B5D2A] bg-[#EFF6FF] border border-[#DCE9E1] rounded-lg px-2.5 py-2">
                                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                                 <span>{state.message}</span>
                               </div>
                             ) : state.status === 'dismissed' ? (
-                              <div className="text-[11px] font-medium text-[#5B6B60] px-1">
+                              <div className="text-[11px] font-medium text-[#334155] px-1">
                                 {state.message}
                               </div>
                             ) : (
@@ -1929,7 +1929,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                                     type="button"
                                     disabled={state.status === 'loading'}
                                     onClick={() => void handleConfirmAction(proposal)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#084218] disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B5D2A] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer"
                                   >
                                     {state.status === 'loading' ? (
                                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1965,7 +1965,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
                                 ql.riskLevel === 'high'
                                   ? 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100'
-                                  : 'border-[#DCE9E1] bg-white text-[#0B5D2A] hover:bg-[#EEF6EC]'
+                                  : 'border-[#DCE9E1] bg-white text-[#0B5D2A] hover:bg-[#EFF6FF]'
                               }`}
                             >
                               {ql.riskLevel === 'high' && <ShieldAlert className="w-3 h-3" />}
@@ -1981,7 +1981,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
               ))}
 
               {sending && (
-                <div className="rounded-2xl border border-[#DCE9E1] bg-white px-4 py-3 flex items-center gap-2.5 text-xs text-[#5B6B60]">
+                <div className="rounded-2xl border border-[#DCE9E1] bg-white px-4 py-3 flex items-center gap-2.5 text-xs text-[#334155]">
                   <Loader2 className="w-4 h-4 animate-spin text-[#0B5D2A]" />
                   <span>Thinking &amp; querying live store tools...</span>
                 </div>
@@ -1993,7 +1993,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
         </div>
 
         {/* Composer */}
-        <div className="border-t border-[#E1EAE1] bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 shrink-0 relative">
+        <div className="border-t border-[#E5E7EB] bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 shrink-0 relative">
           {slashSuggestions.length > 0 && viewMode === 'chat' && (
             <div className="absolute bottom-full left-3 right-3 mb-1.5 rounded-xl border border-[#DCE9E1] bg-white shadow-lg overflow-hidden z-20">
               {slashSuggestions.map((pb) => (
@@ -2001,7 +2001,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
                   key={pb.command}
                   type="button"
                   onClick={() => void sendMessage(pb.prompt, pb.playbookId)}
-                  className="w-full px-3 py-2 text-left hover:bg-[#F7FAF6] border-b last:border-b-0 border-[#F0F4F1] flex items-center justify-between gap-2 cursor-pointer"
+                  className="w-full px-3 py-2 text-left hover:bg-[#F7F8FA] border-b last:border-b-0 border-[#F0F4F1] flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <div>
                     <span className="text-[11px] font-mono font-bold text-[#0B5D2A]">
@@ -2028,14 +2028,14 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
               }}
               rows={2}
               placeholder="Ask ops question, draft a kit, or type / for playbooks..."
-              className="flex-1 resize-none rounded-xl border border-[#DCE9E1] bg-[#FAFBF9] px-3 py-2 text-[13px] text-[#111C15] placeholder:text-[#7A877E] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/20 focus:bg-white"
+              className="flex-1 resize-none rounded-xl border border-[#DCE9E1] bg-[#FAFBF9] px-3 py-2 text-[13px] text-[#0F172A] placeholder:text-[#7A877E] focus:outline-none focus:ring-2 focus:ring-[#0B5D2A]/20 focus:bg-white"
             />
             <button
               type="button"
               onClick={() => void sendMessage()}
               disabled={sending || !input.trim()}
               aria-label="Send message"
-              className="h-10 w-10 rounded-xl bg-[#0B5D2A] hover:bg-[#084218] disabled:opacity-40 text-white flex items-center justify-center shrink-0 cursor-pointer"
+              className="h-10 w-10 rounded-xl bg-[#0B5D2A] hover:bg-[#1D4ED8] disabled:opacity-40 text-white flex items-center justify-center shrink-0 cursor-pointer"
             >
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             </button>
@@ -2043,7 +2043,7 @@ export const AdminAiCopilot: React.FC<AdminAiCopilotProps> = ({
           <div className="flex items-center justify-between text-[10px] text-[#7A877E] px-0.5 gap-2">
             <span className="truncate">Enter to send · Shift+Enter newline · Ctrl+K / Ctrl+J</span>
             <span
-              className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#EEF6EC] border border-[#DCE9E1] text-[#0B5D2A] font-mono font-bold"
+              className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#EFF6FF] border border-[#DCE9E1] text-[#0B5D2A] font-mono font-bold"
               title={
                 registeredToolCount > 0
                   ? `${registeredToolCount} registered tools synced with CraftoLearn`

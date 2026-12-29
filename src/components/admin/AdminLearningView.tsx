@@ -155,7 +155,7 @@ export const AdminLearningView: React.FC<AdminLearningViewProps> = ({
                   : 'Help me draft a clean 5-step Project Guide or review pending build photo submissions.';
                 onOpenAiAssistant(prompt);
               }}
-              className="h-9 px-3.5 bg-[#0B5D2A] hover:bg-[#084218] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-3.5 bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Bot className="w-3.5 h-3.5" />
               <span>AI Helper</span>

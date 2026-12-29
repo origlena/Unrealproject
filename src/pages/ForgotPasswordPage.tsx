@@ -96,7 +96,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
         <button
           type="button"
           onClick={() => navigate(loginPath)}
-          className="inline-flex items-center gap-1.5 font-bold text-[#0D5C23] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1.5 font-bold text-[#2563EB] hover:underline cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Sign In</span>
@@ -105,15 +105,15 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
     >
       {submittedEmail ? (
         <div className="space-y-4 animate-auth-step">
-          <div className="p-5 border border-[#C6E6D0] bg-[#EEF6EC] rounded-2xl text-center space-y-2.5">
-            <div className="w-12 h-12 rounded-xl bg-white border border-[#C6E6D0] text-[#0D5C23] flex items-center justify-center mx-auto">
+          <div className="p-5 border border-[#C6E6D0] bg-[#EFF6FF] rounded-2xl text-center space-y-2.5">
+            <div className="w-12 h-12 rounded-xl bg-white border border-[#C6E6D0] text-[#2563EB] flex items-center justify-center mx-auto">
               <MailCheck className="w-6 h-6" />
             </div>
-            <p className="text-xs text-[#111C15] leading-relaxed">
+            <p className="text-xs text-[#0F172A] leading-relaxed">
               If an account exists for <strong className="break-all">{submittedEmail}</strong>, a
               password reset link is on its way.
             </p>
-            <p className="text-[11px] text-[#5B6B60]">
+            <p className="text-[11px] text-[#334155]">
               Didn&apos;t get the email? Check your Spam or Promotions folder, or resend once the
               timer ends.
             </p>
@@ -145,7 +145,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
                 setSubmittedEmail(null);
                 setFormError(null);
               }}
-              className="font-semibold text-[#5B6B60] hover:text-[#111C15] cursor-pointer"
+              className="font-semibold text-[#334155] hover:text-[#0F172A] cursor-pointer"
             >
               Try another email
             </button>
@@ -154,7 +154,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
               type="button"
               disabled={loading || cooldownSec > 0}
               onClick={() => void dispatchResetLink(submittedEmail)}
-              className="inline-flex items-center gap-1 font-bold text-[#0D5C23] hover:underline disabled:text-[#8A998E] disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1 font-bold text-[#2563EB] hover:underline disabled:text-[#64748B] disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
             >
               {loading ? (
                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -170,8 +170,8 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4 animate-auth-step">
           {!authConfigured && (
-            <div className="p-3 border border-[#FDE68A] bg-[#FEF3C7] rounded-xl text-xs text-[#92400E] flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-[#B45309] mt-0.5 shrink-0" />
+            <div className="p-3 border border-[#FDE68A] bg-[#FFFBEB] rounded-xl text-xs text-[#92400E] flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-[#92400E] mt-0.5 shrink-0" />
               <span>
                 Supabase authentication is not configured yet. Add{' '}
                 <code className="font-mono text-[11px] bg-white/70 px-1 py-0.5 rounded">VITE_SUPABASE_URL</code>{' '}
@@ -195,11 +195,11 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="forgot-email" className="block text-xs font-bold text-[#111C15]">
+            <label htmlFor="forgot-email" className="block text-xs font-bold text-[#0F172A]">
               Email address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="forgot-email"
                 type="email"

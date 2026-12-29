@@ -184,7 +184,7 @@ export const AdminBuildSubmissionsQueue: React.FC<AdminBuildSubmissionsQueueProp
         <div
           className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 border ${
             banner.type === 'ok'
-              ? 'bg-[#EEF6EC] border-[#C6E6D0] text-[#0B5D2A]'
+              ? 'bg-[#EFF6FF] border-[#C6E6D0] text-[#0B5D2A]'
               : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}
         >
@@ -254,7 +254,7 @@ export const AdminBuildSubmissionsQueue: React.FC<AdminBuildSubmissionsQueueProp
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 border ${
                         isApproved
-                          ? 'bg-[#EEF6EC] border-[#C6E6D0] text-[#0B5D2A]'
+                          ? 'bg-[#EFF6FF] border-[#C6E6D0] text-[#0B5D2A]'
                           : item.status === 'rejected' || item.status === 'changes_requested'
                             ? 'bg-rose-50 border-rose-200 text-rose-700'
                             : item.status === 'expired'
@@ -342,7 +342,7 @@ export const AdminBuildSubmissionsQueue: React.FC<AdminBuildSubmissionsQueueProp
                   <button
                     type="button"
                     onClick={() => navigate(`/certificate/${item.certificateId}`)}
-                    className="w-full h-10 rounded-xl bg-[#EEF6EC] border border-[#C6E6D0] text-[#0B5D2A] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#e1f0dc]"
+                    className="w-full h-10 rounded-xl bg-[#EFF6FF] border border-[#C6E6D0] text-[#0B5D2A] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#e1f0dc]"
                   >
                     <Award className="w-4 h-4" />
                     <span>View Certificate ({item.certificateId})</span>
@@ -389,7 +389,7 @@ export const AdminBuildSubmissionsQueue: React.FC<AdminBuildSubmissionsQueueProp
                         type="button"
                         disabled={busyId === item.id}
                         onClick={() => void handleReview(item.id, 'approve')}
-                        className="h-10 px-3 rounded-xl bg-[#0B5D2A] hover:bg-[#084218] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="h-10 px-3 rounded-xl bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <Award className="w-3.5 h-3.5" />
                         <span>Approve &amp; Issue Certificate</span>

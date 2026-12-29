@@ -37,10 +37,10 @@ export const CheckoutStepper: React.FC<CheckoutStepperProps> = ({
                 <span
                   className={`w-6.5 h-6.5 rounded-full flex items-center justify-center text-[11px] font-bold transition-colors ${
                     isCompleted
-                      ? 'bg-[#0D5C23] text-white'
+                      ? 'bg-[#2563EB] text-white'
                       : isActive
-                      ? 'bg-[#0D5C23] text-white ring-4 ring-[#E3F4E0]'
-                      : 'bg-white text-[#8A998E] border border-[#CBD8CC]'
+                      ? 'bg-[#2563EB] text-white ring-4 ring-[#DBEAFE]'
+                      : 'bg-white text-[#64748B] border border-[#CBD5E1]'
                   }`}
                 >
                   {isCompleted ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : step.id}
@@ -48,8 +48,8 @@ export const CheckoutStepper: React.FC<CheckoutStepperProps> = ({
                 <span
                   className={`text-xs whitespace-nowrap ${
                     isCompleted || isActive
-                      ? 'font-bold text-[#0D5C23]'
-                      : 'font-medium text-[#8A998E]'
+                      ? 'font-bold text-[#2563EB]'
+                      : 'font-medium text-[#64748B]'
                   }`}
                 >
                   {step.label}
@@ -60,7 +60,7 @@ export const CheckoutStepper: React.FC<CheckoutStepperProps> = ({
                 <div
                   aria-hidden="true"
                   className={`h-[2px] flex-1 mx-2.5 rounded-full transition-colors ${
-                    currentStep > step.id ? 'bg-[#0D5C23]' : 'bg-[#E1EAE1]'
+                    currentStep > step.id ? 'bg-[#2563EB]' : 'bg-[#E5E7EB]'
                   }`}
                 />
               )}

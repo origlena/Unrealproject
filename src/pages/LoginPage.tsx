@@ -318,7 +318,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
           <button
             type="button"
             onClick={() => navigate(signupPath)}
-            className="font-bold text-[#0D5C23] hover:underline cursor-pointer"
+            className="font-bold text-[#2563EB] hover:underline cursor-pointer"
           >
             Create an account
           </button>
@@ -326,8 +326,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
       }
     >
       {!authConfigured && (
-        <div className="p-3 border border-[#FDE68A] bg-[#FEF3C7] rounded-xl text-xs text-[#92400E] flex items-start gap-2">
-          <AlertTriangle className="w-4 h-4 text-[#B45309] mt-0.5 shrink-0" />
+        <div className="p-3 border border-[#FDE68A] bg-[#FFFBEB] rounded-xl text-xs text-[#92400E] flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 text-[#92400E] mt-0.5 shrink-0" />
           <span>
             Supabase authentication is not configured yet. Add{' '}
             <code className="font-mono text-[11px] bg-white/70 px-1 py-0.5 rounded">VITE_SUPABASE_URL</code>{' '}
@@ -351,7 +351,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
       )}
 
       {resetSuccess && !authNotice && (
-        <div className="p-3 border border-[#C6E6D0] bg-[#EEF6EC] rounded-xl text-xs font-medium text-[#0D5C23] flex items-start gap-2">
+        <div className="p-3 border border-[#C6E6D0] bg-[#EFF6FF] rounded-xl text-xs font-medium text-[#2563EB] flex items-start gap-2">
           <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
           <span>Your password has been updated. Sign in with your new password below.</span>
         </div>
@@ -361,7 +361,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
       <div
         role="tablist"
         aria-label="Sign-in method"
-        className="relative grid grid-cols-2 p-1 rounded-xl bg-[#EEF4EE] border border-[#DCE6DC]"
+        className="relative grid grid-cols-2 p-1 rounded-xl bg-[#F1F5F9] border border-[#DCE6DC]"
       >
         <span
           aria-hidden="true"
@@ -378,12 +378,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
             setFormError(null);
           }}
           className={`relative z-10 h-9 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-            method === 'whatsapp' ? 'text-[#0D5C23]' : 'text-[#5B6B60] hover:text-[#111C15]'
+            method === 'whatsapp' ? 'text-[#2563EB]' : 'text-[#334155] hover:text-[#0F172A]'
           }`}
         >
           <MessageCircle className="w-3.5 h-3.5 shrink-0" />
           <span>WhatsApp OTP</span>
-          <span className="hidden sm:inline-block ml-0.5 px-1.5 py-0.5 rounded bg-[#A8F04B] text-[#0D3B18] text-[9px] font-extrabold leading-none">
+          <span className="hidden sm:inline-block ml-0.5 px-1.5 py-0.5 rounded bg-[#C4F82A] text-[#0F172A] text-[9px] font-extrabold leading-none">
             Fastest
           </span>
         </button>
@@ -396,7 +396,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
             setWaError(null);
           }}
           className={`relative z-10 h-9 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-            method === 'email' ? 'text-[#0D5C23]' : 'text-[#5B6B60] hover:text-[#111C15]'
+            method === 'email' ? 'text-[#2563EB]' : 'text-[#334155] hover:text-[#0F172A]'
           }`}
         >
           <Mail className="w-3.5 h-3.5 shrink-0" />
@@ -423,19 +423,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="login-whatsapp-phone" className="block text-xs font-bold text-[#111C15]">
+              <label htmlFor="login-whatsapp-phone" className="block text-xs font-bold text-[#0F172A]">
                 WhatsApp mobile number
               </label>
               <div
-                className={`flex items-stretch rounded-xl border bg-[#F5F8F4] focus-within:bg-white focus-within:ring-2 overflow-hidden transition-all ${
+                className={`flex items-stretch rounded-xl border bg-[#F1F5F9] focus-within:bg-white focus-within:ring-2 overflow-hidden transition-all ${
                   phoneTouched && phoneDigits && !phoneState.isValid
                     ? 'border-[#DC2626] focus-within:border-[#DC2626] focus-within:ring-[#DC2626]/15'
                     : phoneState.isValid
-                    ? 'border-[#0D5C23] focus-within:border-[#0D5C23] focus-within:ring-[#0D5C23]/15'
-                    : 'border-[#DCE6DC] focus-within:border-[#0D5C23] focus-within:ring-[#0D5C23]/15'
+                    ? 'border-[#2563EB] focus-within:border-[#2563EB] focus-within:ring-[#2563EB]/15'
+                    : 'border-[#DCE6DC] focus-within:border-[#2563EB] focus-within:ring-[#2563EB]/15'
                 }`}
               >
-                <span className="px-3.5 inline-flex items-center font-mono text-sm font-bold text-[#0D3B18] border-r border-[#DCE6DC] bg-[#EEF6EC] select-none">
+                <span className="px-3.5 inline-flex items-center font-mono text-sm font-bold text-[#0F172A] border-r border-[#DCE6DC] bg-[#EFF6FF] select-none">
                   +91
                 </span>
                 <input
@@ -460,23 +460,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
                   onBlur={() => setPhoneTouched(true)}
                   placeholder="9876543210"
                   disabled={waLoading}
-                  className="flex-1 h-11 px-3.5 bg-transparent text-sm font-mono font-semibold tracking-wider text-[#111C15] placeholder:text-[#8A998E] placeholder:font-normal focus:outline-hidden disabled:opacity-60"
+                  className="flex-1 h-11 px-3.5 bg-transparent text-sm font-mono font-semibold tracking-wider text-[#0F172A] placeholder:text-[#64748B] placeholder:font-normal focus:outline-hidden disabled:opacity-60"
                 />
                 {phoneState.isValid && (
-                  <span className="pr-3 inline-flex items-center text-[#0D5C23]" aria-hidden="true">
+                  <span className="pr-3 inline-flex items-center text-[#2563EB]" aria-hidden="true">
                     <CheckCircle2 className="w-4 h-4" />
                   </span>
                 )}
               </div>
               <div className="flex items-center justify-between text-[11px] min-h-[16px]">
-                <span className={phoneTouched && phoneDigits && !phoneState.isValid ? 'text-[#DC2626] font-semibold' : 'text-[#5B6B60]'}>
+                <span className={phoneTouched && phoneDigits && !phoneState.isValid ? 'text-[#DC2626] font-semibold' : 'text-[#334155]'}>
                   {phoneState.isValid
                     ? `Ready to send to +91 ${phoneState.formatted}`
                     : phoneTouched && phoneDigits
                     ? 'Must be 10 digits starting with 6–9'
                     : 'Paste +91 or 0-prefixed numbers — we clean it automatically.'}
                 </span>
-                <span className="font-mono text-[#8A998E] shrink-0 ml-2">
+                <span className="font-mono text-[#64748B] shrink-0 ml-2">
                   {phoneDigits.length}/10
                 </span>
               </div>
@@ -513,7 +513,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
             className="space-y-4 animate-auth-step"
           >
             {waInfo && !waError && (
-              <div className="p-3 border border-[#C6E6D0] bg-[#EEF6EC] rounded-xl text-xs text-[#0D5C23] font-medium flex items-start gap-2">
+              <div className="p-3 border border-[#C6E6D0] bg-[#EFF6FF] rounded-xl text-xs text-[#2563EB] font-medium flex items-start gap-2">
                 <MessageCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>{waInfo}</span>
               </div>
@@ -531,7 +531,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
 
             <div className="space-y-2.5 pt-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[#111C15]">Enter 6-digit code</span>
+                <span className="font-bold text-[#0F172A]">Enter 6-digit code</span>
                 <button
                   type="button"
                   disabled={waLoading}
@@ -540,7 +540,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
                     setWaError(null);
                     setWaInfo(null);
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0D5C23] hover:underline cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] hover:underline cursor-pointer disabled:opacity-50"
                 >
                   <ArrowLeft className="w-3 h-3" />
                   <span>Change Number</span>
@@ -580,13 +580,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
               )}
             </button>
 
-            <div className="pt-2 border-t border-[#EEF4EE] flex items-center justify-between text-[11px] text-[#5B6B60]">
+            <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-between text-[11px] text-[#334155]">
               <span>Didn&apos;t get the WhatsApp message?</span>
               <button
                 type="button"
                 disabled={waLoading || resendTimer > 0}
                 onClick={() => void handleSendWhatsappOtp()}
-                className="font-bold text-[#0D5C23] hover:underline disabled:text-[#8A998E] disabled:no-underline cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1"
+                className="font-bold text-[#2563EB] hover:underline disabled:text-[#64748B] disabled:no-underline cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1"
               >
                 <RefreshCw className="w-3 h-3" />
                 <span className="font-mono">
@@ -614,11 +614,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="login-email" className="block text-xs font-bold text-[#111C15]">
+            <label htmlFor="login-email" className="block text-xs font-bold text-[#0F172A]">
               Email address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="login-email"
                 type="email"
@@ -640,19 +640,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label htmlFor="login-password" className="block text-xs font-bold text-[#111C15]">
+              <label htmlFor="login-password" className="block text-xs font-bold text-[#0F172A]">
                 Password
               </label>
               <button
                 type="button"
                 onClick={() => navigate(forgotPath)}
-                className="text-[11px] font-bold text-[#0D5C23] hover:underline cursor-pointer"
+                className="text-[11px] font-bold text-[#2563EB] hover:underline cursor-pointer"
               >
                 Forgot password?
               </button>
             </div>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
@@ -672,7 +672,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#8A998E] hover:text-[#111C15] transition-colors cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -698,8 +698,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
         </form>
       )}
 
-      <div className="pt-3 border-t border-[#EEF4EE] flex items-center justify-center gap-1.5 text-[11px] text-[#5B6B60]">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#0D5C23] shrink-0" />
+      <div className="pt-3 border-t border-[#F1F5F9] flex items-center justify-center gap-1.5 text-[11px] text-[#334155]">
+        <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
         <span>Protected by encrypted Supabase Auth sessions</span>
       </div>
     </AuthShell>

@@ -83,40 +83,40 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ navigate }) =>
   return (
     <div
       id="top-announcement-bar"
-      className="bg-[#EEF6EC] text-[#0D5C23] border-b border-[#E1EAE1] select-none z-40"
+      className="bg-[#0F172A] text-[#F1F5F9] border-b border-[#1E293B] select-none z-40"
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-7 flex items-center justify-center">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-8 flex items-center justify-center">
         <div
           onClick={handleItemClick}
-          className={`inline-flex items-center justify-center gap-1.5 text-[11px] font-medium truncate max-w-full ${
-            currentItem.linkUrl || currentItem.couponCode ? 'cursor-pointer hover:text-[#084218] transition-colors' : ''
+          className={`inline-flex items-center justify-center gap-2 text-[11px] font-medium truncate max-w-full ${
+            currentItem.linkUrl || currentItem.couponCode ? 'cursor-pointer hover:text-white transition-colors' : ''
           }`}
         >
           {showTitle && (
-            <span className="font-bold uppercase tracking-wide text-[10px] text-[#0D3B18] shrink-0">
+            <span className="font-mono font-bold uppercase tracking-wider text-[10px] text-[#C4F82A] shrink-0">
               {title}
             </span>
           )}
-          {showTitle && message && <span className="text-[#0D5C23]/40 shrink-0">·</span>}
-          {message && <span className="truncate">{message}</span>}
+          {showTitle && message && <span className="text-white/30 shrink-0">|</span>}
+          {message && <span className="truncate font-medium">{message}</span>}
 
           {currentItem.couponCode && (
             <button
               type="button"
               onClick={(e) => handleCopyCoupon(currentItem.couponCode!, e)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#8EE23E] text-[#0D3B18] text-[10px] font-mono font-bold rounded-full hover:bg-[#A8F04B] transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#C4F82A] text-[#0F172A] text-[10px] font-mono font-extrabold rounded-md hover:bg-[#B5E81E] transition-colors cursor-pointer shrink-0"
             >
               <span>{currentItem.couponCode}</span>
               {copiedCoupon === currentItem.couponCode ? (
-                <Check className="w-2.5 h-2.5 text-[#0D3B18]" />
+                <Check className="w-2.5 h-2.5 text-[#0F172A]" strokeWidth={2.5} />
               ) : (
-                <Copy className="w-2.5 h-2.5 text-[#0D3B18]/80" />
+                <Copy className="w-2.5 h-2.5 text-[#0F172A]/80" strokeWidth={2} />
               )}
             </button>
           )}
 
           {currentItem.linkUrl && !currentItem.couponCode && (
-            <ArrowRight className="w-3 h-3 shrink-0" />
+            <ArrowRight className="w-3 h-3 text-[#C4F82A] shrink-0" strokeWidth={2.5} />
           )}
         </div>
       </div>

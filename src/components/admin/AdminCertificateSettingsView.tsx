@@ -357,7 +357,7 @@ export const AdminCertificateSettingsView: React.FC = () => {
                 </div>
               ) : (
                 <label className="flex items-center justify-center gap-2 p-3 bg-white border border-dashed border-stone-300 hover:border-stone-400 rounded-xl text-xs font-bold text-stone-600 cursor-pointer transition-colors">
-                  <Upload className="w-4 h-4 text-[#0D5C23]" />
+                  <Upload className="w-4 h-4 text-[#2563EB]" />
                   <span>{uploadingSig === 'signatory1' ? 'Uploading...' : 'Upload Transparent PNG'}</span>
                   <input
                     type="file"
@@ -436,7 +436,7 @@ export const AdminCertificateSettingsView: React.FC = () => {
                 </div>
               ) : (
                 <label className="flex items-center justify-center gap-2 p-3 bg-white border border-dashed border-stone-300 hover:border-stone-400 rounded-xl text-xs font-bold text-stone-600 cursor-pointer transition-colors">
-                  <Upload className="w-4 h-4 text-[#0D5C23]" />
+                  <Upload className="w-4 h-4 text-[#2563EB]" />
                   <span>{uploadingSig === 'signatory2' ? 'Uploading...' : 'Upload Transparent PNG'}</span>
                   <input
                     type="file"

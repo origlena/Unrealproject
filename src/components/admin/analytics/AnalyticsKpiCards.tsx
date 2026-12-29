@@ -93,7 +93,7 @@ export const AnalyticsKpiCards: React.FC<AnalyticsKpiCardsProps> = ({
             <div
               className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
                 kpis.pendingVerificationOrders > 0
-                  ? 'bg-amber-100 text-amber-900 animate-pulse'
+                  ? 'bg-amber-100 text-amber-900'
                   : 'bg-stone-100 text-stone-600'
               }`}
             >

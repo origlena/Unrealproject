@@ -88,11 +88,11 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-bold text-[#111C15]">{label}</label>
+        <label className="text-xs font-bold text-[#0F172A]">{label}</label>
         <button
           type="button"
           onClick={() => setShowUrlPaste((v) => !v)}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0D5C23] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] hover:underline cursor-pointer"
         >
           <LinkIcon className="w-3 h-3" />
           <span>{showUrlPaste ? 'Hide URL input' : 'Paste Image URL'}</span>
@@ -114,8 +114,8 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         onClick={() => !uploading && inputRef.current?.click()}
         className={`relative border border-dashed rounded-xl p-5 text-center transition-colors cursor-pointer ${
           dragActive
-            ? 'border-[#0D5C23] bg-[#E3F4E0]/50'
-            : 'border-[#CBD8CC] bg-[#F7FAF6] hover:border-[#0D5C23]'
+            ? 'border-[#2563EB] bg-[#DBEAFE]/50'
+            : 'border-[#CBD5E1] bg-[#F7F8FA] hover:border-[#2563EB]'
         }`}
       >
         <input
@@ -129,18 +129,18 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         <div className="flex flex-col items-center justify-center gap-1.5">
           {uploading ? (
             <>
-              <Loader2 className="w-6 h-6 text-[#0D5C23] animate-spin" />
-              <span className="text-xs font-bold text-[#111C15]">Compressing &amp; uploading…</span>
+              <Loader2 className="w-6 h-6 text-[#2563EB] animate-spin" />
+              <span className="text-xs font-bold text-[#0F172A]">Compressing &amp; uploading…</span>
             </>
           ) : (
             <>
-              <div className="w-9 h-9 rounded-lg bg-white border border-[#E1EAE1] flex items-center justify-center text-[#0D5C23]">
+              <div className="w-9 h-9 rounded-lg bg-white border border-[#E5E7EB] flex items-center justify-center text-[#2563EB]">
                 {images.length > 0 ? <ImagePlus className="w-4 h-4" /> : <UploadCloud className="w-4 h-4" />}
               </div>
-              <span className="text-xs font-bold text-[#111C15]">
+              <span className="text-xs font-bold text-[#0F172A]">
                 Drop image{multiple ? 's' : ''} here or tap to browse
               </span>
-              <span className="text-[11px] text-[#5B6B60]">{helperText}</span>
+              <span className="text-[11px] text-[#334155]">{helperText}</span>
             </>
           )}
         </div>
@@ -154,12 +154,12 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             placeholder="https://example.com/hardware.webp"
-            className="flex-1 h-9 px-3 bg-white border border-[#E1EAE1] rounded-lg text-xs text-[#111C15] focus:outline-none focus:border-[#0D5C23]"
+            className="flex-1 h-9 px-3 bg-white border border-[#E5E7EB] rounded-lg text-xs text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
           />
           <button
             type="button"
             onClick={handleAddUrl}
-            className="h-9 px-3.5 bg-[#0D5C23] hover:bg-[#084218] text-white rounded-lg text-xs font-bold cursor-pointer"
+            className="h-9 px-3.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg text-xs font-bold cursor-pointer"
           >
             Add
           </button>
@@ -179,7 +179,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           {images.map((url, idx) => (
             <div
               key={`${url}-${idx}`}
-              className="group relative aspect-square rounded-xl border border-[#E1EAE1] bg-white overflow-hidden"
+              className="group relative aspect-square rounded-xl border border-[#E5E7EB] bg-white overflow-hidden"
             >
               <img
                 src={url}
@@ -188,7 +188,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                 referrerPolicy="no-referrer"
               />
               {idx === 0 && multiple && (
-                <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#0D5C23] text-white text-[9px] font-bold uppercase tracking-wider">
+                <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#2563EB] text-white text-[9px] font-bold uppercase tracking-wider">
                   Primary
                 </span>
               )}
@@ -197,10 +197,10 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSetPrimary(idx)}
-                    className="h-6 px-1.5 rounded bg-white/90 hover:bg-white text-[#111C15] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="h-6 px-1.5 rounded bg-white/90 hover:bg-white text-[#0F172A] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     title="Set as Primary"
                   >
-                    <Star className="w-2.5 h-2.5 text-[#0D5C23]" />
+                    <Star className="w-2.5 h-2.5 text-[#2563EB]" />
                     <span>Primary</span>
                   </button>
                 ) : (
@@ -209,7 +209,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleRemove(idx)}
-                  className="w-6 h-6 rounded bg-white/90 hover:bg-[#FDE6E6] text-[#DC2626] flex items-center justify-center cursor-pointer"
+                  className="w-6 h-6 rounded bg-white/90 hover:bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center cursor-pointer"
                   title="Remove image"
                 >
                   <X className="w-3.5 h-3.5" />

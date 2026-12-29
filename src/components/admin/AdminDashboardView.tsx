@@ -317,7 +317,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               {loading ? (
-                <div className="h-44 bg-stone-50 rounded-xl animate-pulse" />
+                <div className="h-44 bg-stone-50 rounded-xl skeleton-shimmer" />
               ) : orders.length > 0 ? (
                 <div className="divide-y divide-stone-100">
                   {orders.slice(0, 5).map((order) => {
@@ -399,7 +399,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               {loading ? (
-                <div className="h-44 bg-stone-50 rounded-xl animate-pulse" />
+                <div className="h-44 bg-stone-50 rounded-xl skeleton-shimmer" />
               ) : lowStockProducts.length > 0 ? (
                 <div className="space-y-2.5">
                   {lowStockProducts.slice(0, 5).map((p) => (

@@ -1,11 +1,12 @@
 import React, { memo, useState } from 'react';
-import { Cpu, Minus, Package, Plus, ShoppingCart } from 'lucide-react';
+import { Cpu, Package } from 'lucide-react';
 import { Product } from '../../types';
 import { useCart } from '../../context/CartContext';
 import { extractProductSpecs, safeNumber, safeString } from '../../utils/catalog';
 import { computeDiscountPercent } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
 import { WishlistButton } from '../common/WishlistButton';
+import { MorphCartControl } from '../ui/TactileUI';
 
 interface PartCardProps {
   product: Product;
@@ -41,11 +42,11 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
   const detailPath = `/product/${safeSlug}`;
 
   const topBadge = isOutOfStock
-    ? { label: 'Out of Stock', className: 'bg-[#FDE6E6] text-[#C81E1E]' }
+    ? { label: 'Sold Out', className: 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]' }
     : hasDiscount
-    ? { label: `${discountPercent}% OFF`, className: 'bg-[#FDE6E6] text-[#C81E1E]' }
+    ? { label: `${discountPercent}% OFF`, className: 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]' }
     : product.featured
-    ? { label: 'Bestseller', className: 'bg-[#FEF3C7] text-[#B45309]' }
+    ? { label: 'Popular', className: 'bg-[#C4F82A] text-[#0F172A] border border-[#9BCC14]' }
     : null;
 
   const handleAdd = (e: React.MouseEvent) => {
@@ -71,10 +72,10 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
       id={`part-card-${product.id}`}
       onClick={() => onView(safeSlug)}
       {...getPrefetchHandlers(detailPath, product.thumbnail)}
-      className="group flex flex-col bg-white rounded-2xl border border-[#E1EAE1] shadow-botanical hover:shadow-botanical-hover hover:border-[#0D5C23]/30 hover:-translate-y-0.5 transition-[border-color,box-shadow,transform] duration-200 overflow-hidden cursor-pointer h-full will-change-transform"
+      className="group flex flex-col bg-white rounded-2xl border border-[#E5E7EB] shadow-studio hover:shadow-studio-hover hover:border-[#CBD5E1] hover:-translate-y-0.5 transition-[border-color,box-shadow,transform] duration-200 overflow-hidden cursor-pointer h-full"
     >
       {/* Clean 4:3 Image Frame */}
-      <div className="relative aspect-[4/3] w-full bg-[#F5F8F4] overflow-hidden">
+      <div className="relative aspect-[4/3] w-full bg-[#F1F5F9] overflow-hidden">
         {product.thumbnail && !imgError ? (
           <img
             src={product.thumbnail}
@@ -87,16 +88,16 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
           />
         ) : (
           <div className="w-full h-full technical-grid flex flex-col items-center justify-center p-4 text-center gap-1.5">
-            <div className="w-9 h-9 rounded-xl bg-white border border-[#E1EAE1] flex items-center justify-center text-[#0D5C23] shadow-2xs">
+            <div className="w-9 h-9 rounded-xl bg-white border border-[#E5E7EB] flex items-center justify-center text-[#2563EB] shadow-2xs">
               {safeCategory.toLowerCase().includes('mcu') ||
               safeName.toLowerCase().includes('esp') ||
               safeName.toLowerCase().includes('arduino') ? (
-                <Cpu className="w-4.5 h-4.5" />
+                <Cpu className="w-4.5 h-4.5" strokeWidth={2} />
               ) : (
-                <Package className="w-4.5 h-4.5" />
+                <Package className="w-4.5 h-4.5" strokeWidth={2} />
               )}
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A998E]">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#64748B]">
               {safeCategory || 'Part'}
             </span>
           </div>
@@ -104,7 +105,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
 
         {topBadge && (
           <span
-            className={`absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-tight ${topBadge.className}`}
+            className={`absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold tracking-tight ${topBadge.className}`}
           >
             {topBadge.label}
           </span>
@@ -121,79 +122,39 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
       </div>
 
       {/* Clean Card Body */}
-      <div className="flex flex-col flex-1 p-3 sm:p-3.5 gap-1">
-        <h3 className="text-[13px] sm:text-sm font-bold text-[#111C15] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#0D5C23] transition-colors">
+      <div className="flex flex-col flex-1 p-3 sm:p-3.5 gap-1.5">
+        <h3 className="text-[13px] sm:text-sm font-bold text-[#0F172A] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#2563EB] transition-colors">
           {safeName}
         </h3>
 
-        <p className="text-[11px] text-[#5B6B60] line-clamp-1">
+        <p className="text-[11px] font-medium text-[#64748B] line-clamp-1">
           {subtitleText}
         </p>
 
-        {/* Bottom Price + Compact Rounded-Square Cart / Stepper */}
-        <div className="pt-2.5 mt-auto flex items-center justify-between gap-2">
+        {/* Bottom Price + Tactile Morph Stepper */}
+        <div className="pt-2 mt-auto flex flex-col gap-2.5">
           <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
-            <span className="text-sm sm:text-[15px] font-mono font-extrabold text-[#0E6624] tabular-nums leading-none">
+            <span className="text-[15px] sm:text-base font-mono font-extrabold text-[#0F172A] tabular-nums leading-none">
               {safeCurrency}
               {safePrice.toLocaleString('en-IN')}
             </span>
             {hasDiscount && (
-              <span className="text-[11px] font-mono text-[#8A998E] line-through tabular-nums leading-none">
+              <span className="text-[11px] font-mono text-[#64748B] line-through tabular-nums leading-none">
                 {safeCurrency}
                 {safeCompareAt.toLocaleString('en-IN')}
               </span>
             )}
           </div>
 
-          <div className="shrink-0">
-            {currentQty > 0 ? (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center h-9 rounded-xl bg-[#0D5C23] text-white overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={handleDecrement}
-                  aria-label={`Decrease quantity of ${product.name}`}
-                  className="w-7 h-9 flex items-center justify-center hover:bg-[#084218] active:scale-95 transition-colors cursor-pointer"
-                >
-                  <Minus className="w-3.5 h-3.5" />
-                </button>
-                <span className="w-5 text-center text-xs font-mono font-bold tabular-nums select-none">
-                  {currentQty}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleIncrement}
-                  disabled={currentQty >= maxStock}
-                  aria-label={`Increase quantity of ${product.name}`}
-                  className="w-7 h-9 flex items-center justify-center hover:bg-[#084218] disabled:opacity-45 disabled:cursor-not-allowed active:scale-95 transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                id={`quick-add-part-${product.id}`}
-                onClick={handleAdd}
-                disabled={isOutOfStock}
-                aria-label={isOutOfStock ? `${product.name} is out of stock` : `Add ${product.name} to cart`}
-                title={isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
-                className={`h-9 min-w-[36px] px-2.5 rounded-xl text-xs font-bold transition-[background-color,transform] duration-150 inline-flex items-center justify-center whitespace-nowrap ${
-                  isOutOfStock
-                    ? 'bg-[#EEF4EE] text-[#8A998E] cursor-not-allowed'
-                    : 'bg-[#0D5C23] hover:bg-[#084218] text-white active:scale-[0.95] cursor-pointer'
-                }`}
-              >
-                {isOutOfStock ? (
-                  <span className="text-[10px]">Sold</span>
-                ) : (
-                  <ShoppingCart className="w-4 h-4" />
-                )}
-              </button>
-            )}
-          </div>
+          <MorphCartControl
+            quantity={currentQty}
+            inStock={!isOutOfStock}
+            onAdd={handleAdd}
+            onIncrement={handleIncrement}
+            onDecrement={handleDecrement}
+            addLabel="Add"
+            disabled={currentQty >= maxStock}
+          />
         </div>
       </div>
     </article>

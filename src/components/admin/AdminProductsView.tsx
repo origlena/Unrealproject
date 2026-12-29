@@ -191,7 +191,7 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
                   'Draft a new Project Kit with a V9 5-step Digital Lab curriculum (or audit my existing catalog).'
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#EEF6EC] hover:bg-[#dcefd8] text-[#0D5C23] border border-[#0D5C23]/25 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#EFF6FF] hover:bg-[#dcefd8] text-[#2563EB] border border-[#2563EB]/25 text-xs font-bold rounded-xl transition-colors cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Ask AI Agent →</span>
@@ -263,7 +263,7 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
 
       {/* Table of Products */}
       {loading ? (
-        <div className="space-y-3 animate-pulse">
+        <div className="space-y-3 skeleton-shimmer">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-16 bg-white border border-stone-200 rounded-xl" />
           ))}
@@ -325,8 +325,8 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
                             p.productType === 'kit' ||
                             p.product_type === 'kit' ||
                             Boolean(p.linkedProjectSlug?.trim())
-                              ? 'bg-[#E3F4E0] text-[#0D5C23]'
-                              : 'bg-[#EEF4EE] text-[#5B6B60]'
+                              ? 'bg-[#DBEAFE] text-[#2563EB]'
+                              : 'bg-[#F1F5F9] text-[#334155]'
                           }`}
                         >
                           {p.productType === 'kit' ||

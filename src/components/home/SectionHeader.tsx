@@ -24,15 +24,15 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         {accentBar && (
           <span
             aria-hidden="true"
-            className="mt-1 w-1 h-5 rounded-full bg-[#0D5C23] shrink-0"
+            className="mt-1 w-1.5 h-5 rounded-full bg-[#2563EB] shrink-0"
           />
         )}
         <div className="space-y-0.5 min-w-0">
-          <h2 className="text-base sm:text-xl font-bold text-[#111C15] tracking-[-0.02em] leading-snug text-balance">
+          <h2 className="text-base sm:text-xl font-extrabold text-[#0F172A] tracking-[-0.025em] leading-snug text-balance">
             {title}
           </h2>
           {subtitle && (
-            <p className="text-xs text-[#5B6B60] leading-relaxed max-w-2xl">
+            <p className="text-xs text-[#64748B] leading-relaxed max-w-2xl">
               {subtitle}
             </p>
           )}
@@ -43,10 +43,10 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         <button
           type="button"
           onClick={onAction}
-          className="inline-flex items-center gap-1 text-xs font-bold text-[#0D5C23] hover:text-[#084218] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:text-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <span>{actionLabel}</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
         </button>
       )}
     </div>

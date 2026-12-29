@@ -140,8 +140,8 @@ export const OtpCodeInput: React.FC<OtpCodeInputProps> = ({
             hasError
               ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B] focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20'
               : digit
-              ? 'border-[#0D5C23] bg-[#E9F4EA]/65 text-[#111C15] focus:bg-[#E9F4EA] focus:ring-2 focus:ring-[#0D5C23]/20'
-              : 'border-[#DCE6DC] bg-[#F5F8F4] text-[#111C15] focus:border-[#0D5C23] focus:bg-[#E9F4EA]/55 focus:ring-2 focus:ring-[#0D5C23]/20'
+              ? 'border-[#2563EB] bg-[#E9F4EA]/65 text-[#0F172A] focus:bg-[#E9F4EA] focus:ring-2 focus:ring-[#2563EB]/20'
+              : 'border-[#DCE6DC] bg-[#F1F5F9] text-[#0F172A] focus:border-[#2563EB] focus:bg-[#E9F4EA]/55 focus:ring-2 focus:ring-[#2563EB]/20'
           }`}
         />
       ))}

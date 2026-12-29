@@ -3,6 +3,7 @@ import { BookOpen, ChevronDown, Layers, RefreshCw, Search } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { KitCard } from '../components/shop/KitCard';
 import { EmptyState } from '../components/common/EmptyState';
+import { ShimmerCardSkeleton } from '../components/ui/TactileUI';
 import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
@@ -156,21 +157,21 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
   }, [kits, filteredKits, seoCategory]);
 
   return (
-    <div className="bg-[#F7FAF6] min-h-screen animate-fade-slide-in">
+    <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-8 space-y-5">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#E1EAE1]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#E5E7EB]">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
-              <span className="w-1 h-6 rounded-full bg-[#0D5C23] shrink-0" aria-hidden="true" />
-              <h1 className="text-xl sm:text-2xl font-bold text-[#111C15] tracking-[-0.02em]">
+              <span className="w-1.5 h-6 rounded-full bg-[#2563EB] shrink-0" aria-hidden="true" />
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-[-0.025em]">
                 {seoCategory ? seoCategory.h1 : 'Project Kits'}
               </h1>
             </div>
-            <p className="text-xs sm:text-sm text-[#5B6B60] pl-3.5 max-w-2xl">
+            <p className="text-xs sm:text-sm text-[#64748B] pl-4 max-w-2xl">
               {seoCategory
                 ? seoCategory.metaDescription
-                : 'Complete hardware boxes paired with tested source code, wiring, and Digital Lab guides.'}
+                : 'Complete hardware boxes paired with tested source code, wiring, and 5-Step Learn guides.'}
             </p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
@@ -178,11 +179,11 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
               type="button"
               onClick={() => navigate('/parts')}
               {...getPrefetchHandlers('/parts')}
-              className="h-8 px-3 rounded-xl bg-[#E3F4E0] hover:bg-[#D7F0CE] text-[#0D5C23] text-xs font-semibold transition-colors cursor-pointer"
+              className="btn-tactile-midnight h-8 px-3 rounded-xl text-xs font-bold cursor-pointer"
             >
-              Need Spare Parts? →
+              Need Spare Parts?
             </button>
-            <span className="text-xs font-mono font-semibold text-[#5B6B60] tabular-nums">
+            <span className="text-xs font-mono font-bold text-[#64748B] tabular-nums">
               {filteredKits.length} {filteredKits.length === 1 ? 'kit' : 'kits'}
             </span>
           </div>
@@ -196,10 +197,10 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
               e.preventDefault();
               navigate('/kits');
             }}
-            className={`h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap border inline-flex items-center transition-colors shrink-0 ${
+            className={`h-8 px-3 rounded-xl text-xs font-bold whitespace-nowrap border inline-flex items-center transition-colors shrink-0 ${
               !seoCategory
-                ? 'bg-[#062811] text-[#A8F04B] border-[#062811]'
-                : 'bg-white text-[#0D5C23] border-[#E1EAE1] hover:border-[#0D5C23]/40'
+                ? 'bg-[#0F172A] text-[#C4F82A] border-[#0F172A]'
+                : 'bg-white text-[#0F172A] border-[#E5E7EB] hover:border-[#2563EB]/40'
             }`}
           >
             All Kits
@@ -214,10 +215,10 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
                   e.preventDefault();
                   navigate(cat.path);
                 }}
-                className={`h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap border inline-flex items-center transition-colors shrink-0 ${
+                className={`h-8 px-3 rounded-xl text-xs font-bold whitespace-nowrap border inline-flex items-center transition-colors shrink-0 ${
                   active
-                    ? 'bg-[#062811] text-[#A8F04B] border-[#062811]'
-                    : 'bg-white text-[#0D5C23] border-[#E1EAE1] hover:border-[#0D5C23]/40'
+                    ? 'bg-[#0F172A] text-[#C4F82A] border-[#0F172A]'
+                    : 'bg-white text-[#0F172A] border-[#E5E7EB] hover:border-[#2563EB]/40'
                 }`}
               >
                 {cat.label}
@@ -230,7 +231,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
               e.preventDefault();
               navigate('/guides');
             }}
-            className="h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap border bg-[#EEF6EC] text-[#0D5C23] border-[#E1EAE1] hover:border-[#0D5C23]/40 inline-flex items-center shrink-0"
+            className="h-8 px-3 rounded-xl text-xs font-bold whitespace-nowrap border bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE] hover:bg-[#DBEAFE] inline-flex items-center shrink-0"
           >
             Build Guides
           </a>
@@ -239,14 +240,14 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
         {/* Search + Difficulty + Sort */}
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search kits by project name, Arduino, ESP32, robotics..."
               aria-label="Search project kits"
-              className="w-full h-10 pl-10 pr-3 bg-white border border-[#E1EAE1] focus:border-[#0D5C23] focus:ring-2 focus:ring-[#0D5C23]/10 rounded-xl text-sm text-[#111C15] placeholder:text-[#8A998E] outline-hidden transition-colors"
+              className="w-full h-10 pl-10 pr-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 rounded-xl text-sm text-[#0F172A] placeholder:text-[#64748B] outline-hidden transition-colors"
             />
           </div>
 
@@ -255,7 +256,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
               value={selectedDifficulty}
               onChange={(e) => setSelectedDifficulty(e.target.value)}
               aria-label="Filter by difficulty"
-              className="h-10 px-3 bg-white border border-[#E1EAE1] focus:border-[#0D5C23] rounded-xl text-xs font-semibold text-[#111C15] outline-hidden cursor-pointer flex-1 sm:flex-none"
+              className="h-10 px-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] rounded-xl text-xs font-bold text-[#0F172A] outline-hidden cursor-pointer flex-1 sm:flex-none"
             >
               <option value="all">All Levels</option>
               <option value="Beginner">Beginner</option>
@@ -267,37 +268,37 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
               aria-label="Sort project kits"
-              className="h-10 px-3 bg-white border border-[#E1EAE1] focus:border-[#0D5C23] rounded-xl text-xs font-semibold text-[#111C15] outline-hidden cursor-pointer flex-1 sm:flex-none"
+              className="h-10 px-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] rounded-xl text-xs font-bold text-[#0F172A] outline-hidden cursor-pointer flex-1 sm:flex-none"
             >
               <option value="featured">Recommended</option>
               <option value="newest">Newest</option>
-              <option value="price-low">Price ↑</option>
-              <option value="price-high">Price ↓</option>
+              <option value="price-low">Price Low to High</option>
+              <option value="price-high">Price High to Low</option>
             </select>
 
             <button
               type="button"
               onClick={() => void refresh(true)}
               disabled={refreshing}
-              className="h-10 w-10 bg-white border border-[#E1EAE1] hover:border-[#0D5C23]/40 active:scale-[0.97] rounded-xl text-[#5B6B60] hover:text-[#0D5C23] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0"
+              className="h-10 w-10 bg-white border border-[#E5E7EB] hover:border-[#2563EB]/40 active:scale-[0.97] rounded-xl text-[#64748B] hover:text-[#2563EB] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0"
               title="Refresh Kits"
               aria-label="Refresh Kits"
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={2} />
             </button>
           </div>
         </div>
 
-        {/* Non-empty dynamic category filters (only when >= 2 categories exist) */}
+        {/* Non-empty dynamic category filters */}
         {kitCategories.length >= 2 && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+              className={`h-8 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                 selectedCategory === 'all'
-                  ? 'bg-[#0D5C23] text-white border-[#0D5C23] shadow-2xs'
-                  : 'bg-white text-[#5B6B60] border-[#E1EAE1] hover:border-[#0D5C23]/40 hover:text-[#111C15]'
+                  ? 'bg-[#2563EB] text-white border-[#1E40AF] shadow-[0_2px_0_0_#1E40AF]'
+                  : 'bg-white text-[#334155] border-[#E5E7EB] hover:border-[#2563EB]/40 hover:text-[#0F172A]'
               }`}
             >
               All Kits ({kits.length})
@@ -311,10 +312,10 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.name)}
-                  className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+                  className={`h-8 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                     isActive
-                      ? 'bg-[#0D5C23] text-white border-[#0D5C23] shadow-2xs'
-                      : 'bg-white text-[#5B6B60] border-[#E1EAE1] hover:border-[#0D5C23]/40 hover:text-[#111C15]'
+                      ? 'bg-[#2563EB] text-white border-[#1E40AF] shadow-[0_2px_0_0_#1E40AF]'
+                      : 'bg-white text-[#334155] border-[#E5E7EB] hover:border-[#2563EB]/40 hover:text-[#0F172A]'
                   }`}
                 >
                   {cat.name} ({cat.count})
@@ -330,7 +331,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
                   setSelectedCategory('all');
                   setSelectedDifficulty('all');
                 }}
-                className="h-8 px-2.5 text-xs font-bold text-[#0D5C23] hover:underline whitespace-nowrap cursor-pointer shrink-0"
+                className="h-8 px-2.5 text-xs font-bold text-[#2563EB] hover:underline whitespace-nowrap cursor-pointer shrink-0"
               >
                 Reset
               </button>
@@ -340,20 +341,9 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
 
         {/* Grid */}
         {loading && kits.length === 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="bg-white border border-[#E1EAE1] rounded-2xl overflow-hidden shadow-botanical">
-                <div className="aspect-[4/3] skeleton-shimmer" />
-                <div className="p-3 space-y-2">
-                  <div className="h-3.5 w-3/4 skeleton-shimmer rounded" />
-                  <div className="h-2.5 w-1/2 skeleton-shimmer rounded" />
-                  <div className="h-8 w-full skeleton-shimmer rounded-xl mt-2" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <ShimmerCardSkeleton count={8} />
         ) : filteredKits.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 content-auto">
             {filteredKits.map((kit) => (
               <KitCard key={kit.key} kit={kit} navigate={navigate} />
             ))}
@@ -365,7 +355,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
               title={kits.length === 0 ? 'Project Kits coming soon' : 'No matching kits found'}
               description={
                 kits.length === 0
-                  ? 'Browse our individual components or check Digital Lab guides while new kits are published.'
+                  ? 'Browse our individual components or check 5-Step Learn guides while new kits are published.'
                   : 'Try clearing your search term or switching difficulty levels.'
               }
               actionText={hasFilters ? 'Reset Filters' : 'Browse Spare Parts'}
@@ -381,25 +371,26 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
             />
           </div>
         )}
+
         {/* Bottom SEO Editorial Guide + FAQ Accordion */}
         {seoCategory && (
-          <section className="mt-8 bg-white border border-[#E1EAE1] rounded-2xl p-5 sm:p-7 space-y-6 shadow-botanical">
+          <section className="mt-8 bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-7 space-y-6 shadow-studio">
             <div className="space-y-3 max-w-3xl">
-              <h2 className="text-lg sm:text-xl font-bold text-[#111C15]">
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#0F172A]">
                 {seoCategory.bottomGuideTitle}
               </h2>
               {seoCategory.bottomGuideParagraphs.map((para, idx) => (
-                <p key={idx} className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
+                <p key={idx} className="text-xs sm:text-sm text-[#334155] leading-relaxed">
                   {para}
                 </p>
               ))}
             </div>
 
-            <div className="pt-4 border-t border-[#E1EAE1] space-y-2">
-              <h3 className="text-base font-bold text-[#111C15]">
+            <div className="pt-4 border-t border-[#E5E7EB] space-y-2">
+              <h3 className="text-base font-extrabold text-[#0F172A]">
                 Frequently Asked Questions — {seoCategory.label}
               </h3>
-              <div className="divide-y divide-[#E1EAE1]">
+              <div className="divide-y divide-[#E5E7EB]">
                 {seoCategory.faqs.map((faq, idx) => {
                   const isOpen = openFaq === idx;
                   return (
@@ -407,17 +398,18 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
                       <button
                         type="button"
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
-                        className="w-full flex items-center justify-between gap-3 text-left text-sm font-semibold text-[#111C15] cursor-pointer"
+                        className="w-full flex items-center justify-between gap-3 text-left text-sm font-bold text-[#0F172A] cursor-pointer"
                       >
                         <span>{faq.question}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-[#0D5C23] shrink-0 transition-transform ${
+                          className={`w-4 h-4 text-[#2563EB] shrink-0 transition-transform ${
                             isOpen ? 'rotate-180' : ''
                           }`}
+                          strokeWidth={2}
                         />
                       </button>
                       {isOpen && (
-                        <p className="mt-2 text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
+                        <p className="mt-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
                           {faq.answer}
                         </p>
                       )}

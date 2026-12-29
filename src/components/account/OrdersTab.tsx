@@ -86,27 +86,27 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
     const isPaid = order.paymentStatus === 'paid' || order.paymentStatus === 'verified';
     const isFailed = order.paymentStatus === 'failed' || order.paymentStatus === 'rejected';
     if (order.orderStatus === 'delivered') {
-      return { label: 'Delivered', className: 'bg-[#E3F4E0] text-[#0D5C23]' };
+      return { label: 'Delivered', className: 'bg-[#DBEAFE] text-[#2563EB]' };
     }
     if (order.orderStatus === 'shipped') {
       return { label: 'Shipped', className: 'bg-[#DBEAFE] text-[#1D4ED8]' };
     }
     if (order.orderStatus === 'cancelled') {
-      return { label: 'Cancelled', className: 'bg-[#FDE6E6] text-[#DC2626]' };
+      return { label: 'Cancelled', className: 'bg-[#FEF2F2] text-[#DC2626]' };
     }
     if (isFailed) {
-      return { label: 'Payment Rejected', className: 'bg-[#FDE6E6] text-[#DC2626]' };
+      return { label: 'Payment Rejected', className: 'bg-[#FEF2F2] text-[#DC2626]' };
     }
     if (order.paymentStatus === 'verification_pending') {
-      return { label: 'Verification Pending', className: 'bg-[#FEF3C7] text-[#B45309]' };
+      return { label: 'Verification Pending', className: 'bg-[#FFFBEB] text-[#92400E]' };
     }
     if (!isPaid) {
-      return { label: 'Pending Payment', className: 'bg-[#FEF3C7] text-[#B45309]' };
+      return { label: 'Pending Payment', className: 'bg-[#FFFBEB] text-[#92400E]' };
     }
     if (order.orderStatus === 'processing') {
-      return { label: 'Packing Kit', className: 'bg-[#E3F4E0] text-[#0D5C23]' };
+      return { label: 'Packing Kit', className: 'bg-[#DBEAFE] text-[#2563EB]' };
     }
-    return { label: 'Confirmed', className: 'bg-[#E3F4E0] text-[#0D5C23]' };
+    return { label: 'Confirmed', className: 'bg-[#DBEAFE] text-[#2563EB]' };
   };
 
   const activeCount = orders.filter(isOrderActive).length;
@@ -124,8 +124,8 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base sm:text-lg font-extrabold text-[#111C15]">My Orders</h2>
-          <p className="text-xs text-[#5B6B60]">
+          <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">My Orders</h2>
+          <p className="text-xs text-[#334155]">
             Track milestone progress, finish pending UPI payments, and open Project Guides.
           </p>
         </div>
@@ -140,8 +140,8 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                 onClick={() => setFilter(item.key)}
                 className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-[#0D5C23] text-white'
-                    : 'bg-white border border-[#E1EAE1] text-[#5B6B60] hover:border-[#0D5C23]/40 hover:text-[#111C15]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'bg-white border border-[#E5E7EB] text-[#334155] hover:border-[#2563EB]/40 hover:text-[#0F172A]'
                 }`}
               >
                 {item.label}
@@ -152,7 +152,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
       </div>
 
       {payError && (
-        <div className="p-3 rounded-xl bg-[#FDE6E6] text-xs font-semibold text-[#DC2626] flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-[#FEF2F2] text-xs font-semibold text-[#DC2626] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{payError}</span>
         </div>
@@ -161,8 +161,8 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
       {loading ? (
         <div className="space-y-3">
           {[1, 2].map((i) => (
-            <div key={i} className="bg-white border border-[#E1EAE1] rounded-2xl overflow-hidden">
-              <div className="h-11 skeleton-shimmer border-b border-[#EEF4EE]" />
+            <div key={i} className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden">
+              <div className="h-11 skeleton-shimmer border-b border-[#F1F5F9]" />
               <div className="p-4 flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-xl skeleton-shimmer shrink-0" />
                 <div className="flex-1 space-y-2">
@@ -171,7 +171,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                 </div>
                 <div className="h-6 w-16 rounded skeleton-shimmer shrink-0" />
               </div>
-              <div className="px-4 py-2.5 border-t border-[#EEF4EE] flex gap-2">
+              <div className="px-4 py-2.5 border-t border-[#F1F5F9] flex gap-2">
                 <div className="h-8 w-20 rounded-xl skeleton-shimmer" />
                 <div className="h-8 w-24 rounded-xl skeleton-shimmer" />
               </div>
@@ -198,28 +198,28 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
               <div
                 key={order.id}
                 onClick={() => navigate(`/orders/${order.id}`)}
-                className="bg-white border border-[#E1EAE1] hover:border-[#0D5C23]/40 rounded-2xl overflow-hidden transition-colors cursor-pointer"
+                className="bg-white border border-[#E5E7EB] hover:border-[#2563EB]/40 rounded-2xl overflow-hidden transition-colors cursor-pointer"
               >
                 {/* Header */}
-                <div className="px-4 py-3 bg-[#F7FAF6] border-b border-[#EEF4EE] flex flex-wrap items-center justify-between gap-2">
+                <div className="px-4 py-3 bg-[#F7F8FA] border-b border-[#F1F5F9] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-mono font-bold text-[#111C15] select-all truncate">
+                    <span className="text-xs font-mono font-bold text-[#0F172A] select-all truncate">
                       {displayRef.startsWith('#') ? displayRef : `#${displayRef}`}
                     </span>
                     <button
                       type="button"
                       onClick={(e) => handleCopyOrderId(displayRef, e)}
-                      className="p-1 rounded-md text-[#5B6B60] hover:text-[#0D5C23] hover:bg-white transition-colors cursor-pointer shrink-0"
+                      className="p-1 rounded-md text-[#334155] hover:text-[#2563EB] hover:bg-white transition-colors cursor-pointer shrink-0"
                       title="Copy Order ID"
                       aria-label="Copy Order ID"
                     >
                       {copiedOrderId === displayRef ? (
-                        <Check className="w-3.5 h-3.5 text-[#0D5C23]" />
+                        <Check className="w-3.5 h-3.5 text-[#2563EB]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
                     </button>
-                    <span className="text-[11px] text-[#5B6B60] hidden sm:inline">
+                    <span className="text-[11px] text-[#334155] hidden sm:inline">
                       ·{' '}
                       {new Date(order.createdAt).toLocaleDateString('en-IN', {
                         day: 'numeric',
@@ -245,16 +245,16 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                           <div key={step} className="space-y-1">
                             <div
                               className={`h-1.5 rounded-full transition-colors ${
-                                reached ? 'bg-[#0D5C23]' : 'bg-[#EEF4EE]'
+                                reached ? 'bg-[#2563EB]' : 'bg-[#F1F5F9]'
                               }`}
                             />
                             <p
                               className={`text-[10px] leading-none truncate ${
                                 current
-                                  ? 'font-extrabold text-[#0D5C23]'
+                                  ? 'font-extrabold text-[#2563EB]'
                                   : reached
-                                  ? 'font-semibold text-[#111C15]'
-                                  : 'font-medium text-[#8A998E]'
+                                  ? 'font-semibold text-[#0F172A]'
+                                  : 'font-medium text-[#64748B]'
                               }`}
                             >
                               {step}
@@ -270,7 +270,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                 {(isPending || isFailed) && (
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="px-4 py-2.5 border-b border-[#EEF4EE] bg-[#FEF3C7]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    className="px-4 py-2.5 border-b border-[#F1F5F9] bg-[#FFFBEB]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                   >
                     <p className="text-[#92400E] font-medium">
                       {isFailed
@@ -281,7 +281,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                       type="button"
                       disabled={payingOrderId === order.id}
                       onClick={(e) => void handleCompletePayment(order.id, e)}
-                      className="h-8 px-3.5 bg-[#0D5C23] hover:bg-[#084218] text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                      className="h-8 px-3.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
                     >
                       {payingOrderId === order.id ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -302,7 +302,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                       return (
                         <div
                           key={`${item.productId}-${idx}`}
-                          className="w-12 h-12 rounded-xl bg-[#EEF4EE] border-2 border-white shadow-2xs overflow-hidden flex items-center justify-center"
+                          className="w-12 h-12 rounded-xl bg-[#F1F5F9] border-2 border-white shadow-2xs overflow-hidden flex items-center justify-center"
                         >
                           {thumb ? (
                             <img
@@ -313,7 +313,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                               loading="lazy"
                             />
                           ) : (
-                            <Package className="w-4 h-4 text-[#0D5C23]" />
+                            <Package className="w-4 h-4 text-[#2563EB]" />
                           )}
                         </div>
                       );
@@ -321,11 +321,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="text-sm font-bold text-[#111C15] truncate">
+                    <p className="text-sm font-bold text-[#0F172A] truncate">
                       {firstItem?.productName || 'CraftoLearn Hardware Kit'}
                       {order.items.length > 1 ? ` + ${order.items.length - 1} more` : ''}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5B6B60]">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#334155]">
                       <span>{order.items.reduce((s, i) => s + i.quantity, 0)} item(s)</span>
                       <span className="sm:hidden">
                         ·{' '}
@@ -339,27 +339,27 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
 
                   <div className="text-right shrink-0 flex items-center gap-2">
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-[#8A998E] block leading-none">
+                      <span className="text-[10px] uppercase tracking-wider text-[#64748B] block leading-none">
                         Total
                       </span>
-                      <span className="text-sm sm:text-base font-mono font-extrabold text-[#111C15] tabular-nums">
+                      <span className="text-sm sm:text-base font-mono font-extrabold text-[#0F172A] tabular-nums">
                         {currency}
                         {order.total.toLocaleString('en-IN')}
                       </span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#8A998E]" />
+                    <ChevronRight className="w-4 h-4 text-[#64748B]" />
                   </div>
                 </div>
 
                 {/* Footer Actions */}
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="px-4 py-2.5 border-t border-[#EEF4EE] flex flex-wrap items-center gap-2"
+                  className="px-4 py-2.5 border-t border-[#F1F5F9] flex flex-wrap items-center gap-2"
                 >
                   <button
                     type="button"
                     onClick={() => navigate(`/track-order/${displayRef}`)}
-                    className="h-8 px-3 bg-[#E3F4E0] hover:bg-[#D5EEDD] text-[#0D5C23] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-8 px-3 bg-[#DBEAFE] hover:bg-[#D5EEDD] text-[#2563EB] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Truck className="w-3.5 h-3.5" />
                     <span>Track</span>
@@ -368,9 +368,9 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                   <button
                     type="button"
                     onClick={() => navigate(`/orders/${order.id}`)}
-                    className="h-8 px-3 bg-white hover:bg-[#F7FAF6] border border-[#E1EAE1] text-[#111C15] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-8 px-3 bg-white hover:bg-[#F7F8FA] border border-[#E5E7EB] text-[#0F172A] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <FileText className="w-3.5 h-3.5 text-[#5B6B60]" />
+                    <FileText className="w-3.5 h-3.5 text-[#334155]" />
                     <span>Invoice &amp; Details</span>
                   </button>
 
@@ -382,7 +382,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
                           `/learn/${kitItem.linkedProjectSlug || kitItem.projectId || kitItem.productSlug}`
                         )
                       }
-                      className="h-8 px-3 bg-[#111C15] hover:bg-[#062811] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer ml-auto"
+                      className="h-8 px-3 bg-[#0F172A] hover:bg-[#0F172A] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer ml-auto"
                     >
                       <BookOpen className="w-3.5 h-3.5 text-[#86EFAC]" />
                       <span>Open Guide</span>

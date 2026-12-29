@@ -107,13 +107,13 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = ({
 
   if (loading && activeSlides.length === 0) {
     return (
-      <div className="w-full aspect-16/10 sm:aspect-16/9 md:aspect-21/9 min-h-[200px] sm:min-h-[300px] md:min-h-[360px] bg-[#EEF4EE] rounded-[20px] animate-pulse border border-[#E1EAE1]" />
+      <div className="w-full aspect-16/10 sm:aspect-16/9 md:aspect-21/9 min-h-[200px] sm:min-h-[300px] md:min-h-[360px] bg-[#F1F5F9] rounded-[20px] skeleton-shimmer border border-[#E5E7EB]" />
     );
   }
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-[20px] bg-[#062811] border border-[#0D4B20] shadow-[0_12px_32px_-10px_rgba(6,40,17,0.35)] select-none group"
+      className="relative w-full overflow-hidden rounded-[20px] bg-[#0F172A] border border-[#1E293B] shadow-[0_12px_32px_-10px_rgba(15, 23, 42,0.35)] select-none group"
       onMouseEnter={() => setIsAutoPlaying(false)}
       onMouseLeave={() => setIsAutoPlaying(true)}
       onTouchStart={handleTouchStart}
@@ -155,7 +155,7 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = ({
           <button
             type="button"
             onClick={handlePrev}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#062811]/55 hover:bg-[#062811]/85 text-white backdrop-blur-md border border-white/20 flex items-center justify-center transition-all opacity-80 hover:opacity-100 z-20 cursor-pointer shadow-md hover:scale-110 active:scale-95"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0F172A]/55 hover:bg-[#0F172A]/85 text-white backdrop-blur-md border border-white/20 flex items-center justify-center transition-all opacity-80 hover:opacity-100 z-20 cursor-pointer shadow-md hover:scale-110 active:scale-95"
             aria-label="Previous Banner"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -164,14 +164,14 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = ({
           <button
             type="button"
             onClick={handleNext}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#062811]/55 hover:bg-[#062811]/85 text-white backdrop-blur-md border border-white/20 flex items-center justify-center transition-all opacity-80 hover:opacity-100 z-20 cursor-pointer shadow-md hover:scale-110 active:scale-95"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0F172A]/55 hover:bg-[#0F172A]/85 text-white backdrop-blur-md border border-white/20 flex items-center justify-center transition-all opacity-80 hover:opacity-100 z-20 cursor-pointer shadow-md hover:scale-110 active:scale-95"
             aria-label="Next Banner"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
 
           {/* Bottom Dot Indicators */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-[#062811]/50 px-3 py-1.5 rounded-full backdrop-blur-sm border border-white/15">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-[#0F172A]/50 px-3 py-1.5 rounded-full backdrop-blur-sm border border-white/15">
             {activeSlides.map((_, dotIdx) => (
               <button
                 key={dotIdx}
@@ -182,7 +182,7 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = ({
                 }}
                 className={`h-2 transition-all duration-300 rounded-full cursor-pointer ${
                   dotIdx === currentIndex
-                    ? 'w-6 bg-[#A8F04B] shadow-xs'
+                    ? 'w-6 bg-[#C4F82A] shadow-xs'
                     : 'w-2 bg-white/40 hover:bg-white/70'
                 }`}
                 aria-label={`Go to slide ${dotIdx + 1}`}

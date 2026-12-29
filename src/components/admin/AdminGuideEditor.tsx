@@ -188,7 +188,7 @@ export const AdminGuideEditor: React.FC<AdminGuideEditorProps> = ({
           type="button"
           disabled={saving}
           onClick={() => void handleSave()}
-          className="h-9 px-4 rounded-xl bg-[#0B5D2A] hover:bg-[#084218] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shrink-0"
+          className="h-9 px-4 rounded-xl bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shrink-0"
         >
           {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
           <span>{saving ? 'Saving...' : dirty ? 'Save Guide *' : 'Save Guide'}</span>
@@ -222,7 +222,7 @@ export const AdminGuideEditor: React.FC<AdminGuideEditorProps> = ({
         <div
           className={`mx-4 sm:mx-6 mt-4 p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
             statusMsg.type === 'ok'
-              ? 'bg-[#EEF6EC] border-[#C6E6D0] text-[#0B5D2A]'
+              ? 'bg-[#EFF6FF] border-[#C6E6D0] text-[#0B5D2A]'
               : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}
         >
@@ -362,7 +362,7 @@ export const AdminGuideEditor: React.FC<AdminGuideEditorProps> = ({
                 <button
                   type="button"
                   onClick={handleImportKitContents}
-                  className="h-9 px-3 rounded-xl border border-[#C6E6D0] bg-[#EEF6EC] hover:bg-[#e0f0db] text-[#0B5D2A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3 rounded-xl border border-[#C6E6D0] bg-[#EFF6FF] hover:bg-[#e0f0db] text-[#0B5D2A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Import from Kit&apos;s In-The-Box</span>
@@ -374,7 +374,7 @@ export const AdminGuideEditor: React.FC<AdminGuideEditorProps> = ({
                       items: [...checklistStep.items, { name: '', qty: '1', note: '' }],
                     })
                   }
-                  className="h-9 px-3 rounded-xl bg-[#0B5D2A] hover:bg-[#084218] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3 rounded-xl bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Part</span>
@@ -532,7 +532,7 @@ export const AdminGuideEditor: React.FC<AdminGuideEditorProps> = ({
                   type="button"
                   disabled={uploadingDiagram}
                   onClick={() => diagramInputRef.current?.click()}
-                  className="h-9 px-4 rounded-xl bg-[#0B5D2A] hover:bg-[#084218] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="h-9 px-4 rounded-xl bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   {uploadingDiagram ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -678,7 +678,7 @@ export const AdminGuideEditor: React.FC<AdminGuideEditorProps> = ({
         {/* 5. SUBMIT */}
         {activeTab === 'submit' && (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-[#EEF6EC] border border-[#C6E6D0] text-xs text-[#0B5D2A]">
+            <div className="p-3.5 rounded-xl bg-[#EFF6FF] border border-[#C6E6D0] text-xs text-[#0B5D2A]">
               Student build photos are stored privately in <span className="font-mono font-bold">student-uploads</span> for <strong>5 days</strong> for admin verification and auto-deleted afterward.
             </div>
 

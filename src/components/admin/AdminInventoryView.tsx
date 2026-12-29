@@ -149,7 +149,7 @@ export const AdminInventoryView: React.FC<AdminInventoryViewProps> = ({ onCatalo
 
       {/* Inventory Table */}
       {loading ? (
-        <div className="space-y-3 animate-pulse">
+        <div className="space-y-3 skeleton-shimmer">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-16 border border-stone-200 bg-stone-100 rounded-2xl" />
           ))}
@@ -197,8 +197,8 @@ export const AdminInventoryView: React.FC<AdminInventoryViewProps> = ({ onCatalo
                             <span
                               className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
                                 p.productType === 'kit' || p.product_type === 'kit' || Boolean(p.linkedProjectSlug?.trim())
-                                  ? 'bg-[#E3F4E0] text-[#0D5C23]'
-                                  : 'bg-[#EEF4EE] text-[#5B6B60]'
+                                  ? 'bg-[#DBEAFE] text-[#2563EB]'
+                                  : 'bg-[#F1F5F9] text-[#334155]'
                               }`}
                             >
                               {p.productType === 'kit' || p.product_type === 'kit' || Boolean(p.linkedProjectSlug?.trim())

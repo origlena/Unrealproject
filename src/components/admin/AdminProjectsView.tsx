@@ -236,7 +236,7 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
             type="button"
             disabled={syncing}
             onClick={handleSyncAllKits}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#E3F4E0] hover:bg-[#d2eccd] text-[#0D5C23] border border-[#0D5C23]/20 text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#DBEAFE] hover:bg-[#d2eccd] text-[#2563EB] border border-[#2563EB]/20 text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
             <span>{syncing ? 'Syncing...' : 'Sync Kits → Labs'}</span>
@@ -250,7 +250,7 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
                   'Draft a new Project Kit with a complete V9 5-step Digital Lab (intro, pin_config, code, testing_viva, submission).'
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#EEF6EC] hover:bg-[#dcefd8] text-[#0D5C23] border border-[#0D5C23]/25 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#EFF6FF] hover:bg-[#dcefd8] text-[#2563EB] border border-[#2563EB]/25 text-xs font-bold rounded-xl transition-colors cursor-pointer"
             >
               <Bot className="w-4 h-4" />
               <span>Ask AI Agent →</span>
@@ -272,7 +272,7 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
       </div>
 
       {syncMessage && (
-        <div className="px-4 py-3 rounded-xl border border-[#0D5C23]/20 bg-[#EEF6EC] text-xs font-bold text-[#0D5C23]">
+        <div className="px-4 py-3 rounded-xl border border-[#2563EB]/20 bg-[#EFF6FF] text-xs font-bold text-[#2563EB]">
           {syncMessage}
         </div>
       )}
@@ -306,7 +306,7 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
 
       {/* Projects Table */}
       {loading ? (
-        <div className="space-y-3 animate-pulse">
+        <div className="space-y-3 skeleton-shimmer">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-20 bg-white border border-stone-200 rounded-2xl" />
           ))}
@@ -401,7 +401,7 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                         {p.labSynced && modulesCount > 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-[#E3F4E0] text-[#0D5C23] text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-[#DBEAFE] text-[#2563EB] text-[10px] font-bold">
                             Lab Synced · {modulesCount} mod
                           </span>
                         ) : p.labSynced ? (
@@ -440,7 +440,7 @@ export const AdminProjectsView: React.FC<AdminProjectsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenLearnHub(p.projectId || p.productId)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EEF6EC] text-[#0D5C23] hover:bg-[#d8ecd3] text-[11px] font-bold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] text-[#2563EB] hover:bg-[#d8ecd3] text-[11px] font-bold transition-colors cursor-pointer"
                             title="Manage Digital Lab Guide in Learn Hub"
                           >
                             <BookOpen className="w-3.5 h-3.5" />

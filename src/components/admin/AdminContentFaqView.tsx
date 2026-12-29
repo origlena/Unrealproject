@@ -465,7 +465,7 @@ export const AdminContentFaqView: React.FC = () => {
 
         {/* Banners Grid List */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 skeleton-shimmer">
             {[1, 2].map((i) => (
               <div key={i} className="h-48 rounded-2xl bg-stone-100 border border-stone-200" />
             ))}
@@ -697,7 +697,7 @@ export const AdminContentFaqView: React.FC = () => {
 
         {/* FAQs List */}
         {loading ? (
-          <div className="space-y-3 animate-pulse">
+          <div className="space-y-3 skeleton-shimmer">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-20 rounded-2xl border border-stone-200 bg-stone-100" />
             ))}
@@ -945,9 +945,9 @@ export const AdminContentFaqView: React.FC = () => {
               >
                 <option value="promotion">Promotion / Deal</option>
                 <option value="coupon">Discount Coupon</option>
-                <option value="sale">Flash Sale 🔥</option>
-                <option value="alert">Notice / Alert ⚠️</option>
-                <option value="event">STEM Lab Event 🚀</option>
+                <option value="sale">Flash Sale</option>
+                <option value="alert">Notice / Alert</option>
+                <option value="event">STEM Lab Event</option>
                 <option value="info">General Info</option>
               </select>
             </div>

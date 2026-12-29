@@ -38,7 +38,7 @@ export const WhatsAppFab: React.FC<WhatsAppFabProps> = ({ currentPath, navigate 
     : 'bottom-5';
 
   const fabClasses =
-    `fixed z-40 ${mobileBottomClass} right-4 md:bottom-6 md:right-6 w-12 h-12 rounded-full bg-[#0D5C23] hover:bg-[#084218] text-white shadow-[0_8px_24px_rgba(11,93,42,0.32)] flex items-center justify-center transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C23] cursor-pointer`;
+    `fixed z-40 ${mobileBottomClass} right-4 md:bottom-6 md:right-6 w-12 h-12 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-[0_8px_24px_rgba(11,93,42,0.32)] flex items-center justify-center transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] cursor-pointer`;
 
   if (href) {
     return (

@@ -44,7 +44,7 @@ export const ProjectShopParts: React.FC<ProjectShopPartsProps> = ({ project, nav
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-stone-200/80 p-6 space-y-4 animate-pulse">
+      <div className="bg-white rounded-xl border border-stone-200/80 p-6 space-y-4 skeleton-shimmer">
         <div className="h-6 bg-stone-200 rounded w-1/3"></div>
         <div className="h-4 bg-stone-100 rounded w-2/3"></div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
@@ -93,7 +93,7 @@ export const ProjectShopParts: React.FC<ProjectShopPartsProps> = ({ project, nav
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-100">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#EEF4EE] border border-[#C6E6D0] text-[#111C15] text-xs font-bold uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#F1F5F9] border border-[#C6E6D0] text-[#0F172A] text-xs font-bold uppercase tracking-wider mb-2">
             <Layers className="w-3.5 h-3.5 text-teal-600" />
             Hardware BOM & Shop Availability
           </div>
@@ -107,7 +107,7 @@ export const ProjectShopParts: React.FC<ProjectShopPartsProps> = ({ project, nav
           <button
             type="button"
             onClick={handleAddAllAvailable}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#0D5C23] hover:bg-[#084218] text-white transition-all shadow-xs cursor-pointer active:scale-98 shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-all shadow-xs cursor-pointer active:scale-98 shrink-0"
           >
             <ShoppingCart className="w-4 h-4" />
             <span>Add Available Parts ({availableCount})</span>
@@ -141,7 +141,7 @@ export const ProjectShopParts: React.FC<ProjectShopPartsProps> = ({ project, nav
           return (
             <div
               key={idx}
-              className="p-4 rounded-xl border border-stone-200/70 bg-[#FAFAF8] hover:bg-white hover:border-[#E1EAE1] transition-all flex flex-col justify-between gap-3 shadow-2xs"
+              className="p-4 rounded-xl border border-stone-200/70 bg-[#FAFAF8] hover:bg-white hover:border-[#E5E7EB] transition-all flex flex-col justify-between gap-3 shadow-2xs"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
@@ -211,7 +211,7 @@ export const ProjectShopParts: React.FC<ProjectShopPartsProps> = ({ project, nav
                   <button
                     type="button"
                     onClick={() => navigate(`/products/${product.slug}`)}
-                    className="text-stone-600 hover:text-[#111C15] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    className="text-stone-600 hover:text-[#0F172A] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <span>View Component Details</span>
                     <ArrowRight className="w-3 h-3" />
@@ -221,9 +221,9 @@ export const ProjectShopParts: React.FC<ProjectShopPartsProps> = ({ project, nav
                     <button
                       type="button"
                       onClick={() => handleAddSingle(part)}
-                      className="px-2.5 py-1 rounded-lg bg-[#EEF4EE] hover:bg-teal-100 text-[#111C15] border border-[#E1EAE1] font-bold text-[11px] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#F1F5F9] hover:bg-teal-100 text-[#0F172A] border border-[#E5E7EB] font-bold text-[11px] inline-flex items-center gap-1 transition-colors cursor-pointer"
                     >
-                      <ShoppingBag className="w-3 h-3 text-[#111C15]" />
+                      <ShoppingBag className="w-3 h-3 text-[#0F172A]" />
                       <span>Add Part</span>
                     </button>
                   )}
@@ -236,7 +236,7 @@ export const ProjectShopParts: React.FC<ProjectShopPartsProps> = ({ project, nav
 
       {/* Footer Info Notice */}
       <div className="mt-6 p-4 rounded-xl bg-stone-50 border border-stone-200/80 flex items-start gap-3">
-        <PackageCheck className="w-4 h-4 text-[#111C15] shrink-0 mt-0.5" />
+        <PackageCheck className="w-4 h-4 text-[#0F172A] shrink-0 mt-0.5" />
         <p className="text-xs text-stone-600 leading-relaxed">
           <strong className="text-stone-800">Pro Tip:</strong> All CraftoLearn full kits include every sensor, microcontroller, wire set, and tested circuit board required for 100% completion. You can also purchase single components if you need replacements.
         </p>

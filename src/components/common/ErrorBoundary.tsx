@@ -64,17 +64,17 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   render(): React.ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="min-h-[60vh] bg-[#F7FAF6] flex items-center justify-center px-4 py-16">
-          <div className="max-w-md w-full bg-white border border-[#E1EAE1] rounded-2xl p-6 sm:p-8 text-center shadow-xs space-y-4">
+        <div className="min-h-[60vh] bg-[#F7F8FA] flex items-center justify-center px-4 py-16">
+          <div className="max-w-md w-full bg-white border border-[#E5E7EB] rounded-2xl p-6 sm:p-8 text-center shadow-xs space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center mx-auto border border-[#F8C9C9]">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="text-lg sm:text-xl font-extrabold text-[#111C15] tracking-tight">
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-tight">
                 Something didn&apos;t load cleanly
               </h2>
-              <p className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
                 We hit an unexpected issue while displaying this view. Reload the page or return to the storefront home.
               </p>
             </div>
@@ -83,7 +83,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="w-full sm:w-auto h-10 px-5 rounded-xl bg-[#0D5C23] hover:bg-[#084218] active:scale-[0.97] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full sm:w-auto h-10 px-5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.97] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>Reload Page</span>
@@ -92,7 +92,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <button
                 type="button"
                 onClick={this.handleGoHome}
-                className="w-full sm:w-auto h-10 px-5 rounded-xl bg-[#E3F4E0] hover:bg-[#D5ECDC] active:scale-[0.97] text-[#0D5C23] text-xs font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full sm:w-auto h-10 px-5 rounded-xl bg-[#DBEAFE] hover:bg-[#D5ECDC] active:scale-[0.97] text-[#2563EB] text-xs font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <Home className="w-3.5 h-3.5" />
                 <span>Go Home</span>

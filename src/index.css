@@ -6,124 +6,149 @@
   --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Botanical-Tech Hardware Brand Design Tokens */
-  --color-pcb-primary: #0D5C23;
-  --color-pcb-primary-hover: #084218;
-  --color-pcb-price: #0E6624;
-  --color-pcb-hero-start: #062811;
-  --color-pcb-hero-mid: #0D4B20;
-  --color-pcb-hero-end: #155E29;
-  --color-pcb-accent: #4E9E18;
-  --color-pcb-lime: #A8F04B;
-  --color-pcb-lime-hover: #98E43C;
-  --color-pcb-lime-badge: #8EE23E;
-  --color-pcb-lime-ink: #0D3B18;
-  --color-pcb-mint: #EEF6EC;
-  --color-pcb-mint-active: #E3F4E0;
+  /* Electric Maker Studio Brand Design Tokens */
+  --color-pcb-primary: #2563EB;
+  --color-pcb-primary-hover: #1D4ED8;
+  --color-pcb-price: #0F172A;
+  --color-pcb-hero-start: #0F172A;
+  --color-pcb-hero-mid: #1E293B;
+  --color-pcb-hero-end: #1E3A8A;
+  --color-pcb-accent: #2563EB;
+  --color-pcb-lime: #C4F82A;
+  --color-pcb-lime-hover: #B5E81E;
+  --color-pcb-lime-badge: #C4F82A;
+  --color-pcb-lime-ink: #0F172A;
+  --color-pcb-mint: #EFF6FF;
+  --color-pcb-mint-active: #DBEAFE;
 
-  --color-pcb-bg: #F7FAF6;
+  --color-pcb-bg: #F7F8FA;
   --color-pcb-card: #FFFFFF;
-  --color-pcb-input: #F5F8F4;
-  --color-pcb-border: #E1EAE1;
-  --color-pcb-border-strong: #CBD8CC;
+  --color-pcb-input: #F1F5F9;
+  --color-pcb-border: #E5E7EB;
+  --color-pcb-border-strong: #CBD5E1;
 
-  --color-pcb-text: #111C15;
-  --color-pcb-secondary: #5B6B60;
-  --color-pcb-muted: #8A998E;
+  --color-pcb-text: #0F172A;
+  --color-pcb-secondary: #334155;
+  --color-pcb-muted: #64748B;
 
-  --color-pcb-rating: #F59E0B;
-  --color-pcb-discount-bg: #FDE6E6;
-  --color-pcb-discount-text: #C81E1E;
-  --color-pcb-processing-bg: #FEF3C7;
-  --color-pcb-processing-text: #B45309;
-  --color-pcb-success-bg: #E2F7D6;
-  --color-pcb-success-text: #15803D;
-  --color-pcb-shipped-bg: #DBEAFE;
+  --color-pcb-rating: #D97706;
+  --color-pcb-discount-bg: #ECFDF5;
+  --color-pcb-discount-text: #065F46;
+  --color-pcb-processing-bg: #FFFBEB;
+  --color-pcb-processing-text: #92400E;
+  --color-pcb-success-bg: #ECFDF5;
+  --color-pcb-success-text: #065F46;
+  --color-pcb-shipped-bg: #EFF6FF;
   --color-pcb-shipped-text: #1D4ED8;
   --color-pcb-danger: #DC2626;
-  --color-pcb-danger-border: #F8C9C9;
+  --color-pcb-danger-border: #FECACA;
   --color-pcb-danger-soft: #FEF2F2;
 
-  /* Backwards-compatible aliases mapped to Botanical-Tech palette */
-  --color-cl-canvas: #F7FAF6;
-  --color-cl-card: #FFFFFF;
-  --color-cl-surface: #EEF6EC;
-  --color-cl-border: #E1EAE1;
-  --color-cl-border-strong: #CBD8CC;
-  --color-cl-slate: #111C15;
-  --color-cl-slate-hover: #084218;
-  --color-cl-body: #5B6B60;
-  --color-cl-muted: #8A998E;
-  --color-cl-cobalt: #0D5C23;
-  --color-cl-cobalt-soft: #EEF6EC;
-  --color-cl-orange: #0D5C23;
-  --color-cl-orange-hover: #084218;
-  --color-cl-orange-soft: #EEF6EC;
-  --color-cl-emerald: #0D5C23;
-  --color-cl-emerald-soft: #E2F7D6;
-  --color-cl-crimson: #C81E1E;
-  --color-cl-crimson-soft: #FDE6E6;
+  /* Direct Studio Token Aliases */
+  --color-studio-bg: #F7F8FA;
+  --color-studio-card: #FFFFFF;
+  --color-studio-well: #F1F5F9;
+  --color-studio-border: #E5E7EB;
+  --color-studio-border-hover: #CBD5E1;
+  --color-studio-cobalt: #2563EB;
+  --color-studio-cobalt-hover: #1D4ED8;
+  --color-studio-cobalt-lip: #1E40AF;
+  --color-studio-lime: #C4F82A;
+  --color-studio-lime-lip: #9BCC14;
+  --color-studio-midnight: #0F172A;
+  --color-studio-body: #334155;
+  --color-studio-muted: #64748B;
+  --color-studio-emerald: #10B981;
+  --color-studio-emerald-tint: #ECFDF5;
+  --color-studio-emerald-ink: #065F46;
+  --color-studio-amber: #D97706;
+  --color-studio-amber-tint: #FFFBEB;
+  --color-studio-amber-ink: #92400E;
+  --color-studio-red: #DC2626;
+  --color-studio-red-tint: #FEF2F2;
+  --color-studio-red-ink: #991B1B;
 
-  --color-ori-bg: #F7FAF6;
+  /* Backwards-compatible aliases mapped to Electric Maker Studio palette */
+  --color-cl-canvas: #F7F8FA;
+  --color-cl-card: #FFFFFF;
+  --color-cl-surface: #F1F5F9;
+  --color-cl-border: #E5E7EB;
+  --color-cl-border-strong: #CBD5E1;
+  --color-cl-slate: #0F172A;
+  --color-cl-slate-hover: #1E293B;
+  --color-cl-body: #334155;
+  --color-cl-muted: #64748B;
+  --color-cl-cobalt: #2563EB;
+  --color-cl-cobalt-soft: #EFF6FF;
+  --color-cl-orange: #2563EB;
+  --color-cl-orange-hover: #1D4ED8;
+  --color-cl-orange-soft: #EFF6FF;
+  --color-cl-emerald: #10B981;
+  --color-cl-emerald-soft: #ECFDF5;
+  --color-cl-crimson: #DC2626;
+  --color-cl-crimson-soft: #FEF2F2;
+
+  --color-ori-bg: #F7F8FA;
   --color-ori-surface: #FFFFFF;
-  --color-ori-primary: #0D5C23;
-  --color-ori-primary-hover: #084218;
-  --color-ori-accent: #0D5C23;
-  --color-ori-accent-dark: #084218;
-  --color-ori-accent-light: #EEF6EC;
-  --color-ori-text: #111C15;
-  --color-ori-muted: #5B6B60;
-  --color-ori-border: #E1EAE1;
-  --color-ori-border-hover: #CBD8CC;
-  --color-ori-pill: #EEF6EC;
+  --color-ori-primary: #2563EB;
+  --color-ori-primary-hover: #1D4ED8;
+  --color-ori-accent: #2563EB;
+  --color-ori-accent-dark: #1E40AF;
+  --color-ori-accent-light: #EFF6FF;
+  --color-ori-text: #0F172A;
+  --color-ori-muted: #64748B;
+  --color-ori-border: #E5E7EB;
+  --color-ori-border-hover: #CBD5E1;
+  --color-ori-pill: #EFF6FF;
 }
 
 :root {
-  --pcb-primary: #0D5C23;
-  --pcb-primary-hover: #084218;
-  --pcb-price: #0E6624;
-  --pcb-hero-start: #062811;
-  --pcb-hero-end: #155E29;
-  --pcb-accent: #4E9E18;
-  --pcb-lime: #A8F04B;
-  --pcb-lime-hover: #98E43C;
-  --pcb-lime-badge: #8EE23E;
-  --pcb-lime-ink: #0D3B18;
-  --pcb-mint: #EEF6EC;
-  --pcb-mint-active: #E3F4E0;
-  --pcb-bg: #F7FAF6;
+  --pcb-primary: #2563EB;
+  --pcb-primary-hover: #1D4ED8;
+  --pcb-price: #0F172A;
+  --pcb-hero-start: #0F172A;
+  --pcb-hero-end: #1E3A8A;
+  --pcb-accent: #2563EB;
+  --pcb-lime: #C4F82A;
+  --pcb-lime-hover: #B5E81E;
+  --pcb-lime-badge: #C4F82A;
+  --pcb-lime-ink: #0F172A;
+  --pcb-mint: #EFF6FF;
+  --pcb-mint-active: #DBEAFE;
+  --pcb-bg: #F7F8FA;
   --pcb-card: #FFFFFF;
-  --pcb-input: #F5F8F4;
-  --pcb-border: #E1EAE1;
-  --pcb-text: #111C15;
-  --pcb-secondary: #5B6B60;
-  --pcb-muted: #8A998E;
-  --pcb-rating: #F59E0B;
-  --pcb-discount-bg: #FDE6E6;
-  --pcb-discount-text: #C81E1E;
+  --pcb-input: #F1F5F9;
+  --pcb-border: #E5E7EB;
+  --pcb-text: #0F172A;
+  --pcb-secondary: #334155;
+  --pcb-muted: #64748B;
+  --pcb-rating: #D97706;
+  --pcb-discount-bg: #ECFDF5;
+  --pcb-discount-text: #065F46;
 }
 
 [data-theme="marketplace"] {
-  --color-ori-bg: #F7FAF6;
+  --color-ori-bg: #F7F8FA;
   --color-ori-surface: #FFFFFF;
-  --color-ori-primary: #0D5C23;
-  --color-ori-primary-hover: #084218;
-  --color-ori-accent: #0D5C23;
-  --color-ori-accent-dark: #084218;
-  --color-ori-accent-light: #EEF6EC;
-  --color-ori-text: #111C15;
-  --color-ori-muted: #5B6B60;
-  --color-ori-border: #E1EAE1;
-  --color-ori-border-hover: #CBD8CC;
-  --color-ori-pill: #EEF6EC;
+  --color-ori-primary: #2563EB;
+  --color-ori-primary-hover: #1D4ED8;
+  --color-ori-accent: #2563EB;
+  --color-ori-accent-dark: #1E40AF;
+  --color-ori-accent-light: #EFF6FF;
+  --color-ori-text: #0F172A;
+  --color-ori-muted: #64748B;
+  --color-ori-border: #E5E7EB;
+  --color-ori-border-hover: #CBD5E1;
+  --color-ori-pill: #EFF6FF;
 }
 
 @layer base {
   body {
-    @apply bg-[#F7FAF6] text-[#111C15] font-sans antialiased selection:bg-[#0D5C23]/15 selection:text-[#111C15];
+    @apply bg-[#F7F8FA] text-[#0F172A] font-sans antialiased selection:bg-[#2563EB]/15 selection:text-[#0F172A];
+    overflow-x: clip;
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-sans tracking-[-0.02em] text-[#111C15] font-bold;
+    @apply font-sans tracking-[-0.025em] text-[#0F172A] font-extrabold;
   }
   code, pre {
     @apply font-mono;
@@ -141,31 +166,111 @@
   scrollbar-width: none;
 }
 
-/* Soft Botanical dot matrix fallback for missing hardware photos */
+/* Soft studio dot matrix for empty media frames */
 .technical-grid {
-  background-color: #F5F8F4;
-  background-image: radial-gradient(#CFDDCF 1px, transparent 1px);
+  background-color: #F1F5F9;
+  background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
-/* Deep emerald Botanical-Tech hero surface */
+/* Crisp Electric Maker Studio hero dot canvas */
+.hero-studio-grid {
+  background-color: #F7F8FA;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.085) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Deep Midnight studio surface for dark panels & code/auth */
 .hero-pcb-surface,
-.hero-botanical-gradient {
-  background: linear-gradient(135deg, #062811 0%, #0D4B20 62%, #155E29 100%);
+.hero-botanical-gradient,
+.studio-midnight-surface {
+  background: linear-gradient(135deg, #0F172A 0%, #15223D 58%, #1E3A8A 100%);
 }
 
-/* Light sage promo gradient surface */
+/* Light cobalt-tinted promo gradient surface */
 .sage-promo-gradient {
-  background: linear-gradient(135deg, #E2F2D5 0%, #F2F9EB 100%);
+  background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%);
 }
 
-/* Soft green-tinted card elevation */
+/* Soft tactile studio elevation */
+.shadow-studio,
 .shadow-botanical {
-  box-shadow: 0 4px 16px -4px rgba(13, 92, 35, 0.08);
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.05), 0 8px 20px -10px rgba(15, 23, 42, 0.08);
 }
 
+.shadow-studio-hover,
 .shadow-botanical-hover {
-  box-shadow: 0 8px 24px -6px rgba(13, 92, 35, 0.13);
+  box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.14), 0 2px 6px -2px rgba(37, 99, 235, 0.08);
+}
+
+/* Tactile 3D Maker Buttons (Electric Cobalt, Midnight Outline, Volt Lime) */
+.btn-tactile-cobalt {
+  background-color: #2563EB;
+  color: #FFFFFF;
+  border: 1.5px solid #1E40AF;
+  box-shadow: 0 3px 0 0 #1E40AF;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease;
+}
+
+.btn-tactile-cobalt:hover:not(:disabled) {
+  background-color: #1D4ED8;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 0 #1E40AF;
+}
+
+.btn-tactile-cobalt:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #1E40AF;
+}
+
+.btn-tactile-midnight {
+  background-color: #FFFFFF;
+  color: #0F172A;
+  border: 1.5px solid #0F172A;
+  box-shadow: 0 3px 0 0 #0F172A;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease;
+}
+
+.btn-tactile-midnight:hover:not(:disabled) {
+  background-color: #F1F5F9;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 0 #0F172A;
+}
+
+.btn-tactile-midnight:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #0F172A;
+}
+
+.btn-tactile-lime {
+  background-color: #C4F82A;
+  color: #0F172A;
+  border: 1.5px solid #9BCC14;
+  box-shadow: 0 3px 0 0 #9BCC14;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease;
+}
+
+.btn-tactile-lime:hover:not(:disabled) {
+  background-color: #B5E81E;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 0 #9BCC14;
+}
+
+.btn-tactile-lime:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #9BCC14;
+}
+
+/* Native off-screen layout deferral for long product grids */
+.content-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 300px;
 }
 
 .tabular-nums {
@@ -272,7 +377,7 @@
 .skeleton-shimmer {
   position: relative;
   overflow: hidden;
-  background-color: #EEF4EE;
+  background-color: #EEF2F6;
 }
 
 .skeleton-shimmer::after {
@@ -282,12 +387,12 @@
   transform: translateX(-100%);
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.72) 50%,
-    rgba(255, 255, 255, 0) 100%
+    rgba(248, 250, 252, 0) 0%,
+    rgba(248, 250, 252, 0.88) 50%,
+    rgba(248, 250, 252, 0) 100%
   );
   will-change: transform;
-  animation: skeletonShimmer 1.35s ease-in-out infinite;
+  animation: skeletonShimmer 1.3s ease-in-out infinite;
 }
 
 @keyframes cartBadgePop {
@@ -364,8 +469,8 @@
 
 /* Playful Maker-Tech Auth Micro-Interactions (GPU-only, zero dependencies) */
 .auth-dot-canvas {
-  background-color: #F5F8F4;
-  background-image: radial-gradient(#C8DAC8 1.1px, transparent 1.1px);
+  background-color: #F7F8FA;
+  background-image: radial-gradient(#CBD5E1 1.1px, transparent 1.1px);
   background-size: 20px 20px;
 }
 
@@ -444,6 +549,21 @@
   animation: confettiBurst 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes checkStrokeDraw {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-check-draw {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: checkStrokeDraw 420ms 120ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee-smooth,
   .skeleton-shimmer::after,
@@ -454,8 +574,13 @@
   .animate-otp-pop,
   .animate-otp-shake,
   .animate-auth-step,
-  .animate-confetti-spark {
+  .animate-confetti-spark,
+  .animate-check-draw {
     animation: none !important;
+  }
+
+  .animate-check-draw {
+    stroke-dashoffset: 0 !important;
   }
 
   .skeleton-shimmer::after {
@@ -469,5 +594,3 @@
     scroll-behavior: auto !important;
   }
 }
-
-

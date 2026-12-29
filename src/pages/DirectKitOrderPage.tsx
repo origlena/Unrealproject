@@ -378,7 +378,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
 
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 animate-pulse">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 skeleton-shimmer">
         <div className="h-6 w-32 bg-stone-200 rounded-lg" />
         <div className="h-10 w-2/3 bg-stone-200 rounded-lg" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -440,7 +440,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
       {/* INSTANT UNLOCK GUARANTEE BANNER */}
       <div className="bg-emerald-900 text-white rounded-xl p-5 sm:p-6 shadow-md border border-emerald-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-[#0D5C23]/80 flex items-center justify-center text-white shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#2563EB]/80 flex items-center justify-center text-white shrink-0">
             <GraduationCap className="w-6 h-6" />
           </div>
           <div>
@@ -462,10 +462,10 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
         {/* Left Column: Shipping & Payment */}
         <div className="lg:col-span-7 space-y-8">
           {/* 1. Saved Delivery Address Card */}
-          <div className="bg-white border border-[#E1EAE1] rounded-2xl p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#EEF4EE]">
-              <h2 className="text-lg font-bold text-[#111C15] flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-[#E3F4E0] text-[#0D5C23] text-xs font-black flex items-center justify-center">
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 sm:p-8 space-y-5">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#F1F5F9]">
+              <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#DBEAFE] text-[#2563EB] text-xs font-black flex items-center justify-center">
                   1
                 </span>
                 {selectedAddress ? 'Delivering to' : `Delivery Address (${BRAND.shippingScope === 'WB_ONLY' ? 'West Bengal' : 'India'})`}
@@ -474,7 +474,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                 <button
                   type="button"
                   onClick={() => setShowAddressSelector(true)}
-                  className="rounded-lg border border-[#0D5C23]/25 bg-[#E3F4E0] px-3 py-1.5 text-xs font-bold text-[#0D5C23] hover:bg-[#D7EDDF] transition-colors cursor-pointer"
+                  className="rounded-lg border border-[#2563EB]/25 bg-[#DBEAFE] px-3 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#D7EDDF] transition-colors cursor-pointer"
                 >
                   Change
                 </button>
@@ -482,47 +482,47 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
             </div>
 
             {!currentUser ? (
-              <div className="rounded-xl border border-dashed border-[#CBD8CC] bg-[#F7FAF6] p-6 text-center space-y-3">
-                <p className="text-sm font-bold text-[#111C15]">Sign in to select or save your delivery address</p>
-                <p className="text-xs text-[#5B6B60]">Your applied coupon will stay saved after you sign in.</p>
+              <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F8FA] p-6 text-center space-y-3">
+                <p className="text-sm font-bold text-[#0F172A]">Sign in to select or save your delivery address</p>
+                <p className="text-xs text-[#334155]">Your applied coupon will stay saved after you sign in.</p>
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0D5C23] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#084218] cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
                 >
                   Sign In to Continue
                 </button>
               </div>
             ) : addressesLoading ? (
-              <div className="space-y-2 rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] p-4">
-                <div className="h-4 w-1/3 animate-pulse rounded bg-[#DCE5DF]" />
-                <div className="h-3 w-4/5 animate-pulse rounded bg-[#E4ECE6]" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-[#E4ECE6]" />
+              <div className="space-y-2 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-4">
+                <div className="h-4 w-1/3 skeleton-shimmer rounded bg-[#DCE5DF]" />
+                <div className="h-3 w-4/5 skeleton-shimmer rounded bg-[#E4ECE6]" />
+                <div className="h-3 w-1/2 skeleton-shimmer rounded bg-[#E4ECE6]" />
               </div>
             ) : selectedAddress ? (
               <div className="space-y-4">
-                <div className="rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] p-4 space-y-1.5">
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-4 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-[#111C15]">{selectedAddress.fullName}</span>
-                    <span className="rounded bg-[#EEF4EE] border border-[#DCE5DF] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5B6B60]">
+                    <span className="text-sm font-bold text-[#0F172A]">{selectedAddress.fullName}</span>
+                    <span className="rounded bg-[#F1F5F9] border border-[#DCE5DF] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#334155]">
                       {formatAddressDisplayLabel(selectedAddress)}
                     </span>
                     {selectedAddress.isDefault && (
-                      <span className="rounded bg-[#E3F4E0] px-1.5 py-0.5 text-[10px] font-bold text-[#0D5C23]">
+                      <span className="rounded bg-[#DBEAFE] px-1.5 py-0.5 text-[10px] font-bold text-[#2563EB]">
                         Default
                       </span>
                     )}
                     {hasValidGpsCoords(selectedAddress) && (
-                      <span className="inline-flex items-center gap-1 rounded bg-[#E3F4E0] px-1.5 py-0.5 text-[10px] font-semibold text-[#0D5C23]">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#DBEAFE] px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB]">
                         <CheckCircle2 className="h-3 w-3" />
                         GPS Pin Attached
                       </span>
                     )}
                   </div>
-                  <p className="text-xs leading-relaxed text-[#5B6B60]">
+                  <p className="text-xs leading-relaxed text-[#334155]">
                     {formatAddressOneLine(selectedAddress)}
                   </p>
-                  <p className="text-xs font-semibold text-[#111C15]">
+                  <p className="text-xs font-semibold text-[#0F172A]">
                     Phone: +91 {selectedAddress.phone}
                   </p>
                 </div>
@@ -535,7 +535,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                 )}
 
                 <div>
-                  <label className="block text-xs font-bold text-[#111C15] mb-1.5">
+                  <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
                     Delivery Notes &amp; Instructions (Optional)
                   </label>
                   <textarea
@@ -543,18 +543,18 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                     value={orderNotes}
                     onChange={(e) => setOrderNotes(e.target.value)}
                     placeholder="Special instructions for the courier delivery partner..."
-                    className="w-full px-4 py-2.5 bg-[#F7FAF6] border border-[#E1EAE1] rounded-xl text-[#111C15] text-xs font-medium focus:bg-white focus:border-[#0D5C23] outline-hidden transition-all resize-none"
+                    className="w-full px-4 py-2.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-[#0F172A] text-xs font-medium focus:bg-white focus:border-[#2563EB] outline-hidden transition-all resize-none"
                   />
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-[#0D5C23]/40 bg-[#F7FAF6] p-6 text-center space-y-3">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#E3F4E0] text-[#0D5C23]">
+              <div className="rounded-xl border border-dashed border-[#2563EB]/40 bg-[#F7F8FA] p-6 text-center space-y-3">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#2563EB]">
                   <MapPin className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-[#111C15]">Add Delivery Address</p>
-                  <p className="mt-0.5 text-xs text-[#5B6B60]">
+                  <p className="text-sm font-bold text-[#0F172A]">Add Delivery Address</p>
+                  <p className="mt-0.5 text-xs text-[#334155]">
                     Pin your doorstep on the map or use GPS for instant autofill.
                   </p>
                 </div>
@@ -566,7 +566,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                       setFormInitialAction('gps');
                       setShowAddressForm(true);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#E3F4E0] border border-[#0D5C23]/25 px-3.5 py-2 text-xs font-bold text-[#0D5C23] hover:bg-[#D7EDDF] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#DBEAFE] border border-[#2563EB]/25 px-3.5 py-2 text-xs font-bold text-[#2563EB] hover:bg-[#D7EDDF] cursor-pointer"
                   >
                     <Crosshair className="h-3.5 w-3.5" />
                     Use Current Location
@@ -578,9 +578,9 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                       setFormInitialAction('map');
                       setShowAddressForm(true);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E1EAE1] px-3.5 py-2 text-xs font-bold text-[#111C15] hover:border-[#0D5C23]/40 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E5E7EB] px-3.5 py-2 text-xs font-bold text-[#0F172A] hover:border-[#2563EB]/40 cursor-pointer"
                   >
-                    <MapIcon className="h-3.5 w-3.5 text-[#0D5C23]" />
+                    <MapIcon className="h-3.5 w-3.5 text-[#2563EB]" />
                     Select on Map
                   </button>
                   <button
@@ -590,7 +590,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                       setFormInitialAction(null);
                       setShowAddressForm(true);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D5C23] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#084218] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Address
@@ -601,9 +601,9 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
           </div>
 
           {/* 2. Payment Method Selection */}
-          <div className="bg-white border border-[#E1EAE1] rounded-2xl p-6 sm:p-8 space-y-6">
-            <h2 className="text-lg font-bold text-[#111C15] pb-3 border-b border-[#EEF4EE] flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-[#E3F4E0] text-[#0D5C23] text-xs font-black flex items-center justify-center">
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 sm:p-8 space-y-6">
+            <h2 className="text-lg font-bold text-[#0F172A] pb-3 border-b border-[#F1F5F9] flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-[#DBEAFE] text-[#2563EB] text-xs font-black flex items-center justify-center">
                 2
               </span>
               Payment Method
@@ -612,7 +612,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
             <div className="space-y-4">
               {/* UPI Option */}
               <div className="p-4 rounded-xl border-2 border-emerald-600 bg-emerald-50/60 ring-2 ring-emerald-600/10 text-left flex items-start gap-3.5">
-                <div className="p-2.5 rounded-lg bg-[#0D5C23] text-white shrink-0">
+                <div className="p-2.5 rounded-lg bg-[#2563EB] text-white shrink-0">
                   <CreditCard className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
@@ -717,7 +717,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
             )}
 
             {/* Promo / Coupon Code */}
-            <div className="pt-3 pb-3 border-y border-[#E1EAE1]">
+            <div className="pt-3 pb-3 border-y border-[#E5E7EB]">
               <CouponBox
                 label="Promo / Discount Code"
                 appliedCoupon={appliedCoupon}
@@ -773,7 +773,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-4 bg-[#0D5C23] text-white hover:bg-[#084218] disabled:opacity-50 font-bold text-sm rounded-xl transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-4 bg-[#2563EB] text-white hover:bg-[#1D4ED8] disabled:opacity-50 font-bold text-sm rounded-xl transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               {submitting ? 'Generating Locked UPI QR...' : `Pay ₹${total.toLocaleString('en-IN')} via UPI →`}

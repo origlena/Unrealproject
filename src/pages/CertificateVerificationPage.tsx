@@ -72,21 +72,21 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
   };
 
   return (
-    <div className="min-h-screen bg-[#F7FAF6] py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F7F8FA] py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Compact Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E1EAE1]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-[#0D5C23]">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-[#2563EB]">
               <ShieldCheck className="w-3.5 h-3.5" />
               Credential Registry
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C15] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
               Verify CraftoLearn Certificate
             </h1>
 
-            <p className="text-[#5B6B60] text-xs sm:text-sm max-w-xl leading-relaxed">
+            <p className="text-[#334155] text-xs sm:text-sm max-w-xl leading-relaxed">
               Validate the authenticity of hardware mastery certificates issued to STEM students and builders.
             </p>
           </div>
@@ -96,23 +96,23 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
         {/* Verification Lookup Form */}
         <form
           onSubmit={handleSearchSubmit}
-          className="p-2 bg-white border border-[#E1EAE1] rounded-xl flex flex-col sm:flex-row items-center gap-2"
+          className="p-2 bg-white border border-[#E5E7EB] rounded-xl flex flex-col sm:flex-row items-center gap-2"
         >
           <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-[#5B6B60] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#334155] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value.toUpperCase())}
               placeholder="CL-CERT-2026-XXXXXX"
-              className="w-full h-10 pl-9 pr-3 bg-[#F7FAF6] sm:bg-transparent rounded-lg text-sm font-mono font-bold text-[#111C15] uppercase placeholder:font-mono placeholder:text-[#5B6B60]/60 focus:outline-hidden"
+              className="w-full h-10 pl-9 pr-3 bg-[#F7F8FA] sm:bg-transparent rounded-lg text-sm font-mono font-bold text-[#0F172A] uppercase placeholder:font-mono placeholder:text-[#334155]/60 focus:outline-hidden"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading || !searchInput.trim()}
-            className="w-full sm:w-auto h-10 px-5 bg-[#0D5C23] hover:bg-[#084218] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
+            className="w-full sm:w-auto h-10 px-5 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
           >
             {loading ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin text-white" />
@@ -125,9 +125,9 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
 
         {/* Loading State */}
         {loading && (
-          <div className="p-10 text-center bg-white border border-[#E1EAE1] rounded-xl space-y-2 animate-pulse">
-            <RefreshCw className="w-6 h-6 text-[#5B6B60] animate-spin mx-auto" />
-            <p className="text-xs font-mono font-semibold text-[#5B6B60]">
+          <div className="p-10 text-center bg-white border border-[#E5E7EB] rounded-xl space-y-2 skeleton-shimmer">
+            <RefreshCw className="w-6 h-6 text-[#334155] animate-spin mx-auto" />
+            <p className="text-xs font-mono font-semibold text-[#334155]">
               Querying credential registry...
             </p>
           </div>
@@ -267,7 +267,7 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
                         .map((sig, idx) => (
                           <div
                             key={sig.id || idx}
-                            className="p-4 bg-[#F7FAF6] border border-[#E1EAE1] rounded-2xl flex flex-col items-start gap-1.5"
+                            className="p-4 bg-[#F7F8FA] border border-[#E5E7EB] rounded-2xl flex flex-col items-start gap-1.5"
                           >
                             {sig.signatureUrl && (
                               <img
@@ -277,12 +277,12 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
                                 referrerPolicy="no-referrer"
                               />
                             )}
-                            <p className="text-sm font-extrabold text-[#111C15]">{sig.name}</p>
-                            <p className="text-[11px] font-bold text-[#0D5C23]">
+                            <p className="text-sm font-extrabold text-[#0F172A]">{sig.name}</p>
+                            <p className="text-[11px] font-bold text-[#2563EB]">
                               {sig.title || sig.designation}
                             </p>
                             {sig.organization && (
-                              <p className="text-[10px] text-[#5B6B60]">{sig.organization}</p>
+                              <p className="text-[10px] text-[#334155]">{sig.organization}</p>
                             )}
                           </div>
                         ))}

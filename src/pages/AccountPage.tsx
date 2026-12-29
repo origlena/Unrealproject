@@ -227,16 +227,16 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
 
   if (authLoading) {
     return (
-      <div className="bg-[#F7FAF6] min-h-[75vh] flex flex-col items-center justify-center gap-3">
-        <RefreshCw className="w-6 h-6 animate-spin text-[#0D5C23]" />
-        <span className="text-xs font-semibold text-[#5B6B60]">Loading your account...</span>
+      <div className="bg-[#F7F8FA] min-h-[75vh] flex flex-col items-center justify-center gap-3">
+        <RefreshCw className="w-6 h-6 animate-spin text-[#2563EB]" />
+        <span className="text-xs font-semibold text-[#334155]">Loading your account...</span>
       </div>
     );
   }
 
   if (!currentUser) {
     return (
-      <div className="bg-[#F7FAF6] min-h-[75vh] py-16 px-4">
+      <div className="bg-[#F7F8FA] min-h-[75vh] py-16 px-4">
         <div className="max-w-3xl mx-auto">
           <EmptyState
             icon={User}
@@ -349,22 +349,22 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
   ];
 
   const renderProfileCard = (compact = false) => (
-    <div className="rounded-2xl bg-white p-4 sm:p-5 border border-[#E1EAE1] shadow-botanical">
+    <div className="rounded-2xl bg-white p-4 sm:p-5 border border-[#E5E7EB] shadow-botanical">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-12 h-12 rounded-full bg-[#D7F0CE] text-[#0D5C23] font-extrabold text-base flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-full bg-[#DBEAFE] text-[#2563EB] font-extrabold text-base flex items-center justify-center shrink-0">
             {initial}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-base sm:text-lg font-bold text-[#111C15] truncate">
+              <h1 className="text-base sm:text-lg font-bold text-[#0F172A] truncate">
                 {displayName}
               </h1>
-              <span className="px-2 py-0.5 rounded-full bg-[#E3F4E0] text-[#0D5C23] text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-[#DBEAFE] text-[#2563EB] text-[10px] font-bold">
                 {isAdmin ? 'Admin' : 'Maker'}
               </span>
             </div>
-            <p className="text-xs font-mono text-[#5B6B60] truncate mt-0.5">
+            <p className="text-xs font-mono text-[#334155] truncate mt-0.5">
               {currentUser.email}
             </p>
           </div>
@@ -374,43 +374,43 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
           type="button"
           onClick={() => handleSelectTab('edit-profile')}
           aria-label="Edit profile"
-          className="h-8 w-8 rounded-xl bg-[#F7FAF6] hover:bg-[#E3F4E0] border border-[#E1EAE1] text-[#5B6B60] hover:text-[#0D5C23] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          className="h-8 w-8 rounded-xl bg-[#F7F8FA] hover:bg-[#DBEAFE] border border-[#E5E7EB] text-[#334155] hover:text-[#2563EB] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
         >
           <Edit3 className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {!compact && (
-        <div className="mt-4 pt-3.5 border-t border-[#E1EAE1] grid grid-cols-3 gap-2 text-center">
+        <div className="mt-4 pt-3.5 border-t border-[#E5E7EB] grid grid-cols-3 gap-2 text-center">
           <button
             type="button"
             onClick={() => handleSelectTab('orders')}
-            className="p-2.5 rounded-xl bg-[#F7FAF6] hover:border-[#0D5C23]/35 border border-[#E1EAE1] transition-colors cursor-pointer"
+            className="p-2.5 rounded-xl bg-[#F7F8FA] hover:border-[#2563EB]/35 border border-[#E5E7EB] transition-colors cursor-pointer"
           >
-            <span className="text-sm font-mono font-bold text-[#111C15] tabular-nums block">
+            <span className="text-sm font-mono font-bold text-[#0F172A] tabular-nums block">
               {orders.length}
             </span>
-            <span className="text-[10px] text-[#5B6B60]">Orders</span>
+            <span className="text-[10px] text-[#334155]">Orders</span>
           </button>
           <button
             type="button"
             onClick={() => handleSelectTab('certificates')}
-            className="p-2.5 rounded-xl bg-[#F7FAF6] hover:border-[#0D5C23]/35 border border-[#E1EAE1] transition-colors cursor-pointer"
+            className="p-2.5 rounded-xl bg-[#F7F8FA] hover:border-[#2563EB]/35 border border-[#E5E7EB] transition-colors cursor-pointer"
           >
-            <span className="text-sm font-mono font-bold text-[#111C15] tabular-nums block">
+            <span className="text-sm font-mono font-bold text-[#0F172A] tabular-nums block">
               {certificates.length}
             </span>
-            <span className="text-[10px] text-[#5B6B60]">Certificates</span>
+            <span className="text-[10px] text-[#334155]">Certificates</span>
           </button>
           <button
             type="button"
             onClick={() => handleSelectTab('wishlist')}
-            className="p-2.5 rounded-xl bg-[#F7FAF6] hover:border-[#0D5C23]/35 border border-[#E1EAE1] transition-colors cursor-pointer"
+            className="p-2.5 rounded-xl bg-[#F7F8FA] hover:border-[#2563EB]/35 border border-[#E5E7EB] transition-colors cursor-pointer"
           >
-            <span className="text-sm font-mono font-bold text-[#111C15] tabular-nums block">
+            <span className="text-sm font-mono font-bold text-[#0F172A] tabular-nums block">
               {wishlistCount}
             </span>
-            <span className="text-[10px] text-[#5B6B60]">Wishlist</span>
+            <span className="text-[10px] text-[#334155]">Wishlist</span>
           </button>
         </div>
       )}
@@ -434,8 +434,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
       <div
         className={`rounded-2xl border p-4 sm:p-5 space-y-3 shadow-botanical ${
           needsPayment
-            ? 'bg-[#FEF3C7]/60 border-[#FDE68A]'
-            : 'bg-white border-[#E1EAE1]'
+            ? 'bg-[#FFFBEB]/60 border-[#FDE68A]'
+            : 'bg-white border-[#E5E7EB]'
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -444,17 +444,17 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                   needsPayment
-                    ? 'bg-[#FEF3C7] text-[#B45309]'
-                    : 'bg-[#E3F4E0] text-[#0D5C23]'
+                    ? 'bg-[#FFFBEB] text-[#92400E]'
+                    : 'bg-[#DBEAFE] text-[#2563EB]'
                 }`}
               >
                 {needsPayment ? 'Payment Action Needed' : 'Active Order'}
               </span>
-              <span className="text-xs font-mono font-bold text-[#111C15]">
+              <span className="text-xs font-mono font-bold text-[#0F172A]">
                 #{displayRef}
               </span>
             </div>
-            <p className="text-sm font-bold text-[#111C15] truncate">
+            <p className="text-sm font-bold text-[#0F172A] truncate">
               {spotlightOrder.items[0]?.productName || 'Hardware Order'}
               {spotlightOrder.items.length > 1 ? ` + ${spotlightOrder.items.length - 1} more` : ''}
             </p>
@@ -465,7 +465,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
               type="button"
               disabled={payingOrderId === spotlightOrder.id}
               onClick={() => void handleSpotlightPay(spotlightOrder.id)}
-              className="h-9 px-4 rounded-xl bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+              className="h-9 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
             >
               {payingOrderId === spotlightOrder.id ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -478,7 +478,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
             <button
               type="button"
               onClick={() => navigate(`/track-order/${displayRef}`)}
-              className="h-9 px-4 rounded-xl bg-[#E3F4E0] hover:bg-[#D7F0CE] text-[#0D5C23] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="h-9 px-4 rounded-xl bg-[#DBEAFE] hover:bg-[#DBEAFE] text-[#2563EB] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <span>Track Order</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -487,13 +487,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
         </div>
 
         <div className="space-y-1">
-          <div className="h-1.5 w-full rounded-full bg-[#EEF4EE] overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-[#F1F5F9] overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#0D5C23] transition-all duration-300"
+              className="h-full rounded-full bg-[#2563EB] transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
-          <div className="flex justify-between text-[10px] font-semibold text-[#5B6B60]">
+          <div className="flex justify-between text-[10px] font-semibold text-[#334155]">
             <span>Placed</span>
             <span>Paid</span>
             <span>Packed</span>
@@ -503,7 +503,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
         </div>
 
         {spotlightError && (
-          <p className="text-xs font-semibold text-[#C81E1E]">{spotlightError}</p>
+          <p className="text-xs font-semibold text-[#DC2626]">{spotlightError}</p>
         )}
       </div>
     );
@@ -515,15 +515,15 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
         <button
           type="button"
           onClick={() => setConfirmLogout(true)}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left bg-[#FEF2F2]/70 hover:bg-[#FDE6E6]/75 transition-colors cursor-pointer"
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left bg-[#FEF2F2]/70 hover:bg-[#FEF2F2]/75 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#FDE6E6] text-[#DC2626] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
               <LogOut className="w-4 h-4" />
             </div>
             <div>
               <p className="text-sm font-bold text-[#DC2626]">Logout</p>
-              <p className="text-[11px] text-[#5B6B60]">Sign out of this device</p>
+              <p className="text-[11px] text-[#334155]">Sign out of this device</p>
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-[#DC2626]" />
@@ -537,7 +537,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
             <button
               type="button"
               onClick={() => setConfirmLogout(false)}
-              className="h-8 px-3 rounded-lg bg-white border border-[#E1EAE1] text-xs font-bold text-[#111C15] cursor-pointer"
+              className="h-8 px-3 rounded-lg bg-white border border-[#E5E7EB] text-xs font-bold text-[#0F172A] cursor-pointer"
             >
               Cancel
             </button>
@@ -638,41 +638,41 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
               key={tab}
               type="button"
               onClick={() => handleSelectTab(tab)}
-              className="group p-4 rounded-2xl bg-white border border-[#E1EAE1] hover:border-[#0D5C23]/40 shadow-botanical text-left transition-all active:scale-[0.985] cursor-pointer flex flex-col justify-between gap-2.5"
+              className="group p-4 rounded-2xl bg-white border border-[#E5E7EB] hover:border-[#2563EB]/40 shadow-botanical text-left transition-all active:scale-[0.985] cursor-pointer flex flex-col justify-between gap-2.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="w-9 h-9 rounded-xl bg-[#EEF6EC] text-[#0D5C23] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
                   <Icon className="w-4 h-4" />
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#8A998E] group-hover:text-[#0D5C23] transition-colors" />
+                <ChevronRight className="w-4 h-4 text-[#64748B] group-hover:text-[#2563EB] transition-colors" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-[#111C15] group-hover:text-[#0D5C23] transition-colors">
+                <p className="text-sm font-bold text-[#0F172A] group-hover:text-[#2563EB] transition-colors">
                   {label}
                 </p>
-                <p className="text-[11px] text-[#5B6B60] truncate mt-0.5">{value}</p>
+                <p className="text-[11px] text-[#334155] truncate mt-0.5">{value}</p>
               </div>
             </button>
           ))}
         </div>
 
         {/* Clean Grouped Menu (mobile overview) */}
-        <div className="bg-white rounded-2xl border border-[#E1EAE1] divide-y divide-[#E1EAE1] overflow-hidden shadow-botanical lg:hidden">
+        <div className="bg-white rounded-2xl border border-[#E5E7EB] divide-y divide-[#E5E7EB] overflow-hidden shadow-botanical lg:hidden">
           {GROUPED_MENU.map(({ icon: Icon, label, sub, onClick }) => (
             <button
               key={label}
               type="button"
               onClick={onClick}
-              className="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-[#F7FAF6] transition-colors cursor-pointer"
+              className="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-[#F7F8FA] transition-colors cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-xl bg-[#EEF6EC] text-[#0D5C23] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
                 <Icon className="w-4 h-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[#111C15]">{label}</p>
-                <p className="text-[11px] text-[#5B6B60] truncate">{sub}</p>
+                <p className="text-sm font-semibold text-[#0F172A]">{label}</p>
+                <p className="text-[11px] text-[#334155] truncate">{sub}</p>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8A998E] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
             </button>
           ))}
 
@@ -680,16 +680,16 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
             <button
               type="button"
               onClick={() => navigate('/admin')}
-              className="w-full px-4 py-3.5 flex items-center gap-3 text-left bg-[#EEF6EC]/70 hover:bg-[#E3F4E0] transition-colors cursor-pointer"
+              className="w-full px-4 py-3.5 flex items-center gap-3 text-left bg-[#EFF6FF]/70 hover:bg-[#DBEAFE] transition-colors cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-xl bg-[#0D5C23] text-white flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-[#0D5C23]">Admin Dashboard</p>
-                <p className="text-[11px] text-[#5B6B60]">Manage inventory, UPI &amp; orders</p>
+                <p className="text-sm font-bold text-[#2563EB]">Admin Dashboard</p>
+                <p className="text-[11px] text-[#334155]">Manage inventory, UPI &amp; orders</p>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#0D5C23] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-[#2563EB] shrink-0" />
             </button>
           )}
         </div>
@@ -711,20 +711,20 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
   };
 
   return (
-    <div className="bg-[#F7FAF6] min-h-screen animate-fade-slide-in">
+    <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">
       {/* Mobile Sub-view Sticky Back Header */}
       {activeTab !== 'dashboard' && (
-        <div className="lg:hidden sticky top-14 z-30 bg-white/95 backdrop-blur-xs border-b border-[#E1EAE1] px-4 h-11 flex items-center gap-2.5">
+        <div className="lg:hidden sticky top-14 z-30 bg-white/95 backdrop-blur-xs border-b border-[#E5E7EB] px-4 h-11 flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => handleSelectTab('dashboard')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0D5C23] cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Account</span>
           </button>
-          <span className="text-[#CBD8CC]">/</span>
-          <span className="text-xs font-bold text-[#111C15] truncate">
+          <span className="text-[#CBD5E1]">/</span>
+          <span className="text-xs font-bold text-[#0F172A] truncate">
             {SUBVIEW_TITLES[activeTab]}
           </span>
         </div>
@@ -741,7 +741,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
 
             <nav
               aria-label="Account sections"
-              className="bg-white rounded-2xl border border-[#E1EAE1] p-2 space-y-0.5 shadow-botanical"
+              className="bg-white rounded-2xl border border-[#E5E7EB] p-2 space-y-0.5 shadow-botanical"
             >
               {SIDEBAR_ITEMS.map(({ tab, label, icon: Icon, badge }) => {
                 const isActive = activeTab === tab;
@@ -752,20 +752,20 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
                     onClick={() => handleSelectTab(tab)}
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-[#E3F4E0] text-[#0D5C23]'
-                        : 'text-[#5B6B60] hover:bg-[#F7FAF6] hover:text-[#111C15]'
+                        ? 'bg-[#DBEAFE] text-[#2563EB]'
+                        : 'text-[#334155] hover:bg-[#F7F8FA] hover:text-[#0F172A]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2.5 min-w-0">
-                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0D5C23]' : 'text-[#0D5C23]/80'}`} />
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#2563EB]' : 'text-[#2563EB]/80'}`} />
                       <span className="truncate">{label}</span>
                     </span>
                     {typeof badge === 'number' && badge > 0 && (
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold tabular-nums ${
                           isActive
-                            ? 'bg-[#0D5C23] text-white'
-                            : 'bg-[#EEF4EE] text-[#111C15]'
+                            ? 'bg-[#2563EB] text-white'
+                            : 'bg-[#F1F5F9] text-[#0F172A]'
                         }`}
                       >
                         {badge}
@@ -775,37 +775,37 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
                 );
               })}
 
-              <div className="my-1.5 border-t border-[#E1EAE1]" />
+              <div className="my-1.5 border-t border-[#E5E7EB]" />
 
               <button
                 type="button"
                 onClick={() => navigate('/track-order')}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-[#5B6B60] hover:bg-[#F7FAF6] hover:text-[#111C15] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-[#334155] hover:bg-[#F7F8FA] hover:text-[#0F172A] transition-colors cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2.5">
-                  <Truck className="w-4 h-4 text-[#0D5C23]/80" />
+                  <Truck className="w-4 h-4 text-[#2563EB]/80" />
                   <span>Track an Order</span>
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#8A998E]" />
+                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
               </button>
 
               <button
                 type="button"
                 onClick={() => navigate('/contact')}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-[#5B6B60] hover:bg-[#F7FAF6] hover:text-[#111C15] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-[#334155] hover:bg-[#F7F8FA] hover:text-[#0F172A] transition-colors cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2.5">
-                  <Headphones className="w-4 h-4 text-[#0D5C23]/80" />
+                  <Headphones className="w-4 h-4 text-[#2563EB]/80" />
                   <span>Help &amp; Support</span>
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#8A998E]" />
+                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
               </button>
 
               {isAdmin && (
                 <button
                   type="button"
                   onClick={() => navigate('/admin')}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-[#0D5C23] bg-[#EEF6EC] hover:bg-[#E3F4E0] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-[#2563EB] bg-[#EFF6FF] hover:bg-[#DBEAFE] transition-colors cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <ShieldCheck className="w-4 h-4" />

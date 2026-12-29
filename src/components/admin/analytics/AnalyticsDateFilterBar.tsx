@@ -51,7 +51,7 @@ export const AnalyticsDateFilterBar: React.FC<AnalyticsDateFilterBarProps> = ({
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-stone-400">
                 Analytics Window
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             </div>
             <p className="text-sm font-bold text-stone-900">
               {getDateRangeLabel(filter)}

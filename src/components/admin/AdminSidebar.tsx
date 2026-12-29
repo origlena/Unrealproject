@@ -77,13 +77,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   };
 
   const sidebarContent = (
-    <div className="h-full flex flex-col justify-between bg-white border border-[#E1EAE1] rounded-2xl p-4">
+    <div className="h-full flex flex-col justify-between bg-white border border-[#E5E7EB] rounded-2xl p-4">
       <div className="space-y-5">
         {/* Brand Header */}
-        <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E1EAE1]">
+        <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E5E7EB]">
           <div className="space-y-1">
             <Logo variant="horizontal" size="sm" onClick={() => navigate('/')} />
-            <span className="inline-block px-2 py-0.5 rounded bg-[#EEF6EC] text-[#0D5C23] text-[10px] font-bold uppercase tracking-wider">
+            <span className="inline-block px-2 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] text-[10px] font-bold uppercase tracking-wider">
               CraftoLearn Admin
             </span>
           </div>
@@ -91,7 +91,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <button
               type="button"
               onClick={onCloseMobile}
-              className="md:hidden p-1.5 rounded-lg text-[#5B6B60] hover:bg-[#F7FAF6] cursor-pointer"
+              className="md:hidden p-1.5 rounded-lg text-[#334155] hover:bg-[#F7F8FA] cursor-pointer"
               aria-label="Close admin menu"
             >
               <X className="w-4 h-4" />
@@ -111,8 +111,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 onClick={() => handleSelect(item.id)}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-colors text-left cursor-pointer ${
                   isActive
-                    ? 'bg-[#0D5C23] text-white'
-                    : 'text-[#5B6B60] hover:text-[#111C15] hover:bg-[#F7FAF6]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#334155] hover:text-[#0F172A] hover:bg-[#F7F8FA]'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
@@ -125,8 +125,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                       isActive
                         ? 'bg-white/20 text-white'
                         : item.badgeTone === 'amber'
-                        ? 'bg-[#FEF3C7] text-[#B45309]'
-                        : 'bg-[#EEF6EC] text-[#0D5C23]'
+                        ? 'bg-[#FFFBEB] text-[#92400E]'
+                        : 'bg-[#EFF6FF] text-[#2563EB]'
                     }`}
                   >
                     {item.badge}
@@ -138,11 +138,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </nav>
       </div>
 
-      <div className="pt-4 mt-6 border-t border-[#E1EAE1]">
+      <div className="pt-4 mt-6 border-t border-[#E5E7EB]">
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="w-full h-9 flex items-center justify-center gap-1.5 rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] hover:bg-[#EEF6EC] text-xs font-bold text-[#111C15] hover:text-[#0D5C23] transition-colors cursor-pointer"
+          className="w-full h-9 flex items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#EFF6FF] text-xs font-bold text-[#0F172A] hover:text-[#2563EB] transition-colors cursor-pointer"
         >
           <span>View Store</span>
           <ExternalLink className="w-3.5 h-3.5" />
@@ -164,7 +164,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-72 max-w-[85vw] h-full p-3 bg-[#F7FAF6]">
+          <div className="relative z-10 w-72 max-w-[85vw] h-full p-3 bg-[#F7F8FA]">
             {sidebarContent}
           </div>
         </div>

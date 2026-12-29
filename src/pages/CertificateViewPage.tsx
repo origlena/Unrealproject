@@ -158,31 +158,31 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#F7FAF6] py-5 sm:py-8 px-3 sm:px-6 lg:px-8 print:p-0 print:bg-white print:min-h-0">
+    <div className="min-h-screen bg-[#F7F8FA] py-5 sm:py-8 px-3 sm:px-6 lg:px-8 print:p-0 print:bg-white print:min-h-0">
       <div className="max-w-[1160px] mx-auto space-y-5 print:max-w-none print:space-y-0">
         {/* Top Navigation & Action Controls (Hidden in Print) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-white border border-[#E1EAE1] rounded-xl print:hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-white border border-[#E5E7EB] rounded-xl print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate('/account')}
               aria-label="Back"
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 border border-[#E1EAE1] hover:border-[#C8C8C0] hover:bg-[#F7FAF6] rounded-lg text-xs font-semibold text-[#111C15] transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 border border-[#E5E7EB] hover:border-[#C8C8C0] hover:bg-[#F7F8FA] rounded-lg text-xs font-semibold text-[#0F172A] transition-colors cursor-pointer shrink-0"
               title="Back to Account"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="hidden sm:inline">Back</span>
             </button>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#111C15] flex items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#0F172A] flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#059669]" />
                 <ShieldCheck className="w-3.5 h-3.5 text-[#059669]" />
                 Verified STEM Credential
               </span>
-              <h2 className="text-sm font-bold text-[#111C15] truncate">
+              <h2 className="text-sm font-bold text-[#0F172A] truncate">
                 {certificate.projectNameSnapshot}
               </h2>
-              <p className="text-[11px] font-mono text-[#5B6B60]">
+              <p className="text-[11px] font-mono text-[#334155]">
                 {certificate.certificateId}
               </p>
             </div>
@@ -192,7 +192,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E1EAE1] hover:border-[#C8C8C0] bg-white hover:bg-[#F7FAF6] text-[#111C15] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E5E7EB] hover:border-[#C8C8C0] bg-white hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
               {copiedLink ? (
                 <>
@@ -201,7 +201,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5 text-[#5B6B60]" />
+                  <Copy className="w-3.5 h-3.5 text-[#334155]" />
                   <span>Copy Verify Link</span>
                 </>
               )}
@@ -210,9 +210,9 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
             <button
               type="button"
               onClick={() => navigate(`/verify-certificate/${certificate.certificateId}`)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E1EAE1] hover:border-[#C8C8C0] bg-[#EEF4EE] hover:bg-[#EAEAE5] text-[#111C15] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E5E7EB] hover:border-[#C8C8C0] bg-[#F1F5F9] hover:bg-[#EAEAE5] text-[#0F172A] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-[#5B6B60]" />
+              <ExternalLink className="w-3.5 h-3.5 text-[#334155]" />
               <span>Public Verification</span>
             </button>
 
@@ -220,7 +220,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
               type="button"
               disabled={downloadingPng}
               onClick={handleDownloadPng}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E1EAE1] hover:border-[#0D5C23]/40 bg-white hover:bg-[#F7FAF6] text-[#111C15] text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E5E7EB] hover:border-[#2563EB]/40 bg-white hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
               {downloadingPng ? (
                 <>
@@ -229,7 +229,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
                 </>
               ) : (
                 <>
-                  <ImageIcon className="w-3.5 h-3.5 text-[#0D5C23]" />
+                  <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>Download PNG</span>
                 </>
               )}
@@ -259,7 +259,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
               type="button"
               disabled={downloadingPdf}
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
               {downloadingPdf ? (
                 <>
@@ -286,7 +286,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
         </div>
 
         {/* Responsive Scaled A4 Landscape Certificate Display */}
-        <div className="certificate-print-wrapper bg-white border border-[#E1EAE1] rounded-xl p-2 sm:p-5 print:border-none print:rounded-none print:p-0 print:bg-white">
+        <div className="certificate-print-wrapper bg-white border border-[#E5E7EB] rounded-xl p-2 sm:p-5 print:border-none print:rounded-none print:p-0 print:bg-white">
           <ScaledCertificatePreview>
             <CertificateTemplate
               elementId={certElementId}

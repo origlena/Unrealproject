@@ -255,14 +255,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 sm:bottom-5 right-4 z-[90] w-[calc(100vw-2rem)] max-w-sm bg-white border border-[#E1EAE1] rounded-xl shadow-lg p-3.5 flex items-start gap-3 animate-fade-slide-in"
+          className="fixed bottom-20 sm:bottom-5 right-4 z-[90] w-[calc(100vw-2rem)] max-w-sm bg-white border border-[#E5E7EB] rounded-xl shadow-lg p-3.5 flex items-start gap-3 animate-fade-slide-in"
         >
-          <div className="w-8 h-8 rounded-lg bg-[#E3F4E0] text-[#0D5C23] flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
             <Bell className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-[#111C15] leading-snug">{toast.title}</p>
-            <p className="text-[11px] text-[#5B6B60] line-clamp-2 mt-0.5">{toast.body}</p>
+            <p className="text-xs font-bold text-[#0F172A] leading-snug">{toast.title}</p>
+            <p className="text-[11px] text-[#334155] line-clamp-2 mt-0.5">{toast.body}</p>
             {toast.actionUrl && (
               <button
                 type="button"
@@ -272,7 +272,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                   setToast(null);
                   navigateToActionUrl(url);
                 }}
-                className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#0D5C23] hover:underline cursor-pointer"
+                className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] hover:underline cursor-pointer"
               >
                 <span>View</span>
                 <ArrowRight className="w-3 h-3" />
@@ -282,7 +282,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="p-1 rounded-md text-[#8A998E] hover:text-[#111C15] hover:bg-[#F7FAF6] cursor-pointer shrink-0"
+            className="p-1 rounded-md text-[#64748B] hover:text-[#0F172A] hover:bg-[#F7F8FA] cursor-pointer shrink-0"
             aria-label="Dismiss notification"
           >
             <X className="w-3.5 h-3.5" />

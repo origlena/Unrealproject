@@ -297,7 +297,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
 
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6 animate-pulse">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6 skeleton-shimmer">
         <div className="h-9 w-40 bg-[#EAECEB] rounded-lg" />
         <div className="h-4 w-72 bg-[#F5F6F5] rounded-lg" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pt-4">
@@ -380,7 +380,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                           : '/account/orders'
                       )
                     }
-                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#084218] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     Check Order Status
                   </button>
@@ -421,7 +421,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                           : '/account/orders'
                       )
                     }
-                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#084218] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     View Order &amp; Pay
                   </button>
@@ -460,7 +460,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                           : '/account/orders'
                       )
                     }
-                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#084218] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     Complete Payment
                   </button>
@@ -505,7 +505,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/order-kit/${selectedProject.slug}`)}
-                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#084218] text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <ShoppingBag className="w-4 h-4" />
                     <span>Buy Project Kit</span>
@@ -592,7 +592,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
     if (cert || sub?.status === 'approved') {
       return {
         label: 'Verified ✓',
-        className: 'bg-[#EEF6EC] text-[#0B5D2A] border-[#C6E6D0]',
+        className: 'bg-[#EFF6FF] text-[#0B5D2A] border-[#C6E6D0]',
         icon: CheckCircle2,
       };
     }
@@ -707,7 +707,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                       <button
                         type="button"
                         onClick={() => navigate(`/learn/${proj.slug}`)}
-                        className="w-full h-10 bg-[#0B5D2A] hover:bg-[#084218] text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="w-full h-10 bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <span>{hasStarted ? 'Continue Learning' : 'Start Guide'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -742,7 +742,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                 <button
                   type="button"
                   onClick={() => navigate('/kits')}
-                  className="h-10 px-6 bg-[#0B5D2A] hover:bg-[#084218] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  className="h-10 px-6 bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 >
                   Browse Kits
                 </button>
@@ -764,7 +764,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
               <button
                 type="button"
                 onClick={() => navigate('/login?redirect=/learn')}
-                className="h-10 px-6 bg-[#0B5D2A] hover:bg-[#084218] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="h-10 px-6 bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 Sign In
               </button>

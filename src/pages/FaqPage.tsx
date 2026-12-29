@@ -76,7 +76,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
       </div>
 
       {loading ? (
-        <div className="space-y-3 animate-pulse">
+        <div className="space-y-3 skeleton-shimmer">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-16 border border-ori-border bg-ori-bg" />
           ))}

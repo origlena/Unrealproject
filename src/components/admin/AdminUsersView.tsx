@@ -100,7 +100,7 @@ const PROVIDER_META: Record<
 > = {
   email_otp: {
     label: 'Email OTP',
-    badgeClass: 'bg-[#EEF6EC] text-[#0D5C23] border-[#CBE2C8]',
+    badgeClass: 'bg-[#EFF6FF] text-[#2563EB] border-[#CBE2C8]',
     icon: Mail,
   },
   email_link: {
@@ -391,8 +391,8 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
 
   const summaryCards = [
-    { label: 'Total Users', value: summary.totalUsers, tone: 'bg-white border-[#E1EAE1] text-[#111C15]' },
-    { label: 'Email OTP', value: summary.emailOtpCount, tone: 'bg-[#EEF6EC] border-[#CBE2C8] text-[#0D5C23]' },
+    { label: 'Total Users', value: summary.totalUsers, tone: 'bg-white border-[#E5E7EB] text-[#0F172A]' },
+    { label: 'Email OTP', value: summary.emailOtpCount, tone: 'bg-[#EFF6FF] border-[#CBE2C8] text-[#2563EB]' },
     { label: 'Link / Pass', value: summary.linkOrPasswordCount, tone: 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155]' },
     { label: 'WhatsApp OTP', value: summary.whatsappOtpCount, tone: 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]' },
     { label: 'Blocked', value: summary.blockedCount, tone: 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]' },
@@ -412,11 +412,11 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold text-[#111C15] tracking-tight flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#0D5C23]" />
+          <h1 className="text-xl font-extrabold text-[#0F172A] tracking-tight flex items-center gap-2">
+            <Users className="w-5 h-5 text-[#2563EB]" />
             <span>Users &amp; Accounts</span>
           </h1>
-          <p className="text-xs text-[#5B6B60] mt-0.5">
+          <p className="text-xs text-[#334155] mt-0.5">
             Unified view of Email OTP, Email Link, Password, and WhatsApp OTP accounts.
           </p>
         </div>
@@ -424,7 +424,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
           type="button"
           onClick={() => void fetchUsers()}
           disabled={loading}
-          className="h-9 px-3.5 rounded-xl border border-[#E1EAE1] bg-white hover:bg-[#F7FAF6] text-xs font-bold text-[#111C15] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 self-start sm:self-auto"
+          className="h-9 px-3.5 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F7F8FA] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -437,7 +437,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
           role="status"
           className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
             toast.type === 'success'
-              ? 'bg-[#EEF6EC] border-[#CBE2C8] text-[#0D5C23]'
+              ? 'bg-[#EFF6FF] border-[#CBE2C8] text-[#2563EB]'
               : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
           }`}
         >
@@ -474,22 +474,22 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
       </div>
 
       {/* Search & Filter Chips */}
-      <div className="bg-white border border-[#E1EAE1] rounded-2xl p-4 space-y-3">
+      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search by name, email, phone, or user ID..."
-              className="w-full h-10 pl-10 pr-8 rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] focus:bg-white focus:border-[#0D5C23] focus:outline-hidden text-xs text-[#111C15]"
+              className="w-full h-10 pl-10 pr-8 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] focus:bg-white focus:border-[#2563EB] focus:outline-hidden text-xs text-[#0F172A]"
             />
             {searchInput && (
               <button
                 type="button"
                 onClick={() => setSearchInput('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#8A998E] hover:text-[#111C15] cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
                 aria-label="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -511,8 +511,8 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 }}
                 className={`h-8 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#0D5C23] text-white'
-                    : 'bg-[#F7FAF6] text-[#5B6B60] hover:bg-[#EEF6EC] hover:text-[#0D5C23] border border-[#E1EAE1]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'bg-[#F7F8FA] text-[#334155] hover:bg-[#EFF6FF] hover:text-[#2563EB] border border-[#E5E7EB]'
                 }`}
               >
                 {chip.label}
@@ -523,29 +523,29 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
       </div>
 
       {/* Table / List */}
-      <div className="bg-white border border-[#E1EAE1] rounded-2xl overflow-hidden">
+      <div className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden">
         {error ? (
           <div className="p-8 text-center space-y-2">
-            <AlertCircle className="w-6 h-6 text-[#C81E1E] mx-auto" />
-            <p className="text-xs font-semibold text-[#C81E1E]">{error}</p>
+            <AlertCircle className="w-6 h-6 text-[#DC2626] mx-auto" />
+            <p className="text-xs font-semibold text-[#DC2626]">{error}</p>
             <button
               type="button"
               onClick={() => void fetchUsers()}
-              className="h-8 px-3 rounded-lg bg-[#0D5C23] text-white text-xs font-bold cursor-pointer"
+              className="h-8 px-3 rounded-lg bg-[#2563EB] text-white text-xs font-bold cursor-pointer"
             >
               Retry
             </button>
           </div>
         ) : loading ? (
-          <div className="p-10 flex flex-col items-center justify-center gap-2 text-[#5B6B60]">
-            <Loader2 className="w-5 h-5 animate-spin text-[#0D5C23]" />
+          <div className="p-10 flex flex-col items-center justify-center gap-2 text-[#334155]">
+            <Loader2 className="w-5 h-5 animate-spin text-[#2563EB]" />
             <span className="text-xs font-medium">Loading user accounts...</span>
           </div>
         ) : users.length === 0 ? (
           <div className="p-10 text-center space-y-2">
-            <Users className="w-7 h-7 text-[#8A998E] mx-auto" />
-            <p className="text-sm font-bold text-[#111C15]">No matching users found</p>
-            <p className="text-xs text-[#5B6B60]">
+            <Users className="w-7 h-7 text-[#64748B] mx-auto" />
+            <p className="text-sm font-bold text-[#0F172A]">No matching users found</p>
+            <p className="text-xs text-[#334155]">
               Try clearing your search or switching the account filter.
             </p>
           </div>
@@ -555,7 +555,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E1EAE1] bg-[#F7FAF6] text-[10px] font-bold uppercase tracking-wider text-[#5B6B60]">
+                  <tr className="border-b border-[#E5E7EB] bg-[#F7F8FA] text-[10px] font-bold uppercase tracking-wider text-[#334155]">
                     <th className="py-3 px-4">User</th>
                     <th className="py-3 px-3">Provider</th>
                     <th className="py-3 px-3">Role</th>
@@ -566,7 +566,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <th className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EEF4EE] text-xs">
+                <tbody className="divide-y divide-[#F1F5F9] text-xs">
                   {users.map((u) => {
                     const prov = PROVIDER_META[u.authProvider] || PROVIDER_META.email_password;
                     const ProvIcon = prov.icon;
@@ -574,11 +574,11 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       <tr
                         key={u.id}
                         onClick={() => void openUserDetail(u.id)}
-                        className="hover:bg-[#F7FAF6] transition-colors cursor-pointer"
+                        className="hover:bg-[#F7F8FA] transition-colors cursor-pointer"
                       >
                         <td className="py-3 px-4">
-                          <div className="font-bold text-[#111C15]">{u.name}</div>
-                          <div className="text-[11px] text-[#5B6B60]">
+                          <div className="font-bold text-[#0F172A]">{u.name}</div>
+                          <div className="text-[11px] text-[#334155]">
                             {!isSyntheticEmail(u.email) && u.email ? u.email : ''}
                             {!isSyntheticEmail(u.email) && u.email && u.phone ? ' · ' : ''}
                             {u.phone || ''}
@@ -599,23 +599,23 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
                               u.role === 'admin'
-                                ? 'bg-[#0D5C23] text-white'
+                                ? 'bg-[#2563EB] text-white'
                                 : u.role === 'educator'
-                                ? 'bg-[#FEF3C7] text-[#92400E]'
-                                : 'bg-[#EEF4EE] text-[#374151]'
+                                ? 'bg-[#FFFBEB] text-[#92400E]'
+                                : 'bg-[#F1F5F9] text-[#374151]'
                             }`}
                           >
                             {u.role === 'admin' && <Shield className="w-2.5 h-2.5" />}
                             {u.role}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-center font-mono font-bold text-[#111C15]">
+                        <td className="py-3 px-3 text-center font-mono font-bold text-[#0F172A]">
                           {u.ordersCount}
                         </td>
-                        <td className="py-3 px-3 text-center font-mono font-bold text-[#0D5C23]">
+                        <td className="py-3 px-3 text-center font-mono font-bold text-[#2563EB]">
                           {u.labsCount}
                         </td>
-                        <td className="py-3 px-3 text-[#5B6B60] whitespace-nowrap">
+                        <td className="py-3 px-3 text-[#334155] whitespace-nowrap">
                           {formatShortDate(u.lastLoginAt || u.createdAt)}
                         </td>
                         <td className="py-3 px-3">
@@ -625,7 +625,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                               Blocked
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF6EC] text-[#0D5C23] border border-[#CBE2C8] text-[10px] font-bold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] border border-[#CBE2C8] text-[10px] font-bold">
                               Active
                             </span>
                           )}
@@ -637,7 +637,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                               e.stopPropagation();
                               void openUserDetail(u.id);
                             }}
-                            className="h-7 px-2.5 rounded-lg border border-[#E1EAE1] bg-white hover:bg-[#EEF6EC] hover:text-[#0D5C23] text-[11px] font-bold text-[#111C15] cursor-pointer"
+                            className="h-7 px-2.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#EFF6FF] hover:text-[#2563EB] text-[11px] font-bold text-[#0F172A] cursor-pointer"
                           >
                             Manage
                           </button>
@@ -650,7 +650,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             </div>
 
             {/* Mobile Cards */}
-            <div className="md:hidden divide-y divide-[#EEF4EE]">
+            <div className="md:hidden divide-y divide-[#F1F5F9]">
               {users.map((u) => {
                 const prov = PROVIDER_META[u.authProvider] || PROVIDER_META.email_password;
                 return (
@@ -658,12 +658,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     key={u.id}
                     type="button"
                     onClick={() => void openUserDetail(u.id)}
-                    className="w-full text-left p-4 hover:bg-[#F7FAF6] space-y-2 cursor-pointer"
+                    className="w-full text-left p-4 hover:bg-[#F7F8FA] space-y-2 cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-bold text-sm text-[#111C15] truncate">{u.name}</div>
-                        <div className="text-[11px] text-[#5B6B60] truncate">
+                        <div className="font-bold text-sm text-[#0F172A] truncate">{u.name}</div>
+                        <div className="text-[11px] text-[#334155] truncate">
                           {!isSyntheticEmail(u.email) && u.email ? u.email : u.phone || u.id}
                         </div>
                       </div>
@@ -671,7 +671,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         className={`px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${
                           u.isBlocked
                             ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
-                            : 'bg-[#EEF6EC] text-[#0D5C23] border-[#CBE2C8]'
+                            : 'bg-[#EFF6FF] text-[#2563EB] border-[#CBE2C8]'
                         }`}
                       >
                         {u.isBlocked ? 'Blocked' : 'Active'}
@@ -681,10 +681,10 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       <span className={`px-2 py-0.5 rounded-full border ${prov.badgeClass}`}>
                         {prov.label}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-[#EEF4EE] text-[#111C15] uppercase">
+                      <span className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#0F172A] uppercase">
                         {u.role}
                       </span>
-                      <span className="text-[#5B6B60]">
+                      <span className="text-[#334155]">
                         {u.ordersCount} orders · {u.labsCount} labs
                       </span>
                     </div>
@@ -695,30 +695,30 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
 
             {/* Pagination */}
             {total > PAGE_SIZE && (
-              <div className="flex items-center justify-between px-4 py-3 border-t border-[#E1EAE1] bg-[#F7FAF6] text-xs">
-                <span className="text-[#5B6B60]">
-                  Showing <strong className="text-[#111C15]">{offset + 1}</strong>–
-                  <strong className="text-[#111C15]">{Math.min(offset + PAGE_SIZE, total)}</strong>{' '}
-                  of <strong className="text-[#111C15]">{total}</strong>
+              <div className="flex items-center justify-between px-4 py-3 border-t border-[#E5E7EB] bg-[#F7F8FA] text-xs">
+                <span className="text-[#334155]">
+                  Showing <strong className="text-[#0F172A]">{offset + 1}</strong>–
+                  <strong className="text-[#0F172A]">{Math.min(offset + PAGE_SIZE, total)}</strong>{' '}
+                  of <strong className="text-[#0F172A]">{total}</strong>
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     disabled={offset === 0}
                     onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
-                    className="h-8 px-2.5 rounded-lg border border-[#E1EAE1] bg-white hover:bg-[#EEF6EC] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 font-bold"
+                    className="h-8 px-2.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#EFF6FF] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 font-bold"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     Prev
                   </button>
-                  <span className="px-2 font-mono text-[11px] text-[#5B6B60]">
+                  <span className="px-2 font-mono text-[11px] text-[#334155]">
                     {currentPage}/{totalPages}
                   </span>
                   <button
                     type="button"
                     disabled={offset + PAGE_SIZE >= total}
                     onClick={() => setOffset((prev) => prev + PAGE_SIZE)}
-                    className="h-8 px-2.5 rounded-lg border border-[#E1EAE1] bg-white hover:bg-[#EEF6EC] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 font-bold"
+                    className="h-8 px-2.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#EFF6FF] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 font-bold"
                   >
                     Next
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -742,21 +742,21 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label="User details"
-            className="relative z-10 w-full max-w-lg h-full bg-[#F7FAF6] shadow-2xl flex flex-col overflow-hidden"
+            className="relative z-10 w-full max-w-lg h-full bg-[#F7F8FA] shadow-2xl flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 bg-white border-b border-[#E1EAE1] flex items-center justify-between gap-3">
+            <div className="px-5 py-4 bg-white border-b border-[#E5E7EB] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-base font-extrabold text-[#111C15] truncate">
+                <h2 className="text-base font-extrabold text-[#0F172A] truncate">
                   {detail?.user.name || 'User Profile'}
                 </h2>
-                <p className="text-[11px] text-[#5B6B60] truncate">
+                <p className="text-[11px] text-[#334155] truncate">
                   360° account overview &amp; access controls
                 </p>
               </div>
               <button
                 type="button"
                 onClick={closeDetail}
-                className="p-2 rounded-xl hover:bg-[#F7FAF6] text-[#5B6B60] cursor-pointer"
+                className="p-2 rounded-xl hover:bg-[#F7F8FA] text-[#334155] cursor-pointer"
                 aria-label="Close user drawer"
               >
                 <X className="w-4 h-4" />
@@ -765,8 +765,8 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {detailLoading ? (
-                <div className="py-16 flex flex-col items-center gap-2 text-[#5B6B60]">
-                  <Loader2 className="w-5 h-5 animate-spin text-[#0D5C23]" />
+                <div className="py-16 flex flex-col items-center gap-2 text-[#334155]">
+                  <Loader2 className="w-5 h-5 animate-spin text-[#2563EB]" />
                   <span className="text-xs">Loading 360° profile...</span>
                 </div>
               ) : detailError || !detail ? (
@@ -779,7 +779,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               ) : (
                 <>
                   {/* Account Identity */}
-                  <div className="bg-white border border-[#E1EAE1] rounded-2xl p-4 space-y-3">
+                  <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${
@@ -793,7 +793,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${
                           detail.user.isBlocked
                             ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
-                            : 'bg-[#EEF6EC] text-[#0D5C23] border-[#CBE2C8]'
+                            : 'bg-[#EFF6FF] text-[#2563EB] border-[#CBE2C8]'
                         }`}
                       >
                         {detail.user.isBlocked ? 'Blocked' : 'Active'}
@@ -802,41 +802,41 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-[#8A998E]">Email</span>
-                        <div className="font-semibold text-[#111C15] break-all">
+                        <span className="text-[10px] font-bold uppercase text-[#64748B]">Email</span>
+                        <div className="font-semibold text-[#0F172A] break-all">
                           {detail.user.email && !isSyntheticEmail(detail.user.email)
                             ? detail.user.email
                             : 'Phone-only account'}
                         </div>
                       </div>
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-[#8A998E]">Phone</span>
-                        <div className="font-semibold text-[#111C15]">
+                        <span className="text-[10px] font-bold uppercase text-[#64748B]">Phone</span>
+                        <div className="font-semibold text-[#0F172A]">
                           {detail.user.phone || '—'}
                         </div>
                       </div>
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-[#8A998E]">Joined</span>
-                        <div className="font-semibold text-[#111C15]">
+                        <span className="text-[10px] font-bold uppercase text-[#64748B]">Joined</span>
+                        <div className="font-semibold text-[#0F172A]">
                           {formatShortDate(detail.user.createdAt)}
                         </div>
                       </div>
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-[#8A998E]">Last Login</span>
-                        <div className="font-semibold text-[#111C15]">
+                        <span className="text-[10px] font-bold uppercase text-[#64748B]">Last Login</span>
+                        <div className="font-semibold text-[#0F172A]">
                           {formatShortDate(detail.user.lastLoginAt)}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EEF4EE]">
-                      <span className="font-mono text-[10px] text-[#5B6B60] truncate">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F1F5F9]">
+                      <span className="font-mono text-[10px] text-[#334155] truncate">
                         ID: {detail.user.id}
                       </span>
                       <button
                         type="button"
                         onClick={() => void handleCopyId(detail.user.id)}
-                        className="p-1.5 rounded-lg hover:bg-[#F7FAF6] text-[#5B6B60] cursor-pointer"
+                        className="p-1.5 rounded-lg hover:bg-[#F7F8FA] text-[#334155] cursor-pointer"
                         title="Copy User ID"
                       >
                         <Copy className="w-3.5 h-3.5" />
@@ -845,12 +845,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   </div>
 
                   {/* Role & Account Status Controls */}
-                  <div className="bg-white border border-[#E1EAE1] rounded-2xl p-4 space-y-3">
-                    <h3 className="text-xs font-extrabold text-[#111C15] uppercase tracking-wider">
+                  <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 space-y-3">
+                    <h3 className="text-xs font-extrabold text-[#0F172A] uppercase tracking-wider">
                       Role &amp; Access Control
                     </h3>
                     {isSelfSelected && (
-                      <p className="text-[11px] bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] rounded-lg px-2.5 py-1.5">
+                      <p className="text-[11px] bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] rounded-lg px-2.5 py-1.5">
                         You are viewing your own admin account. Self-demotion, blocking, and deletion are disabled for safety.
                       </p>
                     )}
@@ -862,7 +862,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           setRoleDraft(e.target.value as 'customer' | 'educator' | 'admin')
                         }
                         disabled={savingRole || isSelfSelected}
-                        className="flex-1 h-9 px-3 rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] text-xs font-bold text-[#111C15] focus:outline-hidden focus:border-[#0D5C23] disabled:opacity-60"
+                        className="flex-1 h-9 px-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] text-xs font-bold text-[#0F172A] focus:outline-hidden focus:border-[#2563EB] disabled:opacity-60"
                       >
                         <option value="customer">Customer</option>
                         <option value="educator">Educator</option>
@@ -872,21 +872,21 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         type="button"
                         onClick={() => void handleSaveRole()}
                         disabled={savingRole || isSelfSelected || roleDraft === detail.user.role}
-                        className="h-9 px-4 rounded-xl bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                        className="h-9 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
                       >
                         {savingRole && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         <span>Save Role</span>
                       </button>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-[#EEF4EE]">
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-[#F1F5F9]">
                       <button
                         type="button"
                         onClick={() => void handleToggleBlock()}
                         disabled={togglingBlock || isSelfSelected}
                         className={`flex-1 h-9 px-3 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
                           detail.user.isBlocked
-                            ? 'bg-[#EEF6EC] border-[#CBE2C8] text-[#0D5C23] hover:bg-[#E0F0DC]'
+                            ? 'bg-[#EFF6FF] border-[#CBE2C8] text-[#2563EB] hover:bg-[#E0F0DC]'
                             : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C] hover:bg-[#FEE2E2]'
                         }`}
                       >
@@ -916,10 +916,10 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   </div>
 
                   {/* Manual Digital Lab Entitlements */}
-                  <div className="bg-white border border-[#E1EAE1] rounded-2xl p-4 space-y-3">
+                  <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-extrabold text-[#111C15] uppercase tracking-wider flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-[#0D5C23]" />
+                      <h3 className="text-xs font-extrabold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-[#2563EB]" />
                         <span>Digital Labs ({detail.entitlements.length})</span>
                       </h3>
                     </div>
@@ -929,7 +929,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         value={grantProjectId}
                         onChange={(e) => setGrantProjectId(e.target.value)}
                         disabled={updatingEntitlement}
-                        className="flex-1 h-9 px-3 rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] text-xs text-[#111C15] focus:outline-hidden focus:border-[#0D5C23]"
+                        className="flex-1 h-9 px-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] text-xs text-[#0F172A] focus:outline-hidden focus:border-[#2563EB]"
                       >
                         <option value="">Select kit lab to grant...</option>
                         {availableProjects.map((p) => (
@@ -947,7 +947,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             void handleEntitlementAction('grant', found.id, found.slug, found.title);
                           }
                         }}
-                        className="h-9 px-3.5 rounded-xl bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer shrink-0"
+                        className="h-9 px-3.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Grant</span>
@@ -955,19 +955,19 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     </div>
 
                     {detail.entitlements.length === 0 ? (
-                      <p className="text-xs text-[#5B6B60] italic">No unlocked Digital Labs yet.</p>
+                      <p className="text-xs text-[#334155] italic">No unlocked Digital Labs yet.</p>
                     ) : (
                       <div className="space-y-2">
                         {detail.entitlements.map((ent) => (
                           <div
                             key={`${ent.projectId}-${ent.projectSlug}`}
-                            className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F7FAF6] border border-[#E1EAE1]"
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB]"
                           >
                             <div className="min-w-0">
-                              <div className="text-xs font-bold text-[#111C15] truncate">
+                              <div className="text-xs font-bold text-[#0F172A] truncate">
                                 {ent.projectTitle}
                               </div>
-                              <div className="text-[10px] text-[#5B6B60]">
+                              <div className="text-[10px] text-[#334155]">
                                 {ent.source} · {formatShortDate(ent.grantedAt)}
                               </div>
                             </div>
@@ -993,33 +993,33 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   </div>
 
                   {/* Recent Orders */}
-                  <div className="bg-white border border-[#E1EAE1] rounded-2xl p-4 space-y-2.5">
-                    <h3 className="text-xs font-extrabold text-[#111C15] uppercase tracking-wider flex items-center gap-1.5">
-                      <ShoppingBag className="w-3.5 h-3.5 text-[#0D5C23]" />
+                  <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 space-y-2.5">
+                    <h3 className="text-xs font-extrabold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
+                      <ShoppingBag className="w-3.5 h-3.5 text-[#2563EB]" />
                       <span>Orders ({detail.orders.length})</span>
                     </h3>
                     {detail.orders.length === 0 ? (
-                      <p className="text-xs text-[#5B6B60] italic">No orders placed yet.</p>
+                      <p className="text-xs text-[#334155] italic">No orders placed yet.</p>
                     ) : (
                       <div className="space-y-2">
                         {detail.orders.slice(0, 8).map((ord) => (
                           <div
                             key={ord.id}
-                            className="flex items-center justify-between gap-2 text-xs p-2.5 rounded-xl bg-[#F7FAF6] border border-[#E1EAE1]"
+                            className="flex items-center justify-between gap-2 text-xs p-2.5 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB]"
                           >
                             <div className="min-w-0">
-                              <div className="font-mono font-bold text-[#111C15]">
+                              <div className="font-mono font-bold text-[#0F172A]">
                                 {ord.orderNumber}
                               </div>
-                              <div className="text-[10px] text-[#5B6B60]">
+                              <div className="text-[10px] text-[#334155]">
                                 {formatShortDate(ord.createdAt)} · {ord.itemCount} item(s)
                               </div>
                             </div>
                             <div className="text-right shrink-0">
-                              <div className="font-mono font-bold text-[#0D5C23]">
+                              <div className="font-mono font-bold text-[#2563EB]">
                                 ₹{ord.totalAmount.toLocaleString('en-IN')}
                               </div>
-                              <div className="text-[10px] uppercase font-bold text-[#5B6B60]">
+                              <div className="text-[10px] uppercase font-bold text-[#334155]">
                                 {ord.paymentStatus}
                               </div>
                             </div>
@@ -1030,21 +1030,21 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   </div>
 
                   {/* Addresses, Submissions & Certificates */}
-                  <div className="bg-white border border-[#E1EAE1] rounded-2xl p-4 space-y-3">
-                    <h3 className="text-xs font-extrabold text-[#111C15] uppercase tracking-wider flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#0D5C23]" />
+                  <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 space-y-3">
+                    <h3 className="text-xs font-extrabold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#2563EB]" />
                       <span>Addresses ({detail.addresses.length})</span>
                     </h3>
                     {detail.addresses.length === 0 ? (
-                      <p className="text-xs text-[#5B6B60] italic">No saved addresses.</p>
+                      <p className="text-xs text-[#334155] italic">No saved addresses.</p>
                     ) : (
                       <div className="space-y-2">
                         {detail.addresses.slice(0, 4).map((addr: any, idx: number) => (
                           <div
                             key={addr.id || idx}
-                            className="text-[11px] p-2.5 rounded-xl bg-[#F7FAF6] border border-[#E1EAE1] text-[#374151]"
+                            className="text-[11px] p-2.5 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] text-[#374151]"
                           >
-                            <div className="font-bold text-[#111C15]">
+                            <div className="font-bold text-[#0F172A]">
                               {addr.full_name || addr.data?.fullName || 'Recipient'}{' '}
                               {addr.phone || addr.data?.phone ? `· ${addr.phone || addr.data?.phone}` : ''}
                             </div>
@@ -1064,9 +1064,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     )}
                   </div>
 
-                  <div className="bg-white border border-[#E1EAE1] rounded-2xl p-4 space-y-2.5">
-                    <h3 className="text-xs font-extrabold text-[#111C15] uppercase tracking-wider flex items-center gap-1.5">
-                      <Award className="w-3.5 h-3.5 text-[#0D5C23]" />
+                  <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 space-y-2.5">
+                    <h3 className="text-xs font-extrabold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
+                      <Award className="w-3.5 h-3.5 text-[#2563EB]" />
                       <span>
                         Submissions ({detail.submissions.length}) &amp; Certificates (
                         {detail.certificates.length})
@@ -1077,12 +1077,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         {detail.certificates.map((cert) => (
                           <div
                             key={cert.id}
-                            className="flex items-center justify-between text-[11px] p-2 rounded-lg bg-[#EEF6EC] border border-[#CBE2C8]"
+                            className="flex items-center justify-between text-[11px] p-2 rounded-lg bg-[#EFF6FF] border border-[#CBE2C8]"
                           >
-                            <span className="font-bold text-[#0D5C23] truncate">
+                            <span className="font-bold text-[#2563EB] truncate">
                               {cert.projectTitle}
                             </span>
-                            <span className="font-mono text-[10px] text-[#0D5C23] shrink-0">
+                            <span className="font-mono text-[10px] text-[#2563EB] shrink-0">
                               {cert.id}
                             </span>
                           </div>
@@ -1094,12 +1094,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         {detail.submissions.slice(0, 6).map((sub) => (
                           <div
                             key={sub.id}
-                            className="flex items-center justify-between text-[11px] p-2 rounded-lg bg-[#F7FAF6] border border-[#E1EAE1]"
+                            className="flex items-center justify-between text-[11px] p-2 rounded-lg bg-[#F7F8FA] border border-[#E5E7EB]"
                           >
-                            <span className="font-semibold text-[#111C15] truncate">
+                            <span className="font-semibold text-[#0F172A] truncate">
                               {sub.projectTitle}
                             </span>
-                            <span className="text-[10px] uppercase font-bold text-[#5B6B60] shrink-0">
+                            <span className="text-[10px] uppercase font-bold text-[#334155] shrink-0">
                               {sub.status}
                             </span>
                           </div>
@@ -1107,7 +1107,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       </div>
                     )}
                     {detail.submissions.length === 0 && detail.certificates.length === 0 && (
-                      <p className="text-xs text-[#5B6B60] italic">
+                      <p className="text-xs text-[#334155] italic">
                         No build submissions or certificates yet.
                       </p>
                     )}
@@ -1130,17 +1130,17 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
           <div
             role="dialog"
             aria-modal="true"
-            className="relative z-10 w-full max-w-md bg-white border border-[#E1EAE1] rounded-2xl p-6 shadow-2xl space-y-4"
+            className="relative z-10 w-full max-w-md bg-white border border-[#E5E7EB] rounded-2xl p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#B91C1C] flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-extrabold text-[#111C15]">Delete User Account?</h3>
-                <p className="text-xs text-[#5B6B60]">
+                <h3 className="text-base font-extrabold text-[#0F172A]">Delete User Account?</h3>
+                <p className="text-xs text-[#334155]">
                   You are about to permanently remove{' '}
-                  <strong className="text-[#111C15]">{deleteTarget.name}</strong>. This deletes
+                  <strong className="text-[#0F172A]">{deleteTarget.name}</strong>. This deletes
                   their Supabase Auth login and profile. If they have past orders, use{' '}
                   <strong>Block User</strong> instead.
                 </p>
@@ -1158,7 +1158,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 type="button"
                 disabled={deleting}
                 onClick={() => setDeleteTarget(null)}
-                className="h-9 px-4 rounded-xl border border-[#E1EAE1] bg-white text-xs font-bold text-[#111C15] cursor-pointer disabled:opacity-60"
+                className="h-9 px-4 rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold text-[#0F172A] cursor-pointer disabled:opacity-60"
               >
                 Cancel
               </button>

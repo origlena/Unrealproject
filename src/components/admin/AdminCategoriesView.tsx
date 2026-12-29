@@ -198,7 +198,7 @@ export const AdminCategoriesView: React.FC = () => {
 
       {/* Category Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 animate-pulse">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 skeleton-shimmer">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-44 rounded-2xl bg-stone-100 border border-stone-200" />
           ))}

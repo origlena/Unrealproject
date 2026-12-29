@@ -39,8 +39,8 @@ interface EditProfileTabProps {
 }
 
 const AVATAR_OPTIONS = [
-  { key: 'teal', label: 'Teal', bg: 'bg-[#0D5C23]', border: 'border-[#0D5C23]' },
-  { key: 'indigo', label: 'Slate Teal', bg: 'bg-[#0D5C23]', border: 'border-teal-800' },
+  { key: 'teal', label: 'Teal', bg: 'bg-[#2563EB]', border: 'border-[#2563EB]' },
+  { key: 'indigo', label: 'Slate Teal', bg: 'bg-[#2563EB]', border: 'border-teal-800' },
   { key: 'emerald', label: 'Emerald', bg: 'bg-emerald-600', border: 'border-emerald-600' },
   { key: 'amber', label: 'Amber', bg: 'bg-amber-500', border: 'border-amber-500' },
   { key: 'rose', label: 'Rose', bg: 'bg-rose-600', border: 'border-rose-600' },
@@ -280,10 +280,10 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
         )}
 
         {/* 1. Profile Avatar & Identity Card */}
-        <div className="bg-white border border-[#E1EAE1] rounded-xl p-6 sm:p-7 space-y-6">
-          <div className="flex items-center gap-2.5 pb-4 border-b border-[#E1EAE1]">
-            <User className="w-5 h-5 text-[#0D5C23]" />
-            <h2 className="text-base font-bold text-[#111C15]">Personal Information &amp; Builder Identity</h2>
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-7 space-y-6">
+          <div className="flex items-center gap-2.5 pb-4 border-b border-[#E5E7EB]">
+            <User className="w-5 h-5 text-[#2563EB]" />
+            <h2 className="text-base font-bold text-[#0F172A]">Personal Information &amp; Builder Identity</h2>
           </div>
 
           {/* Avatar Color Theme */}
@@ -319,7 +319,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Aditi Sharma"
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E1EAE1] focus:outline-hidden focus:ring-2 focus:ring-[#0D5C23] focus:border-[#0D5C23] text-sm font-medium"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E5E7EB] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] text-sm font-medium"
               />
             </div>
 
@@ -339,13 +339,13 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                   placeholder="e.g. 9876543210"
                   className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium ${
                     isPhoneVerified
-                      ? 'border-emerald-200 bg-emerald-50/50 text-[#0D5C23] cursor-not-allowed'
-                      : 'border-[#E1EAE1] focus:outline-hidden focus:ring-2 focus:ring-[#0D5C23] focus:border-[#0D5C23]'
+                      ? 'border-emerald-200 bg-emerald-50/50 text-[#2563EB] cursor-not-allowed'
+                      : 'border-[#E5E7EB] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB]'
                   }`}
                 />
               </div>
               {isPhoneVerified && (
-                <p className="mt-1 text-[11px] font-medium text-[#0D5C23]">
+                <p className="mt-1 text-[11px] font-medium text-[#2563EB]">
                   Verified login number — protected from unverified profile edits.
                 </p>
               )}
@@ -358,7 +358,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
               <select
                 value={specialization}
                 onChange={(e) => setSpecialization(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E1EAE1] focus:outline-hidden focus:ring-2 focus:ring-[#0D5C23] focus:border-[#0D5C23] text-sm font-medium bg-white"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E5E7EB] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] text-sm font-medium bg-white"
               >
                 {STEM_SPECIALIZATIONS.map((spec) => (
                   <option key={spec} value={spec}>
@@ -375,7 +375,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
               <select
                 value={gradeLevel}
                 onChange={(e) => setGradeLevel(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E1EAE1] focus:outline-hidden focus:ring-2 focus:ring-[#0D5C23] focus:border-[#0D5C23] text-sm font-medium bg-white"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E5E7EB] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] text-sm font-medium bg-white"
               >
                 {GRADE_LEVELS.map((level) => (
                   <option key={level} value={level}>
@@ -394,7 +394,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Tell mentors and other builders about what you love inventing or building..."
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E1EAE1] focus:outline-hidden focus:ring-2 focus:ring-[#0D5C23] focus:border-[#0D5C23] text-sm font-medium resize-none"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E5E7EB] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] text-sm font-medium resize-none"
               />
             </div>
           </div>
@@ -404,9 +404,9 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenSavedAddresses}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6B60] hover:text-[#0D5C23] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#334155] hover:text-[#2563EB] transition-colors cursor-pointer"
               >
-                <MapPin className="w-3.5 h-3.5 shrink-0 text-[#0D5C23]/80" />
+                <MapPin className="w-3.5 h-3.5 shrink-0 text-[#2563EB]/80" />
                 <span>Manage your delivery addresses &amp; GPS pins in Saved Addresses →</span>
               </button>
             </div>
@@ -418,7 +418,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
           <button
             type="submit"
             disabled={saving}
-            className="h-10 px-6 bg-[#0D5C23] hover:bg-[#084218] disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer"
+            className="h-10 px-6 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer"
           >
             {saving ? (
               <>
@@ -436,14 +436,14 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
       </form>
 
       {/* 2. WhatsApp Login Number Card (Outside profile <form> so Enter won't submit profile) */}
-      <div className="bg-white border border-[#E1EAE1] rounded-xl p-6 sm:p-7 space-y-5">
-        <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#E1EAE1]">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-7 space-y-5">
+        <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#E5E7EB]">
           <div className="flex items-center gap-2.5">
-            <MessageCircle className="w-5 h-5 text-[#0D5C23]" />
-            <h2 className="text-base font-bold text-[#111C15]">WhatsApp Login Number</h2>
+            <MessageCircle className="w-5 h-5 text-[#2563EB]" />
+            <h2 className="text-base font-bold text-[#0F172A]">WhatsApp Login Number</h2>
           </div>
           {isPhoneVerified && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#0D5C23] text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#2563EB] text-[11px] font-bold">
               <CheckCircle2 className="w-3.5 h-3.5" />
               Verified ✓
             </span>
@@ -465,28 +465,28 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
         )}
 
         {isPhoneVerified ? (
-          <div className="p-4 bg-[#F7FAF6] border border-[#E1EAE1] rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="p-4 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <p className="font-mono text-base font-bold text-[#111C15] tracking-wide">
+              <p className="font-mono text-base font-bold text-[#0F172A] tracking-wide">
                 {formattedVerifiedPhone}
               </p>
-              <p className="text-xs text-[#5B6B60] mt-0.5">
+              <p className="text-xs text-[#334155] mt-0.5">
                 You can log in with Email or WhatsApp OTP
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0D5C23]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2563EB]">
               <Lock className="w-3.5 h-3.5" />
               Linked to this account
             </span>
           </div>
         ) : waStep === 'phone' ? (
           <div className="space-y-3">
-            <p className="text-xs text-[#5B6B60]">
+            <p className="text-xs text-[#334155]">
               Link and verify your WhatsApp number so you can sign in to this same CraftoLearn account using either Email or a 6-digit WhatsApp OTP.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1 flex items-center rounded-xl border border-[#E1EAE1] bg-[#F7FAF6] focus-within:bg-white focus-within:border-[#0D5C23] focus-within:ring-2 focus-within:ring-[#0D5C23]/15 overflow-hidden">
-                <span className="px-3.5 py-2.5 text-xs font-mono font-bold text-[#111C15] border-r border-[#E1EAE1] bg-[#EEF4EE]">
+              <div className="relative flex-1 flex items-center rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] focus-within:bg-white focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15 overflow-hidden">
+                <span className="px-3.5 py-2.5 text-xs font-mono font-bold text-[#0F172A] border-r border-[#E5E7EB] bg-[#F1F5F9]">
                   +91
                 </span>
                 <input
@@ -500,14 +500,14 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                   }}
                   placeholder="98765 43210"
                   aria-label="WhatsApp mobile number"
-                  className="flex-1 px-3.5 py-2.5 bg-transparent text-sm font-mono font-semibold text-[#111C15] focus:outline-hidden"
+                  className="flex-1 px-3.5 py-2.5 bg-transparent text-sm font-mono font-semibold text-[#0F172A] focus:outline-hidden"
                 />
               </div>
               <button
                 type="button"
                 disabled={waSending || waCooldown > 0 || !parsedWaPhone.isValid}
                 onClick={() => void handleSendWaOtp()}
-                className="h-[44px] px-5 rounded-xl bg-[#0D5C23] hover:bg-[#084218] disabled:opacity-50 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+                className="h-[44px] px-5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
               >
                 {waSending ? (
                   <>
@@ -525,9 +525,9 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <p className="text-[#5B6B60]">
+              <p className="text-[#334155]">
                 Enter the 6-digit code sent on WhatsApp to{' '}
-                <span className="font-mono font-bold text-[#111C15]">
+                <span className="font-mono font-bold text-[#0F172A]">
                   +91 {parsedWaPhone.formatted}
                 </span>
               </p>
@@ -538,7 +538,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                   setWaError(null);
                   setWaOtpDigits(['', '', '', '', '', '']);
                 }}
-                className="font-bold text-[#0D5C23] hover:underline cursor-pointer"
+                className="font-bold text-[#2563EB] hover:underline cursor-pointer"
               >
                 Change number
               </button>
@@ -563,7 +563,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                 type="button"
                 disabled={waVerifying || waOtpDigits.join('').length !== 6}
                 onClick={() => void handleVerifyWaOtp()}
-                className="h-10 px-5 rounded-xl bg-[#0D5C23] hover:bg-[#084218] disabled:opacity-50 text-white text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
+                className="h-10 px-5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
               >
                 {waVerifying ? (
                   <>
@@ -579,7 +579,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                 type="button"
                 disabled={waSending || waCooldown > 0}
                 onClick={() => void handleSendWaOtp()}
-                className="h-10 px-4 rounded-xl bg-[#EEF4EE] hover:bg-[#E3F4E0] disabled:opacity-50 text-[#111C15] text-xs font-semibold transition-colors cursor-pointer"
+                className="h-10 px-4 rounded-xl bg-[#F1F5F9] hover:bg-[#DBEAFE] disabled:opacity-50 text-[#0F172A] text-xs font-semibold transition-colors cursor-pointer"
               >
                 {waCooldown > 0 ? `Resend OTP in ${waCooldown}s` : 'Resend OTP'}
               </button>
@@ -589,35 +589,35 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
       </div>
 
       {/* 3. Account Security & Change Password Card */}
-      <div className="bg-white border border-[#E1EAE1] rounded-xl p-6 sm:p-7 space-y-5">
-        <div className="flex items-center gap-2.5 pb-4 border-b border-[#E1EAE1]">
-          <ShieldCheck className="w-5 h-5 text-[#0D5C23]" />
-          <h2 className="text-base font-bold text-[#111C15]">Account Credentials &amp; Security</h2>
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-7 space-y-5">
+        <div className="flex items-center gap-2.5 pb-4 border-b border-[#E5E7EB]">
+          <ShieldCheck className="w-5 h-5 text-[#2563EB]" />
+          <h2 className="text-base font-bold text-[#0F172A]">Account Credentials &amp; Security</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="p-3.5 bg-[#F7FAF6] border border-[#E1EAE1] rounded-xl">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B6B60] block mb-1">
+          <div className="p-3.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#334155] block mb-1">
               Registered Email
             </span>
-            <span className="font-mono font-bold text-[#111C15] text-sm">{currentUser.email}</span>
+            <span className="font-mono font-bold text-[#0F172A] text-sm">{currentUser.email}</span>
           </div>
 
-          <div className="p-3.5 bg-[#F7FAF6] border border-[#E1EAE1] rounded-xl">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B6B60] block mb-1">
+          <div className="p-3.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#334155] block mb-1">
               Account Role
             </span>
-            <span className="font-bold text-[#111C15] text-sm capitalize">
+            <span className="font-bold text-[#0F172A] text-sm capitalize">
               {isAdmin ? 'Store Administrator (Full Access)' : 'Verified STEM Maker'}
             </span>
           </div>
         </div>
 
         {/* Inline Password Change */}
-        <div className="pt-2 border-t border-[#E1EAE1] space-y-3">
+        <div className="pt-2 border-t border-[#E5E7EB] space-y-3">
           <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#0D5C23]" />
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111C15]">
+            <Lock className="w-4 h-4 text-[#2563EB]" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A]">
               Change Account Password
             </h3>
           </div>
@@ -630,13 +630,13 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password (min 6 chars)"
                 aria-label="New password"
-                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-[#E1EAE1] focus:outline-hidden focus:ring-2 focus:ring-[#0D5C23] text-xs font-medium bg-white"
+                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-[#E5E7EB] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB] text-xs font-medium bg-white"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5B6B60] hover:text-[#111C15] cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#334155] hover:text-[#0F172A] cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -648,7 +648,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Confirm new password"
               aria-label="Confirm new password"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E1EAE1] focus:outline-hidden focus:ring-2 focus:ring-[#0D5C23] text-xs font-medium bg-white"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB] text-xs font-medium bg-white"
             />
           </div>
 
@@ -656,8 +656,8 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
             <p
               className={`text-xs font-semibold px-3 py-2 rounded-xl ${
                 passwordMessage.type === 'success'
-                  ? 'bg-[#E3F4E0] text-[#0D5C23]'
-                  : 'bg-[#FDE6E6] text-[#DC2626]'
+                  ? 'bg-[#DBEAFE] text-[#2563EB]'
+                  : 'bg-[#FEF2F2] text-[#DC2626]'
               }`}
             >
               {passwordMessage.text}
@@ -669,7 +669,7 @@ export const EditProfileTab: React.FC<EditProfileTabProps> = ({
               type="button"
               disabled={changingPassword || !newPassword}
               onClick={() => void handleChangePassword()}
-              className="h-9 px-4 rounded-xl bg-[#EEF4EE] hover:bg-[#E3F4E0] hover:text-[#0D5C23] disabled:opacity-50 text-[#111C15] text-xs font-bold transition-colors cursor-pointer"
+              className="h-9 px-4 rounded-xl bg-[#F1F5F9] hover:bg-[#DBEAFE] hover:text-[#2563EB] disabled:opacity-50 text-[#0F172A] text-xs font-bold transition-colors cursor-pointer"
             >
               {changingPassword ? 'Updating...' : 'Update Password'}
             </button>

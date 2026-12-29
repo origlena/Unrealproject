@@ -377,7 +377,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
 
       <div className="flex flex-wrap items-center gap-2">
         {step.difficulty && (
-          <span className="px-3 py-1 rounded-full bg-[#EEF6EC] text-[#0D5C23] border border-[#C6E6D0] text-xs font-bold">
+          <span className="px-3 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] border border-[#C6E6D0] text-xs font-bold">
             {step.difficulty}
           </span>
         )}
@@ -400,13 +400,13 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
 
       {step.outcomes && step.outcomes.length > 0 && (
         <div className="rounded-2xl bg-[#F4F8F4] border border-[#DCE8DE] p-4 space-y-2.5">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[#0D5C23]">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[#2563EB]">
             What You&apos;ll Build &amp; Learn
           </p>
           <ul className="space-y-2">
             {step.outcomes.map((item, idx) => (
               <li key={idx} className="flex items-start gap-2.5 text-sm text-stone-700">
-                <CheckCircle2 className="w-4 h-4 text-[#0D5C23] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                 <span>{item}</span>
               </li>
             ))}
@@ -429,7 +429,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
               Tap each item as you unpack it from your kit box.
             </p>
           </div>
-          <span className="inline-flex items-center self-start px-3 py-1.5 rounded-full bg-[#EEF6EC] border border-[#C6E6D0] text-[#0D5C23] text-xs font-extrabold font-mono">
+          <span className="inline-flex items-center self-start px-3 py-1.5 rounded-full bg-[#EFF6FF] border border-[#C6E6D0] text-[#2563EB] text-xs font-extrabold font-mono">
             {checkedCount} of {items.length} parts ready
           </span>
         </div>
@@ -464,14 +464,14 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                   }}
                   className={`w-full flex items-center gap-3.5 p-4 rounded-2xl border text-left transition-all cursor-pointer ${
                     checked
-                      ? 'bg-[#EEF6EC] border-[#86C89A] text-stone-900'
-                      : 'bg-white border-stone-200 hover:border-[#0D5C23]/40 text-stone-900'
+                      ? 'bg-[#EFF6FF] border-[#86C89A] text-stone-900'
+                      : 'bg-white border-stone-200 hover:border-[#2563EB]/40 text-stone-900'
                   }`}
                 >
                   <span
                     className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border-2 transition-colors ${
                       checked
-                        ? 'bg-[#0D5C23] border-[#0D5C23] text-white'
+                        ? 'bg-[#2563EB] border-[#2563EB] text-white'
                         : 'border-stone-300 bg-white'
                     }`}
                   >
@@ -522,8 +522,8 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
         </div>
 
         {step.isNoCode && (
-          <div className="rounded-2xl bg-[#EEF6EC] border border-[#C6E6D0] p-4 flex items-start gap-3">
-            <CheckCircle2 className="w-5 h-5 text-[#0D5C23] shrink-0 mt-0.5" />
+          <div className="rounded-2xl bg-[#EFF6FF] border border-[#C6E6D0] p-4 flex items-start gap-3">
+            <CheckCircle2 className="w-5 h-5 text-[#2563EB] shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="text-sm font-bold text-[#0B5D2A]">No coding needed for this kit</p>
               <p className="text-xs text-stone-700">
@@ -537,7 +537,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
           <button
             type="button"
             onClick={() => setShowOptionalCode((v) => !v)}
-            className="text-xs font-bold text-[#0D5C23] underline cursor-pointer"
+            className="text-xs font-bold text-[#2563EB] underline cursor-pointer"
           >
             {showOptionalCode ? 'Hide optional upgrade code' : 'Show optional upgrade code'}
           </button>
@@ -553,7 +553,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCopyCode(step.codeSnippet)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D5C23] hover:bg-[#0A4A1C] text-white text-xs font-bold cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#0A4A1C] text-white text-xs font-bold cursor-pointer transition-colors"
                 >
                   {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedCode ? 'Copied!' : 'Copy Code'}</span>
@@ -625,7 +625,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                 alt={`${projectTitle} circuit diagram`}
                 className="w-full max-h-[520px] object-contain bg-white"
               />
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 text-white text-xs font-bold absolute bottom-3 right-3 shadow-sm group-hover:bg-[#0D5C23] transition-colors">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 text-white text-xs font-bold absolute bottom-3 right-3 shadow-sm group-hover:bg-[#2563EB] transition-colors">
                 <Maximize2 className="w-3.5 h-3.5" />
                 Tap to Zoom / Fullscreen
               </span>
@@ -654,14 +654,14 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
         {step.wiringNotes && step.wiringNotes.length > 0 && (
           <div className="rounded-2xl border border-stone-200 bg-stone-50/70 overflow-hidden">
             <div className="px-4 py-2.5 border-b border-stone-200 bg-white flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-[#0D5C23]" />
+              <Cpu className="w-4 h-4 text-[#2563EB]" />
               <span className="text-xs font-extrabold text-stone-900">Quick Wiring Reference</span>
             </div>
             <div className="divide-y divide-stone-200">
               {step.wiringNotes.map((w, idx) => (
                 <div key={idx} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
                   <div className="font-mono font-bold text-stone-900">
-                    {w.from} <span className="text-[#0D5C23] mx-1">→</span> {w.to}
+                    {w.from} <span className="text-[#2563EB] mx-1">→</span> {w.to}
                   </div>
                   {w.note && <span className="text-stone-600">{w.note}</span>}
                 </div>
@@ -686,7 +686,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
 
         {/* 1-line privacy note */}
         <p className="text-xs text-stone-600 bg-[#F4F8F4] border border-[#DCE8DE] rounded-xl px-3.5 py-2.5 flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-[#0D5C23] shrink-0" />
+          <ShieldAlert className="w-4 h-4 text-[#2563EB] shrink-0" />
           <span>Your build photo is kept privately for 5 days for verification and auto-deleted afterward.</span>
         </p>
 
@@ -707,7 +707,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
         {/* Approved */}
         {isApproved && (
           <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#0D5C23] text-white flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-[#2563EB] text-white flex items-center justify-center mx-auto">
               <Award className="w-6 h-6" />
             </div>
             <div className="space-y-1">
@@ -720,7 +720,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => navigate(`/certificate/${certificateId}`)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#0D5C23] hover:bg-[#084218] text-white text-sm font-bold cursor-pointer transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold cursor-pointer transition-colors"
               >
                 <Award className="w-4 h-4" />
                 <span>View &amp; Download Certificate</span>
@@ -752,7 +752,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                   alt="Your submitted build"
                   className="w-full h-full object-cover"
                 />
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 text-white text-xs font-bold absolute bottom-3 right-3 shadow-sm group-hover:bg-[#0D5C23] transition-colors">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 text-white text-xs font-bold absolute bottom-3 right-3 shadow-sm group-hover:bg-[#2563EB] transition-colors">
                   <Maximize2 className="w-3.5 h-3.5" />
                   Tap to View Full Photo
                 </span>
@@ -815,15 +815,15 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
               onClick={() => fileInputRef.current?.click()}
               className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center cursor-pointer transition-colors ${
                 dragActive
-                  ? 'border-[#0D5C23] bg-[#EEF6EC]'
+                  ? 'border-[#2563EB] bg-[#EFF6FF]'
                   : selectedFileUrl
                     ? 'border-[#86C89A] bg-[#F4F8F4]'
-                    : 'border-stone-300 bg-stone-50 hover:border-[#0D5C23]/60'
+                    : 'border-stone-300 bg-stone-50 hover:border-[#2563EB]/60'
               }`}
             >
               {compressing ? (
                 <div className="space-y-2 py-4">
-                  <Loader2 className="w-7 h-7 animate-spin text-[#0D5C23] mx-auto" />
+                  <Loader2 className="w-7 h-7 animate-spin text-[#2563EB] mx-auto" />
                   <p className="text-xs font-bold text-stone-700">Optimizing photo for fast upload...</p>
                 </div>
               ) : selectedFileUrl ? (
@@ -833,13 +833,13 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                     alt="Selected build preview"
                     className="max-h-64 mx-auto rounded-xl border border-stone-200 object-contain bg-white"
                   />
-                  <p className="text-xs font-semibold text-[#0D5C23]">
+                  <p className="text-xs font-semibold text-[#2563EB]">
                     Ready to submit ({selectedFileSizeKb} KB) · Tap to change photo
                   </p>
                 </div>
               ) : (
                 <div className="space-y-2 py-2">
-                  <div className="w-12 h-12 rounded-2xl bg-[#EEF6EC] text-[#0D5C23] flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto">
                     <Upload className="w-6 h-6" />
                   </div>
                   <p className="text-sm font-bold text-stone-900">
@@ -870,7 +870,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                 value={buildNote}
                 onChange={(e) => setBuildNote(e.target.value)}
                 placeholder="e.g., Tested with 5V USB and LED blinks cleanly!"
-                className="w-full px-3.5 py-2.5 text-sm border border-stone-200 rounded-xl bg-white focus:outline-none focus:border-[#0D5C23]"
+                className="w-full px-3.5 py-2.5 text-sm border border-stone-200 rounded-xl bg-white focus:outline-none focus:border-[#2563EB]"
               />
             </div>
 
@@ -879,7 +879,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                 type="button"
                 disabled={!selectedFileUrl || submitting || compressing}
                 onClick={() => void handleSubmitBuild()}
-                className="flex-1 min-w-[200px] py-3.5 px-5 rounded-xl bg-[#0D5C23] hover:bg-[#084218] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+                className="flex-1 min-w-[200px] py-3.5 px-5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 {submitting ? (
                   <>
@@ -927,9 +927,9 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
               onClick={() => goToStep(idx)}
               className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 border transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-[#0D5C23] border-[#0D5C23] text-white shadow-xs'
+                  ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-xs'
                   : isDone
-                    ? 'bg-[#EEF6EC] border-[#86C89A] text-[#0D5C23]'
+                    ? 'bg-[#EFF6FF] border-[#86C89A] text-[#2563EB]'
                     : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
               }`}
             >
@@ -938,7 +938,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                   isActive
                     ? 'bg-white/20 text-white'
                     : isDone
-                      ? 'bg-[#0D5C23] text-white'
+                      ? 'bg-[#2563EB] text-white'
                       : 'bg-stone-100 text-stone-600'
                 }`}
               >
@@ -984,7 +984,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
             <button
               type="button"
               onClick={() => goToStep(activeIndex + 1, true)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0D5C23] hover:bg-[#084218] text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors"
             >
               <span>Next</span>
               <ArrowRight className="w-4 h-4" />
@@ -993,7 +993,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
             <button
               type="button"
               onClick={() => navigate('/learn')}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EEF6EC] border border-[#C6E6D0] text-[#0D5C23] text-xs sm:text-sm font-bold cursor-pointer hover:bg-[#DFF0DC]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EFF6FF] border border-[#C6E6D0] text-[#2563EB] text-xs sm:text-sm font-bold cursor-pointer hover:bg-[#DFF0DC]"
             >
               <span>All Guides</span>
               <ArrowRight className="w-4 h-4" />

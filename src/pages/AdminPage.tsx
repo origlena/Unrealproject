@@ -216,8 +216,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
   if (authLoading) {
     return (
       <div className="max-w-md mx-auto px-4 py-24 flex flex-col items-center justify-center gap-3">
-        <RefreshCw className="w-6 h-6 animate-spin text-[#0D5C23]" />
-        <span className="text-xs font-medium text-[#5B6B60]">Verifying administrator session...</span>
+        <RefreshCw className="w-6 h-6 animate-spin text-[#2563EB]" />
+        <span className="text-xs font-medium text-[#334155]">Verifying administrator session...</span>
       </div>
     );
   }
@@ -226,30 +226,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
     return (
       <div className="max-w-md mx-auto px-4 py-16 space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 border border-[#E1EAE1] bg-[#F7FAF6] text-[#111C15] flex items-center justify-center mx-auto rounded-2xl">
+          <div className="w-12 h-12 border border-[#E5E7EB] bg-[#F7F8FA] text-[#0F172A] flex items-center justify-center mx-auto rounded-2xl">
             <Lock className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-extrabold text-[#111C15] tracking-tight">
+          <h1 className="text-2xl font-extrabold text-[#0F172A] tracking-tight">
             Administrator Portal Access
           </h1>
-          <p className="text-xs text-[#5B6B60]">
+          <p className="text-xs text-[#334155]">
             Sign in with administrator credentials to manage project kits, spare parts, orders, and notifications.
           </p>
         </div>
 
-        <div className="p-6 border border-[#E1EAE1] bg-white rounded-2xl space-y-4">
-          <div className="p-4 border border-[#DCE9E1] bg-[#EEF6EC] rounded-xl text-left space-y-2">
+        <div className="p-6 border border-[#E5E7EB] bg-white rounded-2xl space-y-4">
+          <div className="p-4 border border-[#DCE9E1] bg-[#EFF6FF] rounded-xl text-left space-y-2">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#0D5C23]" />
-              <h4 className="text-xs font-bold text-[#111C15]">Authorized Admin Sign In</h4>
+              <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+              <h4 className="text-xs font-bold text-[#0F172A]">Authorized Admin Sign In</h4>
             </div>
-            <p className="text-[11px] text-[#5B6B60]">
+            <p className="text-[11px] text-[#334155]">
               Sign in with your authorized administrator email and password to access the management suite.
             </p>
             <button
               type="button"
               onClick={() => navigate('/login?redirect=/admin')}
-              className="w-full py-2.5 px-4 bg-[#0D5C23] hover:bg-[#084218] text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer rounded-xl"
+              className="w-full py-2.5 px-4 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer rounded-xl"
             >
               Sign in with Email &amp; Password
             </button>
@@ -257,7 +257,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="w-full py-2.5 px-4 text-xs font-bold text-[#5B6B60] hover:text-[#111C15] cursor-pointer"
+            className="w-full py-2.5 px-4 text-xs font-bold text-[#334155] hover:text-[#0F172A] cursor-pointer"
           >
             Return Home
           </button>
@@ -269,20 +269,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
   if (!isAdmin) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 space-y-6">
-        <div className="p-8 border border-[#E1EAE1] bg-white rounded-2xl text-center space-y-4">
-          <div className="w-12 h-12 border border-[#E1EAE1] bg-[#F7FAF6] text-[#B45309] flex items-center justify-center mx-auto rounded-2xl">
+        <div className="p-8 border border-[#E5E7EB] bg-white rounded-2xl text-center space-y-4">
+          <div className="w-12 h-12 border border-[#E5E7EB] bg-[#F7F8FA] text-[#92400E] flex items-center justify-center mx-auto rounded-2xl">
             <ShieldAlert className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-extrabold text-[#111C15] tracking-tight">
+          <h1 className="text-2xl font-extrabold text-[#0F172A] tracking-tight">
             Administrator Privileges Required
           </h1>
-          <p className="text-xs text-[#5B6B60] max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-[#334155] max-w-md mx-auto leading-relaxed">
             Your account (<strong>{currentUser.email}</strong>) is registered as a standard customer member. The CraftoLearn admin console is restricted to authorized team members.
           </p>
           <button
             type="button"
             onClick={() => navigate('/kits')}
-            className="text-xs font-bold text-[#0D5C23] hover:underline cursor-pointer"
+            className="text-xs font-bold text-[#2563EB] hover:underline cursor-pointer"
           >
             Explore Project Kits →
           </button>
@@ -299,19 +299,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
   ).length;
 
   return (
-    <div className="bg-[#F7FAF6] min-h-screen">
+    <div className="bg-[#F7F8FA] min-h-screen">
       {/* Compact Sticky Top Admin Bar */}
-      <div className="sticky top-0 z-40 bg-white border-b border-[#E1EAE1] px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div className="sticky top-0 z-40 bg-white border-b border-[#E5E7EB] px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="md:hidden p-2 rounded-lg border border-[#E1EAE1] text-[#111C15] hover:bg-[#F7FAF6] cursor-pointer"
+            className="md:hidden p-2 rounded-lg border border-[#E5E7EB] text-[#0F172A] hover:bg-[#F7F8FA] cursor-pointer"
             aria-label="Open admin navigation"
           >
             <Menu className="w-4 h-4" />
           </button>
-          <span className="text-sm font-extrabold text-[#111C15] truncate">
+          <span className="text-sm font-extrabold text-[#0F172A] truncate">
             CraftoLearn Admin
           </span>
         </div>
@@ -320,7 +320,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
           <button
             type="button"
             onClick={() => setIsCopilotOpen(true)}
-            className="h-8 px-3 rounded-lg bg-[#0B5D2A] hover:bg-[#084218] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="h-8 px-3 rounded-lg bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             title="Open CraftoLearn AI Copilot (Ctrl+K)"
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -336,7 +336,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="h-8 px-3 rounded-lg border border-[#E1EAE1] bg-[#F7FAF6] hover:bg-[#EEF6EC] text-xs font-bold text-[#111C15] hover:text-[#0D5C23] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="h-8 px-3 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#EFF6FF] text-xs font-bold text-[#0F172A] hover:text-[#2563EB] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <span>View Store</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -376,7 +376,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
 
             {currentTab === 'catalog' && (
               <div className="space-y-4">
-                <div className="bg-white border border-[#E1EAE1] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
                   {([
                     { id: 'products', label: 'All Kits & Parts', icon: Package },
                     { id: 'projects', label: 'Project Kits', icon: Boxes },
@@ -395,8 +395,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
                         onClick={() => setCatalogSubTab(sub.id)}
                         className={`h-9 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#0D5C23] text-white'
-                            : 'text-[#5B6B60] hover:text-[#111C15] hover:bg-[#F7FAF6]'
+                            ? 'bg-[#2563EB] text-white'
+                            : 'text-[#334155] hover:text-[#0F172A] hover:bg-[#F7F8FA]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -444,7 +444,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
 
             {currentTab === 'storefront' && (
               <div className="space-y-4">
-                <div className="bg-white border border-[#E1EAE1] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
                   {([
                     { id: 'coupons', label: 'Discount Coupons', icon: Ticket },
                     { id: 'content', label: 'Banners & FAQs', icon: ImageIcon },
@@ -464,8 +464,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
                         onClick={() => setStorefrontSubTab(sub.id)}
                         className={`h-9 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#0D5C23] text-white'
-                            : 'text-[#5B6B60] hover:text-[#111C15] hover:bg-[#F7FAF6]'
+                            ? 'bg-[#2563EB] text-white'
+                            : 'text-[#334155] hover:text-[#0F172A] hover:bg-[#F7F8FA]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -486,7 +486,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
 
             {currentTab === 'community-ops' && (
               <div className="space-y-4">
-                <div className="bg-white border border-[#E1EAE1] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
                   {([
                     { id: 'feedback', label: 'Feedback & Inquiries', icon: MessageSquare },
                     { id: 'certificates', label: 'Certificates', icon: Award },
@@ -504,8 +504,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
                         onClick={() => setCommunitySubTab(sub.id)}
                         className={`h-9 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#0D5C23] text-white'
-                            : 'text-[#5B6B60] hover:text-[#111C15] hover:bg-[#F7FAF6]'
+                            ? 'bg-[#2563EB] text-white'
+                            : 'text-[#334155] hover:text-[#0F172A] hover:bg-[#F7F8FA]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />

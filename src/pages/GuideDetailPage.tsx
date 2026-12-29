@@ -213,11 +213,11 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
 
   if (!loading && !project && !fallbackKit) {
     return (
-      <div className="bg-[#F7FAF6] min-h-[70vh] flex items-center justify-center px-4 py-12">
-        <div className="max-w-md w-full bg-white border border-[#E1EAE1] rounded-2xl p-6 text-center space-y-4 shadow-botanical">
-          <BookOpen className="w-10 h-10 text-[#0D5C23] mx-auto" />
-          <h1 className="text-xl font-bold text-[#111C15]">Guide Not Found</h1>
-          <p className="text-sm text-[#5B6B60]">
+      <div className="bg-[#F7F8FA] min-h-[70vh] flex items-center justify-center px-4 py-12">
+        <div className="max-w-md w-full bg-white border border-[#E5E7EB] rounded-2xl p-6 text-center space-y-4 shadow-botanical">
+          <BookOpen className="w-10 h-10 text-[#2563EB] mx-auto" />
+          <h1 className="text-xl font-bold text-[#0F172A]">Guide Not Found</h1>
+          <p className="text-sm text-[#334155]">
             This build guide may have moved or is still being prepared. Browse all public guides
             or project kits below.
           </p>
@@ -225,14 +225,14 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
             <button
               type="button"
               onClick={() => navigate('/guides')}
-              className="h-10 px-4 rounded-xl bg-[#0D5C23] text-white text-sm font-semibold cursor-pointer"
+              className="h-10 px-4 rounded-xl bg-[#2563EB] text-white text-sm font-semibold cursor-pointer"
             >
               All Guides
             </button>
             <button
               type="button"
               onClick={() => navigate('/kits')}
-              className="h-10 px-4 rounded-xl bg-[#E3F4E0] text-[#0D5C23] text-sm font-semibold cursor-pointer"
+              className="h-10 px-4 rounded-xl bg-[#DBEAFE] text-[#2563EB] text-sm font-semibold cursor-pointer"
             >
               Browse Kits
             </button>
@@ -243,17 +243,17 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
   }
 
   return (
-    <div className="bg-[#F7FAF6] min-h-screen animate-fade-slide-in">
+    <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10 space-y-8">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="text-xs text-[#5B6B60] flex flex-wrap items-center gap-1.5">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#334155] flex flex-wrap items-center gap-1.5">
           <a
             href="/"
             onClick={(e) => {
               e.preventDefault();
               navigate('/');
             }}
-            className="hover:text-[#0D5C23]"
+            className="hover:text-[#2563EB]"
           >
             Home
           </a>
@@ -264,17 +264,17 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
               e.preventDefault();
               navigate('/guides');
             }}
-            className="hover:text-[#0D5C23]"
+            className="hover:text-[#2563EB]"
           >
             Build Guides
           </a>
           <span>/</span>
-          <span className="font-semibold text-[#111C15]">{title}</span>
+          <span className="font-semibold text-[#0F172A]">{title}</span>
         </nav>
 
         {/* Hero Section */}
-        <section className="bg-white border border-[#E1EAE1] rounded-2xl overflow-hidden shadow-botanical grid grid-cols-1 md:grid-cols-12">
-          <div className="md:col-span-5 bg-[#EEF6EC] aspect-[4/3] md:aspect-auto flex items-center justify-center overflow-hidden">
+        <section className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden shadow-botanical grid grid-cols-1 md:grid-cols-12">
+          <div className="md:col-span-5 bg-[#EFF6FF] aspect-[4/3] md:aspect-auto flex items-center justify-center overflow-hidden">
             {image ? (
               <img
                 src={image}
@@ -284,26 +284,26 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Cpu className="w-16 h-16 text-[#0D5C23]/40" />
+              <Cpu className="w-16 h-16 text-[#2563EB]/40" />
             )}
           </div>
           <div className="md:col-span-7 p-5 sm:p-7 flex flex-col justify-between gap-5">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                <span className="px-2.5 py-1 rounded-lg bg-[#E3F4E0] text-[#0D5C23]">
+                <span className="px-2.5 py-1 rounded-lg bg-[#DBEAFE] text-[#2563EB]">
                   {category}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] text-[#111C15]">
+                <span className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] text-[#0F172A]">
                   {difficulty}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-[#F7FAF6] border border-[#E1EAE1] text-[#5B6B60]">
+                <span className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] text-[#334155]">
                   Est. {estimatedTime}
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#111C15] leading-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] leading-tight">
                 {title} — Build Guide, BOM &amp; Viva Preview
               </h1>
-              <p className="text-sm text-[#5B6B60] leading-relaxed">{description}</p>
+              <p className="text-sm text-[#334155] leading-relaxed">{description}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -313,7 +313,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                   e.preventDefault();
                   navigate(kitHref);
                 }}
-                className="h-11 px-5 rounded-xl bg-[#0D5C23] hover:bg-[#084218] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                className="h-11 px-5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
               >
                 <ShoppingBag className="w-4 h-4" />
                 {linkedProduct?.price
@@ -326,7 +326,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                   e.preventDefault();
                   navigate(`/learn/${encodeURIComponent(decodedSlug)}`);
                 }}
-                className="h-11 px-4 rounded-xl bg-[#EEF6EC] hover:bg-[#E3F4E0] border border-[#E1EAE1] text-[#0D5C23] text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+                className="h-11 px-4 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#E5E7EB] text-[#2563EB] text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 Open Project Guide <ArrowRight className="w-4 h-4" />
               </a>
@@ -335,12 +335,12 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
         </section>
 
         {/* Learning Outcomes */}
-        <section className="bg-white border border-[#E1EAE1] rounded-2xl p-5 sm:p-6 space-y-4 shadow-botanical">
-          <h2 className="text-lg font-bold text-[#111C15]">What You Will Learn</h2>
+        <section className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 space-y-4 shadow-botanical">
+          <h2 className="text-lg font-bold text-[#0F172A]">What You Will Learn</h2>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {learningObjectives.map((obj, idx) => (
-              <li key={idx} className="flex items-start gap-2.5 text-sm text-[#111C15]">
-                <CheckCircle2 className="w-4 h-4 text-[#0D5C23] shrink-0 mt-0.5" />
+              <li key={idx} className="flex items-start gap-2.5 text-sm text-[#0F172A]">
+                <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                 <span>{obj}</span>
               </li>
             ))}
@@ -349,10 +349,10 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
 
         {/* Bill of Materials */}
         {bomItems.length > 0 && (
-          <section className="bg-white border border-[#E1EAE1] rounded-2xl p-5 sm:p-6 space-y-4 shadow-botanical">
+          <section className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 space-y-4 shadow-botanical">
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <h2 className="text-lg font-bold text-[#111C15] flex items-center gap-2">
-                <Wrench className="w-5 h-5 text-[#0D5C23]" />
+              <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2">
+                <Wrench className="w-5 h-5 text-[#2563EB]" />
                 Bill of Materials (BOM)
               </h2>
               <a
@@ -361,12 +361,12 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                   e.preventDefault();
                   navigate('/parts');
                 }}
-                className="text-xs font-semibold text-[#0D5C23] hover:underline"
+                className="text-xs font-semibold text-[#2563EB] hover:underline"
               >
                 Shop All Spare Parts →
               </a>
             </div>
-            <div className="divide-y divide-[#E1EAE1] border border-[#E1EAE1] rounded-xl overflow-hidden">
+            <div className="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-xl overflow-hidden">
               {bomItems.map((item, idx) => {
                 const targetHref = item.partSlug
                   ? `/product/${encodeURIComponent(item.partSlug)}`
@@ -374,17 +374,17 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                 return (
                   <div
                     key={idx}
-                    className="px-4 py-3 flex items-center justify-between gap-3 bg-white hover:bg-[#F7FAF6] transition-colors"
+                    className="px-4 py-3 flex items-center justify-between gap-3 bg-white hover:bg-[#F7F8FA] transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[#111C15]">{item.name}</div>
+                      <div className="text-sm font-semibold text-[#0F172A]">{item.name}</div>
                       {item.description && (
-                        <div className="text-xs text-[#5B6B60] truncate">{item.description}</div>
+                        <div className="text-xs text-[#334155] truncate">{item.description}</div>
                       )}
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       {item.quantity && (
-                        <span className="text-xs font-mono font-semibold text-[#5B6B60]">
+                        <span className="text-xs font-mono font-semibold text-[#334155]">
                           Qty: {item.quantity}
                         </span>
                       )}
@@ -394,7 +394,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                           e.preventDefault();
                           navigate(targetHref);
                         }}
-                        className="text-xs font-semibold text-[#0D5C23] hover:underline whitespace-nowrap"
+                        className="text-xs font-semibold text-[#2563EB] hover:underline whitespace-nowrap"
                       >
                         Find Part →
                       </a>
@@ -408,24 +408,24 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
 
         {/* Architecture & Gated Lab Notice */}
         <section className="grid grid-cols-1 md:grid-cols-12 gap-5">
-          <div className="md:col-span-7 bg-white border border-[#E1EAE1] rounded-2xl p-5 sm:p-6 space-y-3 shadow-botanical">
-            <h2 className="text-lg font-bold text-[#111C15]">
+          <div className="md:col-span-7 bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 space-y-3 shadow-botanical">
+            <h2 className="text-lg font-bold text-[#0F172A]">
               Architecture &amp; Wiring Overview
             </h2>
-            <p className="text-sm text-[#5B6B60] leading-relaxed">
+            <p className="text-sm text-[#334155] leading-relaxed">
               {project?.wiringInformation?.instructions ||
                 `This ${title} build follows a modular three-stage electronics workflow: regulated power distribution, clean sensor/input signal routing into the microcontroller, and controlled actuator or display output. Always keep grounds common between external power rails and the microcontroller board, and verify pin labels before powering up.`}
             </p>
             {project?.safetyNotes && (
-              <div className="p-3 rounded-xl bg-[#EEF6EC] border border-[#E1EAE1] text-xs text-[#084218]">
+              <div className="p-3 rounded-xl bg-[#EFF6FF] border border-[#E5E7EB] text-xs text-[#1D4ED8]">
                 <strong>Safety Note:</strong> {project.safetyNotes}
               </div>
             )}
           </div>
 
-          <div className="md:col-span-5 bg-[#062811] text-white rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-botanical">
+          <div className="md:col-span-5 bg-[#0F172A] text-white rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-botanical">
             <div className="space-y-2.5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A8F04B]">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C4F82A]">
                 <Lock className="w-3.5 h-3.5" />
                 Included with Complete Project Kit
               </div>
@@ -444,7 +444,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                 e.preventDefault();
                 navigate(kitHref);
               }}
-              className="h-10 px-4 rounded-xl bg-[#A8F04B] hover:bg-[#9BE63B] text-[#062811] text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="h-10 px-4 rounded-xl bg-[#C4F82A] hover:bg-[#9BE63B] text-[#0F172A] text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               Get the Kit &amp; Unlock Lab <ArrowRight className="w-4 h-4" />
             </a>
@@ -452,30 +452,30 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
         </section>
 
         {/* Viva Preview */}
-        <section className="bg-white border border-[#E1EAE1] rounded-2xl p-5 sm:p-6 space-y-4 shadow-botanical">
-          <h2 className="text-lg font-bold text-[#111C15]">
+        <section className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 space-y-4 shadow-botanical">
+          <h2 className="text-lg font-bold text-[#0F172A]">
             Viva Preparation Preview (School &amp; College)
           </h2>
           <div className="space-y-3">
             {vivaPreview.map((item, idx) => (
               <div
                 key={idx}
-                className="p-4 rounded-xl bg-[#F7FAF6] border border-[#E1EAE1] space-y-1.5"
+                className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1.5"
               >
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#0D5C23]">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
                   {item.concept || 'Concept'}
                 </div>
-                <h3 className="text-sm font-bold text-[#111C15]">{item.question}</h3>
-                <p className="text-xs sm:text-sm text-[#5B6B60] leading-relaxed">{item.answer}</p>
+                <h3 className="text-sm font-bold text-[#0F172A]">{item.question}</h3>
+                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">{item.answer}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Troubleshooting & FAQs */}
-        <section className="bg-white border border-[#E1EAE1] rounded-2xl p-5 sm:p-6 space-y-3 shadow-botanical">
-          <h2 className="text-lg font-bold text-[#111C15]">Troubleshooting &amp; Build FAQs</h2>
-          <div className="divide-y divide-[#E1EAE1]">
+        <section className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 space-y-3 shadow-botanical">
+          <h2 className="text-lg font-bold text-[#0F172A]">Troubleshooting &amp; Build FAQs</h2>
+          <div className="divide-y divide-[#E5E7EB]">
             {faqs.map((faq, idx) => {
               const isOpen = openFaq === idx;
               return (
@@ -483,17 +483,17 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full flex items-center justify-between gap-3 text-left text-sm font-semibold text-[#111C15] cursor-pointer"
+                    className="w-full flex items-center justify-between gap-3 text-left text-sm font-semibold text-[#0F172A] cursor-pointer"
                   >
                     <span>{faq.question}</span>
                     <ChevronDown
-                      className={`w-4 h-4 text-[#0D5C23] shrink-0 transition-transform ${
+                      className={`w-4 h-4 text-[#2563EB] shrink-0 transition-transform ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <p className="mt-2 text-xs sm:text-sm text-[#5B6B60] leading-relaxed">
+                    <p className="mt-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
                       {faq.answer}
                     </p>
                   )}
@@ -501,7 +501,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
               );
             })}
           </div>
-          <p className="pt-3 border-t border-[#E1EAE1] text-xs text-[#5B6B60]">
+          <p className="pt-3 border-t border-[#E5E7EB] text-xs text-[#334155]">
             CraftoLearn (Crafto Learn / Crafto) by Origlena — {BRAND_REGIONAL_DISPATCH}
           </p>
         </section>

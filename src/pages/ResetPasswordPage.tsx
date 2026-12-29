@@ -127,7 +127,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
         <button
           type="button"
           onClick={() => navigate('/login')}
-          className="font-bold text-[#0D5C23] hover:underline cursor-pointer"
+          className="font-bold text-[#2563EB] hover:underline cursor-pointer"
         >
           Back to Sign In
         </button>
@@ -135,13 +135,13 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
     >
       {authLoading ? (
         <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
-          <Loader2 className="w-6 h-6 animate-spin text-[#0D5C23]" />
-          <p className="text-xs font-medium text-[#5B6B60]">Verifying your recovery link...</p>
+          <Loader2 className="w-6 h-6 animate-spin text-[#2563EB]" />
+          <p className="text-xs font-medium text-[#334155]">Verifying your recovery link...</p>
         </div>
       ) : !canReset ? (
         <div className="space-y-4 animate-auth-step">
-          <div className="p-5 border border-[#FDE68A] bg-[#FEF3C7] rounded-2xl text-center space-y-2">
-            <div className="w-11 h-11 rounded-xl bg-white border border-[#FDE68A] text-[#B45309] flex items-center justify-center mx-auto">
+          <div className="p-5 border border-[#FDE68A] bg-[#FFFBEB] rounded-2xl text-center space-y-2">
+            <div className="w-11 h-11 rounded-xl bg-white border border-[#FDE68A] text-[#92400E] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <h2 className="text-sm font-extrabold text-[#92400E]">Reset link missing or expired</h2>
@@ -173,11 +173,11 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="reset-password" className="block text-xs font-bold text-[#111C15]">
+            <label htmlFor="reset-password" className="block text-xs font-bold text-[#0F172A]">
               New password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="reset-password"
                 type={showNewPassword ? 'text' : 'password'}
@@ -197,7 +197,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
                 type="button"
                 onClick={() => setShowNewPassword((prev) => !prev)}
                 aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#8A998E] hover:text-[#111C15] cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
               >
                 {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -211,12 +211,12 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
           <div className="space-y-1.5">
             <label
               htmlFor="reset-confirm-password"
-              className="block text-xs font-bold text-[#111C15]"
+              className="block text-xs font-bold text-[#0F172A]"
             >
               Confirm new password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#8A998E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="reset-confirm-password"
                 type={showConfirmPassword ? 'text' : 'password'}
@@ -236,7 +236,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ navigate }
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
                 aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#8A998E] hover:text-[#111C15] cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
               >
                 {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
