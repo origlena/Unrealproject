@@ -26,6 +26,16 @@ import {
   revokeCertificateServer,
   sanitizePublicCertificate,
 } from './certificates.js';
+import {
+  escapeHtml,
+  getEmailActivityStatus,
+  getSmtpConfig,
+  isValidEmailAddress,
+  renderBrandedEmail,
+  sendEmail,
+  SendEmailOptions,
+  SendEmailResult,
+} from './mailer.js';
 
 export type ToolTier = 1 | 2 | 3 | 4;
 
@@ -74,7 +84,8 @@ export interface PendingActionProposal {
     | 'grant_lab_entitlement'
     | 'repair_order_entitlements'
     | 'moderate_review_or_feedback'
-    | 'update_storefront_content';
+    | 'update_storefront_content'
+    | 'send_email';
   title: string;
   summary: string;
   before: Record<string, any>;
@@ -133,6 +144,7 @@ export interface AgentToolContext {
   supabase: any;
   adminUser: { uid: string; email?: string; name?: string };
   actionSecret?: string;
+  sendEmailFn?: (opts: SendEmailOptions) => Promise<SendEmailResult>;
   onInvalidateSeoCache?: () => void;
   lastToolContext?: LastToolContext;
   createdDrafts: DraftArtifactCard[];
@@ -845,6 +857,17 @@ export const ADMIN_AGENT_TOOL_DEFS: NormalizedToolDef[] = [
       required: ['userEmailOrId'],
     },
   },
+  {
+    name: 'get_email_activity',
+    description:
+      'Tier 1 (Read): Returns Gmail SMTP connection status (craftolearn@gmail.com), today\'s sent/failed counts vs daily soft limit (400 / 500 Gmail cap), and recent email_logs entries.',
+    parameters: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', description: 'Number of recent email logs to return (default 15, max 50).' },
+      },
+    },
+  },
 
   // Tier 2
   {
@@ -1293,6 +1316,22 @@ export const ADMIN_AGENT_TOOL_DEFS: NormalizedToolDef[] = [
       required: ['entityType', 'id', 'patch'],
     },
   },
+  {
+    name: 'propose_send_email',
+    description:
+      'Tier 3 (Confirm-Gated): Prepares a branded email proposal from craftolearn@gmail.com for admin review. NEVER sends automatically — waits for explicit admin Confirm & Apply click.',
+    parameters: {
+      type: 'object',
+      properties: {
+        toEmail: { type: 'string', description: 'Recipient email address.' },
+        subject: { type: 'string', description: 'Clear email subject line.' },
+        bodyText: { type: 'string', description: 'Plain-text email body (safely escaped into CraftoLearn branded HTML).' },
+        orderId: { type: 'string', description: 'Optional related order ID for audit log.' },
+        reason: { type: 'string', description: 'Brief internal note explaining why this email is being sent.' },
+      },
+      required: ['toEmail', 'subject', 'bodyText'],
+    },
+  },
 
   // Tier 4 (Hard-blocked)
   {
@@ -1329,6 +1368,7 @@ export const TOOL_TIER_MAP: Record<string, ToolTier> = {
   list_submissions_and_certificates: 1,
   lookup_customer_360: 1,
   diagnose_user_learn_unlock: 1,
+  get_email_activity: 1,
   draft_project_kit: 2,
   draft_spare_part: 2,
   bulk_draft_spare_parts: 2,
@@ -1352,6 +1392,7 @@ export const TOOL_TIER_MAP: Record<string, ToolTier> = {
   propose_repair_order_entitlements: 3,
   propose_moderate_review_or_feedback: 3,
   propose_update_storefront_content: 3,
+  propose_send_email: 3,
   explain_restricted_action: 4,
 };
 
@@ -4323,6 +4364,74 @@ export async function executeAdminAgentTool(
       return { tier: 3, ok: true, summary: `Prepared ${entityType} update proposal for "${id}".`, data: { awaitingConfirmation: true, proposal } };
     }
 
+    if (toolName === 'get_email_activity') {
+      const limit = Math.min(50, Math.max(1, nonNegInt(args.limit, 15, 50)));
+      const status = await getEmailActivityStatus(supabase, limit);
+      const summary = `SMTP ${status.configured ? 'connected' : 'not configured'} (${status.senderEmail}) · Sent today: ${status.sentToday}/${status.dailySoftLimit} soft limit (${status.failedToday} failed) · ${status.recentLogs.length} recent log(s).`;
+      return { tier: 1, ok: true, summary, data: status as unknown as Record<string, any> };
+    }
+
+    if (toolName === 'propose_send_email') {
+      const toEmail = s(args.toEmail, 254).toLowerCase();
+      const subject = s(args.subject, 200).replace(/[\r\n]+/g, ' ').trim();
+      const bodyText = String(args.bodyText || '').trim().slice(0, 6000);
+      const orderId = s(args.orderId, 120) || undefined;
+      const reason = s(args.reason, 300) || undefined;
+
+      if (!isValidEmailAddress(toEmail)) {
+        return { tier: 3, ok: false, summary: 'Invalid recipient email address.', data: { error: 'Invalid toEmail.' } };
+      }
+      if (!subject || !bodyText) {
+        return { tier: 3, ok: false, summary: 'Both subject and bodyText are required.', data: { error: 'Missing subject or bodyText.' } };
+      }
+
+      const cfg = getSmtpConfig();
+      const warnings: string[] = [];
+      if (!cfg.configured) {
+        warnings.push('SMTP_PASS is not configured on the server yet — sending will fail until configured.');
+      }
+      warnings.push('No email has been sent yet. Review the recipient, subject, and body carefully before clicking Confirm & Apply.');
+
+      const { token, expiresAt } = signAdminActionToken(
+        {
+          adminUserId: ctx.adminUser.uid,
+          actionType: 'send_email',
+          payload: { toEmail, subject, bodyText, orderId, reason },
+        },
+        ctx.actionSecret
+      );
+
+      const proposal: PendingActionProposal = {
+        actionToken: token,
+        actionType: 'send_email',
+        title: `Send Email · ${subject.slice(0, 70)}`,
+        summary: `Sends a branded CraftoLearn support email from ${cfg.user} to ${toEmail}${orderId ? ` (Order ${orderId})` : ''}.`,
+        before: {
+          status: 'Draft proposal (NOT sent)',
+          from: cfg.user,
+          to: toEmail,
+        },
+        after: {
+          from: cfg.user,
+          to: toEmail,
+          subject,
+          preview: bodyText.length > 600 ? `${bodyText.slice(0, 600)}…` : bodyText,
+          ...(orderId ? { orderId } : {}),
+          ...(reason ? { reason } : {}),
+        },
+        warnings,
+        expiresAt,
+        targetAdminTab: 'notifications',
+      };
+      ctx.pendingActions.push(proposal);
+      return {
+        tier: 3,
+        ok: true,
+        summary: `Prepared confirmation-gated email proposal to ${toEmail} (NOT sent yet).`,
+        data: { awaitingConfirmation: true, proposal },
+      };
+    }
+
     // -------------------------------------------------------------------
     // TIER 4: HARD-BLOCKED HIGH-RISK ACTIONS
     // -------------------------------------------------------------------
@@ -4366,6 +4475,7 @@ export async function executeConfirmedAction(params: {
   adminUser: { uid: string; email?: string };
   actionToken: string;
   actionSecret?: string;
+  sendEmailFn?: (opts: SendEmailOptions) => Promise<SendEmailResult>;
   onInvalidateSeoCache?: () => void;
 }): Promise<{ ok: true; summary: string; affectedEntity: Record<string, any> } | { ok: false; status: number; error: string }> {
   const verified = verifyAdminActionToken(params.actionToken, params.adminUser.uid, params.actionSecret);
@@ -4882,6 +4992,67 @@ export async function executeConfirmedAction(params: {
           id: orderId,
           grantedSlugs: grantRes.grantedSlugs,
           skippedParts: grantRes.skippedParts,
+        },
+      };
+    }
+
+    if (actionType === 'send_email') {
+      const toEmail = String(payload.toEmail || '').trim().toLowerCase();
+      const subject = String(payload.subject || '').replace(/[\r\n]+/g, ' ').trim();
+      const bodyText = String(payload.bodyText || '').trim();
+      const orderId = payload.orderId ? String(payload.orderId).trim() : undefined;
+      const reason = payload.reason ? String(payload.reason).trim() : undefined;
+
+      if (!isValidEmailAddress(toEmail) || !subject || !bodyText) {
+        return { ok: false, status: 400, error: 'Invalid email proposal payload.' };
+      }
+
+      const bodyHtml = `<div style="margin:0;color:#2E3D33;font-size:14px;line-height:22px;">${escapeHtml(bodyText).replace(/\r?\n/g, '<br/>')}</div>`;
+      const html = renderBrandedEmail({
+        title: subject,
+        preheader: bodyText.slice(0, 120),
+        bodyHtml,
+        footerNote: orderId
+          ? `Sent by CraftoLearn Support regarding order ${orderId}. Reply directly to craftolearn@gmail.com for assistance.`
+          : 'Sent by CraftoLearn Support. Reply directly to craftolearn@gmail.com if you need further help.',
+      });
+      const text = `${bodyText}\n\n—\nCraftoLearn Support · by Origlena\ncraftolearn@gmail.com · https://www.craftolearn.in`;
+
+      const mailer = params.sendEmailFn || sendEmail;
+      const mailRes = await mailer({
+        to: toEmail,
+        subject,
+        html,
+        text,
+        category: 'ai_support',
+        source: 'admin_ai',
+        triggeredBy: params.adminUser.uid,
+        metadata: {
+          ...(orderId ? { orderId } : {}),
+          ...(reason ? { reason } : {}),
+          adminEmail: params.adminUser.email || null,
+        },
+        supabaseOverride: supabase,
+      });
+
+      if (!mailRes.ok) {
+        return {
+          ok: false,
+          status: mailRes.configured ? 502 : 503,
+          error: mailRes.error || 'Failed to send email via SMTP.',
+        };
+      }
+
+      return {
+        ok: true,
+        summary: `Sent email "${subject}" to ${toEmail} from ${mailRes.fromEmail}.`,
+        affectedEntity: {
+          type: 'email',
+          to: toEmail,
+          from: mailRes.fromEmail,
+          subject,
+          messageId: mailRes.messageId,
+          ...(orderId ? { orderId } : {}),
         },
       };
     }

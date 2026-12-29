@@ -10,7 +10,7 @@
  * See AGENT_SYNC_RULES.md at repository root for full checklist.
  */
 
-export const SITE_CAPABILITY_VERSION = 'v9.2';
+export const SITE_CAPABILITY_VERSION = 'v9.3';
 
 export interface SyncedFeatureNote {
   area: string;
@@ -55,6 +55,12 @@ export const LAST_SYNCED_FEATURES: SyncedFeatureNote[] = [
       '3 Gemini models, 3 Groq models, and 4+ OpenRouter models with intent-based Deep/Fast auto-routing, HTTP 404/429/400/5xx model-level failover, and fallbackTrail observability.',
     routes: ['/api/admin/ai-agent/providers', '/api/admin/ai-agent/chat', '/api/admin/ai-agent/test-provider'],
   },
+  {
+    area: 'Dedicated Gmail SMTP & 6-Digit Email OTP',
+    summary:
+      'Centralized serverless-safe SMTP mailer (craftolearn@gmail.com) powering 6-digit HMAC-hashed email OTP verification on Web & Mobile signup, Admin SMTP health monitoring, and confirmation-gated support emails.',
+    routes: ['/api/auth/otp/send', '/api/auth/otp/verify-signup', '/api/mobile/auth/otp/send', '/api/mobile/auth/signup-verified', '/api/admin/email/status', '/api/admin/email/test'],
+  },
 ];
 
 export interface RegisteredAgentToolsByTier {
@@ -79,6 +85,7 @@ export const REGISTERED_AGENT_TOOLS: RegisteredAgentToolsByTier = {
     'list_submissions_and_certificates',
     'lookup_customer_360',
     'diagnose_user_learn_unlock',
+    'get_email_activity',
   ],
   tier2Draft: [
     'draft_project_kit',
@@ -106,6 +113,7 @@ export const REGISTERED_AGENT_TOOLS: RegisteredAgentToolsByTier = {
     'propose_repair_order_entitlements',
     'propose_moderate_review_or_feedback',
     'propose_update_storefront_content',
+    'propose_send_email',
   ],
   tier4Blocked: ['explain_restricted_action'],
 };

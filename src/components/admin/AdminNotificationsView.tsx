@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Send, RefreshCw, Users, User, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Bell, Mail, Send, RefreshCw, Users, User, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { AppNotification, NotificationType } from '../../context/NotificationContext';
+import { AdminEmailPanel } from './AdminEmailPanel';
 
 export const AdminNotificationsView: React.FC = () => {
+  const [activeSubTab, setActiveSubTab] = useState<'push' | 'email'>('push');
   const [target, setTarget] = useState<'all' | 'user'>('all');
   const [email, setEmail] = useState('');
   const [type, setType] = useState<NotificationType>('promo');
@@ -82,28 +84,62 @@ export const AdminNotificationsView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-[#E1EAE1] rounded-xl p-5 flex items-center justify-between gap-3">
+      <div className="bg-white border border-[#E1EAE1] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#111C15] tracking-tight">
-            Notifications &amp; Broadcasts
+            Notifications &amp; Email
           </h1>
           <p className="text-xs text-[#5B6B60] mt-0.5">
-            Send real-time in-app alerts to all makers or a specific customer email, and audit recent system events.
+            Send real-time push broadcasts or inspect Gmail SMTP health, daily quota, and delivery logs.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void loadRecent()}
-          className="h-9 w-9 rounded-lg border border-[#E1EAE1] bg-[#F7FAF6] hover:bg-[#EEF6EC] text-[#111C15] flex items-center justify-center cursor-pointer"
-          title="Refresh log"
-        >
-          <RefreshCw className={`w-4 h-4 ${loadingLog ? 'animate-spin text-[#0D5C23]' : ''}`} />
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex p-1 rounded-lg bg-[#F7FAF6] border border-[#E1EAE1]">
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('push')}
+              className={`h-8 px-3 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                activeSubTab === 'push'
+                  ? 'bg-[#0D5C23] text-white'
+                  : 'text-[#5B6B60] hover:text-[#111C15]'
+              }`}
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span>Push Broadcasts</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('email')}
+              className={`h-8 px-3 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                activeSubTab === 'email'
+                  ? 'bg-[#0D5C23] text-white'
+                  : 'text-[#5B6B60] hover:text-[#111C15]'
+              }`}
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>Email &amp; SMTP</span>
+            </button>
+          </div>
+          {activeSubTab === 'push' && (
+            <button
+              type="button"
+              onClick={() => void loadRecent()}
+              className="h-9 w-9 rounded-lg border border-[#E1EAE1] bg-[#F7FAF6] hover:bg-[#EEF6EC] text-[#111C15] flex items-center justify-center cursor-pointer"
+              title="Refresh log"
+            >
+              <RefreshCw className={`w-4 h-4 ${loadingLog ? 'animate-spin text-[#0D5C23]' : ''}`} />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Broadcast Form */}
-      <form
-        onSubmit={handleBroadcast}
+      {activeSubTab === 'email' ? (
+        <AdminEmailPanel />
+      ) : (
+        <>
+          {/* Broadcast Form */}
+          <form
+            onSubmit={handleBroadcast}
         className="bg-white border border-[#E1EAE1] rounded-xl p-5 space-y-4"
       >
         <div className="flex items-center gap-2">
@@ -264,6 +300,8 @@ export const AdminNotificationsView: React.FC = () => {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 };

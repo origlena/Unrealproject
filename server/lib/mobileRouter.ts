@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Router, Request, Response, NextFunction } from 'express';
 import {
   AuthenticatedRequest,
@@ -21,10 +20,6 @@ import {
   updateUserAddress,
 } from './addresses.js';
 import {
-  getSupabasePublicKey,
-  getSupabaseServerKey,
-  getSupabaseUrl,
-  isValidSupabaseUrl,
   requireSupabaseAdmin,
   SupabaseConfigError,
 } from './supabaseAdmin.js';
@@ -41,6 +36,9 @@ import { normalizeNotificationRow, notifyAdmins } from './notifications.js';
 import { getCanonicalSiteUrl } from './siteUrl.js';
 import { listUserCertificatesServer, verifyCertificateServer } from './certificates.js';
 import { getStudentLearnPayload, submitBuildPhoto } from './submissions.js';
+import { completeVerifiedSignup, createEphemeralAuthClient } from './authHelpers.js';
+import { extractClientIp, requestEmailOtp } from './emailOtp.js';
+import type { SendEmailOptions, SendEmailResult } from './mailer.js';
 
 export interface MobileUser extends VerifiedUser {
   id: string;
@@ -180,26 +178,6 @@ export function createRequireMobileUser(verifier: TokenVerifier = defaultVerifyT
   };
 }
 
-/**
- * Creates a fresh ephemeral non-persisting Supabase client so auth operations
- * (signInWithPassword, signUp, refreshSession) never mutate the shared admin singleton.
- */
-function createEphemeralAuthClient(): SupabaseClient {
-  const url = getSupabaseUrl();
-  const key = getSupabasePublicKey() || getSupabaseServerKey();
-  if (!isValidSupabaseUrl(url) || !key) {
-    throw new SupabaseConfigError(
-      'Supabase Auth is not configured on the server. Add SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_PUBLISHABLE_KEY).'
-    );
-  }
-  return createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
-}
 
 function formatMobileUser(user: any, profile?: Record<string, any> | null) {
   const meta = user?.user_metadata && typeof user.user_metadata === 'object' ? user.user_metadata : {};
@@ -255,6 +233,10 @@ export function createMobileRouter(
     deviceStore?: DeviceTokenStore;
     submissionsSupabase?: any;
     notifyAdminsFn?: (payload: any) => Promise<any>;
+    authSupabase?: any;
+    sendEmailFn?: (opts: SendEmailOptions) => Promise<SendEmailResult>;
+    createAuthClientFn?: () => any;
+    otpSecretOverride?: string;
   } = {}
 ): Router {
   const router = Router();
@@ -282,7 +264,7 @@ export function createMobileRouter(
   router.get('/bootstrap', requireMobileAppKey, async (_req: MobileRequest, res: Response) => {
     const activeBaseUrl = getCanonicalSiteUrl();
     const supportEmail = String(
-      process.env.SUPPORT_EMAIL || process.env.VITE_SUPPORT_EMAIL || ''
+      process.env.SUPPORT_EMAIL || process.env.VITE_SUPPORT_EMAIL || 'craftolearn@gmail.com'
     ).trim();
     const whatsappNumber = String(
       process.env.WHATSAPP_NUMBER || process.env.VITE_WHATSAPP_NUMBER || ''
@@ -489,6 +471,80 @@ export function createMobileRouter(
         });
       } catch (err: any) {
         return sendError(res, err, 'Unable to create account right now.');
+      }
+    }
+  );
+
+  // 3b. Auth: Send 6-digit Email OTP
+  router.post(
+    '/auth/otp/send',
+    requireMobileAppKey,
+    authRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const result = await requestEmailOtp({
+          supabaseOverride: options.authSupabase,
+          email: req.body?.email,
+          purpose: req.body?.purpose || 'signup',
+          clientIp: extractClientIp(req.headers, req.ip || req.socket.remoteAddress),
+          source: 'mobile',
+          secretOverride: options.otpSecretOverride,
+          sendEmailFn: options.sendEmailFn,
+        });
+
+        if (!result.ok) {
+          if (result.retryAfterSeconds) {
+            res.setHeader('Retry-After', String(result.retryAfterSeconds));
+          }
+          return res.status(result.status).json({
+            ok: false,
+            error: result.error,
+            ...(result.retryAfterSeconds ? { retryAfterSeconds: result.retryAfterSeconds } : {}),
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: result.data,
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to send verification code right now.');
+      }
+    }
+  );
+
+  // 3c. Auth: Verify 6-digit Email OTP & create confirmed account
+  router.post(
+    '/auth/signup-verified',
+    requireMobileAppKey,
+    authRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const result = await completeVerifiedSignup({
+          name: req.body?.name,
+          email: req.body?.email,
+          password: req.body?.password,
+          phone: req.body?.phone,
+          code: req.body?.code,
+          purpose: 'signup',
+          supabaseOverride: options.authSupabase,
+          createAuthClientFn: options.createAuthClientFn,
+          otpSecretOverride: options.otpSecretOverride,
+        });
+
+        if (!result.ok) {
+          return res.status(result.status).json({
+            ok: false,
+            error: result.error,
+          });
+        }
+
+        return res.status(201).json({
+          ok: true,
+          data: result.data,
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to verify code and create account right now.');
       }
     }
   );

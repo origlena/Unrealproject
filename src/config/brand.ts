@@ -48,7 +48,7 @@ export function getCanonicalSiteUrl(): string {
 export const BRAND = {
   name: import.meta.env.VITE_BRAND_NAME || 'CraftoLearn',
   legalName: import.meta.env.VITE_LEGAL_BUSINESS_NAME || '[YOUR REGISTERED LEGAL NAME]',
-  supportEmail: import.meta.env.VITE_SUPPORT_EMAIL || '[support@yourdomain.com]',
+  supportEmail: import.meta.env.VITE_SUPPORT_EMAIL || 'craftolearn@gmail.com',
   supportPhone: import.meta.env.VITE_SUPPORT_PHONE || '[+91 XXXXX XXXXX]',
   whatsappNumber: (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, ''),
   address:

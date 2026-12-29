@@ -136,6 +136,17 @@ import {
   reviewSubmission,
   submitBuildPhoto,
 } from "./server/lib/submissions.js";
+import {
+  escapeHtml,
+  getEmailActivityStatus,
+  isValidEmailAddress,
+  renderBrandedEmail,
+  sendEmail,
+  SendEmailOptions,
+  SendEmailResult,
+} from "./server/lib/mailer.js";
+import { extractClientIp, requestEmailOtp } from "./server/lib/emailOtp.js";
+import { completeVerifiedSignup } from "./server/lib/authHelpers.js";
 
 function logDbRouteError(context: string, err: any) {
   if (err instanceof SupabaseConfigError || err?.status === 503) {
@@ -195,6 +206,10 @@ export interface AppDependencies {
   notifyStudentFn?: (userId: string, payload: any) => Promise<any>;
   aiFetchImpl?: typeof fetch;
   adminAgentActionSecret?: string;
+  emailSupabase?: any;
+  sendEmailFn?: (opts: SendEmailOptions) => Promise<SendEmailResult>;
+  createAuthClientFn?: () => any;
+  otpSecretOverride?: string;
   enableHtmlMetaRoutes?: boolean;
   htmlTemplate?: string;
 }
@@ -399,8 +414,91 @@ export function createApp(deps: AppDependencies = {}) {
       catalogFetcher: deps.mobileCatalogFetcher,
       submissionsSupabase: deps.submissionsSupabase,
       notifyAdminsFn: deps.notifyAdminsFn,
+      authSupabase: deps.emailSupabase,
+      sendEmailFn: deps.sendEmailFn,
+      createAuthClientFn: deps.createAuthClientFn,
+      otpSecretOverride: deps.otpSecretOverride,
     })
   );
+
+  // --- Public Web 6-Digit Email OTP Signup Routes ---
+  const otpRateLimit = createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 20,
+    message: "Too many verification requests. Please wait a minute and try again.",
+  });
+
+  app.post("/api/auth/otp/send", otpRateLimit, async (req, res) => {
+    try {
+      const result = await requestEmailOtp({
+        supabaseOverride: deps.emailSupabase,
+        email: req.body?.email,
+        purpose: req.body?.purpose || "signup",
+        clientIp: extractClientIp(req.headers, req.ip || req.socket.remoteAddress),
+        source: "web",
+        secretOverride: deps.otpSecretOverride,
+        sendEmailFn: deps.sendEmailFn,
+      });
+
+      if (!result.ok) {
+        if (result.retryAfterSeconds) {
+          res.setHeader("Retry-After", String(result.retryAfterSeconds));
+        }
+        return res.status(result.status).json({
+          ok: false,
+          error: result.error,
+          ...(result.retryAfterSeconds ? { retryAfterSeconds: result.retryAfterSeconds } : {}),
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        ...result.data,
+      });
+    } catch (err: any) {
+      logDbRouteError("POST /api/auth/otp/send error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || "Unable to send verification code right now.",
+      });
+    }
+  });
+
+  app.post("/api/auth/otp/verify-signup", otpRateLimit, async (req, res) => {
+    try {
+      const result = await completeVerifiedSignup({
+        name: req.body?.name,
+        email: req.body?.email,
+        password: req.body?.password,
+        phone: req.body?.phone,
+        code: req.body?.code,
+        purpose: "signup",
+        supabaseOverride: deps.emailSupabase,
+        createAuthClientFn: deps.createAuthClientFn,
+        otpSecretOverride: deps.otpSecretOverride,
+      });
+
+      if (!result.ok) {
+        return res.status(result.status).json({
+          ok: false,
+          error: result.error,
+        });
+      }
+
+      return res.status(201).json({
+        ok: true,
+        ...result.data,
+      });
+    } catch (err: any) {
+      logDbRouteError("POST /api/auth/otp/verify-signup error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || "Unable to verify code and create account right now.",
+      });
+    }
+  });
 
   // --- Server-Side Admin Role Sync (bridges ADMIN_EMAILS allowlist to Supabase public.profiles & public.users) ---
   app.post("/api/auth/sync-role", requireAuth, async (req: AuthenticatedRequest, res) => {
@@ -1992,6 +2090,98 @@ export function createApp(deps: AppDependencies = {}) {
     }
   );
 
+  // --- Admin Email & SMTP Health Status + Test Dispatch ---
+  app.get(
+    "/api/admin/email/status",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const limit = Number(req.query.limit || 20);
+        const status = await getEmailActivityStatus(deps.emailSupabase, limit);
+        return res.status(200).json({ ok: true, ...status });
+      } catch (err: any) {
+        logDbRouteError("GET /api/admin/email/status error", err);
+        return res.status(500).json({
+          ok: false,
+          error: err?.message || "Unable to load SMTP email status.",
+        });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/email/test",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const requestedTo = String(req.body?.toEmail || req.user?.email || "").trim().toLowerCase();
+        if (!isValidEmailAddress(requestedTo)) {
+          return res.status(400).json({
+            ok: false,
+            error: "Please provide a valid recipient email address for the test email.",
+          });
+        }
+
+        const nowLabel = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+        const adminLabel = escapeHtml(req.user?.email || req.user?.uid || "Admin");
+        const html = renderBrandedEmail({
+          title: "CraftoLearn SMTP Test Email",
+          preheader: "Your Gmail SMTP email connection is working.",
+          bodyHtml: `
+            <p style="margin:0 0 12px 0;">Hello,</p>
+            <p style="margin:0 0 12px 0;">
+              This is a live test message triggered from the CraftoLearn Admin Email &amp; SMTP Health panel by <strong>${adminLabel}</strong>.
+            </p>
+            <p style="margin:0;color:#5B6B60;font-size:13px;">
+              Timestamp (IST): <strong>${escapeHtml(nowLabel)}</strong>
+            </p>
+          `,
+          footerNote: "If you received this test email, SMTP delivery is configured and operational.",
+        });
+        const text = `CraftoLearn SMTP Test Email\n\nTriggered by: ${req.user?.email || req.user?.uid || "Admin"}\nTimestamp (IST): ${nowLabel}\n\nCraftoLearn · by Origlena · craftolearn@gmail.com`;
+
+        const mailer = deps.sendEmailFn || sendEmail;
+        const result = await mailer({
+          to: requestedTo,
+          subject: "CraftoLearn SMTP Test Email",
+          html,
+          text,
+          category: "test",
+          source: "admin_manual",
+          triggeredBy: req.user!.uid,
+          metadata: { triggeredByEmail: req.user!.email || null },
+          supabaseOverride: deps.emailSupabase,
+        });
+
+        if (!result.ok) {
+          return res.status(result.configured ? 502 : 503).json({
+            ok: false,
+            configured: result.configured,
+            fromEmail: result.fromEmail,
+            toEmail: result.toEmail,
+            error: result.error || "SMTP test delivery failed.",
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          configured: true,
+          fromEmail: result.fromEmail,
+          toEmail: result.toEmail,
+          messageId: result.messageId,
+        });
+      } catch (err: any) {
+        logDbRouteError("POST /api/admin/email/test error", err);
+        return res.status(500).json({
+          ok: false,
+          error: err?.message || "Unable to send SMTP test email.",
+        });
+      }
+    }
+  );
+
   // --- Unified Admin Catalog Single-Source-of-Truth API (products kit <-> projects lab) ---
   app.get(
     "/api/admin/catalog/kits",
@@ -2081,6 +2271,7 @@ export function createApp(deps: AppDependencies = {}) {
       supabaseOverride: deps.adminAgentSupabase || deps.adminCatalogSupabase,
       fetchImpl: deps.aiFetchImpl,
       actionSecret: deps.adminAgentActionSecret,
+      sendEmailFn: deps.sendEmailFn,
       onInvalidateSeoCache: () => {
         seoCatalogCache = null;
       },

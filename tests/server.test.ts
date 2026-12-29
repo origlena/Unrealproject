@@ -6729,3 +6729,535 @@ describe('Project Kit Checkout (item_type="project") & ORD-2026-DA1E14 Auto-Heal
   });
 });
 
+describe('Gmail SMTP Mailer, 6-Digit Email OTP & Admin AI Email Tools', () => {
+  function createEmailMemorySupabase(seed: {
+    profiles?: Array<Record<string, any>>;
+    users?: Array<Record<string, any>>;
+    email_otps?: Array<Record<string, any>>;
+    email_logs?: Array<Record<string, any>>;
+  } = {}) {
+    const tables: Record<string, Array<Record<string, any>>> = {
+      profiles: seed.profiles ? seed.profiles.map((r) => ({ ...r })) : [],
+      users: seed.users ? seed.users.map((r) => ({ ...r })) : [],
+      email_otps: seed.email_otps ? seed.email_otps.map((r) => ({ ...r })) : [],
+      email_logs: seed.email_logs ? seed.email_logs.map((r) => ({ ...r })) : [],
+    };
+    const adminSignInCalled = { count: 0 };
+    const createdUsers: Array<Record<string, any>> = [];
+
+    const makeQuery = (table: string) => {
+      const filters: Array<(row: Record<string, any>) => boolean> = [];
+      let orderCol: string | null = null;
+      let orderAsc = true;
+      let limitCount: number | null = null;
+      let pendingUpdate: Record<string, any> | null = null;
+
+      const applyOps = () => {
+        let rows = (tables[table] || []).filter((r) => filters.every((fn) => fn(r)));
+        if (orderCol) {
+          rows = [...rows].sort((a, b) => {
+            const cmp = String(a[orderCol!] ?? '').localeCompare(String(b[orderCol!] ?? ''));
+            return orderAsc ? cmp : -cmp;
+          });
+        }
+        if (limitCount !== null) rows = rows.slice(0, limitCount);
+        return rows;
+      };
+
+      const execute = () => {
+        if (pendingUpdate) {
+          const matched = (tables[table] || []).filter((r) => filters.every((fn) => fn(r)));
+          for (const row of matched) Object.assign(row, pendingUpdate);
+          const out = matched.map((r) => ({ ...r }));
+          return { data: out, error: null };
+        }
+        return { data: applyOps().map((r) => ({ ...r })), error: null };
+      };
+
+      const builder: any = {
+        select: () => builder,
+        eq: (col: string, val: any) => {
+          filters.push((r) => r[col] === val);
+          return builder;
+        },
+        ilike: (col: string, val: any) => {
+          const target = String(val ?? '').toLowerCase();
+          filters.push((r) => String(r[col] ?? '').toLowerCase() === target);
+          return builder;
+        },
+        is: (col: string, val: any) => {
+          filters.push((r) => (val === null ? r[col] === null || r[col] === undefined : r[col] === val));
+          return builder;
+        },
+        order: (col: string, opts?: { ascending?: boolean }) => {
+          orderCol = col;
+          orderAsc = opts?.ascending !== false;
+          return builder;
+        },
+        limit: (n: number) => {
+          limitCount = n;
+          return builder;
+        },
+        maybeSingle: async () => {
+          const rows = applyOps();
+          return { data: rows[0] ? { ...rows[0] } : null, error: null };
+        },
+        insert: async (payload: Record<string, any> | Array<Record<string, any>>) => {
+          const list = Array.isArray(payload) ? payload : [payload];
+          tables[table] ||= [];
+          for (const item of list) {
+            tables[table].push({
+              id: item.id || nodeCrypto.randomUUID(),
+              created_at: item.created_at || new Date().toISOString(),
+              ...item,
+            });
+          }
+          return { data: list, error: null };
+        },
+        upsert: async (payload: Record<string, any>) => {
+          tables[table] ||= [];
+          const idx = tables[table].findIndex((r) => r.id === payload.id);
+          if (idx >= 0) tables[table][idx] = { ...tables[table][idx], ...payload };
+          else tables[table].push({ ...payload });
+          return { data: [payload], error: null };
+        },
+        update: (patch: Record<string, any>) => {
+          pendingUpdate = { ...patch };
+          return builder;
+        },
+        then: (resolve: any, reject: any) => Promise.resolve(execute()).then(resolve, reject),
+      };
+      return builder;
+    };
+
+    const auth = {
+      signInWithPassword: async () => {
+        adminSignInCalled.count += 1;
+        return { data: {}, error: { message: 'Should never call signInWithPassword on supabaseAdmin' } };
+      },
+      admin: {
+        createUser: async (payload: Record<string, any>) => {
+          const user = {
+            id: `usr-${createdUsers.length + 1}`,
+            email: payload.email,
+            user_metadata: payload.user_metadata || {},
+            created_at: new Date().toISOString(),
+          };
+          createdUsers.push(user);
+          return { data: { user }, error: null };
+        },
+      },
+    };
+
+    return { tables, adminSignInCalled, createdUsers, from: makeQuery, auth };
+  }
+
+  it('sendEmail sends branded HTML from craftolearn@gmail.com, closes transporter, and logs to email_logs', async () => {
+    const { sendEmail, renderBrandedEmail } = await import('../server/lib/mailer');
+    const prevUser = process.env.SMTP_USER;
+    const prevPass = process.env.SMTP_PASS;
+    process.env.SMTP_USER = 'craftolearn@gmail.com';
+    process.env.SMTP_PASS = 'abcd efgh ijkl mnop';
+
+    let closedCount = 0;
+    let capturedAuth: any = null;
+    let capturedMail: any = null;
+    const sb = createEmailMemorySupabase();
+
+    try {
+      const res = await sendEmail({
+        to: 'student@example.com',
+        subject: 'Hello Maker\r\nInjectedHeader',
+        html: renderBrandedEmail({ title: 'Welcome', bodyHtml: '<p>Hi!</p>', otpCode: '123456' }),
+        text: 'Your code is 123456',
+        category: 'otp',
+        source: 'web',
+        supabaseOverride: sb,
+        createTransportFn: ((cfg: any) => {
+          capturedAuth = cfg;
+          return {
+            sendMail: async (mail: any) => {
+              capturedMail = mail;
+              return { messageId: '<msg-001@gmail.com>' };
+            },
+            close: () => {
+              closedCount += 1;
+            },
+          };
+        }) as any,
+      });
+
+      assert.equal(res.ok, true);
+      assert.equal(res.fromEmail, 'craftolearn@gmail.com');
+      assert.equal(res.messageId, '<msg-001@gmail.com>');
+      assert.equal(closedCount, 1);
+      assert.equal(capturedAuth.pool, false);
+      assert.equal(capturedAuth.auth.pass, 'abcdefghijklmnop');
+      assert.ok(!String(capturedMail.subject).includes('\n'));
+      assert.ok(String(capturedMail.html).includes('123456'));
+      assert.equal(sb.tables.email_logs.length, 1);
+      assert.equal(sb.tables.email_logs[0].status, 'sent');
+      assert.equal(sb.tables.email_logs[0].to_email, 'student@example.com');
+    } finally {
+      if (prevUser === undefined) delete process.env.SMTP_USER;
+      else process.env.SMTP_USER = prevUser;
+      if (prevPass === undefined) delete process.env.SMTP_PASS;
+      else process.env.SMTP_PASS = prevPass;
+    }
+  });
+
+  it('requestEmailOtp enforces duplicate check, 60s cooldown, 5/hr email cap, and stores HMAC hash only', async () => {
+    const { requestEmailOtp, hashEmailOtp } = await import('../server/lib/emailOtp');
+    const sb = createEmailMemorySupabase({
+      profiles: [{ id: 'existing-1', email: 'already@example.com' }],
+    });
+    const sentEmails: Array<{ to: string; subject: string; html: string }> = [];
+    const sendFn = async (opts: any) => {
+      sentEmails.push({ to: opts.to, subject: opts.subject, html: opts.html });
+      return {
+        ok: true,
+        configured: true,
+        messageId: `<otp-${sentEmails.length}@gmail.com>`,
+        fromEmail: 'craftolearn@gmail.com',
+        toEmail: opts.to,
+      };
+    };
+
+    const dup = await requestEmailOtp({
+      supabaseOverride: sb,
+      email: 'already@example.com',
+      purpose: 'signup',
+      sendEmailFn: sendFn,
+      otpSecretOverride: 'test-otp-secret',
+    } as any);
+    assert.equal(dup.ok, false);
+    assert.equal(dup.status, 409);
+    assert.equal(sentEmails.length, 0);
+
+    const t0 = Date.parse('2026-06-01T10:00:00Z');
+    const first = await requestEmailOtp({
+      supabaseOverride: sb,
+      email: 'newmaker@example.com',
+      purpose: 'signup',
+      clientIp: '10.0.0.1',
+      source: 'web',
+      secretOverride: 'test-otp-secret',
+      sendEmailFn: sendFn,
+      nowMs: t0,
+    });
+    assert.equal(first.ok, true);
+    assert.equal(first.status, 200);
+    assert.equal(first.data?.cooldownSeconds, 60);
+    assert.equal(sentEmails.length, 1);
+
+    const codeMatch = sentEmails[0].subject.match(/^(\d{6})/);
+    assert.ok(codeMatch);
+    const plaintextOtp = codeMatch[1];
+    const stored = sb.tables.email_otps[0];
+    assert.notEqual(stored.code_hash, plaintextOtp);
+    assert.equal(stored.code_hash, hashEmailOtp('newmaker@example.com', 'signup', plaintextOtp, 'test-otp-secret'));
+
+    // Immediate resend hits 60s cooldown
+    const tooSoon = await requestEmailOtp({
+      supabaseOverride: sb,
+      email: 'newmaker@example.com',
+      purpose: 'signup',
+      clientIp: '10.0.0.1',
+      secretOverride: 'test-otp-secret',
+      sendEmailFn: sendFn,
+      nowMs: t0 + 15_000,
+    });
+    assert.equal(tooSoon.ok, false);
+    assert.equal(tooSoon.status, 429);
+    assert.equal(tooSoon.retryAfterSeconds, 45);
+
+    // Send 4 more codes spaced by 70 seconds -> total 5/hour OK, 6th hits 5/hour limit
+    for (let i = 1; i <= 4; i += 1) {
+      const r = await requestEmailOtp({
+        supabaseOverride: sb,
+        email: 'newmaker@example.com',
+        purpose: 'signup',
+        clientIp: '10.0.0.1',
+        secretOverride: 'test-otp-secret',
+        sendEmailFn: sendFn,
+        nowMs: t0 + i * 70_000,
+      });
+      assert.equal(r.ok, true);
+    }
+
+    const sixth = await requestEmailOtp({
+      supabaseOverride: sb,
+      email: 'newmaker@example.com',
+      purpose: 'signup',
+      clientIp: '10.0.0.1',
+      secretOverride: 'test-otp-secret',
+      sendEmailFn: sendFn,
+      nowMs: t0 + 5 * 70_000,
+    });
+    assert.equal(sixth.ok, false);
+    assert.equal(sixth.status, 429);
+  });
+
+  it('completeVerifiedSignup validates password BEFORE consuming OTP, enforces 5-attempt lockout, single-use, and ephemeral sign-in', async () => {
+    const { requestEmailOtp } = await import('../server/lib/emailOtp');
+    const { completeVerifiedSignup } = await import('../server/lib/authHelpers');
+
+    const sb = createEmailMemorySupabase();
+    let lastOtp = '';
+    const t0 = Date.parse('2026-06-01T11:00:00Z');
+    await requestEmailOtp({
+      supabaseOverride: sb,
+      email: 'student.otp@example.com',
+      purpose: 'signup',
+      clientIp: '10.0.0.2',
+      secretOverride: 'test-otp-secret',
+      nowMs: t0,
+      sendEmailFn: async (opts) => {
+        const m = opts.subject.match(/^(\d{6})/);
+        if (m) lastOtp = m[1];
+        return { ok: true, configured: true, messageId: '<ok>', fromEmail: 'craftolearn@gmail.com', toEmail: opts.to };
+      },
+    });
+    assert.match(lastOtp, /^\d{6}$/);
+
+    let ephemeralSignInCount = 0;
+    const fakeEphemeralFactory = () => ({
+      auth: {
+        signInWithPassword: async ({ email }: { email: string }) => {
+          ephemeralSignInCount += 1;
+          return {
+            data: {
+              session: { access_token: 'tok-123', refresh_token: 'ref-456', expires_at: 9999999999 },
+              user: { id: 'usr-1', email, user_metadata: { full_name: 'Aarav' } },
+            },
+            error: null,
+          };
+        },
+      },
+    });
+
+    // Weak password (< 6) MUST NOT consume the valid OTP
+    const weak = await completeVerifiedSignup({
+      name: 'Aarav',
+      email: 'student.otp@example.com',
+      password: '123',
+      code: lastOtp,
+      supabaseOverride: sb,
+      createAuthClientFn: fakeEphemeralFactory,
+      otpSecretOverride: 'test-otp-secret',
+      nowMs: t0 + 1000,
+    });
+    assert.equal(weak.ok, false);
+    assert.equal(weak.status, 400);
+    assert.equal(sb.tables.email_otps[0].consumed_at, null);
+
+    // Valid signup consumes OTP & uses ephemeral auth client (NEVER supabaseAdmin)
+    const success = await completeVerifiedSignup({
+      name: 'Aarav',
+      email: 'student.otp@example.com',
+      password: 'strongPassword1',
+      code: lastOtp,
+      supabaseOverride: sb,
+      createAuthClientFn: fakeEphemeralFactory,
+      otpSecretOverride: 'test-otp-secret',
+      nowMs: t0 + 2000,
+    });
+    assert.equal(success.ok, true);
+    assert.equal(success.status, 201);
+    assert.equal(success.data?.access_token, 'tok-123');
+    assert.equal(ephemeralSignInCount, 1);
+    assert.equal(sb.adminSignInCalled.count, 0);
+    assert.ok(sb.tables.email_otps[0].consumed_at);
+
+    // Reusing the same OTP must fail
+    const reuse = await completeVerifiedSignup({
+      name: 'Aarav Two',
+      email: 'student.otp2@example.com',
+      password: 'strongPassword1',
+      code: lastOtp,
+      supabaseOverride: sb,
+      createAuthClientFn: fakeEphemeralFactory,
+      otpSecretOverride: 'test-otp-secret',
+      nowMs: t0 + 3000,
+    });
+    assert.equal(reuse.ok, false);
+    assert.equal(reuse.status, 400);
+
+    // 5 wrong attempts lock out the OTP
+    let lockOtp = '';
+    await requestEmailOtp({
+      supabaseOverride: sb,
+      email: 'lockout@example.com',
+      purpose: 'signup',
+      secretOverride: 'test-otp-secret',
+      nowMs: t0 + 10_000,
+      sendEmailFn: async (opts) => {
+        const m = opts.subject.match(/^(\d{6})/);
+        if (m) lockOtp = m[1];
+        return { ok: true, configured: true, messageId: '<ok2>', fromEmail: 'craftolearn@gmail.com', toEmail: opts.to };
+      },
+    });
+    const wrongCode = lockOtp === '000000' ? '111111' : '000000';
+    for (let i = 1; i <= 4; i += 1) {
+      const attempt = await completeVerifiedSignup({
+        name: 'Lock Test',
+        email: 'lockout@example.com',
+        password: 'password123',
+        code: wrongCode,
+        supabaseOverride: sb,
+        createAuthClientFn: fakeEphemeralFactory,
+        otpSecretOverride: 'test-otp-secret',
+        nowMs: t0 + 11_000 + i * 100,
+      });
+      assert.equal(attempt.ok, false);
+      assert.equal(attempt.status, 400);
+    }
+    const fifth = await completeVerifiedSignup({
+      name: 'Lock Test',
+      email: 'lockout@example.com',
+      password: 'password123',
+      code: wrongCode,
+      supabaseOverride: sb,
+      createAuthClientFn: fakeEphemeralFactory,
+      otpSecretOverride: 'test-otp-secret',
+      nowMs: t0 + 12_000,
+    });
+    assert.equal(fifth.ok, false);
+    assert.equal(fifth.status, 429);
+  });
+
+  it('propose_send_email NEVER sends until explicit confirmation and get_email_activity reports quota', async () => {
+    const { executeAdminAgentTool, executeConfirmedAction } = await import('../server/lib/adminAgentTools');
+    const sb = createEmailMemorySupabase({
+      email_logs: [
+        {
+          id: 'log-1',
+          to_email: 'a@example.com',
+          from_email: 'craftolearn@gmail.com',
+          subject: 'OTP',
+          category: 'otp',
+          source: 'web',
+          status: 'sent',
+          created_at: new Date().toISOString(),
+        },
+      ],
+    });
+    const sent: any[] = [];
+    const sendFn = async (opts: any) => {
+      sent.push(opts);
+      return {
+        ok: true,
+        configured: true,
+        messageId: '<ai-mail-1@gmail.com>',
+        fromEmail: 'craftolearn@gmail.com',
+        toEmail: opts.to,
+      };
+    };
+
+    const ctx = {
+      supabase: sb,
+      adminUser: { uid: 'admin-1', email: 'admin@craftolearn.in' },
+      actionSecret: 'agent-secret-test',
+      sendEmailFn: sendFn,
+      createdDrafts: [],
+      pendingActions: [] as any[],
+      quickLinks: [],
+    };
+
+    const activity = await executeAdminAgentTool('get_email_activity', { limit: 10 }, ctx);
+    assert.equal(activity.ok, true);
+    assert.equal(activity.data.sentToday, 1);
+    assert.equal(activity.data.dailySoftLimit, 400);
+
+    const proposed = await executeAdminAgentTool(
+      'propose_send_email',
+      {
+        toEmail: 'buyer@example.com',
+        subject: 'Order ORD-100 Dispatched',
+        bodyText: 'Hi!\nYour kit has shipped <script>alert(1)</script>',
+        orderId: 'ORD-100',
+      },
+      ctx
+    );
+    assert.equal(proposed.ok, true);
+    assert.equal(ctx.pendingActions.length, 1);
+    assert.equal(ctx.pendingActions[0].actionType, 'send_email');
+    assert.equal(sent.length, 0, 'Must NEVER auto-send during proposal');
+
+    const executed = await executeConfirmedAction({
+      supabase: sb,
+      adminUser: { uid: 'admin-1', email: 'admin@craftolearn.in' },
+      actionToken: ctx.pendingActions[0].actionToken,
+      actionSecret: 'agent-secret-test',
+      sendEmailFn: sendFn,
+    });
+    assert.equal(executed.ok, true);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].category, 'ai_support');
+    assert.equal(sent[0].source, 'admin_ai');
+    assert.ok(!sent[0].html.includes('<script>'), 'Body HTML must escape user text');
+  });
+
+  it('POST /api/mobile/auth/otp/send enforces X-App-Key and succeeds with valid key', async () => {
+    const { createApp } = await import('../server');
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    process.env.MOBILE_APP_API_KEY = 'mobile-secret-key-test';
+    const sb = createEmailMemorySupabase();
+    const sent: string[] = [];
+
+    const app = createApp({
+      emailSupabase: sb,
+      otpSecretOverride: 'mobile-otp-secret',
+      sendEmailFn: async (opts) => {
+        sent.push(opts.to);
+        return {
+          ok: true,
+          configured: true,
+          messageId: '<mob-otp-1>',
+          fromEmail: 'craftolearn@gmail.com',
+          toEmail: opts.to,
+        };
+      },
+    });
+
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    try {
+      const unauthRes = await fetch(`${baseUrl}/api/mobile/auth/otp/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'android@example.com', purpose: 'signup' }),
+      });
+      assert.equal(unauthRes.status, 401);
+
+      const badKeyRes = await fetch(`${baseUrl}/api/mobile/auth/otp/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-App-Key': 'wrong-key' },
+        body: JSON.stringify({ email: 'android@example.com', purpose: 'signup' }),
+      });
+      assert.equal(badKeyRes.status, 401);
+
+      const okRes = await fetch(`${baseUrl}/api/mobile/auth/otp/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-App-Key': 'mobile-secret-key-test' },
+        body: JSON.stringify({ email: 'android@example.com', purpose: 'signup' }),
+      });
+      assert.equal(okRes.status, 200);
+      const body = await okRes.json();
+      assert.equal(body.ok, true);
+      assert.equal(body.data.sent, true);
+      assert.deepEqual(sent, ['android@example.com']);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+    }
+  });
+});
+
+

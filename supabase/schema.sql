@@ -1554,5 +1554,52 @@ create policy "user_device_tokens_delete_own" on public.user_device_tokens
 grant select, insert, update, delete on table public.user_device_tokens to service_role;
 grant select, insert, update, delete on table public.user_device_tokens to authenticated;
 
+-- ============================================================
+-- 30. Dedicated Gmail SMTP Logs & 6-Digit Email OTP Storage
+-- ============================================================
+create table if not exists public.email_otps (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  purpose text not null default 'signup',
+  code_hash text not null,
+  attempts integer not null default 0,
+  max_attempts integer not null default 5,
+  client_ip text,
+  source text not null default 'web',
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_email_otps_lookup on public.email_otps (lower(email), purpose, created_at desc);
+create index if not exists idx_email_otps_ip on public.email_otps (client_ip, created_at desc);
+
+alter table public.email_otps enable row level security;
+revoke all on table public.email_otps from anon, authenticated;
+grant select, insert, update, delete on table public.email_otps to service_role;
+
+create table if not exists public.email_logs (
+  id uuid primary key default gen_random_uuid(),
+  to_email text not null,
+  from_email text not null,
+  subject text not null,
+  category text not null default 'general',
+  source text not null default 'server',
+  status text not null check (status in ('sent', 'failed')),
+  message_id text,
+  error_message text,
+  triggered_by text,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_email_logs_created_at on public.email_logs (created_at desc);
+create index if not exists idx_email_logs_status_created_at on public.email_logs (status, created_at desc);
+
+alter table public.email_logs enable row level security;
+revoke all on table public.email_logs from anon, authenticated;
+grant select, insert, update, delete on table public.email_logs to service_role;
+
+
 
 

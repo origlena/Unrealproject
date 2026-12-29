@@ -110,6 +110,7 @@ export interface RunAdminAgentParams {
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
   fetchImpl?: typeof fetch;
   actionSecret?: string;
+  sendEmailFn?: (opts: any) => Promise<any>;
   maxRounds?: number;
   wallClockBudgetMs?: number;
   onInvalidateSeoCache?: () => void;
@@ -231,6 +232,7 @@ KEY OPS PLAYBOOKS:
 - **Clean 5-Step Linear Learn Guide**: Every Project Kit unlocks 5 clean linear steps at \`/learn/:slug\`: **\`1. Intro\` → \`2. Component Checklist\` → \`3. Code\` → \`4. Diagram (Image)\` → \`5. Submit\`** (5-day expiring build photo reviewed in Admin Verification Queue to issue dual-signature \`CL-CERT-*\` certificates).
 - **Learn Unlock Debugging**: Whenever a student reports "bought kit but Learn tab still locked", immediately run \`diagnose_user_learn_unlock({ userEmailOrId, orderIdOrSlug? })\` first! If a paid kit order is missing entitlements, call \`propose_repair_order_entitlements({ orderId })\` (never for spare parts).
 - **Submissions, Certificates & Customers**: Use \`list_submissions_and_certificates\` and \`lookup_customer_360\` to inspect. Use \`propose_review_submission\`, \`propose_manage_certificate\`, \`propose_grant_lab_entitlement\` (kit-only!), \`propose_update_lab_section\`, \`propose_moderate_review_or_feedback\`, and \`propose_update_storefront_content\` for confirm-gated actions. Use \`draft_category\` for draft categories.
+- **Email & Support Correspondence (\`craftolearn@gmail.com\`)**: Use \`get_email_activity\` to inspect SMTP health, daily quota usage, and recent sent/failed logs. Use \`propose_send_email\` whenever drafting an email to a customer — NEVER claim an email was sent until the admin clicks **Confirm & Apply**.
 
 RESPONSE STYLE:
 - Concise, executive, scannable Markdown with clear bullet points, bold INR metrics, and compact tables where helpful.
@@ -400,6 +402,7 @@ export async function runAdminAgent(params: RunAdminAgentParams): Promise<RunAdm
     supabase: params.supabase,
     adminUser: params.adminUser,
     actionSecret: params.actionSecret,
+    sendEmailFn: params.sendEmailFn,
     onInvalidateSeoCache: params.onInvalidateSeoCache,
     lastToolContext: workingToolContext,
     createdDrafts,

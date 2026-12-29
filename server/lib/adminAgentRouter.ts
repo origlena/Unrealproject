@@ -20,10 +20,13 @@ import {
 import { isSupabaseMissingTableError, requireSupabaseAdmin, SupabaseConfigError } from './supabaseAdmin.js';
 import type { AuthenticatedRequest } from './authMiddleware.js';
 
+import type { SendEmailOptions, SendEmailResult } from './mailer.js';
+
 export interface AdminAgentRouterDeps {
   supabaseOverride?: any;
   fetchImpl?: typeof fetch;
   actionSecret?: string;
+  sendEmailFn?: (opts: SendEmailOptions) => Promise<SendEmailResult>;
   onInvalidateSeoCache?: () => void;
 }
 
@@ -127,6 +130,7 @@ export function createAdminAgentRouter(deps: AdminAgentRouterDeps = {}) {
         history,
         fetchImpl: deps.fetchImpl,
         actionSecret: deps.actionSecret,
+        sendEmailFn: deps.sendEmailFn,
         onInvalidateSeoCache: deps.onInvalidateSeoCache,
       });
 
@@ -223,6 +227,7 @@ export function createAdminAgentRouter(deps: AdminAgentRouterDeps = {}) {
         adminUser,
         actionToken,
         actionSecret: deps.actionSecret,
+        sendEmailFn: deps.sendEmailFn,
         onInvalidateSeoCache: deps.onInvalidateSeoCache,
       });
 
