@@ -9,6 +9,7 @@ import { GuideStepPlayer } from '../components/learning/GuideStepPlayer';
 import { CertificateModal } from '../components/certificate/CertificateModal';
 import { EmptyState } from '../components/common/EmptyState';
 import { GuideStep, normalizeGuideSteps } from '../utils/guideSteps';
+import { isOrderItemPureSparePart } from '../utils/orderLab';
 import {
   Lock,
   BookOpen,
@@ -207,13 +208,21 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                 const related = orders.filter(
                   (ord) =>
                     ord.orderStatus !== 'cancelled' &&
-                    ord.items.some(
-                      (item) =>
+                    ord.items.some((item) => {
+                      if (isOrderItemPureSparePart(item)) return false;
+                      return (
                         item.productId === currentTarget?.productId ||
+                        item.product_id === currentTarget?.productId ||
                         item.productId === currentTarget?.id ||
+                        item.product_id === currentTarget?.id ||
+                        item.projectId === currentTarget?.id ||
+                        item.project_id === currentTarget?.id ||
                         item.productSlug === currentTarget?.slug ||
+                        item.projectSlug === currentTarget?.slug ||
+                        item.project_slug === currentTarget?.slug ||
                         item.linkedProjectSlug === currentTarget?.slug
-                    )
+                      );
+                    })
                 );
 
                 const pendingVerif = related.find((o) => o.paymentStatus === 'verification_pending');

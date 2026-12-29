@@ -495,11 +495,17 @@ declare
   v_items jsonb;
   v_item jsonb;
   v_item_type text;
+  v_product_type text;
   v_product_id text;
+  v_project_id text;
   v_project_slug text;
+  v_synced_product_id text;
+  v_resolved_slug text;
+  v_resolved_proj_id text;
   v_qty integer;
   v_stock integer;
   v_prod_data jsonb;
+  v_proj_data jsonb;
   v_ent_data jsonb;
   v_ent_projects jsonb;
   v_ent_ids jsonb;
@@ -533,8 +539,8 @@ begin
     'fulfillmentStatus', case when v_order.fulfillment_status = 'created' then 'paid' else v_order.fulfillment_status end,
     'paymentProvider', coalesce(p_provider, 'mock'),
     'paymentMethod', coalesce(p_provider, 'mock'),
-    'gatewayPaymentId', p_gateway_payment_id,
-    'utrNumber', p_utr_number,
+    'gatewayPaymentId', coalesce(p_gateway_payment_id, v_order.data->>'gatewayPaymentId'),
+    'utrNumber', coalesce(p_utr_number, v_order.data->>'utrNumber'),
     'paidAt', v_now,
     'paymentVerifiedAt', v_now,
     'inventoryDeducted', true,
@@ -569,49 +575,205 @@ begin
 
   for v_item in select * from jsonb_array_elements(v_items)
   loop
-    v_item_type := coalesce(v_item->>'item_type', v_item->>'itemType', 'product');
-    v_product_id := coalesce(v_item->>'product_id', v_item->>'productId', v_item->>'itemId');
-    v_project_slug := nullif(trim(coalesce(v_item->>'project_slug', v_item->>'linkedProjectSlug', '')), '');
+    v_item_type := lower(trim(coalesce(v_item->>'item_type', v_item->>'itemType', 'product')));
+    v_product_type := lower(trim(coalesce(v_item->>'product_type', v_item->>'productType', '')));
+    v_product_id := nullif(trim(coalesce(v_item->>'product_id', v_item->>'productId', v_item->>'itemId', '')), '');
+    v_project_id := nullif(trim(coalesce(v_item->>'project_id', v_item->>'projectId', '')), '');
+    v_project_slug := nullif(trim(coalesce(v_item->>'project_slug', v_item->>'projectSlug', v_item->>'linkedProjectSlug', '')), '');
+    v_synced_product_id := nullif(trim(coalesce(v_item->>'synced_product_id', v_item->>'syncedProductId', '')), '');
     v_qty := greatest(1, coalesce((v_item->>'quantity')::integer, 1));
+    v_resolved_slug := null;
+    v_resolved_proj_id := null;
+    v_stock := null;
+    v_prod_data := null;
+    v_proj_data := null;
 
-    if v_product_id is not null and v_product_id <> '' then
-      if v_item_type = 'project' then
-        select stock, data into v_stock, v_prod_data
+    if v_item_type = 'project' then
+      -- Never treat item_type = 'project' as a spare part even if legacy client wrote product_type = 'part'
+      v_product_type := 'kit';
+
+      if coalesce(v_project_id, v_product_id) is not null then
+        select id, slug, stock, data
+        into v_resolved_proj_id, v_resolved_slug, v_stock, v_proj_data
         from public.projects
-        where id = v_product_id
+        where id = coalesce(v_project_id, v_product_id)
         for update;
-        if found and v_stock is not null then
-          update public.projects
-          set stock = greatest(0, v_stock - v_qty),
-              data = coalesce(v_prod_data, '{}'::jsonb) || jsonb_build_object('stock', greatest(0, v_stock - v_qty), 'updatedAt', v_now)
-          where id = v_product_id;
+
+        if found then
+          v_project_id := v_resolved_proj_id;
+          v_project_slug := coalesce(v_project_slug, nullif(trim(coalesce(v_resolved_slug, v_proj_data->>'slug', '')), ''));
+          if v_stock is not null then
+            update public.projects
+            set stock = greatest(0, v_stock - v_qty),
+                data = coalesce(v_proj_data, '{}'::jsonb) || jsonb_build_object('stock', greatest(0, v_stock - v_qty), 'updatedAt', v_now)
+            where id = v_project_id;
+          end if;
+
+          -- Also decrement synced public.products kit stock accurately
+          declare
+            v_prod_lookup_id text := coalesce(v_synced_product_id, nullif(trim(coalesce(v_proj_data->>'productId', '')), ''));
+            v_matched_prod_id text;
+            v_matched_prod_stock integer;
+            v_matched_prod_data jsonb;
+          begin
+            if v_prod_lookup_id is not null then
+              select id, stock, data
+              into v_matched_prod_id, v_matched_prod_stock, v_matched_prod_data
+              from public.products
+              where id = v_prod_lookup_id
+              for update;
+            end if;
+
+            if v_matched_prod_id is null and v_project_slug is not null then
+              select p.id, p.stock, p.data
+              into v_matched_prod_id, v_matched_prod_stock, v_matched_prod_data
+              from public.products p
+              where p.slug = v_project_slug
+                and lower(coalesce(to_jsonb(p)->>'product_type', p.data->>'product_type', p.data->>'productType', 'kit')) <> 'part'
+              limit 1
+              for update;
+            end if;
+
+            if v_matched_prod_id is not null then
+              v_synced_product_id := v_matched_prod_id;
+              if v_matched_prod_stock is not null then
+                update public.products
+                set stock = greatest(0, v_matched_prod_stock - v_qty),
+                    data = coalesce(v_matched_prod_data, '{}'::jsonb) || jsonb_build_object('stock', greatest(0, v_matched_prod_stock - v_qty), 'updatedAt', v_now)
+                where id = v_matched_prod_id;
+              end if;
+            end if;
+          end;
+        elsif v_product_id is not null then
+          -- Fallback if v_product_id points to public.products
+          select stock, data, slug
+          into v_stock, v_prod_data, v_resolved_slug
+          from public.products
+          where id = v_product_id
+          for update;
+
+          if found then
+            v_synced_product_id := v_product_id;
+            v_project_slug := coalesce(
+              v_project_slug,
+              nullif(trim(coalesce(v_prod_data->>'linkedProjectSlug', v_prod_data->>'projectSlug', v_prod_data->>'project_slug', v_resolved_slug, '')), '')
+            );
+            v_project_id := coalesce(v_project_id, nullif(trim(coalesce(v_prod_data->>'projectId', v_prod_data->>'linkedProjectId', '')), ''));
+            if v_stock is not null then
+              update public.products
+              set stock = greatest(0, v_stock - v_qty),
+                  data = coalesce(v_prod_data, '{}'::jsonb) || jsonb_build_object('stock', greatest(0, v_stock - v_qty), 'updatedAt', v_now)
+              where id = v_product_id;
+            end if;
+          end if;
         end if;
-      else
-        select stock, data into v_stock, v_prod_data
-        from public.products
-        where id = v_product_id
-        for update;
-        if found and v_stock is not null then
+      end if;
+    elsif v_product_id is not null then
+      select p.stock, p.data, p.slug,
+             lower(coalesce(to_jsonb(p)->>'product_type', p.data->>'product_type', p.data->>'productType', v_product_type))
+      into v_stock, v_prod_data, v_resolved_slug, v_product_type
+      from public.products p
+      where p.id = v_product_id
+      for update;
+
+      if found then
+        if v_stock is not null then
           update public.products
           set stock = greatest(0, v_stock - v_qty),
               data = coalesce(v_prod_data, '{}'::jsonb) || jsonb_build_object('stock', greatest(0, v_stock - v_qty), 'updatedAt', v_now)
           where id = v_product_id;
         end if;
+
+        if v_item_type <> 'part' and v_product_type <> 'part' then
+          v_synced_product_id := coalesce(v_synced_product_id, v_product_id);
+          v_project_slug := coalesce(
+            v_project_slug,
+            nullif(trim(coalesce(
+              v_prod_data->>'linkedProjectSlug',
+              v_prod_data->>'projectSlug',
+              v_prod_data->>'project_slug',
+              case when v_product_type = 'kit' then v_resolved_slug else null end,
+              ''
+            )), '')
+          );
+          v_project_id := coalesce(v_project_id, nullif(trim(coalesce(v_prod_data->>'projectId', v_prod_data->>'linkedProjectId', '')), ''));
+        end if;
+      else
+        -- Fallback if a client stored a public.projects.id inside product_id with item_type = 'product'
+        select id, slug, stock, data
+        into v_resolved_proj_id, v_resolved_slug, v_stock, v_proj_data
+        from public.projects
+        where id = v_product_id
+        for update;
+
+        if found then
+          v_item_type := 'project';
+          v_product_type := 'kit';
+          v_project_id := v_resolved_proj_id;
+          v_project_slug := coalesce(v_project_slug, nullif(trim(coalesce(v_resolved_slug, v_proj_data->>'slug', '')), ''));
+          if v_stock is not null then
+            update public.projects
+            set stock = greatest(0, v_stock - v_qty),
+                data = coalesce(v_proj_data, '{}'::jsonb) || jsonb_build_object('stock', greatest(0, v_stock - v_qty), 'updatedAt', v_now)
+            where id = v_project_id;
+          end if;
+        end if;
       end if;
     end if;
 
-    -- Unlock digital lab entitlement for kit / linked project
-    if v_order.user_id is not null and (v_project_slug is not null or v_item_type = 'project' or v_item->>'projectId' is not null) then
+    -- Resolve missing slug/project_id from public.projects or public.products before granting entitlement
+    if (v_item_type = 'project' or v_product_type = 'kit') and v_project_slug is null then
+      if coalesce(v_project_id, v_product_id) is not null then
+        select nullif(trim(coalesce(slug, data->>'slug', '')), '')
+        into v_project_slug
+        from public.projects
+        where id = coalesce(v_project_id, v_product_id)
+        limit 1;
+      end if;
+      if v_project_slug is null and v_product_id is not null then
+        select nullif(trim(coalesce(data->>'linkedProjectSlug', data->>'projectSlug', data->>'project_slug', slug, '')), '')
+        into v_project_slug
+        from public.products
+        where id = v_product_id
+        limit 1;
+      end if;
+    end if;
+
+    if (v_item_type = 'project' or v_product_type = 'kit') and v_project_id is null and v_project_slug is not null then
+      select id into v_project_id
+      from public.projects
+      where slug = v_project_slug
+      limit 1;
+    end if;
+
+    -- Unlock digital lab entitlement strictly for kits / projects (NEVER skip item_type = 'project')
+    if v_order.user_id is not null
+       and (
+         v_item_type = 'project'
+         or (
+           v_item_type <> 'part'
+           and v_product_type <> 'part'
+           and (v_project_slug is not null or v_product_type = 'kit' or v_project_id is not null)
+         )
+       ) then
       select data into v_ent_data from public.user_entitlements where id = v_order.user_id for update;
       v_ent_projects := coalesce(v_ent_data->'projects', '{}'::jsonb);
       v_ent_ids := coalesce(v_ent_data->'projectIds', '[]'::jsonb);
 
-      if coalesce(v_item->>'projectId', case when v_item_type = 'project' then v_product_id else null end) is not null then
-        declare v_pid text := coalesce(v_item->>'projectId', v_product_id);
+      if coalesce(v_project_id, case when v_item_type = 'project' then v_product_id else null end) is not null then
+        declare v_pid text := coalesce(v_project_id, v_product_id);
         begin
           v_ent_projects := v_ent_projects || jsonb_build_object(
             v_pid,
-            jsonb_build_object('granted', true, 'orderId', v_order.id, 'source', coalesce(p_provider, 'payment') || '_paid_order', 'grantedAt', v_now)
+            jsonb_build_object(
+              'granted', true,
+              'orderId', v_order.id,
+              'product_type', 'kit',
+              'projectId', v_pid,
+              'projectSlug', v_project_slug,
+              'source', coalesce(p_provider, 'payment') || '_paid_order',
+              'grantedAt', v_now
+            )
           );
           if not (v_ent_ids ? v_pid) then
             v_ent_ids := v_ent_ids || to_jsonb(v_pid);
@@ -622,11 +784,23 @@ begin
       if v_project_slug is not null then
         v_ent_projects := v_ent_projects || jsonb_build_object(
           v_project_slug,
-          jsonb_build_object('granted', true, 'orderId', v_order.id, 'source', coalesce(p_provider, 'payment') || '_paid_order', 'grantedAt', v_now)
+          jsonb_build_object(
+            'granted', true,
+            'orderId', v_order.id,
+            'product_type', 'kit',
+            'projectId', v_project_id,
+            'projectSlug', v_project_slug,
+            'source', coalesce(p_provider, 'payment') || '_paid_order',
+            'grantedAt', v_now
+          )
         );
         if not (v_ent_ids ? v_project_slug) then
           v_ent_ids := v_ent_ids || to_jsonb(v_project_slug);
         end if;
+      end if;
+
+      if v_synced_product_id is not null and not (v_ent_ids ? v_synced_product_id) then
+        v_ent_ids := v_ent_ids || to_jsonb(v_synced_product_id);
       end if;
 
       insert into public.user_entitlements (id, user_id, status, data)

@@ -6386,3 +6386,346 @@ describe('5-Step Learn Polish: Draft Sanitization, WiringNotes, Checklist Qty & 
     assert.equal(formatPhotoCountdown(null), '5 days retention');
   });
 });
+
+describe('Project Kit Checkout (item_type="project") & ORD-2026-DA1E14 Auto-Heal Regression', () => {
+  const createDa1e14Supabase = (extraSeed: Record<string, any[]> = {}) => {
+    const tables: Record<string, any[]> = {
+      products: [
+        {
+          id: '08f6e12d-2fd7-48d1-a9ad-6c4501a9365d',
+          slug: 'smart-auto-plant-watering-system-kit',
+          name: 'Smart Auto Plant Watering System Kit',
+          product_type: 'kit',
+          status: 'published',
+          price: 1499,
+          stock: 15,
+          data: {
+            product_type: 'kit',
+            linkedProjectSlug: 'smart-auto-plant-watering-system-kit',
+            projectId: '2b13e0af-68ce-46d0-ba04-164d61ec1946',
+            price: 1499,
+            stock: 15,
+          },
+        },
+        {
+          id: 'part-soil-sensor-01',
+          slug: 'capacitive-soil-moisture-sensor',
+          name: 'Capacitive Soil Moisture Sensor',
+          product_type: 'part',
+          status: 'published',
+          price: 199,
+          stock: 40,
+          data: {
+            product_type: 'part',
+            linkedProjectSlug: null,
+            price: 199,
+            stock: 40,
+          },
+        },
+      ],
+      projects: [
+        {
+          id: '2b13e0af-68ce-46d0-ba04-164d61ec1946',
+          slug: 'smart-auto-plant-watering-system-kit',
+          title: 'Smart Auto Plant Watering System Kit',
+          status: 'published',
+          stock: 15,
+          data: {
+            slug: 'smart-auto-plant-watering-system-kit',
+            productId: '08f6e12d-2fd7-48d1-a9ad-6c4501a9365d',
+            kitPrice: 1499,
+            stock: 15,
+          },
+        },
+      ],
+      orders: [],
+      user_entitlements: [],
+      user_progress: [],
+      submissions: [],
+      certificates: [],
+      coupons: [],
+      users: [{ id: 'u-da1e14', email: 'android-buyer@craftolearn.in', data: { name: 'Riya Sen' } }],
+      ...extraSeed,
+    };
+
+    const matchesFilters = (row: any, filters: Array<{ col: string; val: any }>) =>
+      filters.every((f) => String(row?.[f.col] ?? '') === String(f.val ?? ''));
+
+    return {
+      tables,
+      from(tableName: string) {
+        if (!tables[tableName]) tables[tableName] = [];
+        const rows = tables[tableName];
+        const filters: Array<{ col: string; val: any }> = [];
+        let op: 'select' | 'upsert' | 'insert' | 'update' = 'select';
+        let payload: any = null;
+        let singleMode: 'maybe' | 'single' | null = null;
+        let maxRows: number | null = null;
+
+        const exec = async () => {
+          if (op === 'upsert') {
+            const list = Array.isArray(payload) ? payload : [payload];
+            const out: any[] = [];
+            for (const item of list) {
+              const idx = rows.findIndex((r) => String(r.id) === String(item.id));
+              if (idx >= 0) {
+                rows[idx] = { ...rows[idx], ...item };
+                out.push(rows[idx]);
+              } else {
+                rows.push({ ...item });
+                out.push(item);
+              }
+            }
+            return { data: singleMode ? out[0] || null : out, error: null };
+          }
+          if (op === 'insert') {
+            const item = { ...payload };
+            rows.push(item);
+            return { data: singleMode ? item : [item], error: null };
+          }
+          if (op === 'update') {
+            const updated: any[] = [];
+            for (let i = 0; i < rows.length; i++) {
+              if (matchesFilters(rows[i], filters)) {
+                rows[i] = { ...rows[i], ...payload };
+                updated.push(rows[i]);
+              }
+            }
+            return { data: singleMode ? updated[0] || null : updated, error: null };
+          }
+          let matched = rows.filter((r) => matchesFilters(r, filters));
+          if (maxRows !== null) matched = matched.slice(0, maxRows);
+          if (singleMode === 'maybe' || singleMode === 'single') {
+            return { data: matched[0] || null, error: null };
+          }
+          return { data: matched, error: null };
+        };
+
+        const query: any = {
+          select() {
+            op = 'select';
+            return query;
+          },
+          upsert(val: any) {
+            op = 'upsert';
+            payload = val;
+            return query;
+          },
+          insert(val: any) {
+            op = 'insert';
+            payload = val;
+            return query;
+          },
+          update(val: any) {
+            op = 'update';
+            payload = val;
+            return query;
+          },
+          eq(col: string, val: any) {
+            filters.push({ col, val });
+            return query;
+          },
+          order() {
+            return query;
+          },
+          limit(n: number) {
+            maxRows = n;
+            return query;
+          },
+          maybeSingle() {
+            singleMode = 'maybe';
+            return exec();
+          },
+          single() {
+            singleMode = 'single';
+            return exec();
+          },
+          then: (resolve: any, reject?: any) => exec().then(resolve, reject),
+        };
+        return query;
+      },
+    };
+  };
+
+  it('persists product_type="kit" and canonical project_slug for Android item_type="project" checkout while keeping spare parts blocked', async () => {
+    const { createServerOrder } = await import('../server/lib/orders');
+
+    const sb = createDa1e14Supabase();
+    const { order } = await createServerOrder({
+      uid: 'u-da1e14',
+      userEmail: 'android-buyer@craftolearn.in',
+      items: [
+        {
+          item_type: 'project',
+          product_id: '2b13e0af-68ce-46d0-ba04-164d61ec1946',
+          quantity: 1,
+        },
+        {
+          item_type: 'product',
+          product_id: 'part-soil-sensor-01',
+          quantity: 2,
+        },
+      ],
+      shippingAddress: {
+        fullName: 'Riya Sen',
+        email: 'android-buyer@craftolearn.in',
+        phone: '9876543210',
+        addressLine1: '12 Park Street',
+        city: 'Kolkata',
+        state: 'West Bengal',
+        pincode: '700001',
+      },
+      supabaseOverride: sb,
+    });
+
+    assert.equal(order.hasDigitalLab, true);
+    assert.deepEqual(order.unlockedLabSlugs, ['smart-auto-plant-watering-system-kit']);
+
+    const storedRow = sb.tables.orders[0];
+    assert.ok(storedRow);
+
+    const kitItem = storedRow.items.find(
+      (i: any) => i.product_id === '2b13e0af-68ce-46d0-ba04-164d61ec1946'
+    );
+    assert.ok(kitItem);
+    assert.equal(kitItem.item_type, 'project');
+    assert.equal(kitItem.product_type, 'kit');
+    assert.equal(kitItem.project_id, '2b13e0af-68ce-46d0-ba04-164d61ec1946');
+    assert.equal(kitItem.project_slug, 'smart-auto-plant-watering-system-kit');
+    assert.equal(kitItem.synced_product_id, '08f6e12d-2fd7-48d1-a9ad-6c4501a9365d');
+
+    const partItem = storedRow.items.find((i: any) => i.product_id === 'part-soil-sensor-01');
+    assert.ok(partItem);
+    assert.equal(partItem.product_type, 'part');
+    assert.equal(partItem.project_slug, null);
+    assert.equal(partItem.project_id, null);
+
+    const uiKitItem = order.items.find(
+      (i: any) => i.product_id === '2b13e0af-68ce-46d0-ba04-164d61ec1946'
+    );
+    assert.equal(uiKitItem?.productType, 'kit');
+    assert.equal(uiKitItem?.linkedProjectSlug, 'smart-auto-plant-watering-system-kit');
+    assert.equal(uiKitItem?.projectId, '2b13e0af-68ce-46d0-ba04-164d61ec1946');
+    assert.equal(uiKitItem?.syncedProductId, '08f6e12d-2fd7-48d1-a9ad-6c4501a9365d');
+  });
+
+  it('auto-heals corrupted legacy paid order ORD-2026-DA1E14 and unlocks Learn Hub without affecting spare-part-only orders', async () => {
+    const {
+      hydrateOrdersWithProjectSlugs,
+      resolveUserUnlockedKits,
+      buildUserLearnHubPayload,
+      diagnoseUserLearnUnlock,
+    } = await import('../server/lib/entitlements');
+    const { attachOrderLabMeta } = await import('../server/lib/orderLab');
+
+    const corruptedOrder: Record<string, any> = {
+      id: 'ORD-2026-DA1E14',
+      user_id: 'u-da1e14',
+      payment_status: 'paid',
+      order_status: 'confirmed',
+      items: [
+        {
+          item_type: 'project',
+          product_id: '2b13e0af-68ce-46d0-ba04-164d61ec1946',
+          product_type: 'part',
+          project_slug: null,
+          linkedProjectSlug: null,
+          projectId: null,
+          title: 'Smart Auto Plant Watering System Kit',
+        },
+      ],
+      data: {
+        id: 'ORD-2026-DA1E14',
+        orderNumber: 'ORD-2026-DA1E14',
+        paymentStatus: 'paid',
+        orderStatus: 'confirmed',
+        items: [
+          {
+            item_type: 'project',
+            product_id: '2b13e0af-68ce-46d0-ba04-164d61ec1946',
+            product_type: 'part',
+            project_slug: null,
+            linkedProjectSlug: null,
+            projectId: null,
+            title: 'Smart Auto Plant Watering System Kit',
+          },
+        ],
+      },
+    };
+
+    const sparePartPaidOrder: Record<string, any> = {
+      id: 'ORD-2026-PARTONLY',
+      user_id: 'u-part-only',
+      payment_status: 'paid',
+      order_status: 'confirmed',
+      items: [
+        {
+          item_type: 'product',
+          product_id: 'part-soil-sensor-01',
+          product_type: 'part',
+          project_slug: null,
+          linkedProjectSlug: null,
+          projectId: null,
+          title: 'Capacitive Soil Moisture Sensor',
+        },
+      ],
+      data: {
+        id: 'ORD-2026-PARTONLY',
+        paymentStatus: 'paid',
+        orderStatus: 'confirmed',
+        items: [
+          {
+            item_type: 'product',
+            product_id: 'part-soil-sensor-01',
+            product_type: 'part',
+            project_slug: null,
+          },
+        ],
+      },
+    };
+
+    const sb = createDa1e14Supabase({
+      orders: [corruptedOrder, sparePartPaidOrder],
+      users: [
+        { id: 'u-da1e14', email: 'android-buyer@craftolearn.in', data: { name: 'Riya Sen' } },
+        { id: 'u-part-only', email: 'parts-buyer@craftolearn.in', data: { name: 'Kabir' } },
+      ],
+    });
+
+    // Hydrate legacy order metadata before attaching Digital Lab summary
+    const [hydrated] = await hydrateOrdersWithProjectSlugs(sb, [corruptedOrder]);
+    assert.equal(hydrated.items[0].product_type, 'kit');
+    assert.equal(hydrated.items[0].project_slug, 'smart-auto-plant-watering-system-kit');
+    assert.equal(hydrated.items[0].linkedProjectSlug, 'smart-auto-plant-watering-system-kit');
+    assert.equal(hydrated.items[0].projectId, '2b13e0af-68ce-46d0-ba04-164d61ec1946');
+    assert.equal(hydrated.items[0].syncedProductId, '08f6e12d-2fd7-48d1-a9ad-6c4501a9365d');
+
+    const withMeta = attachOrderLabMeta(hydrated);
+    assert.equal(withMeta.hasDigitalLab, true);
+    assert.deepEqual(withMeta.unlockedLabSlugs, ['smart-auto-plant-watering-system-kit']);
+
+    // Synchronous auto-heal populates user_entitlements during read
+    const unlocked = await resolveUserUnlockedKits(sb, 'u-da1e14', { autoHeal: true });
+    assert.ok(unlocked.unlockedSlugs.includes('smart-auto-plant-watering-system-kit'));
+    assert.ok(sb.tables.user_entitlements.length >= 1);
+
+    const hub = await buildUserLearnHubPayload(sb, 'u-da1e14', { autoHeal: true });
+    assert.equal(hub.totalUnlocked, 1);
+    assert.equal(hub.kits[0].slug, 'smart-auto-plant-watering-system-kit');
+    assert.equal(hub.kits[0].unlocked, true);
+
+    const diag = await diagnoseUserLearnUnlock(sb, {
+      userEmailOrId: 'android-buyer@craftolearn.in',
+      orderIdOrSlug: 'smart-auto-plant-watering-system-kit',
+    });
+    assert.equal(diag.isTargetUnlocked, true);
+    assert.deepEqual(diag.orders[0].kitSlugs, ['smart-auto-plant-watering-system-kit']);
+
+    // Pure spare part order MUST remain completely locked
+    const partOnlyHub = await buildUserLearnHubPayload(sb, 'u-part-only', { autoHeal: true });
+    assert.equal(partOnlyHub.totalUnlocked, 0);
+    assert.equal(partOnlyHub.kits[0].unlocked, false);
+    assert.equal(attachOrderLabMeta(sparePartPaidOrder).hasDigitalLab, false);
+  });
+});
+

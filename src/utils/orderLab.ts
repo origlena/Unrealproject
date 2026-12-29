@@ -23,8 +23,9 @@ export function normalizeLabSlug(raw?: unknown): string | null {
 
 export function isOrderItemPureSparePart(item: Partial<OrderItem> & Record<string, any>): boolean {
   if (!item || typeof item !== 'object') return false;
-  const pType = String(item.productType ?? item.product_type ?? '').trim().toLowerCase();
   const iType = String(item.itemType ?? item.item_type ?? '').trim().toLowerCase();
+  if (iType === 'project') return false;
+  const pType = String(item.productType ?? item.product_type ?? '').trim().toLowerCase();
   return pType === 'part' || iType === 'part';
 }
 
@@ -32,22 +33,24 @@ export function getOrderItemDigitalLabSlug(
   item: (Partial<OrderItem> & Record<string, any>) | null | undefined
 ): string | null {
   if (!item || typeof item !== 'object') return null;
+  const iType = String(item.itemType ?? item.item_type ?? '').trim().toLowerCase();
   const explicitProjectSlug =
     normalizeLabSlug(item.projectSlug ?? item.project_slug) ||
     normalizeLabSlug(item.linkedProjectSlug);
 
   if (explicitProjectSlug) {
-    const ownSlug = normalizeLabSlug(item.productSlug ?? item.slug);
-    if (
-      isOrderItemPureSparePart(item) &&
-      ownSlug &&
-      explicitProjectSlug.toLowerCase() === ownSlug.toLowerCase() &&
-      !item.projectId &&
-      !item.project_id
-    ) {
+    if (isOrderItemPureSparePart(item)) {
       return null;
     }
     return explicitProjectSlug;
+  }
+
+  if (iType === 'project') {
+    return (
+      normalizeLabSlug(item.slug ?? item.productSlug) ||
+      normalizeLabSlug(item.projectId ?? item.project_id) ||
+      normalizeLabSlug(item.productId ?? item.product_id)
+    );
   }
 
   return null;

@@ -23,6 +23,7 @@ import {
   StoreCollection,
 } from './storePolicy.js';
 import { attachOrderLabMeta } from './orderLab.js';
+import { hydrateOrdersWithProjectSlugs } from './entitlements.js';
 import { checkAndNotifyLowStockForItems, notifyOrderStatusUpdated } from './notifications.js';
 import {
   deleteUnifiedCatalogItem,
@@ -143,18 +144,22 @@ export function createStoreRouter(
       if (error) throw error;
       const list = Array.isArray(rows) ? rows : [];
 
-      const decorate = (row: any, strip?: readonly string[]) => {
-        const doc = rowToDocument(row, strip ? [...strip] : undefined);
-        return collection === 'orders' ? attachOrderLabMeta(doc) : doc;
+      const decorateDocs = async (rowsToDecorate: Array<{ row: any; strip?: readonly string[] }>) => {
+        const docs = rowsToDecorate.map(({ row, strip }) =>
+          rowToDocument(row, strip ? [...strip] : undefined)
+        );
+        if (collection !== 'orders') return docs;
+        const hydrated = await hydrateOrdersWithProjectSlugs(supabase, docs);
+        return hydrated.map((doc) => attachOrderLabMeta(doc));
       };
 
       if (admin) {
-        return res.json({ items: list.map((r) => decorate(r)) });
+        return res.json({ items: await decorateDocs(list.map((row) => ({ row }))) });
       }
 
       if (collection === 'users') {
         const selfRows = list.filter((r) => r.id === user?.uid);
-        return res.json({ items: selfRows.map((r) => decorate(r)) });
+        return res.json({ items: await decorateDocs(selfRows.map((row) => ({ row }))) });
       }
 
       if (policy.publicRead) {
@@ -162,10 +167,12 @@ export function createStoreRouter(
           (r) => isPublicRowVisible(collection, r) || (user && isDocOwnedByUser(policy, r, user as any))
         );
         return res.json({
-          items: visible.map((r) => {
-            const owned = user && isDocOwnedByUser(policy, r, user as any);
-            return decorate(r, owned ? undefined : policy.publicStripFields);
-          }),
+          items: await decorateDocs(
+            visible.map((row) => {
+              const owned = user && isDocOwnedByUser(policy, row, user as any);
+              return { row, strip: owned ? undefined : policy.publicStripFields };
+            })
+          ),
         });
       }
 
@@ -175,17 +182,17 @@ export function createStoreRouter(
         collection === 'submissions' &&
         (await isEducatorOrAdmin(user))
       ) {
-        return res.json({ items: list.map((r) => decorate(r)) });
+        return res.json({ items: await decorateDocs(list.map((row) => ({ row }))) });
       }
 
       if (policy.authListAll && user) {
         return res.json({
-          items: list.map((r) => decorate(r, policy.publicStripFields)),
+          items: await decorateDocs(list.map((row) => ({ row, strip: policy.publicStripFields }))),
         });
       }
 
       const ownRows = list.filter((r) => isDocOwnedByUser(policy, r, user as any));
-      return res.json({ items: ownRows.map((r) => decorate(r)) });
+      return res.json({ items: await decorateDocs(ownRows.map((row) => ({ row }))) });
     } catch (err: any) {
       return handleStoreError(res, `GET /api/store/${collection}`, err);
     }
@@ -227,18 +234,20 @@ export function createStoreRouter(
         return res.status(404).json({ error: 'Document not found.' });
       }
 
-      const decorateOne = (docRow: any, strip?: readonly string[]) => {
+      const decorateOne = async (docRow: any, strip?: readonly string[]) => {
         const doc = rowToDocument(docRow, strip ? [...strip] : undefined);
-        return collection === 'orders' ? attachOrderLabMeta(doc) : doc;
+        if (collection !== 'orders') return doc;
+        const [hydrated] = await hydrateOrdersWithProjectSlugs(supabase, [doc]);
+        return attachOrderLabMeta(hydrated || doc);
       };
 
       if (admin) {
-        return res.json({ item: decorateOne(row) });
+        return res.json({ item: await decorateOne(row) });
       }
 
       if (policy.publicRead && isPublicRowVisible(collection, row)) {
         const owned = user && isDocOwnedByUser(policy, row, user as any);
-        return res.json({ item: decorateOne(row, owned ? undefined : policy.publicStripFields) });
+        return res.json({ item: await decorateOne(row, owned ? undefined : policy.publicStripFields) });
       }
 
       if (!user) {
@@ -250,7 +259,7 @@ export function createStoreRouter(
         isDocOwnedByUser(policy, row, user as any) ||
         (collection === 'submissions' && (await isEducatorOrAdmin(user)))
       ) {
-        return res.json({ item: decorateOne(row, policy.publicStripFields) });
+        return res.json({ item: await decorateOne(row, policy.publicStripFields) });
       }
 
       return res.status(403).json({ error: 'Forbidden.' });

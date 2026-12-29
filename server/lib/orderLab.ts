@@ -22,36 +22,38 @@ export function normalizeLabSlug(raw?: unknown): string | null {
 
 export function isOrderItemPureSparePart(item: Record<string, any> | null | undefined): boolean {
   if (!item || typeof item !== 'object') return false;
-  const pType = String(item.product_type ?? item.productType ?? '').trim().toLowerCase();
   const iType = String(item.item_type ?? item.itemType ?? '').trim().toLowerCase();
+  if (iType === 'project') return false;
+  const pType = String(item.product_type ?? item.productType ?? '').trim().toLowerCase();
   if (pType === 'part' || iType === 'part') return true;
   return false;
 }
 
 export function getOrderItemDigitalLabSlug(item: Record<string, any> | null | undefined): string | null {
   if (!item || typeof item !== 'object') return null;
+  const iType = String(item.item_type ?? item.itemType ?? '').trim().toLowerCase();
   const explicitProjectSlug =
     normalizeLabSlug(item.project_slug) ||
     normalizeLabSlug(item.linkedProjectSlug) ||
     normalizeLabSlug(item.projectSlug);
 
-  // Only allow an item to unlock a Learn Guide / Digital Lab if it has a real explicit project_slug / linkedProjectSlug / projectSlug.
-  // Pure spare parts (product_type === 'part' or item_type === 'part') without a genuine kit project link NEVER unlock a guide.
+  // Only allow an item to unlock a Learn Guide / Digital Lab if it has a real explicit project_slug / linkedProjectSlug / projectSlug
+  // OR is explicitly an item_type === 'project' kit item.
+  // Pure spare parts (product_type === 'part' or item_type === 'part') NEVER unlock a guide.
   if (explicitProjectSlug) {
-    // Guard against legacy bad records where product_type === 'part' accidentally copied its own product slug
-    const ownSlug =
-      normalizeLabSlug(item.productSlug) || normalizeLabSlug(item.slug);
     if (isOrderItemPureSparePart(item)) {
-      if (
-        (ownSlug && explicitProjectSlug.toLowerCase() === ownSlug.toLowerCase()) ||
-        (!item.projectId && !item.project_id)
-      ) {
-        return null;
-      }
-      // Strictly reject all pure spare parts even if misconfigured with a stray project id
       return null;
     }
     return explicitProjectSlug;
+  }
+
+  if (iType === 'project') {
+    return (
+      normalizeLabSlug(item.slug) ||
+      normalizeLabSlug(item.productSlug) ||
+      normalizeLabSlug(item.projectId ?? item.project_id) ||
+      normalizeLabSlug(item.productId ?? item.product_id)
+    );
   }
 
   return null;

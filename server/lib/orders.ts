@@ -13,9 +13,13 @@ import { attachOrderLabMeta, normalizeLabSlug } from './orderLab.js';
 
 export interface RequestedOrderItem {
   itemId?: string;
+  item_id?: string;
   productId?: string;
+  product_id?: string;
   projectId?: string;
-  itemType?: 'product' | 'project';
+  project_id?: string;
+  itemType?: 'product' | 'project' | string;
+  item_type?: 'product' | 'project' | string;
   quantity: number;
 }
 
@@ -184,8 +188,9 @@ export async function createServerOrder(params: {
   shippingAddress: OrderCustomerInput;
   couponCode?: string;
   notes?: string;
+  supabaseOverride?: any;
 }) {
-  const supabase = requireSupabaseAdmin();
+  const supabase = params.supabaseOverride || requireSupabaseAdmin();
 
   if (!Array.isArray(params.items) || params.items.length === 0) {
     throw Object.assign(new Error('Cart is empty.'), { status: 400 });
@@ -210,18 +215,26 @@ export async function createServerOrder(params: {
       stock: number | null;
       projectId?: string;
       linkedProjectSlug?: string;
+      syncedProductId?: string;
       productType: 'kit' | 'part';
     }
   >();
 
   for (const raw of params.items) {
-    const qty = Math.floor(Number(raw.quantity));
+    const rawAny = (raw || {}) as Record<string, any>;
+    const qty = Math.floor(Number(rawAny.quantity));
     if (!Number.isFinite(qty) || qty <= 0 || qty > 100) {
       throw Object.assign(new Error('Item quantity must be between 1 and 100.'), { status: 400 });
     }
 
-    const explicitType = raw.itemType || (raw.projectId && !raw.productId ? 'project' : 'product');
-    const id = String(raw.productId || raw.projectId || raw.itemId || '').trim();
+    const rawItemType = String(rawAny.itemType ?? rawAny.item_type ?? '').trim().toLowerCase();
+    const rawProductId = String(rawAny.productId ?? rawAny.product_id ?? '').trim();
+    const rawProjectId = String(rawAny.projectId ?? rawAny.project_id ?? '').trim();
+    const rawItemId = String(rawAny.itemId ?? rawAny.item_id ?? '').trim();
+
+    const explicitType: 'product' | 'project' =
+      rawItemType === 'project' || (rawProjectId && !rawProductId) ? 'project' : 'product';
+    const id = String(rawProductId || rawProjectId || rawItemId || '').trim();
     if (!id) {
       throw Object.assign(new Error('Each item must include a valid productId or projectId.'), { status: 400 });
     }
@@ -232,7 +245,7 @@ export async function createServerOrder(params: {
     let resolvedType: 'product' | 'project' = explicitType;
     let { data: row, error } = await supabase
       .from(primaryTable)
-      .select('id, slug, status, price, stock, data')
+      .select('*')
       .eq('id', id)
       .maybeSingle();
 
@@ -241,7 +254,7 @@ export async function createServerOrder(params: {
     if (!row) {
       const altRes = await supabase
         .from(altTable)
-        .select('id, slug, status, price, stock, data')
+        .select('*')
         .eq('id', id)
         .maybeSingle();
       if (altRes.error) throw altRes.error;
@@ -252,25 +265,133 @@ export async function createServerOrder(params: {
     }
 
     if (!row) {
+      const slugPrimary = await supabase
+        .from(primaryTable)
+        .select('*')
+        .eq('slug', id)
+        .maybeSingle();
+      if (slugPrimary.error) throw slugPrimary.error;
+      if (slugPrimary.data) {
+        row = slugPrimary.data;
+      } else {
+        const slugAlt = await supabase
+          .from(altTable)
+          .select('*')
+          .eq('slug', id)
+          .maybeSingle();
+        if (slugAlt.error) throw slugAlt.error;
+        if (slugAlt.data) {
+          row = slugAlt.data;
+          resolvedType = altTable === 'projects' ? 'project' : 'product';
+        }
+      }
+    }
+
+    if (!row) {
       throw Object.assign(new Error(`Item not found in catalog: ${id}`), { status: 404 });
     }
 
     const data = row.data && typeof row.data === 'object' ? row.data : {};
     const status = row.status || data.status;
     if (status && status !== 'published' && status !== 'active') {
-      throw Object.assign(new Error(`Item is not currently available: ${data.name || data.title || id}`), {
+      throw Object.assign(new Error(`Item is not currently available: ${data.name || data.title || row.title || row.name || id}`), {
         status: 400,
       });
     }
 
-    const stock = typeof data.stock === 'number' ? data.stock : typeof row.stock === 'number' ? row.stock : null;
+    const isProjectLine = resolvedType === 'project' || rawItemType === 'project';
+    const declaredType = String(
+      (row as Record<string, any>).product_type || data.product_type || data.productType || ''
+    )
+      .trim()
+      .toLowerCase();
+
+    let syncedProductRow: any = null;
+    let linkedProjectRow: any = resolvedType === 'project' ? row : null;
+
+    if (resolvedType === 'project') {
+      const projSlugCandidate =
+        normalizeLabSlug(data.slug) ||
+        normalizeLabSlug(row.slug) ||
+        normalizeLabSlug(rawAny.project_slug || rawAny.projectSlug || rawAny.linkedProjectSlug);
+
+      const linkedProdId = String(data.productId || data.linkedProductId || '').trim();
+      if (linkedProdId) {
+        const prodById = await supabase
+          .from('products')
+          .select('*')
+          .eq('id', linkedProdId)
+          .maybeSingle();
+        if (!prodById.error && prodById.data) {
+          syncedProductRow = prodById.data;
+        }
+      }
+      if (!syncedProductRow && projSlugCandidate) {
+        const prodBySlug = await supabase
+          .from('products')
+          .select('*')
+          .eq('slug', projSlugCandidate)
+          .maybeSingle();
+        if (!prodBySlug.error && prodBySlug.data) {
+          syncedProductRow = prodBySlug.data;
+        }
+      }
+    } else if (declaredType !== 'part' || rawItemType === 'project') {
+      const linkedProjId = String(data.projectId || data.linkedProjectId || '').trim();
+      const linkedProjSlug =
+        normalizeLabSlug(data.linkedProjectSlug || data.projectSlug || data.project_slug) ||
+        normalizeLabSlug(data.slug || row.slug);
+      if (linkedProjId) {
+        const projById = await supabase
+          .from('projects')
+          .select('*')
+          .eq('id', linkedProjId)
+          .maybeSingle();
+        if (!projById.error && projById.data) {
+          linkedProjectRow = projById.data;
+        }
+      }
+      if (!linkedProjectRow && linkedProjSlug && (declaredType === 'kit' || rawItemType === 'project' || Boolean(data.linkedProjectSlug || data.projectSlug || data.project_slug))) {
+        const projBySlug = await supabase
+          .from('projects')
+          .select('*')
+          .eq('slug', linkedProjSlug)
+          .maybeSingle();
+        if (!projBySlug.error && projBySlug.data) {
+          linkedProjectRow = projBySlug.data;
+        }
+      }
+    }
+
+    const rowStock = typeof data.stock === 'number' ? data.stock : typeof row.stock === 'number' ? row.stock : null;
+    const syncedProdData =
+      syncedProductRow?.data && typeof syncedProductRow.data === 'object' ? syncedProductRow.data : {};
+    const syncedProdType = String(
+      syncedProductRow?.product_type || syncedProdData.product_type || syncedProdData.productType || ''
+    )
+      .trim()
+      .toLowerCase();
+    const validSyncedProduct = syncedProductRow && syncedProdType !== 'part' ? syncedProductRow : null;
+    const syncedProdStock = validSyncedProduct
+      ? typeof syncedProdData.stock === 'number'
+        ? syncedProdData.stock
+        : typeof validSyncedProduct.stock === 'number'
+          ? validSyncedProduct.stock
+          : null
+      : null;
+
+    const stock =
+      rowStock !== null && syncedProdStock !== null
+        ? Math.min(rowStock, syncedProdStock)
+        : rowStock ?? syncedProdStock;
+
     const itemKey = `${resolvedType}:${row.id}`;
     const existingEntry = trustedItemsMap.get(itemKey);
     const combinedQty = (existingEntry?.quantity || 0) + qty;
 
     if (combinedQty > 100) {
       throw Object.assign(
-        new Error(`Maximum quantity of 100 exceeded for ${data.name || data.title || id}.`),
+        new Error(`Maximum quantity of 100 exceeded for ${data.name || data.title || row.title || row.name || id}.`),
         { status: 400 }
       );
     }
@@ -278,7 +399,7 @@ export async function createServerOrder(params: {
     if (stock !== null && stock < combinedQty) {
       throw Object.assign(
         new Error(
-          `Insufficient stock for ${data.name || data.title || id}. Only ${Math.max(0, stock)} available.`
+          `Insufficient stock for ${data.name || data.title || row.title || row.name || id}. Only ${Math.max(0, stock)} available.`
         ),
         { status: 400 }
       );
@@ -286,53 +407,75 @@ export async function createServerOrder(params: {
 
     const rawPrice =
       resolvedType === 'project'
-        ? data.kitPrice ?? data.price ?? row.price ?? 0
+        ? data.kitPrice ?? data.price ?? row.price ?? validSyncedProduct?.price ?? syncedProdData.price ?? 0
         : data.price ?? row.price ?? 0;
     const unitPrice = Number(rawPrice);
     if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
       throw Object.assign(
-        new Error(`Pricing is unavailable for ${data.name || data.title || id}.`),
+        new Error(`Pricing is unavailable for ${data.name || data.title || row.title || row.name || id}.`),
         { status: 400 }
       );
     }
 
-    const declaredType = String(
-      (row as Record<string, any>).product_type || data.product_type || data.productType || ''
-    )
-      .trim()
-      .toLowerCase();
     const rawExplicitLinked =
       resolvedType === 'project'
-        ? normalizeLabSlug(data.slug || row.slug)
-        : normalizeLabSlug(data.linkedProjectSlug || data.projectSlug || data.project_slug);
-    const isPart = declaredType === 'part' && resolvedType !== 'project';
+        ? normalizeLabSlug(data.slug || row.slug || linkedProjectRow?.slug)
+        : normalizeLabSlug(
+            data.linkedProjectSlug ||
+              data.projectSlug ||
+              data.project_slug ||
+              linkedProjectRow?.slug ||
+              linkedProjectRow?.data?.slug
+          );
+
+    // Only apply the spare-part lab-stripping guard when item_type !== 'project'
+    // AND the resolved public.products row explicitly has product_type === 'part' (or has no kit link).
+    const isPart = !isProjectLine && declaredType === 'part';
     const isKit =
-      !isPart &&
-      (resolvedType === 'project' || declaredType === 'kit' || Boolean(rawExplicitLinked));
+      isProjectLine ||
+      (!isPart && (declaredType === 'kit' || Boolean(rawExplicitLinked) || Boolean(linkedProjectRow)));
+
     const explicitLinkedSlug = isKit
-      ? rawExplicitLinked || normalizeLabSlug(data.slug || row.slug)
+      ? rawExplicitLinked ||
+        normalizeLabSlug(linkedProjectRow?.slug || linkedProjectRow?.data?.slug) ||
+        normalizeLabSlug(data.slug || row.slug) ||
+        normalizeLabSlug(validSyncedProduct?.slug || syncedProdData.linkedProjectSlug) ||
+        String(row.id)
       : null;
 
     // Spare parts MUST NOT carry project_slug or projectId
     const safeProjectId = isKit
       ? resolvedType === 'project'
-        ? row.id
-        : data.linkedProjectId || data.projectId || undefined
+        ? String(row.id)
+        : String(linkedProjectRow?.id || data.linkedProjectId || data.projectId || row.id || '').trim() || undefined
       : undefined;
     const safeProjectSlug = isKit ? explicitLinkedSlug || undefined : undefined;
+    const safeSyncedProductId = isKit
+      ? resolvedType === 'project'
+        ? validSyncedProduct?.id
+          ? String(validSyncedProduct.id)
+          : undefined
+        : String(row.id)
+      : undefined;
 
     trustedItemsMap.set(itemKey, {
-      itemId: row.id,
-      itemType: resolvedType,
+      itemId: String(row.id),
+      itemType: isProjectLine ? 'project' : 'product',
       productType: isKit ? 'kit' : 'part',
-      title: String(data.name || data.title || 'STEM Item'),
-      slug: data.slug || row.slug || undefined,
-      thumbnail: data.thumbnail || data.coverImage || data.image || undefined,
+      title: String(data.name || data.title || row.name || row.title || validSyncedProduct?.name || 'STEM Item'),
+      slug: normalizeLabSlug(data.slug || row.slug || safeProjectSlug) || undefined,
+      thumbnail:
+        data.thumbnail ||
+        data.coverImage ||
+        data.image ||
+        syncedProdData.thumbnail ||
+        undefined,
       unitPrice,
       quantity: combinedQty,
       stock,
       projectId: safeProjectId,
       linkedProjectSlug: safeProjectSlug,
+      syncedProductId: safeSyncedProductId,
     });
   }
 
@@ -403,7 +546,7 @@ export async function createServerOrder(params: {
       formattedMapAddress: (params.shippingAddress.formattedMapAddress || '').trim().slice(0, 320),
     },
     items: pricing.items.map((item) => {
-      const isKit = item.productType === 'kit';
+      const isKit = item.productType === 'kit' || item.itemType === 'project';
       const safeProjectSlug = isKit
         ? item.linkedProjectSlug || (item.itemType === 'project' ? normalizeLabSlug(item.slug) : null)
         : null;
@@ -412,7 +555,9 @@ export async function createServerOrder(params: {
         item_type: item.itemType === 'project' ? 'project' : isKit ? 'product' : 'part',
         product_type: isKit ? 'kit' : 'part',
         product_id: item.itemId,
+        project_id: isKit ? item.projectId || null : null,
         project_slug: safeProjectSlug,
+        synced_product_id: isKit ? item.syncedProductId || null : null,
         title: item.title,
         unit_price_inr: item.unitPrice,
         quantity: item.quantity,
@@ -421,13 +566,16 @@ export async function createServerOrder(params: {
         itemType: item.itemType === 'project' ? 'project' : isKit ? 'product' : 'part',
         productType: isKit ? 'kit' : 'part',
         name: item.title,
-        slug: item.slug || '',
+        slug: item.slug || safeProjectSlug || '',
+        productSlug: item.slug || safeProjectSlug || '',
         thumbnail: item.thumbnail || '',
         price: item.unitPrice,
         unitPrice: item.unitPrice,
         lineTotal: item.lineTotal,
         projectId: isKit ? item.projectId || null : null,
+        projectSlug: safeProjectSlug,
         linkedProjectSlug: safeProjectSlug,
+        syncedProductId: isKit ? item.syncedProductId || null : null,
       };
     }),
     subtotal: pricing.subtotal,
@@ -452,7 +600,7 @@ export async function createServerOrder(params: {
   const orderWithLabMeta = attachOrderLabMeta(orderDoc);
 
   const standardizedItems = pricing.items.map((item) => {
-    const isKit = item.productType === 'kit';
+    const isKit = item.productType === 'kit' || item.itemType === 'project';
     const safeProjectSlug = isKit
       ? item.linkedProjectSlug || (item.itemType === 'project' ? normalizeLabSlug(item.slug) : null)
       : null;
@@ -460,7 +608,9 @@ export async function createServerOrder(params: {
       item_type: item.itemType === 'project' ? 'project' : isKit ? 'product' : 'part',
       product_type: isKit ? 'kit' : 'part',
       product_id: item.itemId,
+      project_id: isKit ? item.projectId || null : null,
       project_slug: safeProjectSlug,
+      synced_product_id: isKit ? item.syncedProductId || null : null,
       title: item.title,
       unit_price_inr: item.unitPrice,
       quantity: item.quantity,

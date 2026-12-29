@@ -10,6 +10,7 @@ export type ServerShippingScope = 'WB_ONLY' | 'PAN_INDIA';
 export interface PricedLineItem {
   itemId: string;
   itemType: 'product' | 'project';
+  productType?: 'kit' | 'part';
   title: string;
   slug?: string;
   thumbnail?: string;
@@ -18,6 +19,7 @@ export interface PricedLineItem {
   lineTotal: number;
   projectId?: string;
   linkedProjectSlug?: string;
+  syncedProductId?: string;
 }
 
 export interface CouponRule {
@@ -140,6 +142,7 @@ export function calculateOrderPricing(
   trustedItems: Array<{
     itemId: string;
     itemType: 'product' | 'project';
+    productType?: 'kit' | 'part';
     title: string;
     slug?: string;
     thumbnail?: string;
@@ -147,6 +150,7 @@ export function calculateOrderPricing(
     quantity: number;
     projectId?: string;
     linkedProjectSlug?: string;
+    syncedProductId?: string;
   }>,
   coupon?: CouponRule | null,
   nowMs: number = Date.now()
@@ -167,6 +171,7 @@ export function calculateOrderPricing(
     return {
       itemId: raw.itemId,
       itemType: raw.itemType,
+      ...(raw.productType ? { productType: raw.productType } : {}),
       title: raw.title,
       slug: raw.slug,
       thumbnail: raw.thumbnail,
@@ -175,6 +180,7 @@ export function calculateOrderPricing(
       lineTotal: unitPrice * qty,
       projectId: raw.projectId,
       linkedProjectSlug: raw.linkedProjectSlug,
+      ...(raw.syncedProductId ? { syncedProductId: raw.syncedProductId } : {}),
     };
   });
 

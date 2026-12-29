@@ -494,6 +494,8 @@ export interface OrderItem {
   itemType?: 'product' | 'project' | 'part';
   productType?: 'kit' | 'part';
   projectSlug?: string | null;
+  product_id?: string;
+  project_id?: string | null;
   item_type?: 'product' | 'project' | 'part';
   product_type?: 'kit' | 'part';
   project_slug?: string | null;

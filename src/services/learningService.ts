@@ -9,6 +9,7 @@ import {
 } from '../lib/supabaseStore';
 import { UserProjectProgress, ProjectSubmission, SubmissionStatus, CurriculumStep } from '../types';
 import { GuideStep, guideStepsToLegacyCurriculumSteps } from '../utils/guideSteps';
+import { isOrderItemPureSparePart } from '../utils/orderLab';
 import { orderService } from './orderService';
 
 const PROGRESS_COLLECTION = 'user_progress';
@@ -87,14 +88,21 @@ export const learningService = {
         (order) =>
           order.orderStatus !== 'cancelled' &&
           (order.paymentStatus === 'verified' || order.paymentStatus === 'paid') &&
-          order.items.some(
-            (item) =>
+          order.items.some((item) => {
+            if (isOrderItemPureSparePart(item)) return false;
+            return (
               item.productId === project.productId ||
+              item.product_id === project.productId ||
               item.productId === project.id ||
+              item.product_id === project.id ||
               item.projectId === project.id ||
+              item.project_id === project.id ||
               item.productSlug === project.slug ||
+              item.projectSlug === project.slug ||
+              item.project_slug === project.slug ||
               item.linkedProjectSlug === project.slug
-          )
+            );
+          })
       );
     } catch (error) {
       console.error('Error verifying project learning access:', error);
@@ -128,9 +136,14 @@ export const learningService = {
           (order.paymentStatus === 'verified' || order.paymentStatus === 'paid')
         ) {
           for (const item of order.items) {
+            if (isOrderItemPureSparePart(item)) continue;
             if (item.productId) identifiers.add(item.productId);
+            if (item.product_id) identifiers.add(item.product_id);
             if (item.projectId) identifiers.add(item.projectId);
+            if (item.project_id) identifiers.add(item.project_id);
             if (item.productSlug) identifiers.add(item.productSlug);
+            if (item.projectSlug) identifiers.add(item.projectSlug);
+            if (item.project_slug) identifiers.add(item.project_slug);
             if (item.linkedProjectSlug) identifiers.add(item.linkedProjectSlug);
           }
         }

@@ -155,6 +155,10 @@ async function resolveKitItemToProject(
     return { isPart: true, projectId: null, projectSlug: null, productId: null, productSlug: null, title };
   }
 
+  const rawItemType = String(item.itemType ?? item.item_type ?? '').trim().toLowerCase();
+  const rawProductId = String(item.productId || item.product_id || item.itemId || item.item_id || '').trim();
+  const rawProjectIdInput = String(item.projectId || item.project_id || '').trim();
+
   const candidateIds = collectLower([item.productId, item.product_id, item.itemId, item.item_id, item.id]);
   const candidateProjectIds = collectLower([item.projectId, item.project_id]);
   const candidateSlugs = collectLower([
@@ -168,15 +172,55 @@ async function resolveKitItemToProject(
   let matchedProduct: any = null;
   let matchedProject: any = null;
 
-  // Try direct lookup in products if we have an id/slug
+  // When item_type === 'project', resolve public.projects FIRST (product_id often holds projects.id on Android)
+  if (rawItemType === 'project') {
+    try {
+      const projLookupId = rawProjectIdInput || rawProductId;
+      if (projLookupId) {
+        const { data } = await supabase.from('projects').select('*').eq('id', projLookupId).maybeSingle();
+        if (data) matchedProject = data;
+      }
+      if (!matchedProject) {
+        const projSlugs = [
+          normalizeLabSlug(item.linkedProjectSlug),
+          normalizeLabSlug(item.project_slug),
+          normalizeLabSlug(item.projectSlug),
+          normalizeLabSlug(item.productSlug),
+          normalizeLabSlug(item.slug),
+        ].filter(Boolean) as string[];
+        for (const sl of projSlugs) {
+          const { data } = await supabase.from('projects').select('*').eq('slug', sl).maybeSingle();
+          if (data) {
+            matchedProject = data;
+            break;
+          }
+        }
+      }
+    } catch {
+      // Soft lookup fallback
+    }
+  }
+
+  // Try direct lookup in products if we have an id/slug (or synced productId from matchedProject)
   try {
-    const rawProductId = String(item.productId || item.product_id || item.itemId || item.item_id || '').trim();
-    if (rawProductId) {
-      const { data } = await supabase.from('products').select('*').eq('id', rawProductId).maybeSingle();
+    const prodIdCandidate =
+      (rawItemType === 'project'
+        ? String(
+            item.syncedProductId ||
+              item.synced_product_id ||
+              matchedProject?.data?.productId ||
+              matchedProject?.data?.linkedProjectProductId ||
+              ''
+          ).trim()
+        : '') || rawProductId;
+
+    if (prodIdCandidate && prodIdCandidate !== matchedProject?.id) {
+      const { data } = await supabase.from('products').select('*').eq('id', prodIdCandidate).maybeSingle();
       if (data) matchedProduct = data;
     }
     if (!matchedProduct) {
       const rawSlug =
+        normalizeLabSlug(matchedProject?.slug) ||
         normalizeLabSlug(item.productSlug) ||
         normalizeLabSlug(item.slug) ||
         normalizeLabSlug(item.linkedProjectSlug) ||
@@ -184,15 +228,23 @@ async function resolveKitItemToProject(
         normalizeLabSlug(item.projectSlug);
       if (rawSlug) {
         const { data } = await supabase.from('products').select('*').eq('slug', rawSlug).maybeSingle();
-        if (data) matchedProduct = data;
+        if (data) {
+          const pData = data.data && typeof data.data === 'object' ? data.data : {};
+          const pType = String(data.product_type || pData.product_type || pData.productType || '')
+            .trim()
+            .toLowerCase();
+          if (!(rawItemType === 'project' && pType === 'part')) {
+            matchedProduct = data;
+          }
+        }
       }
     }
   } catch {
     // Soft lookup fallback
   }
 
-  // Strictly reject if authoritative product row says product_type === 'part'
-  if (matchedProduct) {
+  // Strictly reject if authoritative product row says product_type === 'part' (UNLESS item_type === 'project')
+  if (matchedProduct && rawItemType !== 'project') {
     const pData = matchedProduct.data && typeof matchedProduct.data === 'object' ? matchedProduct.data : {};
     const pType = String(matchedProduct.product_type || pData.product_type || pData.productType || '')
       .trim()
@@ -209,53 +261,91 @@ async function resolveKitItemToProject(
     }
   }
 
-  // Resolve matching project row in public.projects
-  try {
-    const projectIdLookup =
-      String(item.projectId || item.project_id || matchedProduct?.data?.projectId || matchedProduct?.data?.linkedProjectId || '').trim();
-    if (projectIdLookup) {
-      const { data } = await supabase.from('projects').select('*').eq('id', projectIdLookup).maybeSingle();
-      if (data) matchedProject = data;
-    }
-    if (!matchedProject) {
-      const slugLookups = [
-        normalizeLabSlug(item.linkedProjectSlug),
-        normalizeLabSlug(item.project_slug),
-        normalizeLabSlug(item.projectSlug),
-        normalizeLabSlug(matchedProduct?.data?.linkedProjectSlug),
-        normalizeLabSlug(matchedProduct?.data?.projectSlug),
-        normalizeLabSlug(matchedProduct?.data?.project_slug),
-        normalizeLabSlug(matchedProduct?.slug),
-        normalizeLabSlug(item.productSlug),
-        normalizeLabSlug(item.slug),
-      ].filter(Boolean) as string[];
-      for (const sl of slugLookups) {
-        const { data } = await supabase.from('projects').select('*').eq('slug', sl).maybeSingle();
-        if (data) {
-          matchedProject = data;
-          break;
+  // Resolve matching project row in public.projects if not yet found
+  if (!matchedProject) {
+    try {
+      const projectIdLookup = String(
+        rawProjectIdInput ||
+          matchedProduct?.data?.projectId ||
+          matchedProduct?.data?.linkedProjectId ||
+          (!matchedProduct ? rawProductId : '') ||
+          ''
+      ).trim();
+      if (projectIdLookup) {
+        const { data } = await supabase.from('projects').select('*').eq('id', projectIdLookup).maybeSingle();
+        if (data) matchedProject = data;
+      }
+      if (!matchedProject) {
+        const slugLookups = [
+          normalizeLabSlug(item.linkedProjectSlug),
+          normalizeLabSlug(item.project_slug),
+          normalizeLabSlug(item.projectSlug),
+          normalizeLabSlug(matchedProduct?.data?.linkedProjectSlug),
+          normalizeLabSlug(matchedProduct?.data?.projectSlug),
+          normalizeLabSlug(matchedProduct?.data?.project_slug),
+          normalizeLabSlug(matchedProduct?.slug),
+          normalizeLabSlug(item.productSlug),
+          normalizeLabSlug(item.slug),
+        ].filter(Boolean) as string[];
+        for (const sl of slugLookups) {
+          const { data } = await supabase.from('projects').select('*').eq('slug', sl).maybeSingle();
+          if (data) {
+            matchedProject = data;
+            break;
+          }
         }
       }
-    }
 
-    // Auto-sync missing project row from authoritative kit product!
-    if (!matchedProject && matchedProduct) {
-      const syncRes = await syncProductKitToProject(supabase, matchedProduct);
-      if (syncRes?.projectId) {
-        matchedProject = {
-          id: syncRes.projectId,
-          slug: syncRes.slug,
-          title: syncRes.title,
-          status: syncRes.status,
-        };
+      // Auto-sync missing project row from authoritative kit product!
+      if (!matchedProject && matchedProduct) {
+        const syncRes = await syncProductKitToProject(supabase, matchedProduct);
+        if (syncRes?.projectId) {
+          matchedProject = {
+            id: syncRes.projectId,
+            slug: syncRes.slug,
+            title: syncRes.title,
+            status: syncRes.status,
+          };
+        }
       }
+    } catch {
+      // Non-fatal; fallback to item identifiers below
     }
-  } catch {
-    // Non-fatal; fallback to item identifiers below
+  }
+
+  const matchedProjData =
+    matchedProject?.data && typeof matchedProject.data === 'object' ? matchedProject.data : {};
+
+  // If project resolved first and matchedProduct wasn't found yet, try resolving synced product row
+  if (matchedProject && !matchedProduct) {
+    try {
+      const syncedProdLookup = String(matchedProjData.productId || matchedProjData.linkedProductId || '').trim();
+      if (syncedProdLookup) {
+        const { data } = await supabase.from('products').select('*').eq('id', syncedProdLookup).maybeSingle();
+        if (data) matchedProduct = data;
+      }
+      if (!matchedProduct && matchedProject.slug) {
+        const { data } = await supabase
+          .from('products')
+          .select('*')
+          .eq('slug', String(matchedProject.slug))
+          .maybeSingle();
+        if (data) {
+          const pData = data.data && typeof data.data === 'object' ? data.data : {};
+          const pType = String(data.product_type || pData.product_type || pData.productType || '')
+            .trim()
+            .toLowerCase();
+          if (pType !== 'part') matchedProduct = data;
+        }
+      }
+    } catch {
+      // Non-fatal
+    }
   }
 
   const resolvedProjectSlug =
     normalizeLabSlug(matchedProject?.slug) ||
+    normalizeLabSlug(matchedProjData?.slug) ||
     normalizeLabSlug(matchedProduct?.data?.linkedProjectSlug) ||
     normalizeLabSlug(matchedProduct?.data?.projectSlug) ||
     normalizeLabSlug(matchedProduct?.data?.project_slug) ||
@@ -273,6 +363,7 @@ async function resolveKitItemToProject(
         matchedProduct?.data?.projectId ||
         matchedProduct?.data?.linkedProjectId ||
         candidateProjectIds[0] ||
+        (rawItemType === 'project' ? rawProductId : '') ||
         matchedProduct?.id ||
         candidateIds[0] ||
         resolvedProjectSlug ||
@@ -282,7 +373,7 @@ async function resolveKitItemToProject(
   const hasKitSignal =
     Boolean(matchedProject) ||
     String(item.productType || item.product_type || '').toLowerCase() === 'kit' ||
-    String(item.itemType || item.item_type || '').toLowerCase() === 'project' ||
+    rawItemType === 'project' ||
     Boolean(matchedProduct && String(matchedProduct.product_type || '').toLowerCase() === 'kit') ||
     Boolean(normalizeLabSlug(item.linkedProjectSlug || item.project_slug || item.projectSlug));
 
@@ -294,7 +385,13 @@ async function resolveKitItemToProject(
     isPart: false,
     projectId: resolvedProjectId,
     projectSlug: resolvedProjectSlug,
-    productId: matchedProduct ? String(matchedProduct.id) : candidateIds[0] || null,
+    productId: matchedProduct
+      ? String(matchedProduct.id)
+      : matchedProjData?.productId
+      ? String(matchedProjData.productId)
+      : rawItemType !== 'project'
+      ? candidateIds[0] || null
+      : null,
     productSlug: matchedProduct?.slug ? String(matchedProduct.slug) : normalizeLabSlug(item.productSlug || item.slug),
     title: String(matchedProject?.title || matchedProduct?.name || title),
   };
@@ -664,7 +761,10 @@ export async function resolveUserUnlockedKits(
 
   let paidKitOrdersCount = 0;
 
-  for (const order of orderRows) {
+  // Hydrate any legacy unhydrated `item_type = 'project'` or kit order items with canonical project slugs/IDs
+  const hydratedOrderRows = await hydrateOrdersWithProjectSlugs(supabase, orderRows);
+
+  for (const order of hydratedOrderRows) {
     const ordData = order.data && typeof order.data === 'object' ? order.data : {};
     const orderStatus = String(order.order_status || ordData.orderStatus || '').trim().toLowerCase();
     const paymentStatus = String(order.payment_status || ordData.paymentStatus || '').trim().toLowerCase();
@@ -690,6 +790,8 @@ export async function resolveUserUnlockedKits(
         item.projectSlug,
         item.projectId,
         item.project_id,
+        item.syncedProductId,
+        item.synced_product_id,
         item.productId,
         item.product_id,
         item.itemId,
@@ -734,12 +836,28 @@ export async function resolveUserUnlockedKits(
     }
   }
 
-  // Trigger non-blocking auto-heal for paid kit orders missing user_entitlements rows
+  // Await synchronous auto-heal for paid kit orders missing user_entitlements rows
   if (autoHeal && pendingOrderIdsToHeal.length > 0) {
-    for (const healOrderId of pendingOrderIdsToHeal.slice(0, 5)) {
-      void grantKitEntitlementsForOrder(supabase, healOrderId).catch((err) => {
-        console.warn('[Entitlements] auto-heal skipped for order', healOrderId, err?.message || err);
-      });
+    const healResults = await Promise.all(
+      pendingOrderIdsToHeal.slice(0, 5).map((healOrderId) =>
+        grantKitEntitlementsForOrder(supabase, healOrderId).catch((err) => {
+          console.warn('[Entitlements] auto-heal skipped for order', healOrderId, err?.message || err);
+          return null;
+        })
+      )
+    );
+    for (const hr of healResults) {
+      if (!hr || !hr.ok) continue;
+      for (const pid of hr.grantedProjectIds) {
+        if (pid) identifiers.add(pid.toLowerCase());
+      }
+      for (const sl of hr.grantedSlugs) {
+        if (sl) {
+          identifiers.add(sl.toLowerCase());
+          entitlementSlugsSet.add(sl);
+          paidOrderSlugsSet.add(sl);
+        }
+      }
     }
   }
 
@@ -763,6 +881,208 @@ export async function resolveUserUnlockedKits(
     paidKitOrdersCount,
     entitlementRowsCount: entRowsMap.size,
   };
+}
+
+function itemNeedsProjectHydration(item: Record<string, any> | null | undefined): boolean {
+  if (!item || typeof item !== 'object') return false;
+  if (isOrderItemPureSparePart(item)) return false;
+  const iType = String(item.itemType ?? item.item_type ?? '').trim().toLowerCase();
+  const pType = String(item.productType ?? item.product_type ?? '').trim().toLowerCase();
+  const hasExplicitSlug = Boolean(
+    normalizeLabSlug(item.project_slug) ||
+      normalizeLabSlug(item.projectSlug) ||
+      normalizeLabSlug(item.linkedProjectSlug)
+  );
+  const hasProjectId = Boolean(String(item.projectId ?? item.project_id ?? '').trim());
+  if (iType === 'project') {
+    return !hasExplicitSlug || !hasProjectId || pType === 'part' || pType !== 'kit';
+  }
+  if (pType === 'kit' || hasExplicitSlug || hasProjectId) {
+    return !hasExplicitSlug || !hasProjectId;
+  }
+  // Also inspect untyped non-part items that carry a product/item ID in case product_id is a projects.id
+  return Boolean(String(item.productId ?? item.product_id ?? item.itemId ?? item.item_id ?? '').trim());
+}
+
+/**
+ * Hydrates order items in-memory from public.projects & public.products so legacy/corrupted
+ * orders (e.g. item_type='project' with product_type='part' and project_slug=null)
+ * always expose canonical project_slug, linkedProjectSlug, projectId, and product_type='kit'.
+ */
+export async function hydrateOrdersWithProjectSlugs<T extends Record<string, any>>(
+  supabaseOverride: any,
+  orders: T[]
+): Promise<T[]> {
+  if (!Array.isArray(orders) || orders.length === 0) return orders;
+
+  const anyNeedsHydration = orders.some((order) => {
+    const topItems = Array.isArray(order?.items) ? order.items : [];
+    const dataItems = Array.isArray(order?.data?.items) ? order.data.items : [];
+    return topItems.some(itemNeedsProjectHydration) || dataItems.some(itemNeedsProjectHydration);
+  });
+
+  if (!anyNeedsHydration) return orders;
+
+  const supabase = getSupabaseOrThrow(supabaseOverride);
+  const [projectsRes, productsRes] = await Promise.all([
+    supabase.from('projects').select('id, slug, title, status, data').limit(500),
+    supabase.from('products').select('id, slug, name, product_type, status, data').limit(500),
+  ]);
+
+  const rawProjects = Array.isArray(projectsRes.data) ? projectsRes.data : [];
+  const rawProducts = Array.isArray(productsRes.data) ? productsRes.data : [];
+
+  const projectById = new Map<string, any>();
+  const projectBySlug = new Map<string, any>();
+  for (const p of rawProjects) {
+    if (!p) continue;
+    if (p.id) projectById.set(String(p.id).trim().toLowerCase(), p);
+    const pData = p.data && typeof p.data === 'object' ? p.data : {};
+    const sl = normalizeLabSlug(p.slug || pData.slug);
+    if (sl) projectBySlug.set(sl.toLowerCase(), p);
+  }
+
+  const productById = new Map<string, any>();
+  const productBySlug = new Map<string, any>();
+  for (const prod of rawProducts) {
+    if (!prod) continue;
+    const d = prod.data && typeof prod.data === 'object' ? prod.data : {};
+    const pType = String(prod.product_type || d.product_type || d.productType || '').trim().toLowerCase();
+    if (prod.id) productById.set(String(prod.id).trim().toLowerCase(), prod);
+    const sl = normalizeLabSlug(prod.slug || d.slug);
+    if (sl && pType !== 'part') {
+      productBySlug.set(sl.toLowerCase(), prod);
+    }
+    const linked = normalizeLabSlug(d.linkedProjectSlug || d.projectSlug || d.project_slug);
+    if (linked && pType !== 'part') {
+      productBySlug.set(linked.toLowerCase(), prod);
+    }
+  }
+
+  const hydrateItem = (rawItem: any) => {
+    if (!rawItem || typeof rawItem !== 'object') return rawItem;
+    if (isOrderItemPureSparePart(rawItem)) return rawItem;
+
+    const iType = String(rawItem.itemType ?? rawItem.item_type ?? '').trim().toLowerCase();
+    const rawProductId = String(rawItem.productId ?? rawItem.product_id ?? rawItem.itemId ?? rawItem.item_id ?? '').trim();
+    const rawProjectId = String(rawItem.projectId ?? rawItem.project_id ?? '').trim();
+
+    let matchedProd = rawProductId ? productById.get(rawProductId.toLowerCase()) || null : null;
+    let matchedProj =
+      (rawProjectId ? projectById.get(rawProjectId.toLowerCase()) || null : null) ||
+      (rawProductId ? projectById.get(rawProductId.toLowerCase()) || null : null);
+
+    // Respect authoritative spare-part classification ONLY if item_type is NOT 'project'
+    if (matchedProd && iType !== 'project') {
+      const pd = matchedProd.data && typeof matchedProd.data === 'object' ? matchedProd.data : {};
+      const pt = String(matchedProd.product_type || pd.product_type || pd.productType || '').trim().toLowerCase();
+      if (pt === 'part' && !matchedProj) {
+        return {
+          ...rawItem,
+          productType: 'part',
+          product_type: 'part',
+          projectSlug: null,
+          project_slug: null,
+          linkedProjectSlug: null,
+          projectId: null,
+          project_id: null,
+        };
+      }
+    }
+
+    if (!matchedProj && matchedProd) {
+      const pd = matchedProd.data && typeof matchedProd.data === 'object' ? matchedProd.data : {};
+      const linkedProjId = String(pd.projectId || pd.linkedProjectId || '').trim().toLowerCase();
+      const linkedProjSlug =
+        normalizeLabSlug(pd.linkedProjectSlug || pd.projectSlug || pd.project_slug || matchedProd.slug)?.toLowerCase() || '';
+      matchedProj =
+        (linkedProjId ? projectById.get(linkedProjId) || null : null) ||
+        (linkedProjSlug ? projectBySlug.get(linkedProjSlug) || null : null);
+    }
+
+    if (!matchedProj) {
+      const candidateSlugs = [
+        normalizeLabSlug(rawItem.linkedProjectSlug),
+        normalizeLabSlug(rawItem.project_slug),
+        normalizeLabSlug(rawItem.projectSlug),
+        normalizeLabSlug(rawItem.productSlug),
+        normalizeLabSlug(rawItem.slug),
+      ].filter(Boolean) as string[];
+      for (const sl of candidateSlugs) {
+        const hit = projectBySlug.get(sl.toLowerCase());
+        if (hit) {
+          matchedProj = hit;
+          break;
+        }
+      }
+    }
+
+    if (!matchedProj && iType !== 'project') {
+      return rawItem;
+    }
+
+    const projData = matchedProj?.data && typeof matchedProj.data === 'object' ? matchedProj.data : {};
+    if (matchedProj && !matchedProd) {
+      const syncedProdId = String(projData.productId || projData.linkedProductId || '').trim().toLowerCase();
+      const projSlugKey = normalizeLabSlug(matchedProj.slug || projData.slug)?.toLowerCase() || '';
+      matchedProd =
+        (syncedProdId ? productById.get(syncedProdId) || null : null) ||
+        (projSlugKey ? productBySlug.get(projSlugKey) || null : null);
+    }
+
+    const resolvedSlug =
+      normalizeLabSlug(matchedProj?.slug) ||
+      normalizeLabSlug(projData.slug) ||
+      normalizeLabSlug(rawItem.linkedProjectSlug) ||
+      normalizeLabSlug(rawItem.project_slug) ||
+      normalizeLabSlug(rawItem.projectSlug) ||
+      normalizeLabSlug(matchedProd?.data?.linkedProjectSlug) ||
+      normalizeLabSlug(matchedProd?.slug) ||
+      normalizeLabSlug(rawItem.productSlug) ||
+      normalizeLabSlug(rawItem.slug) ||
+      null;
+
+    const resolvedProjectId =
+      String(matchedProj?.id || rawProjectId || (iType === 'project' ? rawProductId : '')).trim() || null;
+    const resolvedSyncedProdId = matchedProd ? String(matchedProd.id) : rawItem.syncedProductId || rawItem.synced_product_id || null;
+
+    if (!resolvedSlug && !resolvedProjectId) return rawItem;
+
+    return {
+      ...rawItem,
+      productType: 'kit',
+      product_type: 'kit',
+      projectId: resolvedProjectId,
+      project_id: resolvedProjectId,
+      projectSlug: resolvedSlug,
+      project_slug: resolvedSlug,
+      linkedProjectSlug: resolvedSlug,
+      slug: normalizeLabSlug(rawItem.slug) || resolvedSlug || undefined,
+      productSlug:
+        normalizeLabSlug(rawItem.productSlug) ||
+        normalizeLabSlug(matchedProd?.slug) ||
+        resolvedSlug ||
+        undefined,
+      ...(resolvedSyncedProdId
+        ? { syncedProductId: resolvedSyncedProdId, synced_product_id: resolvedSyncedProdId }
+        : {}),
+    };
+  };
+
+  return orders.map((order) => {
+    if (!order || typeof order !== 'object') return order;
+    const nextOrder: Record<string, any> = { ...order };
+    if (Array.isArray(order.items)) {
+      nextOrder.items = order.items.map(hydrateItem);
+    }
+    if (order.data && typeof order.data === 'object' && Array.isArray(order.data.items)) {
+      nextOrder.data = {
+        ...order.data,
+        items: order.data.items.map(hydrateItem),
+      };
+    }
+    return nextOrder as T;
+  });
 }
 
 /**
@@ -1001,7 +1321,12 @@ export async function diagnoseUserLearnUnlock(
   const orders: LearnUnlockDiagnostic['orders'] = [];
   let firstOrderToRepair: string | null = null;
 
-  for (const o of Array.isArray(ordersRes.data) ? ordersRes.data : []) {
+  const hydratedDiagOrders = await hydrateOrdersWithProjectSlugs(
+    supabase,
+    Array.isArray(ordersRes.data) ? ordersRes.data : []
+  );
+
+  for (const o of hydratedDiagOrders) {
     const od = o.data && typeof o.data === 'object' ? o.data : {};
     const paymentStatus = String(o.payment_status || od.paymentStatus || 'pending').toLowerCase();
     const orderStatus = String(o.order_status || od.orderStatus || 'pending').toLowerCase();
@@ -1020,7 +1345,7 @@ export async function diagnoseUserLearnUnlock(
           normalizeLabSlug(item.projectSlug) ||
           normalizeLabSlug(item.productSlug) ||
           normalizeLabSlug(item.slug) ||
-          String(item.productId || item.itemId || 'kit');
+          String(item.projectId || item.project_id || item.productId || item.product_id || item.itemId || 'kit');
         kitSlugs.push(sl);
       }
     }

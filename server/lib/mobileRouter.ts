@@ -31,7 +31,12 @@ import {
 import { formatPaiseInr, getMerchantUpiVpa, isValidUpiVpa, isValidUtr } from '../payments/upiBridge.js';
 import { isValidUuid } from '../payments/webhookProcessor.js';
 import { attachOrderLabMeta } from './orderLab.js';
-import { buildUserLearnHubPayload, isOrderConsideredPaid, resolveUserUnlockedKits } from './entitlements.js';
+import {
+  buildUserLearnHubPayload,
+  hydrateOrdersWithProjectSlugs,
+  isOrderConsideredPaid,
+  resolveUserUnlockedKits,
+} from './entitlements.js';
 import { normalizeNotificationRow, notifyAdmins } from './notifications.js';
 import { getCanonicalSiteUrl } from './siteUrl.js';
 import { listUserCertificatesServer, verifyCertificateServer } from './certificates.js';
@@ -601,7 +606,7 @@ export function createMobileRouter(
         const userId = req.user!.id;
         const supabase = requireSupabaseAdmin();
 
-        const [ordersRes, entitlementsRes, unlockedInfo] = await Promise.all([
+        const [ordersRes, initialEntRes, unlockedInfo] = await Promise.all([
           supabase
             .from('orders')
             .select('*')
@@ -613,23 +618,37 @@ export function createMobileRouter(
         ]);
 
         if (ordersRes.error) throw ordersRes.error;
-        if (entitlementsRes.error && !/column/i.test(String(entitlementsRes.error.message || ''))) {
-          throw entitlementsRes.error;
+        if (initialEntRes.error && !/column/i.test(String(initialEntRes.error.message || ''))) {
+          throw initialEntRes.error;
         }
 
+        let entRow = initialEntRes.data;
+        if (unlockedInfo && unlockedInfo.pendingOrderIdsToHeal.length > 0) {
+          const healedEntRes = await supabase
+            .from('user_entitlements')
+            .select('*')
+            .eq('id', userId)
+            .maybeSingle();
+          if (!healedEntRes.error && healedEntRes.data) {
+            entRow = healedEntRes.data;
+          }
+        }
+
+        const rawDocs = (ordersRes.data || []).map((row: any) => rowToDocument(row));
+        const hydratedDocs = await hydrateOrdersWithProjectSlugs(supabase, rawDocs);
+
         const unlockedSlugsGlobal = unlockedInfo?.unlockedSlugs || [];
-        const orders = (ordersRes.data || []).map((row: any) => {
-          const doc = rowToDocument(row);
+        const orders = hydratedDocs.map((doc: any) => {
           const withMeta = attachOrderLabMeta(doc);
-          const paid = isOrderConsideredPaid(row);
+          const paid = isOrderConsideredPaid(doc);
           return {
             ...withMeta,
             hasDigitalLab: paid ? withMeta.hasDigitalLab : false,
             hasLearnGuide: paid ? withMeta.hasLearnGuide : false,
           };
         });
-        const entitlements = entitlementsRes.data
-          ? rowToDocument(entitlementsRes.data)
+        const entitlements = entRow
+          ? rowToDocument(entRow)
           : unlockedSlugsGlobal.length > 0
           ? { userId, projectIds: unlockedSlugsGlobal, unlockedSlugs: unlockedSlugsGlobal }
           : null;

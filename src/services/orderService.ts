@@ -41,7 +41,7 @@ const mapOrder = (data: Record<string, any>): Order => {
     userEmail: data.userEmail || data.customerEmail || '',
     items: Array.isArray(data.items)
       ? data.items.map((item: any) => ({
-          productId: item.productId || item.itemId || '',
+          productId: item.productId || item.product_id || item.itemId || item.item_id || '',
           productName: item.productName || item.name || item.title || 'Item',
           productSlug: item.productSlug || item.slug || '',
           price: Number(item.price ?? item.unitPrice ?? 0),
@@ -58,6 +58,8 @@ const mapOrder = (data: Record<string, any>): Order => {
           itemType: item.itemType || item.item_type || undefined,
           productType: item.productType || item.product_type || undefined,
           projectSlug: item.projectSlug || item.project_slug || null,
+          product_id: item.product_id || item.productId || undefined,
+          project_id: item.project_id || item.projectId || null,
           item_type: item.item_type || item.itemType || undefined,
           product_type: item.product_type || item.productType || undefined,
           project_slug: item.project_slug || item.projectSlug || null,
