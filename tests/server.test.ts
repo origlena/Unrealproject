@@ -6893,8 +6893,11 @@ describe('Gmail SMTP Mailer, 6-Digit Email OTP & Admin AI Email Tools', () => {
       assert.equal(closedCount, 1);
       assert.equal(capturedAuth.pool, false);
       assert.equal(capturedAuth.auth.pass, 'abcdefghijklmnop');
+      assert.equal(capturedMail.from, '"CraftoLearn" <craftolearn@gmail.com>');
+      assert.equal(capturedMail.replyTo, 'craftolearn@gmail.com');
       assert.ok(!String(capturedMail.subject).includes('\n'));
       assert.ok(String(capturedMail.html).includes('123456'));
+      assert.ok(String(capturedMail.text).includes('123456'));
       assert.equal(sb.tables.email_logs.length, 1);
       assert.equal(sb.tables.email_logs[0].status, 'sent');
       assert.equal(sb.tables.email_logs[0].to_email, 'student@example.com');
@@ -6906,14 +6909,65 @@ describe('Gmail SMTP Mailer, 6-Digit Email OTP & Admin AI Email Tools', () => {
     }
   });
 
+  it('sendEmail always includes both text and html even when caller provides only one', async () => {
+    const { sendEmail } = await import('../server/lib/mailer');
+    const prevUser = process.env.SMTP_USER;
+    const prevPass = process.env.SMTP_PASS;
+    const prevSupport = process.env.SUPPORT_EMAIL;
+    process.env.SMTP_USER = 'craftolearn@gmail.com';
+    process.env.SMTP_PASS = 'testpass12345678';
+    process.env.SUPPORT_EMAIL = 'help@craftolearn.in';
+
+    const captured: any[] = [];
+    const transportFactory = (() => ({
+      sendMail: async (mail: any) => {
+        captured.push(mail);
+        return { messageId: `<m-${captured.length}>` };
+      },
+      close: () => {},
+    })) as any;
+
+    try {
+      await sendEmail({
+        to: 'a@example.com',
+        subject: 'Order update',
+        html: '<p>Your order has shipped.</p>',
+        category: 'order',
+        source: 'server',
+        createTransportFn: transportFactory,
+      });
+      await sendEmail({
+        to: 'b@example.com',
+        subject: 'Account notice',
+        text: 'Plain notice line.',
+        category: 'general',
+        source: 'server',
+        createTransportFn: transportFactory,
+      });
+
+      assert.equal(captured[0].replyTo, 'help@craftolearn.in');
+      assert.ok(String(captured[0].text).includes('Your order has shipped.'));
+      assert.ok(String(captured[0].html).includes('Your order has shipped.'));
+      assert.ok(String(captured[1].text).includes('Plain notice line.'));
+      assert.ok(String(captured[1].html).includes('Plain notice line.'));
+    } finally {
+      if (prevUser === undefined) delete process.env.SMTP_USER;
+      else process.env.SMTP_USER = prevUser;
+      if (prevPass === undefined) delete process.env.SMTP_PASS;
+      else process.env.SMTP_PASS = prevPass;
+      if (prevSupport === undefined) delete process.env.SUPPORT_EMAIL;
+      else process.env.SUPPORT_EMAIL = prevSupport;
+    }
+  });
+
   it('requestEmailOtp enforces duplicate check, 60s cooldown, 5/hr email cap, and stores HMAC hash only', async () => {
     const { requestEmailOtp, hashEmailOtp } = await import('../server/lib/emailOtp');
     const sb = createEmailMemorySupabase({
       profiles: [{ id: 'existing-1', email: 'already@example.com' }],
     });
-    const sentEmails: Array<{ to: string; subject: string; html: string }> = [];
+    const sentEmails: Array<{ to: string; subject: string; html: string; text: string }> = [];
     const sendFn = async (opts: any) => {
-      sentEmails.push({ to: opts.to, subject: opts.subject, html: opts.html });
+      sentEmails.push({ to: opts.to, subject: opts.subject, html: opts.html, text: opts.text });
       return {
         ok: true,
         configured: true,
@@ -6950,7 +7004,15 @@ describe('Gmail SMTP Mailer, 6-Digit Email OTP & Admin AI Email Tools', () => {
     assert.equal(first.data?.cooldownSeconds, 60);
     assert.equal(sentEmails.length, 1);
 
-    const codeMatch = sentEmails[0].subject.match(/^(\d{6})/);
+    assert.equal(sentEmails[0].subject, 'Your CraftoLearn verification code');
+    assert.ok(!sentEmails[0].subject.includes('!'));
+    assert.ok(sentEmails[0].text.includes('CraftoLearn account signup'));
+    assert.ok(sentEmails[0].text.includes('10 minutes'));
+    assert.ok(sentEmails[0].text.includes('If you did not request this, you can safely ignore this email.'));
+    assert.ok(sentEmails[0].html.includes('CraftoLearn account signup'));
+    assert.ok(sentEmails[0].html.includes('If you did not request this, you can safely ignore this email.'));
+
+    const codeMatch = sentEmails[0].text.match(/\b(\d{6})\b/);
     assert.ok(codeMatch);
     const plaintextOtp = codeMatch[1];
     const stored = sb.tables.email_otps[0];
@@ -7013,7 +7075,7 @@ describe('Gmail SMTP Mailer, 6-Digit Email OTP & Admin AI Email Tools', () => {
       secretOverride: 'test-otp-secret',
       nowMs: t0,
       sendEmailFn: async (opts) => {
-        const m = opts.subject.match(/^(\d{6})/);
+        const m = String(opts.text || '').match(/\b(\d{6})\b/);
         if (m) lastOtp = m[1];
         return { ok: true, configured: true, messageId: '<ok>', fromEmail: 'craftolearn@gmail.com', toEmail: opts.to };
       },
@@ -7092,7 +7154,7 @@ describe('Gmail SMTP Mailer, 6-Digit Email OTP & Admin AI Email Tools', () => {
       secretOverride: 'test-otp-secret',
       nowMs: t0 + 10_000,
       sendEmailFn: async (opts) => {
-        const m = opts.subject.match(/^(\d{6})/);
+        const m = String(opts.text || '').match(/\b(\d{6})\b/);
         if (m) lockOtp = m[1];
         return { ok: true, configured: true, messageId: '<ok2>', fromEmail: 'craftolearn@gmail.com', toEmail: opts.to };
       },

@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from './supabaseAdmin.js';
 export const DEFAULT_SMTP_HOST = 'smtp.gmail.com';
 export const DEFAULT_SMTP_PORT = 465;
 export const DEFAULT_SMTP_USER = 'craftolearn@gmail.com';
-export const DEFAULT_SMTP_FROM_NAME = 'CraftoLearn Support';
+export const DEFAULT_SMTP_FROM_NAME = 'CraftoLearn';
 export const DAILY_EMAIL_SOFT_LIMIT = 400;
 export const GMAIL_DAILY_LIMIT = 500;
 
@@ -33,8 +33,8 @@ export interface SmtpConfig {
 export interface SendEmailOptions {
   to: string;
   subject: string;
-  html: string;
-  text: string;
+  html?: string;
+  text?: string;
   replyTo?: string;
   category: EmailCategory | string;
   source: EmailSource | string;
@@ -142,27 +142,140 @@ export function isSmtpConfigured(): boolean {
   return getSmtpConfig().configured;
 }
 
+function htmlToPlainText(html: string): string {
+  return String(html || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|tr|li)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&middot;/gi, '·')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function plainTextToHtml(text: string, title: string): string {
+  const escaped = escapeHtml(text).replace(/\r?\n/g, '<br/>');
+  return renderBrandedEmail({
+    title,
+    bodyHtml: `<p style="margin:0;color:#1F2933;font-size:14px;line-height:22px;">${escaped}</p>`,
+  });
+}
+
+export interface RenderOtpEmailOptions {
+  code: string;
+  email: string;
+  purpose?: 'signup' | 'verify_email';
+  expiresInMinutes?: number;
+}
+
+export function renderOtpEmail(options: RenderOtpEmailOptions): {
+  subject: string;
+  text: string;
+  html: string;
+} {
+  const cfg = getSmtpConfig();
+  const safeCode = escapeHtml(String(options.code || '').trim());
+  const safeEmail = escapeHtml(String(options.email || '').trim().toLowerCase());
+  const expiresMinutes = Number.isFinite(options.expiresInMinutes) && Number(options.expiresInMinutes) > 0
+    ? Math.floor(Number(options.expiresInMinutes))
+    : 10;
+  const reasonLabel =
+    options.purpose === 'verify_email'
+      ? 'CraftoLearn email verification'
+      : 'CraftoLearn account signup';
+
+  const subject = 'Your CraftoLearn verification code';
+
+  const text = [
+    'Hello,',
+    '',
+    `You received this email for your ${reasonLabel} (${String(options.email || '').trim().toLowerCase()}).`,
+    '',
+    `Your verification code: ${String(options.code || '').trim()}`,
+    '',
+    `This code expires in ${expiresMinutes} minutes.`,
+    '',
+    'If you did not request this, you can safely ignore this email.',
+    '',
+    `CraftoLearn · by Origlena · ${cfg.supportEmail}`,
+  ].join('\n');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F7FAF6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111C15;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAF6;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background-color:#FFFFFF;border:1px solid #E1EAE1;border-radius:12px;">
+          <tr>
+            <td style="padding:24px 28px;">
+              <p style="margin:0 0 16px 0;font-size:17px;line-height:22px;font-weight:700;color:#0D5C23;">CraftoLearn</p>
+              <p style="margin:0 0 10px 0;font-size:14px;line-height:22px;color:#111C15;">Hello,</p>
+              <p style="margin:0 0 18px 0;font-size:14px;line-height:22px;color:#2E3D33;">
+                You received this email for your ${escapeHtml(reasonLabel)} (<strong>${safeEmail}</strong>). Use the verification code below:
+              </p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;background-color:#F7FAF6;border:1px solid #C6E6D0;border-radius:8px;">
+                <tr>
+                  <td style="padding:12px 24px;font-family:'Courier New',Courier,monospace;font-size:28px;line-height:34px;font-weight:700;letter-spacing:6px;color:#0D5C23;">
+                    ${safeCode}
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 12px 0;font-size:13px;line-height:20px;color:#2E3D33;">
+                This code expires in ${expiresMinutes} minutes.
+              </p>
+              <p style="margin:0 0 20px 0;font-size:13px;line-height:20px;color:#5B6B60;">
+                If you did not request this, you can safely ignore this email.
+              </p>
+              <p style="margin:0;padding-top:14px;border-top:1px solid #EEF4EE;font-size:12px;line-height:18px;color:#5B6B60;">
+                CraftoLearn &middot; by Origlena &middot; ${escapeHtml(cfg.supportEmail)}
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return { subject, text, html };
+}
+
 export function renderBrandedEmail(options: BrandedEmailOptions): string {
+  const cfg = getSmtpConfig();
   const safeTitle = escapeHtml(options.title);
-  const safePreheader = escapeHtml(options.preheader || options.title);
   const safeOtp = options.otpCode ? escapeHtml(options.otpCode) : '';
   const safeFooterNote = options.footerNote
     ? escapeHtml(options.footerNote)
-    : 'You are receiving this email from CraftoLearn because of an account or support action.';
+    : 'You are receiving this email because of an action on your CraftoLearn account.';
 
   const otpBlock = safeOtp
     ? `
       <tr>
-        <td align="center" style="padding:20px 0 22px 0;">
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="background:#F7FAF6;border:2px dashed #0D5C23;border-radius:12px;margin:0 auto;">
+        <td style="padding:16px 0 18px 0;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAF6;border:1px solid #C6E6D0;border-radius:8px;">
             <tr>
-              <td align="center" style="padding:16px 32px;font-family:'JetBrains Mono','Courier New',Courier,monospace;font-size:32px;line-height:38px;font-weight:700;letter-spacing:10px;color:#0D5C23;">
+              <td style="padding:12px 24px;font-family:'Courier New',Courier,monospace;font-size:28px;line-height:34px;font-weight:700;letter-spacing:6px;color:#0D5C23;">
                 ${safeOtp}
               </td>
             </tr>
           </table>
-          <p style="margin:10px 0 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#5B6B60;">
-            This verification code expires in 10 minutes. Never share it with anyone.
+          <p style="margin:10px 0 0 0;font-size:13px;line-height:20px;color:#5B6B60;">
+            This code expires in 10 minutes.
           </p>
         </td>
       </tr>`
@@ -176,35 +289,28 @@ export function renderBrandedEmail(options: BrandedEmailOptions): string {
   <title>${safeTitle}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#F7FAF6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111C15;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
-    ${safePreheader}
-  </div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAF6;padding:28px 14px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAF6;padding:24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E1EAE1;border-radius:16px;overflow:hidden;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px;background-color:#FFFFFF;border:1px solid #E1EAE1;border-radius:12px;overflow:hidden;">
           <tr>
-            <td style="background-color:#0D5C23;padding:22px 28px;text-align:left;">
-              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:24px;font-weight:800;color:#FFFFFF;letter-spacing:-0.02em;">
-                CraftoLearn
-              </div>
-              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;font-weight:600;color:#C6E6D0;margin-top:2px;">
-                by Origlena &middot; STEM &amp; DIY Electronics
-              </div>
+            <td style="background-color:#0D5C23;padding:18px 24px;text-align:left;">
+              <div style="font-size:18px;line-height:22px;font-weight:700;color:#FFFFFF;">CraftoLearn</div>
+              <div style="font-size:11px;line-height:16px;color:#D6ECDC;margin-top:2px;">by Origlena</div>
             </td>
           </tr>
           <tr>
-            <td style="padding:28px 28px 18px 28px;">
+            <td style="padding:24px 24px 18px 24px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td>
-                    <h1 style="margin:0 0 14px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:26px;font-weight:800;color:#111C15;">
+                    <h1 style="margin:0 0 12px 0;font-size:18px;line-height:24px;font-weight:700;color:#111C15;">
                       ${safeTitle}
                     </h1>
                   </td>
                 </tr>
                 <tr>
-                  <td style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:22px;color:#2E3D33;">
+                  <td style="font-size:14px;line-height:22px;color:#2E3D33;">
                     ${options.bodyHtml}
                   </td>
                 </tr>
@@ -213,15 +319,12 @@ export function renderBrandedEmail(options: BrandedEmailOptions): string {
             </td>
           </tr>
           <tr>
-            <td style="background-color:#F7FAF6;border-top:1px solid #E1EAE1;padding:18px 28px;text-align:center;">
-              <p style="margin:0 0 6px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;color:#5B6B60;">
+            <td style="background-color:#F7FAF6;border-top:1px solid #E1EAE1;padding:14px 24px;text-align:left;">
+              <p style="margin:0 0 4px 0;font-size:12px;line-height:18px;color:#5B6B60;">
                 ${safeFooterNote}
               </p>
-              <p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;font-weight:600;color:#0D5C23;">
-                CraftoLearn &middot; by Origlena &middot; craftolearn@gmail.com
-              </p>
-              <p style="margin:4px 0 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:10px;line-height:14px;color:#8A998E;">
-                <a href="https://www.craftolearn.in" style="color:#0D5C23;text-decoration:none;">www.craftolearn.in</a>
+              <p style="margin:0;font-size:12px;line-height:18px;color:#0D5C23;">
+                CraftoLearn &middot; by Origlena &middot; ${escapeHtml(cfg.supportEmail)}
               </p>
             </td>
           </tr>
@@ -337,13 +440,23 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
   });
 
   try {
+    const rawHtml = typeof options.html === 'string' ? options.html.trim() : '';
+    const rawText = typeof options.text === 'string' ? options.text.trim() : '';
+    const finalHtml = rawHtml || (rawText ? plainTextToHtml(rawText, subject) : '');
+    const finalText = rawText || (rawHtml ? htmlToPlainText(rawHtml) : '');
+    const resolvedReplyTo = isValidEmailAddress(replyTo)
+      ? replyTo
+      : isValidEmailAddress(cfg.supportEmail)
+      ? cfg.supportEmail
+      : cfg.user;
+
     const info = await transporter.sendMail({
       from: `"${cfg.fromName.replace(/"/g, '')}" <${cfg.user}>`,
       to: toEmail,
-      replyTo: isValidEmailAddress(replyTo) ? replyTo : cfg.user,
+      replyTo: resolvedReplyTo,
       subject,
-      html: options.html,
-      text: options.text,
+      text: finalText,
+      html: finalHtml,
     });
     const messageId = info?.messageId ? String(info.messageId) : null;
 

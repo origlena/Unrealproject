@@ -1,8 +1,7 @@
 import crypto from 'node:crypto';
 import {
-  escapeHtml,
   isValidEmailAddress,
-  renderBrandedEmail,
+  renderOtpEmail,
   sendEmail,
   SendEmailOptions,
   SendEmailResult,
@@ -261,26 +260,17 @@ export async function requestEmailOtp(params: {
     throw insertErr;
   }
 
-  const title = purpose === 'signup' ? 'Verify your CraftoLearn email' : 'Your verification code';
-  const bodyHtml = `
-    <p style="margin:0 0 12px 0;">Hello Maker,</p>
-    <p style="margin:0 0 8px 0;">
-      Use the 6-digit verification code below to confirm <strong>${escapeHtml(email)}</strong> and continue on CraftoLearn:
-    </p>
-  `;
-  const html = renderBrandedEmail({
-    title,
-    preheader: `Your CraftoLearn verification code is ${code}`,
-    bodyHtml,
-    otpCode: code,
-    footerNote: 'If you did not request this verification code, you can safely ignore this email.',
+  const { subject, text, html } = renderOtpEmail({
+    code,
+    email,
+    purpose,
+    expiresInMinutes: OTP_EXPIRY_MINUTES,
   });
-  const text = `Your CraftoLearn verification code is ${code}. It expires in ${OTP_EXPIRY_MINUTES} minutes. Never share this code with anyone.\n\nCraftoLearn · by Origlena · craftolearn@gmail.com`;
 
   const mailer = params.sendEmailFn || sendEmail;
   const mailRes = await mailer({
     to: email,
-    subject: `${code} is your CraftoLearn verification code`,
+    subject,
     html,
     text,
     category: 'otp',
