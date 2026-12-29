@@ -168,9 +168,10 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
     setProfileSaveError(null);
 
     try {
+      const isPhoneVerified = Boolean(userProfile?.phoneVerified && userProfile?.phone);
       await userService.updateUserProfile(currentUser.uid, {
         name: profileData.name,
-        phone: profileData.phone,
+        ...(isPhoneVerified ? {} : { phone: profileData.phone }),
         bio: profileData.bio,
         specialization: profileData.specialization,
         gradeLevel: profileData.gradeLevel,
@@ -616,6 +617,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
           userProfile={userProfile}
           isAdmin={isAdmin}
           onSaveProfile={handleSaveProfile}
+          onPhoneVerified={refreshProfile}
           onOpenSavedAddresses={() => handleSelectTab('addresses')}
           saving={savingProfile}
           saveSuccess={profileSaveSuccess}

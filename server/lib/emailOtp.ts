@@ -7,6 +7,7 @@ import {
   SendEmailResult,
 } from './mailer.js';
 import { requireSupabaseAdmin } from './supabaseAdmin.js';
+import { SUSPENDED_ACCOUNT_MESSAGE } from './userSync.js';
 
 export type OtpPurpose = 'signup' | 'verify_email';
 
@@ -151,6 +152,24 @@ export async function requestEmailOtp(params: {
         status: 409,
         error: 'An account with this email already exists. Please sign in.',
       };
+    }
+  } else {
+    try {
+      const q = supabase.from('users').select('id, email, is_blocked, data');
+      const existingRes =
+        typeof q.ilike === 'function'
+          ? await q.ilike('email', email).limit(1)
+          : await q.eq('email', email).limit(1);
+      const row = !existingRes?.error && Array.isArray(existingRes?.data) ? existingRes.data[0] : null;
+      if (row && (row.is_blocked === true || row?.data?.isBlocked === true)) {
+        return {
+          ok: false,
+          status: 403,
+          error: SUSPENDED_ACCOUNT_MESSAGE,
+        };
+      }
+    } catch {
+      // Non-fatal if column missing
     }
   }
 

@@ -2,10 +2,12 @@ import crypto from 'node:crypto';
 import { createEphemeralAuthClient, formatAuthUserSummary } from './authHelpers.js';
 import { requireSupabaseAdmin } from './supabaseAdmin.js';
 import {
-  findUserByPhone,
+  findVerifiedUserByPhone,
+  isMissingColumnError,
   isUserBlockedInDb,
   normalizeIndianPhoneDigits,
   normalizeIndianPhoneE164,
+  SUSPENDED_ACCOUNT_MESSAGE,
   upsertUnifiedUserRecord,
 } from './userSync.js';
 
@@ -66,8 +68,8 @@ export function buildSyntheticWhatsappEmail(phoneDigits: string): string {
   return `wa_${cleanDigits}@phone.craftolearn.local`;
 }
 
-function isValidWorkerBaseUrl(rawUrl: string): string | null {
-  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+export function normalizeWorkerBaseUrl(rawUrl: string): string | null {
+  const trimmed = String(rawUrl || '').trim().replace(/\/+$/, '');
   if (!trimmed) return null;
   try {
     const parsed = new URL(trimmed);
@@ -90,14 +92,20 @@ export type WorkerSendFn = (phoneDigits: string, message: string) => Promise<Sen
 
 /**
  * Dispatches a WhatsApp OTP message to the self-hosted Baileys Node worker
- * via HMAC/secret header with a strict 8-second timeout.
+ * via secret header with a strict 8-second timeout.
  */
 export async function sendWhatsappOtpViaWorker(
   phoneDigits: string,
-  message: string
+  message: string,
+  options?: {
+    workerUrl?: string;
+    workerSecret?: string;
+    fetchImpl?: typeof fetch;
+    timeoutMs?: number;
+  }
 ): Promise<SendWorkerResult> {
-  const baseUrl = isValidWorkerBaseUrl(process.env.WA_WORKER_URL || '');
-  const workerSecret = String(process.env.WA_WORKER_SECRET || '').trim();
+  const baseUrl = normalizeWorkerBaseUrl(options?.workerUrl ?? process.env.WA_WORKER_URL ?? '');
+  const workerSecret = String(options?.workerSecret ?? process.env.WA_WORKER_SECRET ?? '').trim();
 
   if (!baseUrl || !workerSecret) {
     return {
@@ -107,11 +115,12 @@ export async function sendWhatsappOtpViaWorker(
     };
   }
 
+  const fetchFn = options?.fetchImpl || fetch;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), WA_WORKER_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), options?.timeoutMs ?? WA_WORKER_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${baseUrl}/send-otp`, {
+    const response = await fetchFn(`${baseUrl}/send-otp`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -137,7 +146,7 @@ export async function sendWhatsappOtpViaWorker(
       console.error(`[WhatsApp OTP Worker] HTTP ${response.status}`, detail);
       return {
         ok: false,
-        status: response.status === 429 ? 429 : 502,
+        status: response.status === 429 ? 429 : response.status >= 500 ? 503 : 502,
         error:
           response.status === 429
             ? 'WhatsApp service is busy. Please wait a minute and try again.'
@@ -151,7 +160,7 @@ export async function sendWhatsappOtpViaWorker(
     console.error('[WhatsApp OTP Worker] Request error:', isTimeout ? 'timeout' : err?.message || err);
     return {
       ok: false,
-      status: isTimeout ? 504 : 502,
+      status: isTimeout ? 504 : 503,
       error: isTimeout
         ? 'WhatsApp OTP service timed out. Please try again in a moment or sign in with Email.'
         : 'WhatsApp OTP service is temporarily unreachable. Please sign in with Email.',
@@ -206,7 +215,7 @@ export async function requestWhatsappOtp(params: {
 
   // Fail fast if worker is not configured when using the default live sender
   if (!params.sendWorkerFn) {
-    const workerUrlOk = Boolean(isValidWorkerBaseUrl(process.env.WA_WORKER_URL || ''));
+    const workerUrlOk = Boolean(normalizeWorkerBaseUrl(process.env.WA_WORKER_URL || ''));
     const workerSecretOk = Boolean(String(process.env.WA_WORKER_SECRET || '').trim());
     if (!workerUrlOk || !workerSecretOk) {
       return {
@@ -217,18 +226,21 @@ export async function requestWhatsappOtp(params: {
     }
   }
 
-  // Reject blocked accounts before consuming OTP quota
-  try {
-    const existingByPhone = await findUserByPhone(supabase, phoneE164);
-    if (existingByPhone && (existingByPhone.is_blocked === true || existingByPhone?.data?.isBlocked === true)) {
-      return {
-        ok: false,
-        status: 403,
-        error: 'Your account has been suspended. Please contact CraftoLearn support.',
-      };
+  // Reject blocked verified accounts before consuming OTP quota (login purpose only;
+  // do not inspect unverified phones so another user's unverified entry never leaks or blocks)
+  if (purpose === 'login') {
+    try {
+      const existingByPhone = await findVerifiedUserByPhone(supabase, phoneE164);
+      if (existingByPhone && (existingByPhone.is_blocked === true || existingByPhone?.data?.isBlocked === true)) {
+        return {
+          ok: false,
+          status: 403,
+          error: SUSPENDED_ACCOUNT_MESSAGE,
+        };
+      }
+    } catch {
+      // Non-fatal; verified again on login
     }
-  } catch {
-    // Non-fatal; verified again on login
   }
 
   // Rate limit: 60s resend cooldown + max 4 OTPs/hour per phone
@@ -495,6 +507,7 @@ export interface CompleteWhatsappOtpAuthResult {
     access_token: string;
     refresh_token: string;
     expires_at: number | null;
+    linkedExistingAccount: boolean;
     user: ReturnType<typeof formatAuthUserSummary>;
   };
 }
@@ -535,8 +548,11 @@ export async function completeWhatsappOtpAuth(params: {
 
   const supabase = params.supabaseOverride || requireSupabaseAdmin();
 
-  // Check blocked status BEFORE consuming OTP
-  let existingUserRow = await findUserByPhone(supabase, phoneE164);
+  // Strictly match ONLY accounts with phone = normalizedPhone AND phone_verified = true.
+  // An unverified phone on another user must NEVER hijack login.
+  const existingUserRow = await findVerifiedUserByPhone(supabase, phoneE164);
+  const linkedExistingAccount = Boolean(existingUserRow?.id);
+
   if (
     existingUserRow &&
     (existingUserRow.is_blocked === true || existingUserRow?.data?.isBlocked === true)
@@ -544,7 +560,7 @@ export async function completeWhatsappOtpAuth(params: {
     return {
       ok: false,
       status: 403,
-      error: 'Your account has been suspended. Please contact CraftoLearn support.',
+      error: SUSPENDED_ACCOUNT_MESSAGE,
     };
   }
 
@@ -573,7 +589,8 @@ export async function completeWhatsappOtpAuth(params: {
   let generatedPassword: string | null = null;
   let authUserObj: any = null;
 
-  if (targetUserId) {
+  if (linkedExistingAccount && targetUserId) {
+    // Log directly into the existing verified account WITHOUT overwriting password or auth_provider
     try {
       const { data: gotUser } = await supabase.auth.admin.getUserById(targetUserId);
       if (gotUser?.user) {
@@ -581,13 +598,22 @@ export async function completeWhatsappOtpAuth(params: {
         targetEmail = String(gotUser.user.email || '').trim().toLowerCase();
       }
     } catch {
-      // Fallback below
+      // Fallback to stored email below
     }
     if (!targetEmail) {
-      targetEmail = String(existingUserRow?.email || syntheticEmail).trim().toLowerCase();
+      targetEmail = String(existingUserRow?.email || existingUserRow?.data?.email || '')
+        .trim()
+        .toLowerCase();
+    }
+    if (!targetEmail) {
+      return {
+        ok: false,
+        status: 500,
+        error: 'Unable to locate the email linked to this verified account.',
+      };
     }
   } else {
-    // Try creating new confirmed Auth user with synthetic email + verified phone
+    // No verified user owns this phone yet: create a new confirmed WhatsApp Auth user
     generatedPassword = crypto.randomBytes(24).toString('base64url');
     const displayName = `Learner ${phoneDigits.slice(-4)}`;
 
@@ -601,6 +627,7 @@ export async function completeWhatsappOtpAuth(params: {
         name: displayName,
         full_name: displayName,
         phone: phoneE164,
+        phone_verified: true,
         auth_provider: 'whatsapp_otp',
       },
     });
@@ -608,24 +635,23 @@ export async function completeWhatsappOtpAuth(params: {
     if (createErr || !created?.user) {
       const errMsg = String(createErr?.message || '');
       if (/already.*(registered|exists)|duplicate/i.test(errMsg)) {
-        // Recover existing Auth user created earlier without a matching public.users phone index
+        // Recover ONLY an existing synthetic WhatsApp auth user (NEVER an unverified email user)
         const { data: listData } = await supabase.auth.admin.listUsers({ page: 1, perPage: 200 });
-        const matched = (listData?.users || []).find((u: any) => {
-          const uEmail = String(u?.email || '').trim().toLowerCase();
-          const uPhone = normalizeIndianPhoneE164(u?.phone || u?.user_metadata?.phone);
-          return uEmail === syntheticEmail || uPhone === phoneE164;
-        });
+        const matchedSynthetic = (listData?.users || []).find(
+          (u: any) => String(u?.email || '').trim().toLowerCase() === syntheticEmail
+        );
 
-        if (matched?.id) {
-          targetUserId = String(matched.id);
-          targetEmail = String(matched.email || syntheticEmail).trim().toLowerCase();
-          authUserObj = matched;
+        if (matchedSynthetic?.id) {
+          targetUserId = String(matchedSynthetic.id);
+          targetEmail = syntheticEmail;
+          authUserObj = matchedSynthetic;
           generatedPassword = null;
         } else {
           return {
             ok: false,
             status: 409,
-            error: 'This phone number is already linked to an account. Please sign in with Email.',
+            error:
+              'This phone number is registered with an email account that has not verified WhatsApp login yet. Please sign in with Email and verify your number in Account Settings.',
           };
         }
       } else {
@@ -647,26 +673,72 @@ export async function completeWhatsappOtpAuth(params: {
     return {
       ok: false,
       status: 403,
-      error: 'Your account has been suspended. Please contact CraftoLearn support.',
+      error: SUSPENDED_ACCOUNT_MESSAGE,
     };
   }
 
-  // Sync unified public.users & public.profiles record
-  const synced = await upsertUnifiedUserRecord({
-    supabaseOverride: supabase,
-    id: targetUserId,
-    email: targetEmail,
-    phone: phoneE164,
-    name:
-      existingUserRow?.name ||
+  const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();
+  let syncedRole = String(existingUserRow?.role || existingUserRow?.data?.role || 'customer');
+  let syncedName = String(
+    existingUserRow?.name ||
+      existingUserRow?.data?.name ||
       authUserObj?.user_metadata?.full_name ||
       authUserObj?.user_metadata?.name ||
-      `Learner ${phoneDigits.slice(-4)}`,
-    authProvider: 'whatsapp_otp',
-    preserveExistingRole: true,
-    updateLastLogin: true,
-    phoneVerified: true,
-  });
+      `Learner ${phoneDigits.slice(-4)}`
+  );
+  let syncedEmail = targetEmail;
+  let syncedPhone = phoneE164;
+
+  if (linkedExistingAccount) {
+    // Only touch last_login_at (and updated_at); preserve original auth_provider, role, email, and password
+    const existingData =
+      existingUserRow?.data && typeof existingUserRow.data === 'object'
+        ? { ...existingUserRow.data }
+        : {};
+    const nextData = {
+      ...existingData,
+      lastLoginAt: nowIso,
+      updatedAt: nowIso,
+      phoneVerified: true,
+    };
+    const patchRes = await supabase
+      .from('users')
+      .update({
+        last_login_at: nowIso,
+        updated_at: nowIso,
+        data: nextData,
+      })
+      .eq('id', targetUserId);
+    if (patchRes?.error && isMissingColumnError(patchRes.error)) {
+      await supabase
+        .from('users')
+        .update({
+          updated_at: nowIso,
+          data: nextData,
+        })
+        .eq('id', targetUserId);
+    }
+    syncedEmail = String(existingUserRow?.email || targetEmail).trim().toLowerCase();
+    syncedPhone = String(existingUserRow?.phone || phoneE164).trim();
+  } else {
+    // Sync new synthetic WhatsApp account to public.users & public.profiles
+    const synced = await upsertUnifiedUserRecord({
+      supabaseOverride: supabase,
+      id: targetUserId,
+      email: targetEmail,
+      phone: phoneE164,
+      name: syncedName,
+      authProvider: 'whatsapp_otp',
+      preserveExistingRole: true,
+      preserveExistingProvider: true,
+      updateLastLogin: true,
+      phoneVerified: true,
+    });
+    syncedRole = synced.role;
+    syncedName = synced.name;
+    syncedEmail = synced.email || targetEmail;
+    syncedPhone = synced.phone || phoneE164;
+  }
 
   // Mint session via fresh ephemeral anon client (NEVER mutates supabaseAdmin)
   const authClientFactory = params.createAuthClientFn || createEphemeralAuthClient;
@@ -696,8 +768,9 @@ export async function completeWhatsappOtpAuth(params: {
     console.warn('[WhatsApp OTP] generateLink session mint fallback:', mintErr?.message || mintErr);
   }
 
-  // Safe fallback ONLY for newly created users where we hold the just-generated password
-  if (!session && generatedPassword) {
+  // Safe fallback ONLY for brand-new synthetic accounts where we hold the just-generated password.
+  // Existing linked email accounts NEVER fall back to password login.
+  if (!session && !linkedExistingAccount && generatedPassword) {
     const { data: signInData, error: signInErr } = await authClient.auth.signInWithPassword({
       email: targetEmail,
       password: generatedPassword,
@@ -716,7 +789,7 @@ export async function completeWhatsappOtpAuth(params: {
     };
   }
 
-  const profileRole = synced.role === 'customer' ? 'student' : synced.role;
+  const profileRole = syncedRole === 'customer' ? 'student' : syncedRole;
   return {
     ok: true,
     status: 200,
@@ -724,12 +797,308 @@ export async function completeWhatsappOtpAuth(params: {
       access_token: session.access_token,
       refresh_token: session.refresh_token,
       expires_at: session.expires_at ?? null,
+      linkedExistingAccount,
       user: formatAuthUserSummary(sessionUser, {
-        email: synced.email || targetEmail,
-        full_name: synced.name,
-        phone: synced.phone || phoneE164,
+        email: syncedEmail || targetEmail,
+        full_name: syncedName,
+        phone: syncedPhone || phoneE164,
         role: profileRole,
+        phoneVerified: true,
       }),
     },
   };
 }
+
+/**
+ * Step 1 of Account Settings "Verify & Link WhatsApp Number":
+ * Rejects phones already verified on another account (409) and dispatches a verify_phone OTP.
+ */
+export async function requestLinkPhoneOtp(params: {
+  userId: string;
+  phone: unknown;
+  clientIp?: string | null;
+  source?: 'web' | 'mobile';
+  supabaseOverride?: any;
+  secretOverride?: string;
+  sendWorkerFn?: WorkerSendFn;
+  nowMs?: number;
+}): Promise<RequestWhatsappOtpResult> {
+  const cleanUserId = String(params.userId || '').trim();
+  if (!cleanUserId) {
+    return { ok: false, status: 401, error: 'Authentication required.' };
+  }
+
+  const phoneE164 = normalizeIndianPhoneE164(params.phone);
+  if (!phoneE164) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please enter a valid 10-digit Indian mobile number.',
+    };
+  }
+
+  const supabase = params.supabaseOverride || requireSupabaseAdmin();
+  const existingOwner = await findVerifiedUserByPhone(supabase, phoneE164);
+
+  if (existingOwner && String(existingOwner.id) !== cleanUserId) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'This WhatsApp number is already linked to another CraftoLearn account.',
+    };
+  }
+
+  if (existingOwner && String(existingOwner.id) === cleanUserId) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'This WhatsApp number is already verified on your account.',
+    };
+  }
+
+  return requestWhatsappOtp({
+    phone: phoneE164,
+    purpose: 'verify_phone',
+    clientIp: params.clientIp,
+    source: params.source || 'web',
+    supabaseOverride: supabase,
+    secretOverride: params.secretOverride,
+    sendWorkerFn: params.sendWorkerFn,
+    nowMs: params.nowMs,
+  });
+}
+
+export interface VerifyAndLinkPhoneResult {
+  ok: boolean;
+  status: number;
+  error?: string;
+  data?: {
+    phone: string;
+    phoneVerified: true;
+  };
+}
+
+/**
+ * Step 2 of Account Settings "Verify & Link WhatsApp Number":
+ * Verifies the verify_phone OTP, guarantees uniqueness across verified accounts (409),
+ * clears stale unverified duplicates holding this phone on other users, updates public.users
+ * (preserving original auth_provider, email, role, and password), and syncs auth.users metadata.
+ */
+export async function verifyAndLinkPhoneOtp(params: {
+  userId: string;
+  phone: unknown;
+  code: unknown;
+  supabaseOverride?: any;
+  secretOverride?: string;
+  nowMs?: number;
+}): Promise<VerifyAndLinkPhoneResult> {
+  const cleanUserId = String(params.userId || '').trim();
+  if (!cleanUserId) {
+    return { ok: false, status: 401, error: 'Authentication required.' };
+  }
+
+  const phoneE164 = normalizeIndianPhoneE164(params.phone);
+  const code = String(params.code || '').trim();
+  if (!phoneE164) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please enter a valid 10-digit Indian mobile number.',
+    };
+  }
+  if (!/^\d{6}$/.test(code)) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please enter a valid 6-digit verification code.',
+    };
+  }
+
+  const supabase = params.supabaseOverride || requireSupabaseAdmin();
+
+  // Check uniqueness BEFORE consuming OTP
+  const existingOwner = await findVerifiedUserByPhone(supabase, phoneE164);
+  if (existingOwner && String(existingOwner.id) !== cleanUserId) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'This WhatsApp number is already linked to another CraftoLearn account.',
+    };
+  }
+
+  const otpRes = await verifyWhatsappOtp({
+    phone: phoneE164,
+    purpose: 'verify_phone',
+    code,
+    consume: true,
+    supabaseOverride: supabase,
+    secretOverride: params.secretOverride,
+    nowMs: params.nowMs,
+  });
+
+  if (!otpRes.ok) {
+    return {
+      ok: false,
+      status: otpRes.status,
+      error: otpRes.error || 'Invalid or expired verification code.',
+    };
+  }
+
+  const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();
+  const digits10 = phoneE164.replace(/\D+/g, '').slice(-10);
+  const digits12 = `91${digits10}`;
+
+  // Clear stale UNVERIFIED duplicates on other user rows holding the same phone number
+  try {
+    const staleRes = await supabase
+      .from('users')
+      .select('id, phone, phone_verified, data')
+      .in('phone', [phoneE164, digits12, digits10])
+      .limit(20);
+    if (!staleRes?.error && Array.isArray(staleRes.data)) {
+      for (const row of staleRes.data) {
+        if (String(row.id) === cleanUserId) continue;
+        const verified = row.phone_verified === true || row?.data?.phoneVerified === true;
+        if (!verified) {
+          const nextStaleData =
+            row?.data && typeof row.data === 'object' ? { ...row.data } : {};
+          delete nextStaleData.phone;
+          nextStaleData.phoneVerified = false;
+          nextStaleData.updatedAt = nowIso;
+          await supabase
+            .from('users')
+            .update({
+              phone: null,
+              updated_at: nowIso,
+              data: nextStaleData,
+            })
+            .eq('id', row.id);
+        }
+      }
+    }
+  } catch {
+    // Non-fatal cleanup
+  }
+
+  // Fetch current user row so we preserve auth_provider, email, role, and profile fields
+  const { data: currentRow } = await supabase
+    .from('users')
+    .select('*')
+    .eq('id', cleanUserId)
+    .maybeSingle();
+
+  const existingData =
+    currentRow?.data && typeof currentRow.data === 'object' ? { ...currentRow.data } : {};
+  const nextData = {
+    ...existingData,
+    uid: cleanUserId,
+    phone: phoneE164,
+    phoneVerified: true,
+    updatedAt: nowIso,
+  };
+
+  let updateErr: any = null;
+  if (currentRow) {
+    const res = await supabase
+      .from('users')
+      .update({
+        phone: phoneE164,
+        phone_verified: true,
+        updated_at: nowIso,
+        data: nextData,
+      })
+      .eq('id', cleanUserId);
+    updateErr = res?.error || null;
+    if (updateErr && isMissingColumnError(updateErr)) {
+      const retryV1 = await supabase
+        .from('users')
+        .update({
+          phone: phoneE164,
+          updated_at: nowIso,
+          data: nextData,
+        })
+        .eq('id', cleanUserId);
+      updateErr = retryV1?.error || null;
+      if (updateErr && isMissingColumnError(updateErr)) {
+        const retryCore = await supabase
+          .from('users')
+          .update({
+            updated_at: nowIso,
+            data: nextData,
+          })
+          .eq('id', cleanUserId);
+        updateErr = retryCore?.error || null;
+      }
+    }
+  } else {
+    const res = await supabase.from('users').upsert({
+      id: cleanUserId,
+      phone: phoneE164,
+      phone_verified: true,
+      updated_at: nowIso,
+      data: nextData,
+    });
+    updateErr = res?.error || null;
+    if (updateErr && isMissingColumnError(updateErr)) {
+      const retryCore = await supabase.from('users').upsert({
+        id: cleanUserId,
+        updated_at: nowIso,
+        data: nextData,
+      });
+      updateErr = retryCore?.error || null;
+    }
+  }
+
+  if (updateErr) {
+    if (String(updateErr?.code || '') === '23505') {
+      return {
+        ok: false,
+        status: 409,
+        error: 'This WhatsApp number is already linked to another CraftoLearn account.',
+      };
+    }
+    return {
+      ok: false,
+      status: 500,
+      error: updateErr?.message || 'Unable to link WhatsApp number right now.',
+    };
+  }
+
+  // Mirror phone to public.profiles (best effort)
+  try {
+    await supabase
+      .from('profiles')
+      .update({ phone: phoneE164, updated_at: nowIso })
+      .eq('id', cleanUserId);
+  } catch {
+    // Non-fatal
+  }
+
+  // Sync verified phone into auth.users metadata (never touches password or email)
+  try {
+    const { data: gotAuth } = await supabase.auth.admin.getUserById(cleanUserId);
+    const existingMeta =
+      gotAuth?.user?.user_metadata && typeof gotAuth.user.user_metadata === 'object'
+        ? gotAuth.user.user_metadata
+        : {};
+    await supabase.auth.admin.updateUserById(cleanUserId, {
+      user_metadata: {
+        ...existingMeta,
+        phone: phoneE164,
+        phone_verified: true,
+      },
+    });
+  } catch {
+    // Non-fatal; public.users is the source of truth
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      phone: phoneE164,
+      phoneVerified: true,
+    },
+  };
+}
+

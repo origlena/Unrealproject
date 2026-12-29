@@ -14,6 +14,9 @@ export const ALLOWED_UNIFIED_ROLES = new Set<UnifiedUserRole>([
   'admin',
 ]);
 
+export const SUSPENDED_ACCOUNT_MESSAGE =
+  'Your account has been suspended. Contact craftolearn@gmail.com for help.';
+
 export function normalizeIndianPhoneE164(raw: unknown): string | null {
   const digitsOnly = String(raw || '').replace(/\D+/g, '');
   if (!digitsOnly) return null;
@@ -145,6 +148,7 @@ export interface UpsertUnifiedUserResult {
   authProvider: AuthProviderType;
   email: string | null;
   phone: string | null;
+  phoneVerified: boolean;
   name: string;
   error?: string;
 }
@@ -188,6 +192,77 @@ export async function findUserByPhone(
   return null;
 }
 
+export function isUserPhoneVerifiedRow(row: Record<string, any> | null | undefined): boolean {
+  if (!row) return false;
+  return row.phone_verified === true || row?.data?.phoneVerified === true;
+}
+
+/**
+ * Strictly looks up a public.users record where phone matches the normalized Indian E.164
+ * number AND phone_verified is true. Unverified phones MUST NEVER match for login/hijack checks.
+ */
+export async function findVerifiedUserByPhone(
+  supabase: any,
+  phoneE164: string
+): Promise<Record<string, any> | null> {
+  const normalizedTarget = normalizeIndianPhoneE164(phoneE164);
+  if (!normalizedTarget) return null;
+  const digits10 = normalizedTarget.replace(/\D+/g, '').slice(-10);
+  const digits12 = `91${digits10}`;
+
+  const matchesVerifiedPhone = (row: Record<string, any>): boolean => {
+    if (!isUserPhoneVerifiedRow(row)) return false;
+    const stored = normalizeIndianPhoneE164(row.phone || row?.data?.phone);
+    return stored === normalizedTarget;
+  };
+
+  try {
+    const primary = await supabase
+      .from('users')
+      .select('*')
+      .in('phone', [normalizedTarget, digits12, digits10])
+      .eq('phone_verified', true)
+      .limit(5);
+
+    if (!primary.error && Array.isArray(primary.data)) {
+      const hit = primary.data.find(matchesVerifiedPhone);
+      if (hit) return hit;
+    } else if (primary.error && isMissingColumnError(primary.error)) {
+      // Pre-migration fallback: inspect column/JSONB phone and require data.phoneVerified === true
+      const byPhone = await supabase
+        .from('users')
+        .select('*')
+        .in('phone', [normalizedTarget, digits12, digits10])
+        .limit(10);
+      if (!byPhone.error && Array.isArray(byPhone.data)) {
+        const hit = byPhone.data.find(matchesVerifiedPhone);
+        if (hit) return hit;
+      }
+    }
+  } catch {
+    // Fall through to JSONB fallback
+  }
+
+  try {
+    const jsonFallback = await supabase
+      .from('users')
+      .select('*')
+      .or(
+        `data->>phone.eq.${normalizedTarget},data->>phone.eq.${digits12},data->>phone.eq.${digits10}`
+      )
+      .limit(10);
+
+    if (!jsonFallback.error && Array.isArray(jsonFallback.data)) {
+      const hit = jsonFallback.data.find(matchesVerifiedPhone);
+      if (hit) return hit;
+    }
+  } catch {
+    // Non-fatal
+  }
+
+  return null;
+}
+
 /**
  * Unified account sync across all CraftoLearn auth entry points:
  * Email OTP, Email/Magic Link, Email+Password, and WhatsApp Phone OTP.
@@ -211,6 +286,7 @@ export async function upsertUnifiedUserRecord(
       authProvider: params.authProvider,
       email: null,
       phone: null,
+      phoneVerified: false,
       name: '',
       error: 'User ID is required.',
     };
@@ -225,6 +301,7 @@ export async function upsertUnifiedUserRecord(
       authProvider: params.authProvider,
       email: params.email ? String(params.email).trim().toLowerCase() : null,
       phone: normalizeStoredPhone(params.phone),
+      phoneVerified: params.phoneVerified === true,
       name: String(params.name || '').trim(),
       error: 'Supabase admin client is not configured.',
     };
@@ -311,12 +388,19 @@ export async function upsertUnifiedUserRecord(
       ? nowIso
       : existing?.last_login_at || existingData.lastLoginAt || nowIso;
 
+  const existingPhoneVerified = isUserPhoneVerifiedRow(existing);
+  const resolvedPhoneVerified =
+    params.phoneVerified !== undefined
+      ? params.phoneVerified === true
+      : existingPhoneVerified;
+
   const nextData: Record<string, any> = {
     ...existingData,
     uid: userId,
     email: resolvedEmail || '',
     name: resolvedName,
     ...(resolvedPhone ? { phone: resolvedPhone } : {}),
+    phoneVerified: resolvedPhoneVerified,
     authProvider: resolvedProvider,
     role: resolvedRole,
     isBlocked,
@@ -324,7 +408,6 @@ export async function upsertUnifiedUserRecord(
     createdAt: existingData.createdAt || existing?.created_at || nowIso,
     updatedAt: nowIso,
     ...(params.emailVerified !== undefined ? { emailVerified: params.emailVerified } : {}),
-    ...(params.phoneVerified !== undefined ? { phoneVerified: params.phoneVerified } : {}),
   };
 
   try {
@@ -333,6 +416,7 @@ export async function upsertUnifiedUserRecord(
       email: resolvedEmail,
       name: resolvedName,
       phone: resolvedPhone,
+      phone_verified: resolvedPhoneVerified,
       auth_provider: resolvedProvider,
       role: resolvedRole,
       is_blocked: isBlocked,
@@ -344,17 +428,37 @@ export async function upsertUnifiedUserRecord(
     const fullUpsert = await supabase.from('users').upsert(fullPayload);
     if (fullUpsert.error) {
       if (isMissingColumnError(fullUpsert.error)) {
-        const corePayload = {
+        // Retry without phone_verified first (supports DBs with Section 31 v1 but not v2)
+        const withoutPhoneVerified = {
           id: userId,
           email: resolvedEmail,
           name: resolvedName,
+          phone: resolvedPhone,
+          auth_provider: resolvedProvider,
           role: resolvedRole,
+          is_blocked: isBlocked,
+          last_login_at: lastLoginAt,
           data: nextData,
           updated_at: nowIso,
         };
-        const retry = await supabase.from('users').upsert(corePayload);
-        if (retry.error) {
-          throw retry.error;
+        const retryV1 = await supabase.from('users').upsert(withoutPhoneVerified);
+        if (retryV1.error) {
+          if (isMissingColumnError(retryV1.error)) {
+            const corePayload = {
+              id: userId,
+              email: resolvedEmail,
+              name: resolvedName,
+              role: resolvedRole,
+              data: nextData,
+              updated_at: nowIso,
+            };
+            const retryCore = await supabase.from('users').upsert(corePayload);
+            if (retryCore.error) {
+              throw retryCore.error;
+            }
+          } else {
+            throw retryV1.error;
+          }
         }
       } else {
         throw fullUpsert.error;
@@ -389,6 +493,7 @@ export async function upsertUnifiedUserRecord(
       authProvider: resolvedProvider,
       email: resolvedEmail,
       phone: resolvedPhone,
+      phoneVerified: resolvedPhoneVerified,
       name: resolvedName,
     };
   } catch (err: any) {
@@ -400,6 +505,7 @@ export async function upsertUnifiedUserRecord(
       authProvider: resolvedProvider,
       email: resolvedEmail,
       phone: resolvedPhone,
+      phoneVerified: resolvedPhoneVerified,
       name: resolvedName,
       error: err?.message || 'Unable to synchronize user account.',
     };

@@ -10,6 +10,7 @@ const mapUser = (data: Record<string, any>): UserProfile => ({
   photoURL: data.photoURL || '',
   role: (data.role as UserRole) || 'customer',
   phone: data.phone || '',
+  phoneVerified: data.phoneVerified === true || data.phone_verified === true,
   bio: data.bio || '',
   specialization: data.specialization || '',
   gradeLevel: data.gradeLevel || '',
@@ -58,6 +59,12 @@ export const userService = {
     delete safeData.isAdmin;
     delete safeData.uid;
     delete safeData.createdAt;
+    delete safeData.phoneVerified;
+    delete safeData.phone_verified;
+    delete safeData.authProvider;
+    delete safeData.auth_provider;
+    delete safeData.isBlocked;
+    delete safeData.is_blocked;
     await storeSet(USERS, uid, safeData, true);
   },
 

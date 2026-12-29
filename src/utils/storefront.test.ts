@@ -6,7 +6,9 @@ import {
   clampCartQuantity,
   computeDiscountPercent,
   filterUnifiedCatalog,
+  getEmailPrefill,
   getSafeNextPath,
+  normalizeIndianMobileInput,
   parseCheckoutPaymentMode,
   partitionHomepageSections,
   shouldHideMobileBottomNav,
@@ -202,10 +204,39 @@ test('getSafeNextPath and buildAuthUrl preserve valid return routes and block un
   assert.equal(getSafeNextPath('?next=https%3A%2F%2Fevil.com'), null);
   assert.equal(getSafeNextPath('?next=%2Flogin'), null);
   assert.equal(getSafeNextPath('?next=%2Fsignup%3Ffoo%3D1'), null);
+  assert.equal(getSafeNextPath('?next=%2Fforgot-password'), null);
+  assert.equal(getSafeNextPath('?next=%2Freset-password%3Ftype%3Drecovery'), null);
 
   assert.equal(buildAuthUrl('/login', '/checkout'), '/login?next=%2Fcheckout');
   assert.equal(buildAuthUrl('/signup', '//evil.com'), '/signup');
   assert.equal(buildAuthUrl('/login', '/login'), '/login');
+  assert.equal(
+    buildAuthUrl('/forgot-password', '/checkout', 'Maker@Example.com'),
+    '/forgot-password?next=%2Fcheckout&email=maker%40example.com'
+  );
+  assert.equal(buildAuthUrl('/login', '/reset-password', 'not-an-email'), '/login');
+  assert.equal(getEmailPrefill('?email=Student%40CraftoLearn.in'), 'student@craftolearn.in');
+  assert.equal(getEmailPrefill('?email=bad'), '');
+});
+
+test('normalizeIndianMobileInput strips +91, 0, spaces, and dashes safely', () => {
+  assert.deepEqual(normalizeIndianMobileInput('+91 98765-43210'), {
+    digits: '9876543210',
+    isValid: true,
+    formatted: '98765 43210',
+  });
+  assert.deepEqual(normalizeIndianMobileInput('098765 43210'), {
+    digits: '9876543210',
+    isValid: true,
+    formatted: '98765 43210',
+  });
+  assert.deepEqual(normalizeIndianMobileInput('919876543210'), {
+    digits: '9876543210',
+    isValid: true,
+    formatted: '98765 43210',
+  });
+  assert.equal(normalizeIndianMobileInput('1234567890').isValid, false);
+  assert.equal(normalizeIndianMobileInput('98765').isValid, false);
 });
 
 test('clampCartQuantity enforces integer bounds against stock', () => {

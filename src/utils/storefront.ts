@@ -334,17 +334,70 @@ export function getSafeNextPath(search: string): string | null {
     if (trimmed.startsWith('//') || trimmed.startsWith('/\\')) return null;
     if (/[\u0000-\u001F\u007F]/.test(trimmed)) return null;
     const pathOnly = trimmed.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
-    if (pathOnly === '/login' || pathOnly === '/signup') return null;
+    if (
+      pathOnly === '/login' ||
+      pathOnly === '/signup' ||
+      pathOnly === '/forgot-password' ||
+      pathOnly === '/reset-password'
+    ) {
+      return null;
+    }
     return trimmed;
   } catch {
     return null;
   }
 }
 
-export function buildAuthUrl(base: '/login' | '/signup', nextPath?: string | null): string {
-  if (!nextPath) return base;
-  const safe = getSafeNextPath(`?next=${encodeURIComponent(nextPath)}`);
-  return safe ? `${base}?next=${encodeURIComponent(safe)}` : base;
+export function buildAuthUrl(
+  base: '/login' | '/signup' | '/forgot-password',
+  nextPath?: string | null,
+  emailPrefill?: string | null
+): string {
+  const params = new URLSearchParams();
+  if (nextPath) {
+    const safe = getSafeNextPath(`?next=${encodeURIComponent(nextPath)}`);
+    if (safe) params.set('next', safe);
+  }
+  const cleanEmail = String(emailPrefill || '').trim().toLowerCase();
+  if (cleanEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    params.set('email', cleanEmail);
+  }
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
+export function getEmailPrefill(search: string): string {
+  try {
+    const raw = new URLSearchParams(search || '').get('email') || '';
+    const cleaned = raw.trim().toLowerCase();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Strips spaces, dashes, +91, 91, or leading 0 from pasted Indian mobile numbers
+ * and returns up to 10 local digits plus validity flag.
+ */
+export function normalizeIndianMobileInput(raw: string): {
+  digits: string;
+  isValid: boolean;
+  formatted: string;
+} {
+  let numeric = String(raw || '').replace(/\D+/g, '');
+  if (numeric.length > 10 && numeric.startsWith('91')) {
+    numeric = numeric.slice(2);
+  } else if (numeric.length > 10 && numeric.startsWith('0')) {
+    numeric = numeric.slice(1);
+  }
+  if (numeric.length > 10) {
+    numeric = numeric.slice(-10);
+  }
+  const isValid = /^[6-9]\d{9}$/.test(numeric);
+  const formatted =
+    numeric.length > 5 ? `${numeric.slice(0, 5)} ${numeric.slice(5)}` : numeric;
+  return { digits: numeric, isValid, formatted };
 }
 
 /**

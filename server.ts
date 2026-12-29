@@ -154,11 +154,15 @@ import {
   isValidUnifiedRole,
   normalizeStoredPhone,
   normalizeUserRole,
+  SUSPENDED_ACCOUNT_MESSAGE,
   upsertUnifiedUserRecord,
 } from "./server/lib/userSync.js";
 import {
   completeWhatsappOtpAuth,
+  requestLinkPhoneOtp,
   requestWhatsappOtp,
+  verifyAndLinkPhoneOtp,
+  WorkerSendFn,
 } from "./server/lib/whatsappOtp.js";
 
 function logDbRouteError(context: string, err: any) {
@@ -221,6 +225,7 @@ export interface AppDependencies {
   adminAgentActionSecret?: string;
   emailSupabase?: any;
   sendEmailFn?: (opts: SendEmailOptions) => Promise<SendEmailResult>;
+  sendWhatsappWorkerFn?: WorkerSendFn;
   createAuthClientFn?: () => any;
   otpSecretOverride?: string;
   enableHtmlMetaRoutes?: boolean;
@@ -523,6 +528,7 @@ export function createApp(deps: AppDependencies = {}) {
         clientIp: extractClientIp(req.headers, req.ip || req.socket.remoteAddress),
         source: "web",
         secretOverride: deps.otpSecretOverride,
+        sendWorkerFn: deps.sendWhatsappWorkerFn,
       });
 
       if (!result.ok) {
@@ -584,6 +590,89 @@ export function createApp(deps: AppDependencies = {}) {
     }
   });
 
+  // --- Authenticated Account Settings: Verify & Link WhatsApp Login Number ---
+  app.post(
+    "/api/account/phone/send-otp",
+    requireAuth,
+    otpRateLimit,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const userId = req.user!.uid;
+        const result = await requestLinkPhoneOtp({
+          userId,
+          phone: req.body?.phone,
+          clientIp: extractClientIp(req.headers, req.ip || req.socket.remoteAddress),
+          source: "web",
+          supabaseOverride: deps.emailSupabase || deps.storeSupabase,
+          secretOverride: deps.otpSecretOverride,
+          sendWorkerFn: deps.sendWhatsappWorkerFn,
+        });
+
+        if (!result.ok) {
+          if (result.retryAfterSeconds) {
+            res.setHeader("Retry-After", String(result.retryAfterSeconds));
+          }
+          return res.status(result.status).json({
+            ok: false,
+            error: result.error,
+            ...(result.retryAfterSeconds ? { retryAfterSeconds: result.retryAfterSeconds } : {}),
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          ...result.data,
+          data: result.data,
+        });
+      } catch (err: any) {
+        logDbRouteError("POST /api/account/phone/send-otp error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({
+          ok: false,
+          error: err?.message || "Unable to send WhatsApp verification code right now.",
+        });
+      }
+    }
+  );
+
+  app.post(
+    "/api/account/phone/verify-otp",
+    requireAuth,
+    otpRateLimit,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const userId = req.user!.uid;
+        const result = await verifyAndLinkPhoneOtp({
+          userId,
+          phone: req.body?.phone,
+          code: req.body?.code,
+          supabaseOverride: deps.emailSupabase || deps.storeSupabase,
+          secretOverride: deps.otpSecretOverride,
+        });
+
+        if (!result.ok) {
+          return res.status(result.status).json({
+            ok: false,
+            error: result.error,
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          ...result.data,
+          data: result.data,
+        });
+      } catch (err: any) {
+        logDbRouteError("POST /api/account/phone/verify-otp error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({
+          ok: false,
+          error: err?.message || "Unable to verify WhatsApp number right now.",
+        });
+      }
+    }
+  );
+
   // --- Server-Side Unified Account & Admin Role Sync ---
   app.post("/api/auth/sync-role", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
@@ -603,11 +692,11 @@ export function createApp(deps: AppDependencies = {}) {
       let profileUpdated = false;
 
       try {
-        const supabase = getSupabaseAdmin();
+        const supabase = deps.emailSupabase || deps.storeSupabase || getSupabaseAdmin();
         if (supabase) {
           if (await isUserBlockedInDb(supabase, user.uid)) {
             return res.status(403).json({
-              error: "Your account has been suspended. Please contact CraftoLearn support.",
+              error: SUSPENDED_ACCOUNT_MESSAGE,
               isBlocked: true,
             });
           }

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { isBrowserSupabaseConfigured, supabase } from '../lib/supabase';
 import { apiRequest } from '../lib/api';
@@ -55,7 +55,7 @@ const mapAuthError = (err: any): string => {
     return 'An account with this email already exists. Try signing in or resetting your password.';
   }
   if (lower.includes('password should be at least')) {
-    return 'Password must be at least 8 characters long.';
+    return 'Password must be at least 6 characters long.';
   }
   if (lower.includes('rate limit') || lower.includes('too many requests')) {
     return 'Too many attempts. Please wait a moment and try again.';
@@ -108,6 +108,9 @@ const requireSupabaseClient = () => {
   return supabase;
 };
 
+const SUSPENDED_MSG =
+  'Your account has been suspended. Contact craftolearn@gmail.com for help.';
+
 interface AuthContextType {
   currentUser: UnifiedUser | null;
   userProfile: UserProfile | null;
@@ -118,6 +121,8 @@ interface AuthContextType {
   loading: boolean;
   isRecoveryMode: boolean;
   authConfigured: boolean;
+  authNotice: string | null;
+  clearAuthNotice: () => void;
   signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<SignUpResult>;
   signIn: (email: string, password: string) => Promise<SignInResult>;
   resetPassword: (email: string) => Promise<void>;
@@ -137,11 +142,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [role, setRole] = useState<ProfileRole>('student');
   const [loading, setLoading] = useState<boolean>(true);
   const [isRecoveryMode, setIsRecoveryMode] = useState<boolean>(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const sessionVersionRef = useRef(0);
+
+  const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
 
   const loadSupabaseProfile = useCallback(
     async (
       user: SupabaseUser,
-      activeSession?: Session | null
+      activeSession?: Session | null,
+      authProviderHint?: 'email_password' | 'email_otp' | 'email_link' | 'whatsapp_otp'
     ): Promise<{ profile: UserProfile; role: ProfileRole } | null> => {
       const fallbackName =
         (typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
@@ -174,18 +184,26 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         try {
           const syncRes = await apiRequest<{ isAdmin?: boolean; role?: string }>(
             '/api/auth/sync-role',
-            { method: 'POST', authRequired: true }
+            {
+              method: 'POST',
+              authRequired: true,
+              body: authProviderHint
+                ? JSON.stringify({ authProvider: authProviderHint })
+                : undefined,
+            }
           );
           if (syncRes?.isAdmin === true) {
             derivedRole = 'admin';
           }
         } catch (syncErr: any) {
           if (syncErr?.status === 403 && supabase) {
+            sessionVersionRef.current += 1;
             await supabase.auth.signOut().catch(() => {});
             setSession(null);
             setCurrentUser(null);
             setUserProfile(null);
             setRole('student');
+            setAuthNotice(syncErr?.message || SUSPENDED_MSG);
             setLoading(false);
             return null;
           }
@@ -233,10 +251,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   );
 
   const applySession = useCallback(
-    async (nextSession: Session | null, isActive?: () => boolean) => {
+    async (
+      nextSession: Session | null,
+      isActive?: () => boolean,
+      authProviderHint?: 'email_password' | 'email_otp' | 'email_link' | 'whatsapp_otp'
+    ) => {
+      const version = ++sessionVersionRef.current;
       setSession(nextSession);
       if (!nextSession?.user) {
-        if (!isActive || isActive()) {
+        if ((!isActive || isActive()) && version === sessionVersionRef.current) {
           setCurrentUser(null);
           setUserProfile(null);
           setRole('student');
@@ -244,12 +267,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return;
       }
 
-      const loaded = await loadSupabaseProfile(nextSession.user, nextSession);
+      const loaded = await loadSupabaseProfile(nextSession.user, nextSession, authProviderHint);
       if (!loaded) {
         return;
       }
       const { profile, role: derivedRole } = loaded;
-      if (!isActive || isActive()) {
+      if ((!isActive || isActive()) && version === sessionVersionRef.current) {
         setRole(derivedRole);
         setUserProfile(profile);
         setCurrentUser(toUnifiedUser(nextSession.user, derivedRole, profile));
@@ -269,9 +292,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       };
     }
 
-    // Check hash/query for password recovery link arrival
+    // Check hash & query for password recovery link arrival (implicit hash or PKCE code)
     const hash = window.location.hash || '';
-    if (hash.includes('type=recovery')) {
+    const search = window.location.search || '';
+    const onResetPath = window.location.pathname.replace(/\/+$/, '') === '/reset-password';
+    if (
+      hash.includes('type=recovery') ||
+      search.includes('type=recovery') ||
+      (onResetPath && search.includes('code='))
+    ) {
       setIsRecoveryMode(true);
     }
 
@@ -391,16 +420,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       throw new Error(mapAuthError(error));
     }
 
+    setAuthNotice(null);
+    const version = ++sessionVersionRef.current;
     setSession(data.session);
-    const loaded = await loadSupabaseProfile(data.user, data.session);
+    const loaded = await loadSupabaseProfile(data.user, data.session, 'email_password');
     if (!loaded) {
-      throw new Error('Your account has been suspended. Please contact CraftoLearn support.');
+      throw new Error(SUSPENDED_MSG);
     }
     const { profile, role: derivedRole } = loaded;
-    setRole(derivedRole);
-    setUserProfile(profile);
-    setCurrentUser(toUnifiedUser(data.user, derivedRole, profile));
-    setIsRecoveryMode(false);
+    if (version === sessionVersionRef.current) {
+      setRole(derivedRole);
+      setUserProfile(profile);
+      setCurrentUser(toUnifiedUser(data.user, derivedRole, profile));
+      setIsRecoveryMode(false);
+    }
 
     return {
       user: data.user,
@@ -432,6 +465,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const signOut = async (): Promise<void> => {
+    sessionVersionRef.current += 1;
     try {
       if (supabase) {
         await supabase.auth.signOut();
@@ -444,6 +478,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUserProfile(null);
     setRole('student');
     setIsRecoveryMode(false);
+    setAuthNotice(null);
   };
 
   const refreshProfile = async (): Promise<void> => {
@@ -479,6 +514,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         loading,
         isRecoveryMode,
         authConfigured: isBrowserSupabaseConfigured,
+        authNotice,
+        clearAuthNotice,
         signUp,
         signIn,
         resetPassword,

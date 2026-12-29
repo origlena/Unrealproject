@@ -39,7 +39,7 @@ import { getStudentLearnPayload, submitBuildPhoto } from './submissions.js';
 import { completeVerifiedSignup, createEphemeralAuthClient } from './authHelpers.js';
 import { extractClientIp, requestEmailOtp } from './emailOtp.js';
 import type { SendEmailOptions, SendEmailResult } from './mailer.js';
-import { isUserBlockedInDb, upsertUnifiedUserRecord } from './userSync.js';
+import { isUserBlockedInDb, SUSPENDED_ACCOUNT_MESSAGE, upsertUnifiedUserRecord } from './userSync.js';
 import { completeWhatsappOtpAuth, requestWhatsappOtp } from './whatsappOtp.js';
 
 export interface MobileUser extends VerifiedUser {
@@ -368,7 +368,7 @@ export function createMobileRouter(
           if (await isUserBlockedInDb(supabase, data.user.id)) {
             return res.status(403).json({
               ok: false,
-              error: 'Your account has been suspended. Please contact CraftoLearn support.',
+              error: SUSPENDED_ACCOUNT_MESSAGE,
             });
           }
 

@@ -1604,11 +1604,15 @@ grant select, insert, update, delete on table public.email_logs to service_role;
 -- 31. Unified User Sync Columns & Self-Hosted WhatsApp OTP Storage
 -- ============================================================
 alter table public.users add column if not exists phone text;
+alter table public.users add column if not exists phone_verified boolean not null default false;
 alter table public.users add column if not exists auth_provider text;
 alter table public.users add column if not exists last_login_at timestamptz;
 alter table public.users add column if not exists is_blocked boolean not null default false;
 
 create index if not exists idx_users_phone on public.users (phone);
+create unique index if not exists uq_users_verified_phone
+  on public.users (phone)
+  where phone is not null and phone_verified = true;
 create index if not exists idx_users_auth_provider on public.users (auth_provider);
 create index if not exists idx_users_is_blocked on public.users (is_blocked);
 

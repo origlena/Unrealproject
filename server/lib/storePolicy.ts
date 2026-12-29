@@ -352,6 +352,10 @@ export function rowToDocument(row: any, stripFields?: string[]): Record<string, 
     ...(typeof row?.price === 'number' && payload.price === undefined ? { price: row.price } : {}),
     ...(typeof row?.stock === 'number' && payload.stock === undefined ? { stock: row.stock } : {}),
     ...(productType ? { product_type: productType, productType } : {}),
+    ...(row?.phone && !payload.phone ? { phone: row.phone } : {}),
+    ...(typeof row?.phone_verified === 'boolean' || payload.phoneVerified !== undefined
+      ? { phoneVerified: row?.phone_verified === true || payload.phoneVerified === true }
+      : {}),
     id: row.id,
     createdAt: payload.createdAt || row.created_at || nowIso(),
     updatedAt: payload.updatedAt || row.updated_at || nowIso(),
@@ -418,11 +422,27 @@ export function sanitizeSelfWritePayload(
   delete next.id;
 
   if (collection === 'users' && !adminUser) {
-    // Prevent self-escalation to admin/educator
+    // Prevent self-escalation to admin/educator or forging blocked/provider flags
     const existingRole = existingRow?.role || existingRow?.data?.role || 'customer';
     next.role = existingRole;
     next.uid = user.uid;
     if (user.email) next.email = user.email;
+    delete next.phone_verified;
+    delete next.is_blocked;
+    delete next.isBlocked;
+    delete next.auth_provider;
+    delete next.authProvider;
+    const isPhoneVerified =
+      existingRow?.phone_verified === true || existingRow?.data?.phoneVerified === true;
+    if (isPhoneVerified) {
+      // Never allow plain unverified profile edits to overwrite a verified login phone
+      const verifiedPhone = existingRow?.phone || existingRow?.data?.phone;
+      if (verifiedPhone) next.phone = verifiedPhone;
+      next.phoneVerified = true;
+    } else {
+      // Plain unverified profile edits must NEVER mark phoneVerified = true
+      next.phoneVerified = false;
+    }
   }
 
   if (collection === 'submissions' && !adminUser) {

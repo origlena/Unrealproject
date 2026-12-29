@@ -7,6 +7,7 @@ export interface UserProfile {
   photoURL?: string;
   role: UserRole;
   phone?: string;
+  phoneVerified?: boolean;
   bio?: string;
   specialization?: string;
   gradeLevel?: string;

@@ -7322,4 +7322,742 @@ describe('Gmail SMTP Mailer, 6-Digit Email OTP & Admin AI Email Tools', () => {
   });
 });
 
+describe('Auth Audit, Unified User Sync & WhatsApp OTP (Mocked)', () => {
+  function createAuthMemorySupabase(seed: Record<string, Array<Record<string, any>>> = {}) {
+    const tables: Record<string, Array<Record<string, any>>> = {
+      users: [],
+      profiles: [],
+      whatsapp_otps: [],
+      email_otps: [],
+      email_logs: [],
+      ...seed,
+    };
+    const authUsers: Map<string, Record<string, any>> = new Map();
+
+    const makeQuery = (table: string) => {
+      const filters: Array<(row: Record<string, any>) => boolean> = [];
+      let orderCol: string | null = null;
+      let orderAsc = true;
+      let limitCount: number | null = null;
+      let pendingUpdate: Record<string, any> | null = null;
+      let wantCountOnly = false;
+      let wantExactCount = false;
+
+      const applyOps = () => {
+        let rows = (tables[table] || []).filter((r) => filters.every((fn) => fn(r)));
+        if (orderCol) {
+          rows = [...rows].sort((a, b) => {
+            const cmp = String(a[orderCol!] ?? '').localeCompare(String(b[orderCol!] ?? ''));
+            return orderAsc ? cmp : -cmp;
+          });
+        }
+        if (limitCount !== null) rows = rows.slice(0, limitCount);
+        return rows;
+      };
+
+      const execute = () => {
+        if (pendingUpdate) {
+          const matched = (tables[table] || []).filter((r) => filters.every((fn) => fn(r)));
+          for (const row of matched) Object.assign(row, pendingUpdate);
+          return { data: matched.map((r) => ({ ...r })), error: null, count: matched.length };
+        }
+        const rows = applyOps();
+        return {
+          data: wantCountOnly ? null : rows.map((r) => ({ ...r })),
+          error: null,
+          count: wantExactCount ? rows.length : undefined,
+        };
+      };
+
+      const builder: any = {
+        select: (_cols?: string, opts?: { count?: string; head?: boolean }) => {
+          if (opts?.count === 'exact') wantExactCount = true;
+          if (opts?.head) wantCountOnly = true;
+          return builder;
+        },
+        eq: (col: string, val: any) => {
+          filters.push((r) => r[col] === val);
+          return builder;
+        },
+        ilike: (col: string, val: any) => {
+          const target = String(val ?? '').toLowerCase();
+          filters.push((r) => String(r[col] ?? '').toLowerCase() === target);
+          return builder;
+        },
+        in: (col: string, vals: any[]) => {
+          const set = new Set(vals);
+          filters.push((r) => set.has(r[col]));
+          return builder;
+        },
+        gte: (col: string, val: any) => {
+          filters.push((r) => String(r[col] ?? '') >= String(val ?? ''));
+          return builder;
+        },
+        is: (col: string, val: any) => {
+          filters.push((r) => (val === null ? r[col] === null || r[col] === undefined : r[col] === val));
+          return builder;
+        },
+        or: (expr: string) => {
+          const clauses = expr.split(',').map((c) => c.trim()).filter(Boolean);
+          filters.push((r) =>
+            clauses.some((clause) => {
+              const m = clause.match(/^data->>(\w+)\.eq\.(.+)$/);
+              if (m) return String(r?.data?.[m[1]] ?? '') === m[2];
+              const m2 = clause.match(/^(\w+)\.eq\.(.+)$/);
+              if (m2) return String(r?.[m2[1]] ?? '') === m2[2];
+              return false;
+            })
+          );
+          return builder;
+        },
+        order: (col: string, opts?: { ascending?: boolean }) => {
+          orderCol = col;
+          orderAsc = opts?.ascending !== false;
+          return builder;
+        },
+        limit: (n: number) => {
+          limitCount = n;
+          return builder;
+        },
+        maybeSingle: async () => {
+          const rows = applyOps();
+          return { data: rows[0] ? { ...rows[0] } : null, error: null };
+        },
+        single: async () => {
+          const rows = execute().data || [];
+          if (!rows[0]) return { data: null, error: { message: 'Row not found' } };
+          return { data: { ...rows[0] }, error: null };
+        },
+        insert: (payload: Record<string, any> | Array<Record<string, any>>) => {
+          const list = Array.isArray(payload) ? payload : [payload];
+          tables[table] ||= [];
+          const inserted = list.map((item) => {
+            const row = {
+              id: item.id || nodeCrypto.randomUUID(),
+              created_at: item.created_at || new Date().toISOString(),
+              ...item,
+            };
+            tables[table].push(row);
+            return row;
+          });
+          const insertBuilder: any = {
+            select: () => insertBuilder,
+            single: async () => ({ data: { ...inserted[0] }, error: null }),
+            then: (resolve: any, reject: any) =>
+              Promise.resolve({ data: inserted, error: null }).then(resolve, reject),
+          };
+          return insertBuilder;
+        },
+        upsert: async (payload: Record<string, any>) => {
+          tables[table] ||= [];
+          const idx = tables[table].findIndex((r) => r.id === payload.id);
+          if (idx >= 0) tables[table][idx] = { ...tables[table][idx], ...payload };
+          else tables[table].push({ ...payload });
+          return { data: [payload], error: null };
+        },
+        update: (patch: Record<string, any>) => {
+          pendingUpdate = { ...patch };
+          return builder;
+        },
+        then: (resolve: any, reject: any) => Promise.resolve(execute()).then(resolve, reject),
+      };
+      return builder;
+    };
+
+    const auth = {
+      admin: {
+        createUser: async (payload: Record<string, any>) => {
+          const user = {
+            id: `wa-usr-${authUsers.size + 1}`,
+            email: payload.email,
+            phone: payload.phone,
+            user_metadata: payload.user_metadata || {},
+            created_at: new Date().toISOString(),
+          };
+          authUsers.set(user.id, user);
+          return { data: { user }, error: null };
+        },
+        getUserById: async (id: string) => {
+          const u = authUsers.get(id);
+          return u ? { data: { user: u }, error: null } : { data: { user: null }, error: { message: 'Not found' } };
+        },
+        updateUserById: async (id: string, attrs: Record<string, any>) => {
+          const existing = authUsers.get(id);
+          if (!existing) return { data: { user: null }, error: { message: 'Not found' } };
+          const updated = {
+            ...existing,
+            user_metadata: { ...(existing.user_metadata || {}), ...(attrs.user_metadata || {}) },
+          };
+          authUsers.set(id, updated);
+          return { data: { user: updated }, error: null };
+        },
+        listUsers: async () => ({ data: { users: Array.from(authUsers.values()) }, error: null }),
+        generateLink: async ({ email }: { email: string }) => ({
+          data: { properties: { hashed_token: `hash-for-${email}` } },
+          error: null,
+        }),
+      },
+    };
+
+    return { tables, authUsers, from: makeQuery, auth };
+  }
+
+  it('upsertUnifiedUserRecord normalizes email/phone/role, preserves admin role, and updates last_login_at across providers', async () => {
+    const { upsertUnifiedUserRecord, isUserBlockedInDb } = await import('../server/lib/userSync');
+    const sb = createAuthMemorySupabase();
+
+    // email_otp with legacy 'student' role -> 'customer'
+    const otpSync = await upsertUnifiedUserRecord({
+      supabaseOverride: sb,
+      id: 'u-1',
+      email: '  Student@CraftoLearn.in ',
+      phone: '098765-43210',
+      name: 'Riya',
+      authProvider: 'email_otp',
+      role: 'student',
+      emailVerified: true,
+    });
+    assert.equal(otpSync.ok, true);
+    assert.equal(otpSync.role, 'customer');
+    assert.equal(otpSync.email, 'student@craftolearn.in');
+    assert.equal(otpSync.phone, '+919876543210');
+    assert.equal(sb.tables.users[0].role, 'customer');
+    assert.equal(sb.tables.users[0].auth_provider, 'email_otp');
+    assert.ok(sb.tables.users[0].last_login_at);
+    assert.equal(sb.tables.profiles[0].role, 'student');
+
+    // Existing admin role must NEVER be downgraded by email_password login sync
+    sb.tables.users.push({
+      id: 'admin-1',
+      email: 'admin@craftolearn.in',
+      name: 'Founder',
+      role: 'admin',
+      auth_provider: 'email_password',
+      is_blocked: false,
+      last_login_at: '2026-01-01T00:00:00.000Z',
+      data: { role: 'admin', isBlocked: false },
+    });
+    const adminSync = await upsertUnifiedUserRecord({
+      supabaseOverride: sb,
+      id: 'admin-1',
+      email: 'ADMIN@craftolearn.in',
+      authProvider: 'email_password',
+      role: 'customer',
+      preserveExistingRole: true,
+    });
+    assert.equal(adminSync.ok, true);
+    assert.equal(adminSync.role, 'admin');
+    assert.notEqual(
+      sb.tables.users.find((u) => u.id === 'admin-1')?.last_login_at,
+      '2026-01-01T00:00:00.000Z'
+    );
+
+    // whatsapp_otp sync stores phone + provider cleanly
+    const waSync = await upsertUnifiedUserRecord({
+      supabaseOverride: sb,
+      id: 'u-wa',
+      email: 'wa_919123456789@phone.craftolearn.local',
+      phone: '+91 91234 56789',
+      authProvider: 'whatsapp_otp',
+      phoneVerified: true,
+    });
+    assert.equal(waSync.ok, true);
+    assert.equal(waSync.phone, '+919123456789');
+    assert.equal(waSync.authProvider, 'whatsapp_otp');
+    assert.equal(await isUserBlockedInDb(sb, 'u-wa'), false);
+  });
+
+  it('blocked users receive 403 SUSPENDED_ACCOUNT_MESSAGE across WhatsApp OTP, Email verify_email OTP, and /api/auth/sync-role', async () => {
+    const { SUSPENDED_ACCOUNT_MESSAGE } = await import('../server/lib/userSync');
+    const { requestWhatsappOtp, completeWhatsappOtpAuth } = await import('../server/lib/whatsappOtp');
+    const { requestEmailOtp } = await import('../server/lib/emailOtp');
+    const { createApp } = await import('../server');
+
+    const sb = createAuthMemorySupabase({
+      users: [
+        {
+          id: 'blocked-1',
+          email: 'blocked@craftolearn.in',
+          phone: '+919876501234',
+          phone_verified: true,
+          name: 'Blocked User',
+          role: 'customer',
+          is_blocked: true,
+          data: { isBlocked: true, phone: '+919876501234', phoneVerified: true },
+        },
+      ],
+    });
+
+    const waSendAttempt = await requestWhatsappOtp({
+      phone: '98765 01234',
+      supabaseOverride: sb,
+      secretOverride: 'wa-test-secret',
+      sendWorkerFn: async () => {
+        throw new Error('Must never call worker for blocked user');
+      },
+    });
+    assert.equal(waSendAttempt.ok, false);
+    assert.equal(waSendAttempt.status, 403);
+    assert.equal(waSendAttempt.error, SUSPENDED_ACCOUNT_MESSAGE);
+
+    const waAuthAttempt = await completeWhatsappOtpAuth({
+      phone: '+919876501234',
+      code: '123456',
+      supabaseOverride: sb,
+      secretOverride: 'wa-test-secret',
+    });
+    assert.equal(waAuthAttempt.ok, false);
+    assert.equal(waAuthAttempt.status, 403);
+    assert.equal(waAuthAttempt.error, SUSPENDED_ACCOUNT_MESSAGE);
+
+    const emailVerifyAttempt = await requestEmailOtp({
+      supabaseOverride: sb,
+      email: 'blocked@craftolearn.in',
+      purpose: 'verify_email',
+      secretOverride: 'email-test-secret',
+      sendEmailFn: async () => {
+        throw new Error('Must never call SMTP for blocked user');
+      },
+    });
+    assert.equal(emailVerifyAttempt.ok, false);
+    assert.equal(emailVerifyAttempt.status, 403);
+    assert.equal(emailVerifyAttempt.error, SUSPENDED_ACCOUNT_MESSAGE);
+
+    // Express route /api/auth/sync-role returns 403 with SUSPENDED_ACCOUNT_MESSAGE
+    const app = createApp({
+      emailSupabase: sb,
+      verifyToken: async () => ({
+        uid: 'blocked-1',
+        email: 'blocked@craftolearn.in',
+        name: 'Blocked User',
+      }),
+    });
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/auth/sync-role`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer fake-token',
+        },
+        body: JSON.stringify({ authProvider: 'email_password' }),
+      });
+      assert.equal(res.status, 403);
+      const body = await res.json();
+      assert.equal(body.error, SUSPENDED_ACCOUNT_MESSAGE);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('normalizeWorkerBaseUrl & sendWhatsappOtpViaWorker prevent double slashes and map unreachable/5xx to 503 and timeout to 504', async () => {
+    const { normalizeWorkerBaseUrl, sendWhatsappOtpViaWorker } = await import('../server/lib/whatsappOtp');
+
+    assert.equal(normalizeWorkerBaseUrl('https://wa.example.com///'), 'https://wa.example.com');
+    assert.equal(normalizeWorkerBaseUrl('http://localhost:8080/'), 'http://localhost:8080');
+    assert.equal(normalizeWorkerBaseUrl('ftp://wa.example.com'), null);
+    assert.equal(normalizeWorkerBaseUrl('javascript:alert(1)'), null);
+    assert.equal(normalizeWorkerBaseUrl(''), null);
+
+    let capturedUrl = '';
+    let capturedSecret = '';
+    const okRes = await sendWhatsappOtpViaWorker('919876543210', 'Code 123456', {
+      workerUrl: 'https://wa.craftolearn.example///',
+      workerSecret: 'secret-123',
+      fetchImpl: (async (url: string | URL | Request, init?: RequestInit) => {
+        capturedUrl = String(url);
+        capturedSecret = String((init?.headers as Record<string, string>)?.['X-Worker-Secret'] || '');
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }) as typeof fetch,
+    });
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.status, 200);
+    assert.equal(capturedUrl, 'https://wa.craftolearn.example/send-otp');
+    assert.equal(capturedSecret, 'secret-123');
+
+    const unreachableRes = await sendWhatsappOtpViaWorker('919876543210', 'Code 123456', {
+      workerUrl: 'https://wa.craftolearn.example',
+      workerSecret: 'secret-123',
+      fetchImpl: (async () => {
+        throw new TypeError('fetch failed');
+      }) as typeof fetch,
+    });
+    assert.equal(unreachableRes.ok, false);
+    assert.equal(unreachableRes.status, 503);
+
+    const serverErrRes = await sendWhatsappOtpViaWorker('919876543210', 'Code 123456', {
+      workerUrl: 'https://wa.craftolearn.example',
+      workerSecret: 'secret-123',
+      fetchImpl: (async () => new Response('boom', { status: 502 })) as typeof fetch,
+    });
+    assert.equal(serverErrRes.ok, false);
+    assert.equal(serverErrRes.status, 503);
+
+    const timeoutRes = await sendWhatsappOtpViaWorker('919876543210', 'Code 123456', {
+      workerUrl: 'https://wa.craftolearn.example',
+      workerSecret: 'secret-123',
+      fetchImpl: (async () => {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        throw err;
+      }) as typeof fetch,
+    });
+    assert.equal(timeoutRes.ok, false);
+    assert.equal(timeoutRes.status, 504);
+  });
+
+  it('POST /api/auth/whatsapp-otp/send uses injected worker and storefront helpers block auth redirect loops', async () => {
+    const { createApp } = await import('../server');
+    const { getSafeNextPath, buildAuthUrl, normalizeIndianMobileInput } = await import('../src/utils/storefront');
+
+    assert.equal(getSafeNextPath('https://evil.com'), null);
+    assert.equal(getSafeNextPath('?next=%2F%2Fevil.com'), null);
+    assert.equal(getSafeNextPath('?next=%2F%5Cevil.com'), null);
+    assert.equal(getSafeNextPath('?next=%2Flogin'), null);
+    assert.equal(getSafeNextPath('?next=%2Fsignup'), null);
+    assert.equal(getSafeNextPath('?next=%2Fforgot-password'), null);
+    assert.equal(getSafeNextPath('?next=%2Freset-password'), null);
+    assert.equal(getSafeNextPath('?next=%2Fcheckout'), '/checkout');
+    assert.equal(getSafeNextPath('?next=%2Faccount%3Ftab%3Dorders'), '/account?tab=orders');
+    assert.equal(
+      buildAuthUrl('/login', '/checkout', 'User@Example.com'),
+      '/login?next=%2Fcheckout&email=user%40example.com'
+    );
+    assert.equal(normalizeIndianMobileInput('+91 98765-43210').digits, '9876543210');
+
+    const sb = createAuthMemorySupabase();
+    const sentMessages: Array<{ phone: string; message: string }> = [];
+    const app = createApp({
+      emailSupabase: sb,
+      otpSecretOverride: 'wa-route-secret',
+      sendWhatsappWorkerFn: async (phone, message) => {
+        sentMessages.push({ phone, message });
+        return { ok: true, status: 200 };
+      },
+    });
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/auth/whatsapp-otp/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: '+91 98765 43210' }),
+      });
+      assert.equal(res.status, 200);
+      const body = await res.json();
+      assert.equal(body.ok, true);
+      assert.equal(body.phone, '+919876543210');
+      assert.equal(sentMessages.length, 1);
+      assert.equal(sentMessages[0].phone, '919876543210');
+      assert.match(sentMessages[0].message, /\b\d{6}\b/);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('existing email user with phone_verified=true logs into the SAME user.id via generateLink + ephemeral verifyOtp without touching password or auth_provider', async () => {
+    const { requestWhatsappOtp, completeWhatsappOtpAuth } = await import('../server/lib/whatsappOtp');
+
+    const sb = createAuthMemorySupabase({
+      users: [
+        {
+          id: 'email-usr-1',
+          email: 'founder@craftolearn.in',
+          phone: '+919811122233',
+          phone_verified: true,
+          name: 'Priya',
+          role: 'customer',
+          auth_provider: 'email_password',
+          is_blocked: false,
+          last_login_at: '2026-01-01T00:00:00.000Z',
+          data: {
+            uid: 'email-usr-1',
+            email: 'founder@craftolearn.in',
+            phone: '+919811122233',
+            phoneVerified: true,
+            name: 'Priya',
+            role: 'customer',
+            authProvider: 'email_password',
+            isBlocked: false,
+          },
+        },
+      ],
+    });
+    sb.authUsers.set('email-usr-1', {
+      id: 'email-usr-1',
+      email: 'founder@craftolearn.in',
+      phone: '+919811122233',
+      user_metadata: { full_name: 'Priya', auth_provider: 'email_password' },
+    });
+
+    let lastOtp = '';
+    const sendRes = await requestWhatsappOtp({
+      phone: '98111 22233',
+      purpose: 'login',
+      supabaseOverride: sb,
+      secretOverride: 'link-test-secret',
+      sendWorkerFn: async (_phone, msg) => {
+        const m = msg.match(/\b(\d{6})\b/);
+        if (m) lastOtp = m[1];
+        return { ok: true, status: 200 };
+      },
+    });
+    assert.equal(sendRes.ok, true);
+    assert.match(lastOtp, /^\d{6}$/);
+
+    let verifiedTokenHash = '';
+    let passwordLoginCalled = false;
+    const fakeAuthClient = () => ({
+      auth: {
+        verifyOtp: async ({ token_hash, type }: { token_hash: string; type: string }) => {
+          verifiedTokenHash = `${type}:${token_hash}`;
+          return {
+            data: {
+              session: { access_token: 'linked-tok', refresh_token: 'linked-ref', expires_at: 9999999999 },
+              user: sb.authUsers.get('email-usr-1'),
+            },
+            error: null,
+          };
+        },
+        signInWithPassword: async () => {
+          passwordLoginCalled = true;
+          return { data: {}, error: { message: 'Must never call signInWithPassword for linked account' } };
+        },
+      },
+    });
+
+    const verifyRes = await completeWhatsappOtpAuth({
+      phone: '+91 98111-22233',
+      code: lastOtp,
+      supabaseOverride: sb,
+      createAuthClientFn: fakeAuthClient,
+      secretOverride: 'link-test-secret',
+    });
+
+    assert.equal(verifyRes.ok, true);
+    assert.equal(verifyRes.status, 200);
+    assert.equal(verifyRes.data?.linkedExistingAccount, true);
+    assert.equal(verifyRes.data?.user.id, 'email-usr-1');
+    assert.equal(verifyRes.data?.user.email, 'founder@craftolearn.in');
+    assert.equal(verifyRes.data?.access_token, 'linked-tok');
+    assert.equal(verifiedTokenHash, 'magiclink:hash-for-founder@craftolearn.in');
+    assert.equal(passwordLoginCalled, false);
+    assert.equal(sb.authUsers.size, 1, 'Must NEVER create a duplicate Auth user');
+    assert.equal(sb.tables.users.length, 1);
+    assert.equal(sb.tables.users[0].auth_provider, 'email_password', 'Must preserve original auth_provider');
+    assert.notEqual(sb.tables.users[0].last_login_at, '2026-01-01T00:00:00.000Z');
+  });
+
+  it('unverified phone on another user does NOT hijack WhatsApp OTP login', async () => {
+    const { requestWhatsappOtp, completeWhatsappOtpAuth } = await import('../server/lib/whatsappOtp');
+
+    const sb = createAuthMemorySupabase({
+      users: [
+        {
+          id: 'victim-email-1',
+          email: 'victim@craftolearn.in',
+          phone: '+919822233344',
+          phone_verified: false,
+          name: 'Victim',
+          role: 'customer',
+          auth_provider: 'email_password',
+          is_blocked: false,
+          data: {
+            uid: 'victim-email-1',
+            email: 'victim@craftolearn.in',
+            phone: '+919822233344',
+            phoneVerified: false,
+            role: 'customer',
+          },
+        },
+      ],
+    });
+    sb.authUsers.set('victim-email-1', {
+      id: 'victim-email-1',
+      email: 'victim@craftolearn.in',
+      user_metadata: { full_name: 'Victim' },
+    });
+
+    let lastOtp = '';
+    await requestWhatsappOtp({
+      phone: '9822233344',
+      purpose: 'login',
+      supabaseOverride: sb,
+      secretOverride: 'hijack-test-secret',
+      sendWorkerFn: async (_p, msg) => {
+        const m = msg.match(/\b(\d{6})\b/);
+        if (m) lastOtp = m[1];
+        return { ok: true, status: 200 };
+      },
+    });
+
+    const verifyRes = await completeWhatsappOtpAuth({
+      phone: '9822233344',
+      code: lastOtp,
+      supabaseOverride: sb,
+      secretOverride: 'hijack-test-secret',
+      createAuthClientFn: () => ({
+        auth: {
+          verifyOtp: async ({ token_hash }: { token_hash: string }) => {
+            const email = token_hash.replace('hash-for-', '');
+            const user = Array.from(sb.authUsers.values()).find((u) => u.email === email);
+            return {
+              data: {
+                session: { access_token: 'new-wa-tok', refresh_token: 'new-wa-ref', expires_at: 9999999999 },
+                user,
+              },
+              error: null,
+            };
+          },
+        },
+      }),
+    });
+
+    assert.equal(verifyRes.ok, true);
+    assert.equal(verifyRes.data?.linkedExistingAccount, false);
+    assert.notEqual(verifyRes.data?.user.id, 'victim-email-1');
+    assert.equal(verifyRes.data?.user.email, 'wa_919822233344@phone.craftolearn.local');
+  });
+
+  it('account phone linking returns 409 if already verified on another user, links cleanly on verify, clears stale unverified duplicate, and blocks profile edit forgery', async () => {
+    const { createApp } = await import('../server');
+    const { sanitizeSelfWritePayload } = await import('../server/lib/storePolicy');
+
+    const sb = createAuthMemorySupabase({
+      users: [
+        {
+          id: 'owner-1',
+          email: 'owner@craftolearn.in',
+          phone: '+919833344455',
+          phone_verified: true,
+          name: 'Owner',
+          role: 'customer',
+          auth_provider: 'email_password',
+          data: { phone: '+919833344455', phoneVerified: true, role: 'customer' },
+        },
+        {
+          id: 'caller-1',
+          email: 'caller@craftolearn.in',
+          phone: null,
+          phone_verified: false,
+          name: 'Caller',
+          role: 'customer',
+          auth_provider: 'email_password',
+          data: { phoneVerified: false, role: 'customer' },
+        },
+        {
+          id: 'stale-unverified-1',
+          email: 'stale@craftolearn.in',
+          phone: '+919844455566',
+          phone_verified: false,
+          name: 'Stale',
+          role: 'customer',
+          auth_provider: 'email_password',
+          data: { phone: '+919844455566', phoneVerified: false, role: 'customer' },
+        },
+      ],
+    });
+    sb.authUsers.set('caller-1', {
+      id: 'caller-1',
+      email: 'caller@craftolearn.in',
+      user_metadata: { full_name: 'Caller', auth_provider: 'email_password' },
+    });
+
+    // Defense-in-depth: plain profile edit cannot forge phoneVerified=true or overwrite verified phone
+    const forgedUnverified = sanitizeSelfWritePayload(
+      'users',
+      'caller-1',
+      { name: 'Caller', phone: '+919833344455', phoneVerified: true, phone_verified: true },
+      sb.tables.users.find((u) => u.id === 'caller-1'),
+      { uid: 'caller-1', email: 'caller@craftolearn.in', role: 'customer' },
+      false
+    );
+    assert.equal(forgedUnverified.phoneVerified, false);
+    assert.equal('phone_verified' in forgedUnverified, false);
+
+    const overwrittenVerified = sanitizeSelfWritePayload(
+      'users',
+      'owner-1',
+      { name: 'Owner Renamed', phone: '+919999999999', phoneVerified: false },
+      sb.tables.users.find((u) => u.id === 'owner-1'),
+      { uid: 'owner-1', email: 'owner@craftolearn.in', role: 'customer' },
+      false
+    );
+    assert.equal(overwrittenVerified.phone, '+919833344455');
+    assert.equal(overwrittenVerified.phoneVerified, true);
+
+    let lastOtp = '';
+    const app = createApp({
+      emailSupabase: sb,
+      otpSecretOverride: 'acct-link-secret',
+      verifyToken: async () => ({
+        uid: 'caller-1',
+        email: 'caller@craftolearn.in',
+        name: 'Caller',
+        role: 'customer',
+      }),
+      sendWhatsappWorkerFn: async (_p, msg) => {
+        const m = msg.match(/\b(\d{6})\b/);
+        if (m) lastOtp = m[1];
+        return { ok: true, status: 200 };
+      },
+    });
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      // 409 when trying to link a phone already verified on owner-1
+      const conflictRes = await fetch(`${base}/api/account/phone/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fake' },
+        body: JSON.stringify({ phone: '9833344455' }),
+      });
+      assert.equal(conflictRes.status, 409);
+
+      // Allowed for phone only held unverified by stale-unverified-1
+      const okSend = await fetch(`${base}/api/account/phone/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fake' },
+        body: JSON.stringify({ phone: '98444 55566' }),
+      });
+      assert.equal(okSend.status, 200);
+      assert.match(lastOtp, /^\d{6}$/);
+
+      const okVerify = await fetch(`${base}/api/account/phone/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fake' },
+        body: JSON.stringify({ phone: '+91 98444 55566', code: lastOtp }),
+      });
+      assert.equal(okVerify.status, 200);
+      const body = await okVerify.json();
+      assert.equal(body.ok, true);
+      assert.equal(body.phone, '+919844455566');
+      assert.equal(body.phoneVerified, true);
+
+      const callerRow = sb.tables.users.find((u) => u.id === 'caller-1')!;
+      assert.equal(callerRow.phone, '+919844455566');
+      assert.equal(callerRow.phone_verified, true);
+      assert.equal(callerRow.auth_provider, 'email_password', 'Must preserve original auth_provider');
+
+      const staleRow = sb.tables.users.find((u) => u.id === 'stale-unverified-1')!;
+      assert.equal(staleRow.phone, null, 'Must clear stale unverified duplicate');
+      assert.equal(sb.authUsers.get('caller-1')?.user_metadata?.phone, '+919844455566');
+      assert.equal(sb.authUsers.get('caller-1')?.user_metadata?.phone_verified, true);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});
+
+
 
