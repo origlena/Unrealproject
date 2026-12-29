@@ -7,6 +7,7 @@ import {
   Ticket,
   Bell,
   MessageSquare,
+  Users,
   ExternalLink,
   X,
 } from 'lucide-react';
@@ -15,6 +16,7 @@ import { Logo } from '../common/Logo';
 export type AdminTab =
   | 'dashboard'
   | 'orders'
+  | 'users'
   | 'catalog'
   | 'learning'
   | 'storefront'
@@ -55,6 +57,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
       badgeTone: 'amber',
     },
+    { id: 'users', label: 'Users', icon: Users },
     {
       id: 'catalog',
       label: 'Catalog',

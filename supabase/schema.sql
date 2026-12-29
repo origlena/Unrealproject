@@ -1600,6 +1600,40 @@ alter table public.email_logs enable row level security;
 revoke all on table public.email_logs from anon, authenticated;
 grant select, insert, update, delete on table public.email_logs to service_role;
 
+-- ============================================================
+-- 31. Unified User Sync Columns & Self-Hosted WhatsApp OTP Storage
+-- ============================================================
+alter table public.users add column if not exists phone text;
+alter table public.users add column if not exists auth_provider text;
+alter table public.users add column if not exists last_login_at timestamptz;
+alter table public.users add column if not exists is_blocked boolean not null default false;
+
+create index if not exists idx_users_phone on public.users (phone);
+create index if not exists idx_users_auth_provider on public.users (auth_provider);
+create index if not exists idx_users_is_blocked on public.users (is_blocked);
+
+create table if not exists public.whatsapp_otps (
+  id uuid primary key default gen_random_uuid(),
+  phone text not null,
+  purpose text not null default 'login',
+  code_hash text not null,
+  attempts integer not null default 0,
+  max_attempts integer not null default 5,
+  client_ip text,
+  source text not null default 'web',
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_whatsapp_otps_lookup on public.whatsapp_otps (phone, purpose, created_at desc);
+create index if not exists idx_whatsapp_otps_ip on public.whatsapp_otps (client_ip, created_at desc);
+
+alter table public.whatsapp_otps enable row level security;
+revoke all on table public.whatsapp_otps from anon, authenticated;
+grant select, insert, update, delete on table public.whatsapp_otps to service_role;
+
+
 
 
 

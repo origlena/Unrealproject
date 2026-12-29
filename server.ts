@@ -147,6 +147,19 @@ import {
 } from "./server/lib/mailer.js";
 import { extractClientIp, requestEmailOtp } from "./server/lib/emailOtp.js";
 import { completeVerifiedSignup } from "./server/lib/authHelpers.js";
+import {
+  isAuthProviderType,
+  isMissingColumnError,
+  isUserBlockedInDb,
+  isValidUnifiedRole,
+  normalizeStoredPhone,
+  normalizeUserRole,
+  upsertUnifiedUserRecord,
+} from "./server/lib/userSync.js";
+import {
+  completeWhatsappOtpAuth,
+  requestWhatsappOtp,
+} from "./server/lib/whatsappOtp.js";
 
 function logDbRouteError(context: string, err: any) {
   if (err instanceof SupabaseConfigError || err?.status === 503) {
@@ -500,60 +513,132 @@ export function createApp(deps: AppDependencies = {}) {
     }
   });
 
-  // --- Server-Side Admin Role Sync (bridges ADMIN_EMAILS allowlist to Supabase public.profiles & public.users) ---
+  // --- Self-Hosted WhatsApp OTP Auth (Web) ---
+  app.post("/api/auth/whatsapp-otp/send", otpRateLimit, async (req, res) => {
+    try {
+      const result = await requestWhatsappOtp({
+        supabaseOverride: deps.emailSupabase,
+        phone: req.body?.phone,
+        purpose: "login",
+        clientIp: extractClientIp(req.headers, req.ip || req.socket.remoteAddress),
+        source: "web",
+        secretOverride: deps.otpSecretOverride,
+      });
+
+      if (!result.ok) {
+        if (result.retryAfterSeconds) {
+          res.setHeader("Retry-After", String(result.retryAfterSeconds));
+        }
+        return res.status(result.status).json({
+          ok: false,
+          error: result.error,
+          ...(result.retryAfterSeconds ? { retryAfterSeconds: result.retryAfterSeconds } : {}),
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        ...result.data,
+        data: result.data,
+      });
+    } catch (err: any) {
+      logDbRouteError("POST /api/auth/whatsapp-otp/send error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || "Unable to send WhatsApp verification code right now.",
+      });
+    }
+  });
+
+  app.post("/api/auth/whatsapp-otp/verify", otpRateLimit, async (req, res) => {
+    try {
+      const result = await completeWhatsappOtpAuth({
+        supabaseOverride: deps.emailSupabase,
+        phone: req.body?.phone,
+        code: req.body?.code,
+        purpose: "login",
+        createAuthClientFn: deps.createAuthClientFn,
+        secretOverride: deps.otpSecretOverride,
+      });
+
+      if (!result.ok) {
+        return res.status(result.status).json({
+          ok: false,
+          error: result.error,
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        ...result.data,
+        data: result.data,
+      });
+    } catch (err: any) {
+      logDbRouteError("POST /api/auth/whatsapp-otp/verify error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || "Unable to verify WhatsApp OTP right now.",
+      });
+    }
+  });
+
+  // --- Server-Side Unified Account & Admin Role Sync ---
   app.post("/api/auth/sync-role", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const user = req.user!;
       const allowedAdmin = isUserAdmin(user);
-      if (!allowedAdmin) {
-        return res.json({ isAdmin: false, role: user.role || "student", claimsUpdated: false });
-      }
+      const requestedProviderRaw =
+        typeof req.body?.authProvider === "string"
+          ? req.body.authProvider
+          : typeof req.body?.provider === "string"
+          ? req.body.provider
+          : "";
+      const inferredProvider = isAuthProviderType(requestedProviderRaw)
+        ? requestedProviderRaw
+        : "email_password";
 
+      let syncedRole = allowedAdmin ? "admin" : normalizeUserRole(user.role);
       let profileUpdated = false;
+
       try {
         const supabase = getSupabaseAdmin();
         if (supabase) {
-          const nowIso = new Date().toISOString();
-          const emailLower = (user.email || "").toLowerCase() || null;
-          const displayName = user.name || user.email?.split("@")[0] || "Admin";
+          if (await isUserBlockedInDb(supabase, user.uid)) {
+            return res.status(403).json({
+              error: "Your account has been suspended. Please contact CraftoLearn support.",
+              isBlocked: true,
+            });
+          }
 
-          // Update public.profiles role to admin (Supabase Auth primary profile table)
-          await supabase.from("profiles").upsert({
+          const synced = await upsertUnifiedUserRecord({
+            supabaseOverride: supabase,
             id: user.uid,
-            email: emailLower,
-            full_name: displayName,
-            role: "admin",
-            updated_at: nowIso,
+            email: user.email || null,
+            name: user.name || user.email?.split("@")[0] || null,
+            phone: (user as any).phone || null,
+            authProvider: inferredProvider,
+            role: allowedAdmin ? "admin" : undefined,
+            preserveExistingRole: !allowedAdmin,
+            preserveExistingProvider: !isAuthProviderType(requestedProviderRaw),
+            updateLastLogin: true,
           });
-
-          // Mirror to public.users document store for backward compatibility
-          const { data: existing } = await supabase
-            .from("users")
-            .select("data")
-            .eq("id", user.uid)
-            .maybeSingle();
-          const nextData = {
-            ...(existing?.data || {}),
-            uid: user.uid,
-            email: user.email || existing?.data?.email || "",
-            name: user.name || existing?.data?.name || displayName,
-            role: "admin",
-            updatedAt: nowIso,
-          };
-          await supabase.from("users").upsert({
-            id: user.uid,
-            email: emailLower,
-            name: nextData.name,
-            role: "admin",
-            data: nextData,
-          });
-          profileUpdated = true;
+          if (synced.ok) {
+            syncedRole = synced.role;
+            profileUpdated = true;
+          }
         }
       } catch (dbErr: any) {
-        logDbRouteError("Admin profile role sync", dbErr);
+        logDbRouteError("Unified user role sync", dbErr);
       }
 
-      return res.json({ isAdmin: true, role: "admin", claimsUpdated: profileUpdated });
+      const isAdminEffective = allowedAdmin || syncedRole === "admin";
+      return res.json({
+        isAdmin: isAdminEffective,
+        role: isAdminEffective ? "admin" : syncedRole,
+        claimsUpdated: profileUpdated,
+      });
     } catch (err: any) {
       logDbRouteError("Auth sync-role error", err);
       return res.status(500).json({ error: "Unable to synchronize account role." });
@@ -2257,6 +2342,727 @@ export function createApp(deps: AppDependencies = {}) {
         logDbRouteError("POST /api/admin/catalog/kits/:productId/ensure-project error", err);
         const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
         return res.status(status).json({ error: err?.message || "Unable to ensure Digital Lab project." });
+      }
+    }
+  );
+
+  // --- Admin User Management API (360° profile, role, block/unblock, manual lab access, safe delete) ---
+  const formatAdminUserRecord = (row: Record<string, any>) => {
+    const d = row?.data && typeof row.data === "object" ? row.data : {};
+    const authProviderRaw = String(row.auth_provider || d.authProvider || "email_password")
+      .trim()
+      .toLowerCase();
+    const authProvider = isAuthProviderType(authProviderRaw) ? authProviderRaw : "email_password";
+    const email = String(row.email || d.email || "").trim().toLowerCase() || null;
+    const phone = normalizeStoredPhone(row.phone || d.phone);
+    const name =
+      String(row.name || d.name || "").trim() ||
+      (email && !/^wa_\d+@phone\.craftolearn\.local$/i.test(email) ? email.split("@")[0] : "") ||
+      (phone ? `Learner ${phone.slice(-4)}` : "Learner");
+    return {
+      id: String(row.id),
+      email,
+      phone,
+      name,
+      authProvider,
+      role: normalizeUserRole(row.role || d.role),
+      isBlocked: row.is_blocked === true || d.isBlocked === true,
+      lastLoginAt: row.last_login_at || d.lastLoginAt || null,
+      createdAt: row.created_at || d.createdAt || null,
+      updatedAt: row.updated_at || d.updatedAt || null,
+    };
+  };
+
+  const countActiveLabEntitlements = (entRows: any[]): Map<string, number> => {
+    const perUserSets = new Map<string, Set<string>>();
+    const addSlug = (uid: string, slug: string) => {
+      if (!uid || !slug) return;
+      if (!perUserSets.has(uid)) perUserSets.set(uid, new Set());
+      perUserSets.get(uid)!.add(slug.toLowerCase());
+    };
+
+    for (const row of entRows) {
+      const uid = String(row?.user_id || row?.data?.userId || row?.id || "").trim();
+      if (!uid) continue;
+      const d = row?.data && typeof row.data === "object" ? row.data : {};
+      // User-doc style (`data.projects` map)
+      if (d.projects && typeof d.projects === "object") {
+        for (const [key, entry] of Object.entries<any>(d.projects)) {
+          if (entry && typeof entry === "object" && entry.granted !== false && entry.revoked !== true) {
+            addSlug(uid, String(entry.projectSlug || key));
+          }
+        }
+      }
+      // Row-level style
+      const status = String(row?.status || "active").toLowerCase();
+      if (status !== "revoked" && d.revoked !== true && d.granted !== false) {
+        const slugOrId = String(d.projectSlug || d.linkedProjectSlug || row?.project_id || d.projectId || "").trim();
+        if (slugOrId) addSlug(uid, slugOrId);
+      }
+    }
+
+    const counts = new Map<string, number>();
+    for (const [uid, set] of perUserSets.entries()) {
+      counts.set(uid, set.size);
+    }
+    return counts;
+  };
+
+  app.get(
+    "/api/admin/users",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const supabase = deps.adminCatalogSupabase || requireSupabaseAdmin();
+        const search = String(req.query.search || "").trim().toLowerCase();
+        const providerFilter = String(req.query.provider || "").trim().toLowerCase();
+        const roleFilter = String(req.query.role || "").trim().toLowerCase();
+        const statusFilter = String(req.query.status || "").trim().toLowerCase();
+        const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+        const offset = Math.max(0, Number(req.query.offset) || 0);
+
+        const [usersRes, ordersRes, entsRes] = await Promise.all([
+          supabase.from("users").select("*").order("created_at", { ascending: false }).limit(2000),
+          supabase.from("orders").select("user_id").limit(5000),
+          supabase.from("user_entitlements").select("*").limit(5000),
+        ]);
+
+        if (usersRes.error) throw usersRes.error;
+
+        const ordersCountMap = new Map<string, number>();
+        if (!ordersRes.error && Array.isArray(ordersRes.data)) {
+          for (const ord of ordersRes.data) {
+            const uid = String(ord?.user_id || "").trim();
+            if (!uid) continue;
+            ordersCountMap.set(uid, (ordersCountMap.get(uid) || 0) + 1);
+          }
+        }
+
+        const labsCountMap =
+          !entsRes.error && Array.isArray(entsRes.data)
+            ? countActiveLabEntitlements(entsRes.data)
+            : new Map<string, number>();
+
+        const allUsers = (Array.isArray(usersRes.data) ? usersRes.data : []).map((row) => {
+          const base = formatAdminUserRecord(row);
+          return {
+            ...base,
+            ordersCount: ordersCountMap.get(base.id) || 0,
+            labsCount: labsCountMap.get(base.id) || 0,
+          };
+        });
+
+        const summary = {
+          totalUsers: allUsers.length,
+          emailOtpCount: allUsers.filter((u) => u.authProvider === "email_otp").length,
+          linkOrPasswordCount: allUsers.filter(
+            (u) => u.authProvider === "email_link" || u.authProvider === "email_password"
+          ).length,
+          whatsappOtpCount: allUsers.filter((u) => u.authProvider === "whatsapp_otp").length,
+          blockedCount: allUsers.filter((u) => u.isBlocked).length,
+        };
+
+        const filtered = allUsers.filter((u) => {
+          if (search) {
+            const haystack = `${u.name} ${u.email || ""} ${u.phone || ""} ${u.id}`.toLowerCase();
+            if (!haystack.includes(search)) return false;
+          }
+          if (providerFilter && providerFilter !== "all") {
+            if (providerFilter === "link" || providerFilter === "link_password") {
+              if (u.authProvider !== "email_link" && u.authProvider !== "email_password") return false;
+            } else if (u.authProvider !== providerFilter) {
+              return false;
+            }
+          }
+          if (roleFilter && roleFilter !== "all") {
+            if (u.role !== roleFilter) return false;
+          }
+          if (statusFilter && statusFilter !== "all") {
+            if (statusFilter === "blocked" && !u.isBlocked) return false;
+            if (statusFilter === "active" && u.isBlocked) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          const tA = new Date(a.lastLoginAt || a.createdAt || 0).getTime();
+          const tB = new Date(b.lastLoginAt || b.createdAt || 0).getTime();
+          return tB - tA;
+        });
+
+        const paginated = filtered.slice(offset, offset + limit);
+
+        return res.status(200).json({
+          ok: true,
+          summary,
+          total: filtered.length,
+          limit,
+          offset,
+          users: paginated,
+        });
+      } catch (err: any) {
+        logDbRouteError("GET /api/admin/users error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to load users." });
+      }
+    }
+  );
+
+  app.get(
+    "/api/admin/users/:userId",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const userId = String(req.params.userId || "").trim();
+        if (!userId) {
+          return res.status(400).json({ error: "userId is required." });
+        }
+        const supabase = deps.adminCatalogSupabase || requireSupabaseAdmin();
+
+        const { data: userRow, error: userErr } = await supabase
+          .from("users")
+          .select("*")
+          .eq("id", userId)
+          .maybeSingle();
+
+        if (userErr) throw userErr;
+        if (!userRow) {
+          return res.status(404).json({ error: "User account not found." });
+        }
+
+        const [addrRes, ordersRes, entByUserRes, entByIdRes, subsRes, certsRes] = await Promise.all([
+          supabase.from("user_addresses").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
+          supabase.from("orders").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(25),
+          supabase.from("user_entitlements").select("*").eq("user_id", userId),
+          supabase.from("user_entitlements").select("*").eq("id", userId).maybeSingle(),
+          supabase.from("submissions").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(25),
+          supabase.from("certificates").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(25),
+        ]);
+
+        const addresses = !addrRes.error && Array.isArray(addrRes.data) ? addrRes.data : [];
+        const orders = !ordersRes.error && Array.isArray(ordersRes.data) ? ordersRes.data : [];
+        const submissions = !subsRes.error && Array.isArray(subsRes.data) ? subsRes.data : [];
+        const certificates = !certsRes.error && Array.isArray(certsRes.data) ? certsRes.data : [];
+
+        // Merge doc-level and row-level entitlements into clean unique list
+        const labMap = new Map<string, any>();
+        const allEntRows = [
+          ...(!entByUserRes.error && Array.isArray(entByUserRes.data) ? entByUserRes.data : []),
+          ...(!entByIdRes.error && entByIdRes.data ? [entByIdRes.data] : []),
+        ];
+        for (const row of allEntRows) {
+          const d = row?.data && typeof row.data === "object" ? row.data : {};
+          if (d.projects && typeof d.projects === "object") {
+            for (const [key, entry] of Object.entries<any>(d.projects)) {
+              if (!entry || typeof entry !== "object") continue;
+              const slug = String(entry.projectSlug || key).trim();
+              if (!slug) continue;
+              const isGranted = entry.granted !== false && entry.revoked !== true;
+              const dedupeKey = slug.toLowerCase();
+              const prev = labMap.get(dedupeKey);
+              if (!prev || isGranted) {
+                labMap.set(dedupeKey, {
+                  projectId: String(entry.projectId || slug),
+                  projectSlug: slug,
+                  projectTitle: String(entry.projectTitle || slug),
+                  granted: isGranted,
+                  grantedAt: entry.grantedAt || null,
+                  source: entry.source || (entry.sourceOrderId ? `order:${entry.sourceOrderId}` : "manual"),
+                  sourceOrderId: entry.sourceOrderId || null,
+                });
+              }
+            }
+          }
+          const rowStatus = String(row?.status || "active").toLowerCase();
+          const rowSlug = String(d.projectSlug || d.linkedProjectSlug || "").trim();
+          const rowProjId = String(row?.project_id || d.projectId || rowSlug).trim();
+          if (rowSlug || row?.project_id) {
+            const key = (rowSlug || rowProjId).toLowerCase();
+            const isGranted = rowStatus !== "revoked" && d.revoked !== true && d.granted !== false;
+            const prev = labMap.get(key);
+            if (!prev || isGranted) {
+              labMap.set(key, {
+                projectId: rowProjId,
+                projectSlug: rowSlug || rowProjId,
+                projectTitle: String(d.projectTitle || rowSlug || rowProjId),
+                granted: isGranted,
+                grantedAt: d.grantedAt || row.updated_at || null,
+                source: d.source || (d.sourceOrderId ? `order:${d.sourceOrderId}` : "manual"),
+                sourceOrderId: d.sourceOrderId || null,
+              });
+            }
+          }
+        }
+
+        const entitlements = Array.from(labMap.values()).filter((e) => e.granted);
+
+        return res.status(200).json({
+          ok: true,
+          user: formatAdminUserRecord(userRow),
+          addresses,
+          orders: orders.map((o: any) => ({
+            id: o.id,
+            orderNumber: o.order_number || o.data?.orderNumber || o.id,
+            totalAmount: Number(o.total_amount ?? o.data?.totalAmount ?? 0),
+            paymentStatus: o.payment_status || o.data?.paymentStatus || "pending",
+            orderStatus: o.order_status || o.data?.orderStatus || "pending",
+            createdAt: o.created_at || o.data?.createdAt || null,
+            itemCount: Array.isArray(o.data?.items) ? o.data.items.length : 0,
+          })),
+          entitlements,
+          submissions: submissions.map((s: any) => ({
+            id: s.id,
+            projectSlug: s.project_slug || s.data?.projectSlug || null,
+            projectTitle: s.data?.projectTitle || s.project_slug || "Project",
+            status: s.status || s.data?.status || "pending",
+            createdAt: s.created_at || null,
+          })),
+          certificates: certificates.map((c: any) => ({
+            id: c.id,
+            projectTitle: c.data?.projectTitle || c.project_title || "Certificate",
+            projectSlug: c.data?.projectSlug || c.project_slug || null,
+            issuedAt: c.issued_at || c.data?.issuedAt || c.created_at || null,
+            status: c.status || c.data?.status || "issued",
+          })),
+        });
+      } catch (err: any) {
+        logDbRouteError("GET /api/admin/users/:userId error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to load user details." });
+      }
+    }
+  );
+
+  app.patch(
+    "/api/admin/users/:userId",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const userId = String(req.params.userId || "").trim();
+        const actorId = String(req.user?.uid || "").trim();
+        if (!userId) {
+          return res.status(400).json({ error: "userId is required." });
+        }
+
+        const supabase = deps.adminCatalogSupabase || requireSupabaseAdmin();
+        const { data: existing, error: fetchErr } = await supabase
+          .from("users")
+          .select("*")
+          .eq("id", userId)
+          .maybeSingle();
+        if (fetchErr) throw fetchErr;
+        if (!existing) {
+          return res.status(404).json({ error: "User account not found." });
+        }
+
+        const existingData = existing.data && typeof existing.data === "object" ? { ...existing.data } : {};
+        const currentRole = normalizeUserRole(existing.role || existingData.role);
+        const currentBlocked = existing.is_blocked === true || existingData.isBlocked === true;
+
+        let nextRole = currentRole;
+        if (req.body?.role !== undefined) {
+          if (!isValidUnifiedRole(req.body.role)) {
+            return res.status(400).json({
+              error: "Role must be one of: customer, educator, admin.",
+            });
+          }
+          nextRole = req.body.role.trim().toLowerCase() as "customer" | "educator" | "admin";
+        }
+
+        const nextBlocked =
+          typeof req.body?.isBlocked === "boolean"
+            ? req.body.isBlocked
+            : typeof req.body?.is_blocked === "boolean"
+            ? req.body.is_blocked
+            : currentBlocked;
+
+        // Guardrails: never let admin lock out or demote themselves
+        if (userId === actorId && nextBlocked) {
+          return res.status(400).json({ error: "You cannot block your own admin account." });
+        }
+        if (userId === actorId && nextRole !== "admin") {
+          return res.status(400).json({ error: "You cannot remove admin privileges from your own account." });
+        }
+
+        // Guardrail: never demote or block the last remaining active admin
+        if (currentRole === "admin" && (nextRole !== "admin" || nextBlocked)) {
+          const { data: adminRows } = await supabase
+            .from("users")
+            .select("id, role, is_blocked, data")
+            .eq("role", "admin");
+          const activeAdmins = (Array.isArray(adminRows) ? adminRows : []).filter(
+            (r: any) => r.is_blocked !== true && r?.data?.isBlocked !== true
+          );
+          if (activeAdmins.length <= 1 && activeAdmins.some((r: any) => String(r.id) === userId)) {
+            return res.status(400).json({
+              error: "Cannot demote or block the last remaining active administrator.",
+            });
+          }
+        }
+
+        const nextName =
+          req.body?.name !== undefined
+            ? String(req.body.name || "").trim().slice(0, 120) || existing.name || "Learner"
+            : existing.name || existingData.name || "Learner";
+
+        const nextPhone =
+          req.body?.phone !== undefined
+            ? normalizeStoredPhone(req.body.phone)
+            : normalizeStoredPhone(existing.phone || existingData.phone);
+
+        const nowIso = new Date().toISOString();
+        const nextData = {
+          ...existingData,
+          uid: userId,
+          name: nextName,
+          ...(nextPhone ? { phone: nextPhone } : { phone: null }),
+          role: nextRole,
+          isBlocked: nextBlocked,
+          updatedAt: nowIso,
+        };
+
+        const fullUpdate: Record<string, any> = {
+          name: nextName,
+          phone: nextPhone,
+          role: nextRole,
+          is_blocked: nextBlocked,
+          data: nextData,
+          updated_at: nowIso,
+        };
+
+        const updateRes = await supabase.from("users").update(fullUpdate).eq("id", userId);
+        if (updateRes.error) {
+          if (isMissingColumnError(updateRes.error)) {
+            const coreRetry = await supabase
+              .from("users")
+              .update({
+                name: nextName,
+                role: nextRole,
+                data: nextData,
+                updated_at: nowIso,
+              })
+              .eq("id", userId);
+            if (coreRetry.error) throw coreRetry.error;
+          } else {
+            throw updateRes.error;
+          }
+        }
+
+        // Mirror safe fields to public.profiles
+        const profileRole = nextRole === "customer" ? "student" : nextRole;
+        const profUpdate = await supabase
+          .from("profiles")
+          .update({
+            full_name: nextName,
+            ...(nextPhone ? { phone: nextPhone } : {}),
+            role: profileRole,
+            updated_at: nowIso,
+          })
+          .eq("id", userId);
+        if (profUpdate.error && isMissingColumnError(profUpdate.error)) {
+          await supabase
+            .from("profiles")
+            .update({ full_name: nextName, role: profileRole, updated_at: nowIso })
+            .eq("id", userId);
+        }
+
+        // Sync Supabase Auth ban state (non-fatal)
+        if (nextBlocked !== currentBlocked) {
+          try {
+            await supabase.auth.admin.updateUserById(userId, {
+              ban_duration: nextBlocked ? "876000h" : "none",
+            });
+          } catch {
+            // Non-fatal if auth user missing or mock client
+          }
+        }
+
+        return res.status(200).json({
+          ok: true,
+          user: formatAdminUserRecord({
+            ...existing,
+            ...fullUpdate,
+          }),
+        });
+      } catch (err: any) {
+        logDbRouteError("PATCH /api/admin/users/:userId error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to update user account." });
+      }
+    }
+  );
+
+  app.delete(
+    "/api/admin/users/:userId",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const userId = String(req.params.userId || "").trim();
+        const actorId = String(req.user?.uid || "").trim();
+        if (!userId) {
+          return res.status(400).json({ error: "userId is required." });
+        }
+        if (userId === actorId) {
+          return res.status(400).json({ error: "You cannot delete your own admin account." });
+        }
+
+        const supabase = deps.adminCatalogSupabase || requireSupabaseAdmin();
+        const { data: existing, error: fetchErr } = await supabase
+          .from("users")
+          .select("id, role, is_blocked, data")
+          .eq("id", userId)
+          .maybeSingle();
+        if (fetchErr) throw fetchErr;
+        if (!existing) {
+          return res.status(404).json({ error: "User account not found." });
+        }
+
+        const existingRole = normalizeUserRole(existing.role || existing?.data?.role);
+        if (existingRole === "admin") {
+          const { data: adminRows } = await supabase
+            .from("users")
+            .select("id, role, is_blocked, data")
+            .eq("role", "admin");
+          const activeAdmins = (Array.isArray(adminRows) ? adminRows : []).filter(
+            (r: any) => r.is_blocked !== true && r?.data?.isBlocked !== true
+          );
+          if (activeAdmins.length <= 1 && activeAdmins.some((r: any) => String(r.id) === userId)) {
+            return res.status(400).json({
+              error: "Cannot delete the last remaining active administrator.",
+            });
+          }
+        }
+
+        const { error: delUserErr } = await supabase.from("users").delete().eq("id", userId);
+        if (delUserErr) {
+          const errCode = String((delUserErr as any)?.code || "");
+          const errMsg = String(delUserErr.message || "");
+          if (errCode === "23503" || /foreign key|violates.*constraint/i.test(errMsg)) {
+            return res.status(409).json({
+              error:
+                "This user has linked historical records (orders or certificates) and cannot be permanently deleted. Please use Block User instead.",
+            });
+          }
+          throw delUserErr;
+        }
+
+        // Remove profile & Supabase Auth user safely
+        try {
+          await supabase.from("profiles").delete().eq("id", userId);
+        } catch {
+          // Non-fatal
+        }
+
+        try {
+          const { error: authDelErr } = await supabase.auth.admin.deleteUser(userId);
+          if (authDelErr && !/not found/i.test(String(authDelErr.message || ""))) {
+            console.warn("[Admin Delete User] Auth delete warning:", authDelErr.message);
+          }
+        } catch (authErr: any) {
+          console.warn("[Admin Delete User] Auth delete exception:", authErr?.message || authErr);
+        }
+
+        return res.status(200).json({
+          ok: true,
+          deletedUserId: userId,
+        });
+      } catch (err: any) {
+        logDbRouteError("DELETE /api/admin/users/:userId error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to delete user account." });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/users/:userId/entitlements",
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const userId = String(req.params.userId || "").trim();
+        const actorId = String(req.user?.uid || "").trim();
+        const action = String(req.body?.action || "").trim().toLowerCase();
+        const rawProjectId = String(req.body?.projectId || "").trim();
+        const rawProjectSlug = String(req.body?.projectSlug || "").trim();
+
+        if (!userId) {
+          return res.status(400).json({ error: "userId is required." });
+        }
+        if (action !== "grant" && action !== "revoke") {
+          return res.status(400).json({ error: "Action must be either 'grant' or 'revoke'." });
+        }
+        if (!rawProjectId && !rawProjectSlug) {
+          return res.status(400).json({ error: "projectId or projectSlug is required." });
+        }
+
+        const supabase = deps.adminCatalogSupabase || requireSupabaseAdmin();
+        const { data: userRow } = await supabase
+          .from("users")
+          .select("id")
+          .eq("id", userId)
+          .maybeSingle();
+        if (!userRow) {
+          return res.status(404).json({ error: "User account not found." });
+        }
+
+        let matchedProject: any = null;
+        if (rawProjectId) {
+          const { data } = await supabase.from("projects").select("*").eq("id", rawProjectId).maybeSingle();
+          if (data) matchedProject = data;
+        }
+        if (!matchedProject && rawProjectSlug) {
+          const { data } = await supabase.from("projects").select("*").eq("slug", rawProjectSlug).maybeSingle();
+          if (data) matchedProject = data;
+        }
+
+        const projectId = String(matchedProject?.id || rawProjectId || rawProjectSlug).trim();
+        const projectSlug = String(matchedProject?.slug || rawProjectSlug || rawProjectId).trim();
+        const projectTitle = String(
+          matchedProject?.title || req.body?.title || projectSlug || projectId
+        ).trim();
+        const nowIso = new Date().toISOString();
+
+        // Update user-doc schema (`id = userId`)
+        const { data: existingDoc } = await supabase
+          .from("user_entitlements")
+          .select("*")
+          .eq("id", userId)
+          .maybeSingle();
+
+        const existingData =
+          existingDoc?.data && typeof existingDoc.data === "object" ? { ...existingDoc.data } : {};
+        const nextIds = new Set<string>(
+          Array.isArray(existingData.projectIds) ? existingData.projectIds.map((v: any) => String(v)) : []
+        );
+        const nextProjects: Record<string, any> =
+          existingData.projects && typeof existingData.projects === "object"
+            ? { ...existingData.projects }
+            : {};
+
+        if (action === "grant") {
+          nextIds.add(projectId);
+          nextIds.add(projectSlug);
+          const grantEntry = {
+            granted: true,
+            revoked: false,
+            grantedAt: nowIso,
+            grantedBy: actorId,
+            source: "admin_manual",
+            projectId,
+            projectSlug,
+            projectTitle,
+            product_type: "kit",
+          };
+          nextProjects[projectId] = grantEntry;
+          nextProjects[projectSlug] = grantEntry;
+        } else {
+          nextIds.delete(projectId);
+          nextIds.delete(projectSlug);
+          const prevEntry = nextProjects[projectSlug] || nextProjects[projectId] || {};
+          const revokeEntry = {
+            ...prevEntry,
+            granted: false,
+            revoked: true,
+            revokedAt: nowIso,
+            revokedBy: actorId,
+            projectId,
+            projectSlug,
+            projectTitle,
+          };
+          nextProjects[projectId] = revokeEntry;
+          nextProjects[projectSlug] = revokeEntry;
+        }
+
+        const docPayloadData = {
+          ...existingData,
+          userId,
+          projectIds: Array.from(nextIds),
+          projects: nextProjects,
+          updatedAt: nowIso,
+        };
+
+        const fullDoc = { id: userId, user_id: userId, data: docPayloadData, updated_at: nowIso };
+        const docUpsert = await supabase.from("user_entitlements").upsert(fullDoc);
+        if (docUpsert.error && isMissingColumnError(docUpsert.error)) {
+          await supabase.from("user_entitlements").upsert({
+            id: userId,
+            data: docPayloadData,
+            updated_at: nowIso,
+          });
+        }
+
+        // Also update row-level entitlement schema (`ent_${userId}_${projectSlug}`)
+        const safeRowId = `ent_${userId}_${projectSlug}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120);
+        try {
+          if (action === "grant") {
+            await supabase.from("user_entitlements").upsert({
+              id: safeRowId,
+              user_id: userId,
+              project_id: projectId,
+              status: "active",
+              data: {
+                userId,
+                projectId,
+                projectSlug,
+                linkedProjectSlug: projectSlug,
+                projectTitle,
+                product_type: "kit",
+                source: "admin_manual",
+                granted: true,
+                revoked: false,
+                grantedAt: nowIso,
+                grantedBy: actorId,
+              },
+              updated_at: nowIso,
+            });
+          } else {
+            const revokedPayload = {
+              status: "revoked",
+              data: {
+                userId,
+                projectId,
+                projectSlug,
+                projectTitle,
+                granted: false,
+                revoked: true,
+                revokedAt: nowIso,
+                revokedBy: actorId,
+              },
+              updated_at: nowIso,
+            };
+            await Promise.all([
+              supabase
+                .from("user_entitlements")
+                .update(revokedPayload)
+                .eq("user_id", userId)
+                .in("project_id", Array.from(new Set([projectId, projectSlug]))),
+              supabase
+                .from("user_entitlements")
+                .update(revokedPayload)
+                .eq("user_id", userId)
+                .eq("id", safeRowId),
+            ]);
+          }
+        } catch {
+          // Non-fatal on user-doc-only schemas
+        }
+
+        return res.status(200).json({
+          ok: true,
+          action,
+          projectId,
+          projectSlug,
+          projectTitle,
+        });
+      } catch (err: any) {
+        logDbRouteError("POST /api/admin/users/:userId/entitlements error", err);
+        const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+        return res.status(status).json({ error: err?.message || "Unable to update lab entitlement." });
       }
     }
   );

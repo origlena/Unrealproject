@@ -139,7 +139,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isRecoveryMode, setIsRecoveryMode] = useState<boolean>(false);
 
   const loadSupabaseProfile = useCallback(
-    async (user: SupabaseUser, activeSession?: Session | null): Promise<{ profile: UserProfile; role: ProfileRole }> => {
+    async (
+      user: SupabaseUser,
+      activeSession?: Session | null
+    ): Promise<{ profile: UserProfile; role: ProfileRole } | null> => {
       const fallbackName =
         (typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
         user.email?.split('@')[0] ||
@@ -166,8 +169,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       let derivedRole: ProfileRole = normalizeProfileRole(profileRow?.role);
 
-      // Ask server to check ADMIN_EMAILS allowlist and promote public.profiles if authorized
-      if (activeSession?.access_token && derivedRole !== 'admin') {
+      // Sync unified public.users record (last_login_at, provider, role) and enforce blocked status
+      if (activeSession?.access_token) {
         try {
           const syncRes = await apiRequest<{ isAdmin?: boolean; role?: string }>(
             '/api/auth/sync-role',
@@ -176,7 +179,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           if (syncRes?.isAdmin === true) {
             derivedRole = 'admin';
           }
-        } catch {
+        } catch (syncErr: any) {
+          if (syncErr?.status === 403 && supabase) {
+            await supabase.auth.signOut().catch(() => {});
+            setSession(null);
+            setCurrentUser(null);
+            setUserProfile(null);
+            setRole('student');
+            setLoading(false);
+            return null;
+          }
           // Server remains authority; ignore transient sync errors
         }
       }
@@ -232,7 +244,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return;
       }
 
-      const { profile, role: derivedRole } = await loadSupabaseProfile(nextSession.user, nextSession);
+      const loaded = await loadSupabaseProfile(nextSession.user, nextSession);
+      if (!loaded) {
+        return;
+      }
+      const { profile, role: derivedRole } = loaded;
       if (!isActive || isActive()) {
         setRole(derivedRole);
         setUserProfile(profile);
@@ -376,7 +392,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
 
     setSession(data.session);
-    const { profile, role: derivedRole } = await loadSupabaseProfile(data.user, data.session);
+    const loaded = await loadSupabaseProfile(data.user, data.session);
+    if (!loaded) {
+      throw new Error('Your account has been suspended. Please contact CraftoLearn support.');
+    }
+    const { profile, role: derivedRole } = loaded;
     setRole(derivedRole);
     setUserProfile(profile);
     setCurrentUser(toUnifiedUser(data.user, derivedRole, profile));

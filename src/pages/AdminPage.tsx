@@ -22,6 +22,7 @@ import { AdminFeedbackView } from '../components/admin/AdminFeedbackView';
 import { AdminCertificateSettingsView } from '../components/admin/AdminCertificateSettingsView';
 import { AdminSeoSettingsView } from '../components/admin/AdminSeoSettingsView';
 import { AdminNotificationsView } from '../components/admin/AdminNotificationsView';
+import { AdminUsersView } from '../components/admin/AdminUsersView';
 import { AdminAiCopilot } from '../components/admin/AdminAiCopilot';
 import {
   ShieldAlert,
@@ -61,6 +62,9 @@ function resolveTabAlias(raw?: string): {
   switch ((raw || '').toLowerCase()) {
     case 'orders':
       return { tab: 'orders' };
+    case 'users':
+    case 'customers':
+      return { tab: 'users' };
     case 'catalog':
     case 'products':
       return { tab: 'catalog', catalogSub: 'products' };
@@ -362,6 +366,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
             )}
 
             {currentTab === 'orders' && <AdminOrdersView />}
+
+            {currentTab === 'users' && (
+              <AdminUsersView
+                projects={projects}
+                currentAdminId={currentUser?.uid || userProfile?.uid || null}
+              />
+            )}
 
             {currentTab === 'catalog' && (
               <div className="space-y-4">

@@ -39,6 +39,8 @@ import { getStudentLearnPayload, submitBuildPhoto } from './submissions.js';
 import { completeVerifiedSignup, createEphemeralAuthClient } from './authHelpers.js';
 import { extractClientIp, requestEmailOtp } from './emailOtp.js';
 import type { SendEmailOptions, SendEmailResult } from './mailer.js';
+import { isUserBlockedInDb, upsertUnifiedUserRecord } from './userSync.js';
+import { completeWhatsappOtpAuth, requestWhatsappOtp } from './whatsappOtp.js';
 
 export interface MobileUser extends VerifiedUser {
   id: string;
@@ -363,14 +365,33 @@ export function createMobileRouter(
         let profile: Record<string, any> | null = null;
         try {
           const supabase = requireSupabaseAdmin();
+          if (await isUserBlockedInDb(supabase, data.user.id)) {
+            return res.status(403).json({
+              ok: false,
+              error: 'Your account has been suspended. Please contact CraftoLearn support.',
+            });
+          }
+
           const { data: profileRow } = await supabase
             .from('profiles')
             .select('id, email, full_name, phone, role, created_at')
             .eq('id', data.user.id)
             .maybeSingle();
           profile = profileRow || null;
+
+          await upsertUnifiedUserRecord({
+            supabaseOverride: supabase,
+            id: data.user.id,
+            email: data.user.email || email,
+            phone: profile?.phone || data.user.phone || data.user.user_metadata?.phone || null,
+            name: profile?.full_name || data.user.user_metadata?.full_name || data.user.user_metadata?.name || null,
+            authProvider: 'email_password',
+            preserveExistingRole: true,
+            preserveExistingProvider: true,
+            updateLastLogin: true,
+          });
         } catch {
-          // Non-fatal profile fetch
+          // Non-fatal profile fetch/sync
         }
 
         return res.status(200).json({
@@ -428,33 +449,19 @@ export function createMobileRouter(
           });
         }
 
-        // Ensure public.users and public.profiles rows exist with least-privilege student role
+        // Ensure unified public.users and public.profiles rows exist with normalized customer role
         try {
           const supabase = requireSupabaseAdmin();
-          const nowIso = new Date().toISOString();
-          await Promise.all([
-            supabase.from('users').upsert({
-              id: data.user.id,
-              email,
-              name,
-              role: 'student',
-              data: {
-                uid: data.user.id,
-                email,
-                name,
-                role: 'student',
-                createdAt: nowIso,
-                updatedAt: nowIso,
-              },
-            }),
-            supabase.from('profiles').upsert({
-              id: data.user.id,
-              email,
-              full_name: name,
-              role: 'student',
-              updated_at: nowIso,
-            }),
-          ]);
+          await upsertUnifiedUserRecord({
+            supabaseOverride: supabase,
+            id: data.user.id,
+            email,
+            name,
+            role: 'customer',
+            authProvider: 'email_password',
+            preserveExistingRole: true,
+            updateLastLogin: Boolean(data.session),
+          });
         } catch (dbErr) {
           console.error('[Mobile Signup] Failed to sync user profile row:', dbErr);
         }
@@ -471,6 +478,75 @@ export function createMobileRouter(
         });
       } catch (err: any) {
         return sendError(res, err, 'Unable to create account right now.');
+      }
+    }
+  );
+
+  // 3d. Auth: Send 6-digit WhatsApp OTP
+  router.post(
+    '/auth/whatsapp-otp/send',
+    requireMobileAppKey,
+    authRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const result = await requestWhatsappOtp({
+          supabaseOverride: options.authSupabase,
+          phone: req.body?.phone,
+          purpose: 'login',
+          clientIp: extractClientIp(req.headers, req.ip || req.socket.remoteAddress),
+          source: 'mobile',
+          secretOverride: options.otpSecretOverride,
+        });
+
+        if (!result.ok) {
+          if (result.retryAfterSeconds) {
+            res.setHeader('Retry-After', String(result.retryAfterSeconds));
+          }
+          return res.status(result.status).json({
+            ok: false,
+            error: result.error,
+            ...(result.retryAfterSeconds ? { retryAfterSeconds: result.retryAfterSeconds } : {}),
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: result.data,
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to send WhatsApp verification code right now.');
+      }
+    }
+  );
+
+  // 3e. Auth: Verify 6-digit WhatsApp OTP & sign in / create account
+  router.post(
+    '/auth/whatsapp-otp/verify',
+    requireMobileAppKey,
+    authRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const result = await completeWhatsappOtpAuth({
+          supabaseOverride: options.authSupabase,
+          phone: req.body?.phone,
+          code: req.body?.code,
+          purpose: 'login',
+          secretOverride: options.otpSecretOverride,
+        });
+
+        if (!result.ok) {
+          return res.status(result.status).json({
+            ok: false,
+            error: result.error,
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: result.data,
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to verify WhatsApp OTP right now.');
       }
     }
   );

@@ -13,6 +13,7 @@ import {
   verifyEmailOtp,
 } from './emailOtp.js';
 import { isValidEmailAddress } from './mailer.js';
+import { AuthProviderType, upsertUnifiedUserRecord } from './userSync.js';
 
 /**
  * Creates a fresh ephemeral non-persisting Supabase client so auth operations
@@ -42,38 +43,26 @@ export async function syncUserProfileRows(
     email: string;
     name: string;
     phone?: string;
-    role?: 'student' | 'educator' | 'admin';
+    role?: 'student' | 'customer' | 'educator' | 'admin';
+    authProvider?: AuthProviderType;
+    emailVerified?: boolean;
+    phoneVerified?: boolean;
+    updateLastLogin?: boolean;
   }
 ): Promise<void> {
-  const nowIso = new Date().toISOString();
-  const role = params.role || 'student';
-  const cleanPhone = String(params.phone || '').trim();
-  await Promise.all([
-    supabase.from('users').upsert({
-      id: params.userId,
-      email: params.email,
-      name: params.name,
-      role,
-      data: {
-        uid: params.userId,
-        email: params.email,
-        name: params.name,
-        ...(cleanPhone ? { phone: cleanPhone } : {}),
-        role,
-        emailVerified: true,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      },
-    }),
-    supabase.from('profiles').upsert({
-      id: params.userId,
-      email: params.email,
-      full_name: params.name,
-      ...(cleanPhone ? { phone: cleanPhone } : {}),
-      role,
-      updated_at: nowIso,
-    }),
-  ]);
+  await upsertUnifiedUserRecord({
+    supabaseOverride: supabase,
+    id: params.userId,
+    email: params.email,
+    name: params.name,
+    phone: params.phone,
+    role: params.role || 'customer',
+    authProvider: params.authProvider || 'email_otp',
+    preserveExistingRole: true,
+    updateLastLogin: params.updateLastLogin ?? true,
+    emailVerified: params.emailVerified ?? true,
+    phoneVerified: params.phoneVerified,
+  });
 }
 
 export function formatAuthUserSummary(user: any, profile?: Record<string, any> | null) {
@@ -212,14 +201,17 @@ export async function completeVerifiedSignup(params: {
     };
   }
 
-  // 5. Sync public.users and public.profiles rows consistently
+  // 5. Sync unified public.users and public.profiles rows consistently
   try {
     await syncUserProfileRows(supabase, {
       userId: created.user.id,
       email,
       name,
       phone,
-      role: 'student',
+      role: 'customer',
+      authProvider: 'email_otp',
+      emailVerified: true,
+      updateLastLogin: true,
     });
   } catch (dbErr: any) {
     console.error('[Verified Signup] Failed to sync profile rows:', dbErr?.message || dbErr);
