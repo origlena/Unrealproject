@@ -27,12 +27,14 @@ import {
   Cpu,
 } from 'lucide-react';
 import {
+  formatPhotoCountdown,
   GuideChecklistStep,
   GuideCodeStep,
   GuideDiagramStep,
   GuideIntroStep,
   GuideStep,
   GuideSubmitStep,
+  sanitizeStudentProse,
 } from '../../utils/guideSteps';
 import { learningService } from '../../services/learningService';
 
@@ -136,30 +138,6 @@ async function compressBuildPhoto(file: File): Promise<{ base64: string; content
   return { base64: bestUrl, contentType: bestMime, sizeKb };
 }
 
-function formatExpiry(hoursRemaining: number | null | undefined, expiresAt?: string | null): string {
-  if (typeof hoursRemaining === 'number') {
-    if (hoursRemaining <= 0) return 'Expired';
-    if (hoursRemaining >= 24) {
-      const days = Math.ceil(hoursRemaining / 24);
-      return `${days} ${days === 1 ? 'day' : 'days'} left`;
-    }
-    return `${Math.max(1, Math.ceil(hoursRemaining))}h left`;
-  }
-  if (expiresAt) {
-    const diffMs = Date.parse(expiresAt) - Date.now();
-    if (Number.isFinite(diffMs)) {
-      if (diffMs <= 0) return 'Expired';
-      const hrs = diffMs / 3_600_000;
-      if (hrs >= 24) {
-        const days = Math.ceil(hrs / 24);
-        return `${days} ${days === 1 ? 'day' : 'days'} left`;
-      }
-      return `${Math.max(1, Math.ceil(hrs))}h left`;
-    }
-  }
-  return '5 days retention';
-}
-
 export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
   projectSlug,
   projectTitle,
@@ -211,8 +189,9 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
   const [copiedCode, setCopiedCode] = useState(false);
   const [showOptionalCode, setShowOptionalCode] = useState(false);
 
-  // Diagram lightbox state
+  // Diagram & submitted photo lightbox state
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [photoLightboxUrl, setPhotoLightboxUrl] = useState<string | null>(null);
   const [zoomScale, setZoomScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ dragging: boolean; startX: number; startY: number; origX: number; origY: number }>({
@@ -464,9 +443,16 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
           <div className="space-y-2.5">
             {items.map((item, idx) => {
               const checked = checkedItems.has(idx);
+              const rawName = String(item.name || '').trim();
+              const qtyMatch = rawName.match(/^(\d+)\s*[x×]\s+(.+)$/i);
+              const displayName = qtyMatch ? qtyMatch[2].trim() : rawName;
+              const displayQty =
+                qtyMatch && (item.qty === 1 || item.qty === '1' || item.qty == null || item.qty === '')
+                  ? Number(qtyMatch[1])
+                  : item.qty ?? 1;
               return (
                 <button
-                  key={`${item.name}-${idx}`}
+                  key={`${displayName}-${idx}`}
                   type="button"
                   onClick={() => {
                     setCheckedItems((prev) => {
@@ -498,7 +484,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                         checked ? 'line-through text-stone-500' : 'text-stone-900'
                       }`}
                     >
-                      {item.name}
+                      {displayName}
                     </p>
                     {item.note && (
                       <p className="text-xs text-stone-500 mt-0.5">{item.note}</p>
@@ -506,7 +492,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                   </div>
 
                   <span className="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-mono font-bold shrink-0">
-                    x{item.qty}
+                    x{displayQty}
                   </span>
                 </button>
               );
@@ -611,80 +597,85 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
     );
   };
 
-  const renderDiagram = (step: GuideDiagramStep) => (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-extrabold text-stone-900">{step.title || 'Circuit & Wiring Diagram'}</h2>
-        {step.caption && (
-          <p className="text-sm text-stone-600 mt-1 whitespace-pre-line">{step.caption}</p>
+  const renderDiagram = (step: GuideDiagramStep) => {
+    const cleanCaption = sanitizeStudentProse(step.caption, { stripListMarkers: true });
+    const cleanSafetyNote = sanitizeStudentProse(step.safetyNote, { stripListMarkers: true });
+
+    return (
+      <div className="space-y-5">
+        <div>
+          <h2 className="text-xl font-extrabold text-stone-900">{step.title || 'Circuit & Wiring Diagram'}</h2>
+          {cleanCaption && (
+            <p className="text-sm text-stone-600 mt-1 whitespace-pre-line">{cleanCaption}</p>
+          )}
+        </div>
+
+        {step.diagramImageUrl ? (
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                resetZoom();
+                setZoomOpen(true);
+              }}
+              className="group relative block w-full rounded-2xl overflow-hidden border border-stone-200 bg-white cursor-zoom-in"
+            >
+              <img
+                src={step.diagramImageUrl}
+                alt={`${projectTitle} circuit diagram`}
+                className="w-full max-h-[520px] object-contain bg-white"
+              />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 text-white text-xs font-bold absolute bottom-3 right-3 shadow-sm group-hover:bg-[#0D5C23] transition-colors">
+                <Maximize2 className="w-3.5 h-3.5" />
+                Tap to Zoom / Fullscreen
+              </span>
+            </button>
+          </div>
+        ) : (
+          <div className="p-12 rounded-2xl border border-dashed border-stone-300 bg-stone-50 text-center space-y-2">
+            <ImageIcon className="w-8 h-8 mx-auto text-stone-400" />
+            <p className="text-sm font-bold text-stone-800">Diagram image coming soon</p>
+            <p className="text-xs text-stone-500">
+              Use the wiring reference notes below if listed while our team uploads the high-res diagram.
+            </p>
+          </div>
+        )}
+
+        {cleanSafetyNote && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">Safety Check</p>
+              <p className="text-xs sm:text-sm text-amber-900 leading-relaxed">{cleanSafetyNote}</p>
+            </div>
+          </div>
+        )}
+
+        {step.wiringNotes && step.wiringNotes.length > 0 && (
+          <div className="rounded-2xl border border-stone-200 bg-stone-50/70 overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-stone-200 bg-white flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-[#0D5C23]" />
+              <span className="text-xs font-extrabold text-stone-900">Quick Wiring Reference</span>
+            </div>
+            <div className="divide-y divide-stone-200">
+              {step.wiringNotes.map((w, idx) => (
+                <div key={idx} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                  <div className="font-mono font-bold text-stone-900">
+                    {w.from} <span className="text-[#0D5C23] mx-1">→</span> {w.to}
+                  </div>
+                  {w.note && <span className="text-stone-600">{w.note}</span>}
+                </div>
+              ))}
+            </div>
+          </div>
         )}
       </div>
-
-      {step.diagramImageUrl ? (
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => {
-              resetZoom();
-              setZoomOpen(true);
-            }}
-            className="group relative block w-full rounded-2xl overflow-hidden border border-stone-200 bg-white cursor-zoom-in"
-          >
-            <img
-              src={step.diagramImageUrl}
-              alt={`${projectTitle} circuit diagram`}
-              className="w-full max-h-[520px] object-contain bg-white"
-            />
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 text-white text-xs font-bold absolute bottom-3 right-3 shadow-sm group-hover:bg-[#0D5C23] transition-colors">
-              <Maximize2 className="w-3.5 h-3.5" />
-              Tap to Zoom / Fullscreen
-            </span>
-          </button>
-        </div>
-      ) : (
-        <div className="p-12 rounded-2xl border border-dashed border-stone-300 bg-stone-50 text-center space-y-2">
-          <ImageIcon className="w-8 h-8 mx-auto text-stone-400" />
-          <p className="text-sm font-bold text-stone-800">Diagram image coming soon</p>
-          <p className="text-xs text-stone-500">
-            Use the wiring reference notes below if listed while our team uploads the high-res diagram.
-          </p>
-        </div>
-      )}
-
-      {step.safetyNote && (
-        <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">Safety Check</p>
-            <p className="text-xs sm:text-sm text-amber-900 leading-relaxed">{step.safetyNote}</p>
-          </div>
-        </div>
-      )}
-
-      {step.wiringNotes && step.wiringNotes.length > 0 && (
-        <div className="rounded-2xl border border-stone-200 bg-stone-50/70 overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-stone-200 bg-white flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-[#0D5C23]" />
-            <span className="text-xs font-extrabold text-stone-900">Quick Wiring Reference</span>
-          </div>
-          <div className="divide-y divide-stone-200">
-            {step.wiringNotes.map((w, idx) => (
-              <div key={idx} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
-                <div className="font-mono font-bold text-stone-900">
-                  {w.from} <span className="text-[#0D5C23] mx-1">→</span> {w.to}
-                </div>
-                {w.note && <span className="text-stone-600">{w.note}</span>}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+    );
+  };
 
   const renderSubmit = (step: GuideSubmitStep) => {
     const activePhotoUrl = submission?.photoUrl || submission?.photoSignedUrl || null;
-    const expiryLabel = formatExpiry(submission?.hoursRemaining, submission?.photoExpiresAt);
+    const expiryLabel = formatPhotoCountdown(submission?.hoursRemaining, submission?.photoExpiresAt);
 
     return (
       <div className="space-y-5">
@@ -751,13 +742,21 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
             </div>
 
             {activePhotoUrl && (
-              <div className="rounded-xl overflow-hidden border border-amber-200 bg-white max-h-72">
+              <button
+                type="button"
+                onClick={() => setPhotoLightboxUrl(activePhotoUrl)}
+                className="group relative block w-full aspect-16/10 max-h-72 rounded-2xl overflow-hidden border border-amber-200 bg-stone-100 cursor-zoom-in"
+              >
                 <img
                   src={activePhotoUrl}
                   alt="Your submitted build"
-                  className="w-full h-full max-h-72 object-contain"
+                  className="w-full h-full object-cover"
                 />
-              </div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 text-white text-xs font-bold absolute bottom-3 right-3 shadow-sm group-hover:bg-[#0D5C23] transition-colors">
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  Tap to View Full Photo
+                </span>
+              </button>
             )}
 
             {submission?.buildNote && (
@@ -914,7 +913,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
   };
 
   return (
-    <div ref={containerRef} className="space-y-5 pb-28 sm:pb-24 scroll-mt-20">
+    <div ref={containerRef} className="space-y-5 pb-40 md:pb-24 scroll-mt-20">
       {/* Compact 5-Step Linear Stepper */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
         {STEP_META.map((meta, idx) => {
@@ -961,18 +960,21 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
         {currentStep.stepType === 'submit' && renderSubmit(currentStep)}
       </div>
 
-      {/* Sticky Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-sm border-t border-stone-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {/* Sticky Bottom Navigation Bar (sits cleanly above MobileBottomNav on mobile) */}
+      <div className="fixed bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-sm border-t border-stone-200 px-4 py-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
-          <button
-            type="button"
-            disabled={activeIndex === 0}
-            onClick={() => goToStep(activeIndex - 1)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-xs sm:text-sm font-bold cursor-pointer hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Previous</span>
-          </button>
+          {activeIndex > 0 ? (
+            <button
+              type="button"
+              onClick={() => goToStep(activeIndex - 1)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-xs sm:text-sm font-bold cursor-pointer hover:bg-stone-50"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+          ) : (
+            <div className="w-[84px]" aria-hidden="true" />
+          )}
 
           <span className="text-xs font-mono font-bold text-stone-500">
             Step {activeIndex + 1} of {guideSteps.length}
@@ -1085,6 +1087,42 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                 transition: dragRef.current.dragging ? 'none' : 'transform 150ms ease-out',
               }}
               className="max-w-full max-h-full object-contain select-none"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Submitted Build Photo Lightbox */}
+      {photoLightboxUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col"
+          onClick={() => setPhotoLightboxUrl(null)}
+        >
+          <div
+            className="flex items-center justify-between gap-3 px-4 py-3 text-white border-b border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="text-xs sm:text-sm font-bold truncate">
+              {projectTitle} · Submitted Build Photo
+            </span>
+            <button
+              type="button"
+              onClick={() => setPhotoLightboxUrl(null)}
+              className="p-2 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
+              aria-label="Close photo"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div
+            className="flex-1 overflow-auto flex items-center justify-center p-4"
+            onClick={() => setPhotoLightboxUrl(null)}
+          >
+            <img
+              src={photoLightboxUrl}
+              alt="Full submitted build"
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-full max-h-full object-contain rounded-xl select-none"
             />
           </div>
         </div>

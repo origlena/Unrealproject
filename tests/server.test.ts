@@ -6271,7 +6271,118 @@ describe('Learn Unlock Pipeline, Multi-Model Registry & Agent Capability Manifes
   });
 });
 
+describe('5-Step Learn Polish: Draft Sanitization, WiringNotes, Checklist Qty & Photo Countdown', () => {
+  it('strips internal draft markers and raw markdown without modifying firmware codeSnippet', async () => {
+    const { normalizeGuideSteps, formatPhotoCountdown } = await import('../server/lib/guideSteps');
 
+    const rawCode = `// *Pointer math & C++ comment\n#include <Servo.h>\nint *ptr = nullptr; // **keep exact**\nvoid loop() {}`;
+    const steps = normalizeGuideSteps({
+      title: '**Ultrasonic Radar Kit**',
+      curriculumSteps: [
+        {
+          stepType: 'intro',
+          title: 'Intro',
+          contentMarkdown:
+            'Welcome to the **Ultrasonic Radar** build guide! See [docs](https://www.craftolearn.in/guides/radar).\n\n*Bench Verification Required: check servo horn angle before shipping.*',
+          bomItems: [
+            { partName: '1x Arduino Uno R3', qty: 1 },
+            { partName: '2 × SG90 Servo Motor', qty: 1 },
+            { partName: '4x Jumper Wires (Male-Male)', qty: 4 },
+          ],
+        },
+        {
+          stepType: 'code',
+          title: 'Upload Firmware',
+          contentMarkdown: 'Open **Arduino IDE** and upload `radar.ino`.',
+          codeLanguage: 'arduino',
+          codeSnippet: rawCode,
+        },
+        {
+          stepType: 'pin_config',
+          title: 'Wiring Diagram',
+          imageUrl: 'https:\\/\\/cdn.craftolearn.in\\/diagrams\\/radar.webp',
+          contentMarkdown:
+            '- HC-SR04 VCC -> 5V (Red wire)\n- HC-SR04 GND -> GND (Black wire)\n\n*Bench Verification Required: confirm exact pin labels before publishing.*',
+          voltageWarning: '**Caution:** Always disconnect `USB` while wiring.',
+          pinConfigs: [
+            JSON.stringify(
+              JSON.stringify([
+                { from: 'HC-SR04 VCC\\/IN', to: 'Arduino 5V', note: 'Red wire' },
+                { from: 'Servo Signal', to: 'D9\\/PWM', note: 'Orange wire' },
+              ])
+            ),
+          ],
+        },
+      ],
+    });
 
+    assert.equal(steps.length, 5);
+    const intro = steps[0];
+    assert.equal(intro.stepType, 'intro');
+    if (intro.stepType === 'intro') {
+      assert.ok(!intro.overview.includes('**'));
+      assert.ok(!intro.overview.includes('Bench Verification Required'));
+      assert.ok(intro.overview.includes('Ultrasonic Radar'));
+      assert.ok(intro.overview.includes('docs'));
+      assert.ok(!intro.overview.includes(']('));
+    }
 
+    const checklist = steps[1];
+    assert.equal(checklist.stepType, 'checklist');
+    if (checklist.stepType === 'checklist') {
+      assert.deepEqual(checklist.items, [
+        { name: 'Arduino Uno R3', qty: 1 },
+        { name: 'SG90 Servo Motor', qty: 2 },
+        { name: 'Jumper Wires (Male-Male)', qty: 4 },
+      ]);
+    }
 
+    const code = steps[2];
+    assert.equal(code.stepType, 'code');
+    if (code.stepType === 'code') {
+      assert.equal(code.codeSnippet, rawCode);
+      assert.equal(code.instructions, 'Open Arduino IDE and upload radar.ino.');
+    }
+
+    const diagram = steps[3];
+    assert.equal(diagram.stepType, 'diagram');
+    if (diagram.stepType === 'diagram') {
+      assert.equal(diagram.diagramImageUrl, 'https://cdn.craftolearn.in/diagrams/radar.webp');
+      assert.equal(diagram.caption, undefined);
+      assert.equal(diagram.safetyNote, 'Caution: Always disconnect USB while wiring.');
+      assert.deepEqual(diagram.wiringNotes, [
+        { from: 'HC-SR04 VCC/IN', to: 'Arduino 5V', note: 'Red wire' },
+        { from: 'Servo Signal', to: 'D9/PWM', note: 'Orange wire' },
+      ]);
+    }
+
+    // Caption retains clean explanatory prose with raw list markers & draft notes stripped
+    const stepsWithExplicitCaption = normalizeGuideSteps({
+      title: 'Test Kit',
+      guideSteps: [
+        { stepType: 'intro', title: 'Intro', overview: 'Hello' },
+        { stepType: 'checklist', title: 'Checklist', items: [] },
+        { stepType: 'code', title: 'Code', language: 'arduino', codeSnippet: '' },
+        {
+          stepType: 'diagram',
+          title: 'Diagram',
+          diagramImageUrl: '/diag.png',
+          caption: '- Check **5V rail** before power on\n- Keep *common GND*\n\n*Bench Verification Required: confirm exact pin labels before publishing.*',
+          wiringNotes: ['Trigger Pin -> D10 (PWM)'],
+        },
+        { stepType: 'submit', title: 'Submit', submissionPrompt: 'Upload photo' },
+      ],
+    });
+    const d2 = stepsWithExplicitCaption[3];
+    if (d2.stepType === 'diagram') {
+      assert.equal(d2.caption, 'Check 5V rail before power on\nKeep common GND');
+      assert.deepEqual(d2.wiringNotes, [{ from: 'Trigger Pin', to: 'D10', note: 'PWM' }]);
+    }
+
+    assert.equal(formatPhotoCountdown(110), '4d 14h left');
+    assert.equal(formatPhotoCountdown(24), '1d left');
+    assert.equal(formatPhotoCountdown(5), '5h left');
+    assert.equal(formatPhotoCountdown(0), 'Expired');
+    assert.equal(formatPhotoCountdown(null), '5 days retention');
+  });
+});
