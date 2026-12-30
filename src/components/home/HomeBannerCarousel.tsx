@@ -1,196 +1,338 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { HeroBanner } from '../../types';
-import { contentService, DEFAULT_HERO_BANNERS } from '../../services/contentService';
+import { contentService } from '../../services/contentService';
+import heroForestKit from '../../assets/images/hero_pcb_forest_kit_1798305333142.jpg';
+import heroRoboticsKit from '../../assets/images/hero_pcb_robotics_kit_1798305332052.jpg';
 
 interface HomeBannerCarouselProps {
   navigate?: (path: string) => void;
   customBannerUrl?: string | null;
 }
 
-export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = ({
+interface NormalizedSlide {
+  id: string;
+  title: string;
+  subtitle?: string;
+  badge?: string;
+  imageUrl: string;
+  mobileImageUrl?: string;
+  ctaText?: string;
+  ctaLink?: string;
+}
+
+const FALLBACK_SLIDES: NormalizedSlide[] = [
+  {
+    id: 'fallback-iot-kits',
+    title: 'Bench-Tested IoT & Arduino Kits',
+    subtitle: 'Complete hardware box with 5-Step Digital Lab, working firmware, and STEM certificate.',
+    badge: 'Live Lab Kits',
+    imageUrl: heroForestKit,
+    ctaText: 'Shop Kits',
+    ctaLink: '/kits',
+  },
+  {
+    id: 'fallback-robotics-kits',
+    title: 'Robotics, Sensors & Spare Parts',
+    subtitle: 'Genuine microcontrollers, motor drivers, and prototyping parts dispatched across India.',
+    badge: 'Free Ship 999+',
+    imageUrl: heroRoboticsKit,
+    ctaText: 'Browse Parts',
+    ctaLink: '/parts',
+  },
+];
+
+function isSafeLink(raw?: string): boolean {
+  const val = String(raw || '').trim();
+  if (!val) return false;
+  if (val.startsWith('/') && !val.startsWith('//')) return true;
+  return /^https:\/\//i.test(val);
+}
+
+function normalizeBanner(b: HeroBanner & { subtitle?: string; badge?: string; ctaText?: string; ctaLink?: string }, idx: number): NormalizedSlide | null {
+  const img = String(b?.imageUrl || '').trim();
+  if (!img) return null;
+  if (img.toLowerCase().startsWith('javascript:') || img.toLowerCase().startsWith('data:')) {
+    return null;
+  }
+  const ctaLink = String(b.ctaLink || b.linkUrl || '').trim();
+  return {
+    id: String(b.id || `banner-${idx + 1}`),
+    title: String(b.title || 'CraftoLearn Hardware Showcase').trim(),
+    subtitle: b.subtitle ? String(b.subtitle).trim() : undefined,
+    badge: b.badge ? String(b.badge).trim() : undefined,
+    imageUrl: img,
+    mobileImageUrl: b.mobileImageUrl ? String(b.mobileImageUrl).trim() : undefined,
+    ctaText: b.ctaText ? String(b.ctaText).trim() : undefined,
+    ctaLink: isSafeLink(ctaLink) ? ctaLink : undefined,
+  };
+}
+
+export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
+  navigate,
   customBannerUrl,
 }) => {
-  const [banners, setBanners] = useState<HeroBanner[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [slides, setSlides] = useState<NormalizedSlide[]>(FALLBACK_SLIDES);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
 
-  // Load dynamic hero banners from Supabase
   useEffect(() => {
     let isMounted = true;
     const fetchBanners = async () => {
       try {
-        setLoading(true);
         const data = await contentService.getHeroBanners();
-        if (isMounted) {
-          if (data && data.length > 0) {
-            setBanners(data);
-          } else if (customBannerUrl) {
-            setBanners([{
+        if (!isMounted) return;
+        const normalized = Array.isArray(data)
+          ? data
+              .filter((b) => b && b.isActive !== false && !String(b.id || '').startsWith('banner-studio-') && !String(b.id || '').startsWith('banner-arduino-') && !String(b.id || '').startsWith('banner-iot-'))
+              .map((b, idx) => normalizeBanner(b as HeroBanner & { subtitle?: string; badge?: string; ctaText?: string; ctaLink?: string }, idx))
+              .filter((item): item is NormalizedSlide => Boolean(item))
+          : [];
+
+        if (normalized.length > 0) {
+          setSlides(normalized);
+          setCurrentIndex(0);
+        } else if (customBannerUrl && !customBannerUrl.toLowerCase().startsWith('javascript:')) {
+          setSlides([
+            {
               id: 'custom-banner',
-              title: 'Showcase Banner',
+              title: 'CraftoLearn Showcase',
               imageUrl: customBannerUrl,
-              linkUrl: '',
-              isActive: true,
-              order: 1,
-              createdAt: new Date().toISOString(),
-            }]);
-          } else {
-            setBanners(DEFAULT_HERO_BANNERS);
-          }
+            },
+          ]);
+          setCurrentIndex(0);
+        } else {
+          setSlides(FALLBACK_SLIDES);
+          setCurrentIndex(0);
         }
-      } catch (err) {
-        console.error('Failed to load hero banners:', err);
+      } catch {
         if (isMounted) {
-          setBanners(DEFAULT_HERO_BANNERS);
+          setSlides(FALLBACK_SLIDES);
         }
-      } finally {
-        if (isMounted) setLoading(false);
       }
     };
 
-    fetchBanners();
+    void fetchBanners();
     return () => {
       isMounted = false;
     };
   }, [customBannerUrl]);
 
-  // Slides array (use DEFAULT_HERO_BANNERS if none exist yet on first load)
-  const activeSlides = banners.length > 0 ? banners : DEFAULT_HERO_BANNERS;
+  const totalSlides = slides.length;
 
-  // Auto-play timer
+  const goToIndex = useCallback(
+    (nextIndex: number) => {
+      if (totalSlides <= 0) return;
+      setCurrentIndex(((nextIndex % totalSlides) + totalSlides) % totalSlides);
+    },
+    [totalSlides]
+  );
+
+  const handlePrev = useCallback(
+    (e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      goToIndex(currentIndex - 1);
+    },
+    [currentIndex, goToIndex]
+  );
+
+  const handleNext = useCallback(
+    (e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      goToIndex(currentIndex + 1);
+    },
+    [currentIndex, goToIndex]
+  );
+
   useEffect(() => {
-    if (!isAutoPlaying || activeSlides.length <= 1) return;
+    if (isPaused || totalSlides <= 1) return;
     const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % activeSlides.length);
-    }, 5500);
+      setCurrentIndex((prev) => (prev + 1) % totalSlides);
+    }, 5200);
     return () => clearInterval(timer);
-  }, [isAutoPlaying, activeSlides.length]);
+  }, [isPaused, totalSlides]);
 
-  const handlePrev = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setCurrentIndex((prev) => (prev === 0 ? activeSlides.length - 1 : prev - 1));
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (totalSlides <= 1) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handlePrev();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      handleNext();
+    }
   };
 
-  const handleNext = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setCurrentIndex((prev) => (prev + 1) % activeSlides.length);
-  };
-
-  // Touch Swipe Handlers for Mobile
-  const handleTouchStart = (e: React.TouchEvent) => {
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    setIsPaused(true);
     touchStartX.current = e.targetTouches[0].clientX;
+    touchEndX.current = null;
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
     touchEndX.current = e.targetTouches[0].clientX;
   };
 
   const handleTouchEnd = () => {
-    if (!touchStartX.current || !touchEndX.current) return;
-    const distance = touchStartX.current - touchEndX.current;
-    const isLeftSwipe = distance > 45;
-    const isRightSwipe = distance < -45;
-
-    if (isLeftSwipe) {
-      handleNext();
-    } else if (isRightSwipe) {
-      handlePrev();
+    if (touchStartX.current !== null && touchEndX.current !== null) {
+      const distance = touchStartX.current - touchEndX.current;
+      if (distance > 40) {
+        handleNext();
+      } else if (distance < -40) {
+        handlePrev();
+      }
     }
-
     touchStartX.current = null;
     touchEndX.current = null;
+    setIsPaused(false);
   };
 
-  if (loading && activeSlides.length === 0) {
-    return (
-      <div className="w-full aspect-16/10 sm:aspect-16/9 md:aspect-21/9 min-h-[200px] sm:min-h-[300px] md:min-h-[360px] bg-[#F1F5F9] rounded-[20px] skeleton-shimmer border border-[#E5E7EB]" />
-    );
-  }
+  const handleSlideAction = (link?: string) => {
+    if (!link) return;
+    if (link.startsWith('/')) {
+      if (navigate) {
+        navigate(link);
+      } else {
+        window.location.href = link;
+      }
+      return;
+    }
+    if (/^https:\/\//i.test(link)) {
+      window.location.assign(link);
+    }
+  };
 
   return (
-    <div
-      className="relative w-full overflow-hidden rounded-[20px] bg-[#0F172A] border border-[#1E293B] shadow-[0_12px_32px_-10px_rgba(15, 23, 42,0.35)] select-none group"
-      onMouseEnter={() => setIsAutoPlaying(false)}
-      onMouseLeave={() => setIsAutoPlaying(true)}
+    <section
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Featured CraftoLearn storefront banners"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      className="relative w-full overflow-hidden rounded-3xl clay-card bg-[#0F172A] select-none group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F5FA]"
     >
-      {/* Aspect Ratio Container for Responsive Graphic Banners (Advertisements Only - No Links) */}
-      <div className="relative w-full aspect-16/10 sm:aspect-16/9 md:aspect-21/9 min-h-[220px] sm:min-h-[320px] md:min-h-[400px] overflow-hidden">
-        {activeSlides.map((slide, idx) => {
-          const isActive = idx === currentIndex;
-          return (
-            <div
-              key={slide.id || idx}
-              className={`absolute inset-0 transition-opacity duration-700 ease-in-out pointer-events-none ${
-                isActive ? 'opacity-100 z-10' : 'opacity-0 z-0'
-              }`}
-            >
-              {/* Picture for responsive mobile vs desktop banner graphic */}
-              <picture className="w-full h-full block">
-                {slide.mobileImageUrl && (
-                  <source media="(max-width: 640px)" srcSet={slide.mobileImageUrl} />
-                )}
-                <img
-                  src={slide.imageUrl}
-                  alt={slide.title || 'CraftoLearn Advertisement'}
-                  className="w-full h-full object-cover object-center transform group-hover:scale-[1.015] transition-transform duration-700 ease-out"
-                  referrerPolicy="no-referrer"
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                />
-              </picture>
-            </div>
-          );
-        })}
+      {/* Smooth GPU translateX slide track */}
+      <div
+        className="flex w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+        style={{ transform: `translate3d(-${currentIndex * 100}%, 0, 0)` }}
+      >
+        {slides.map((slide, idx) => (
+          <div
+            key={slide.id}
+            aria-hidden={idx !== currentIndex}
+            className="relative w-full shrink-0 aspect-[16/9] sm:aspect-[21/9] max-h-[380px] overflow-hidden bg-[#0F172A]"
+          >
+            <picture className="w-full h-full block">
+              {slide.mobileImageUrl && (
+                <source media="(max-width: 640px)" srcSet={slide.mobileImageUrl} />
+              )}
+              <img
+                src={slide.imageUrl}
+                alt={slide.title || 'CraftoLearn featured hardware banner'}
+                width={1280}
+                height={548}
+                className="w-full h-full object-cover object-center"
+                referrerPolicy="no-referrer"
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                decoding={idx === 0 ? 'sync' : 'async'}
+              />
+            </picture>
+
+            {/* Subtle legibility gradient only when slide carries copy/CTA */}
+            {(slide.badge || slide.subtitle || slide.ctaText) && (
+              <>
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/85 via-[#0F172A]/45 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 flex flex-col justify-center p-5 sm:p-8 lg:p-10 max-w-xl gap-2 sm:gap-3">
+                  {slide.badge && (
+                    <span className="inline-flex w-fit items-center px-2.5 py-0.5 rounded-lg bg-[#C4F82A] border border-[#9BCC14] text-[#0F172A] text-[10px] font-mono font-extrabold uppercase tracking-wider">
+                      {slide.badge}
+                    </span>
+                  )}
+                  <h2 className="text-lg sm:text-2xl lg:text-3xl font-extrabold text-white tracking-[-0.025em] leading-tight">
+                    {slide.title}
+                  </h2>
+                  {slide.subtitle && (
+                    <p className="text-xs sm:text-sm text-[#E2E8F0] leading-relaxed line-clamp-2 max-w-md">
+                      {slide.subtitle}
+                    </p>
+                  )}
+                  {slide.ctaText && slide.ctaLink && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleSlideAction(slide.ctaLink)}
+                        className="clay-btn-primary h-9 sm:h-10 px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <span>{slide.ctaText}</span>
+                        <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        ))}
       </div>
 
-      {/* Navigation Arrows (visible on hover or focus) */}
-      {activeSlides.length > 1 && (
+      {/* Tactile Arrow Controls */}
+      {totalSlides > 1 && (
         <>
           <button
             type="button"
             onClick={handlePrev}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0F172A]/55 hover:bg-[#0F172A]/85 text-white backdrop-blur-md border border-white/20 flex items-center justify-center transition-all opacity-80 hover:opacity-100 z-20 cursor-pointer shadow-md hover:scale-110 active:scale-95"
-            aria-label="Previous Banner"
+            aria-label="Previous banner"
+            className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#0F172A] border border-[#E2E8F0] items-center justify-center transition-transform hover:scale-105 active:scale-95 z-20 cursor-pointer shadow-md"
           >
-            <ChevronLeft className="w-5 h-5" />
+            <ChevronLeft className="w-4.5 h-4.5" strokeWidth={2.5} />
           </button>
 
           <button
             type="button"
             onClick={handleNext}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0F172A]/55 hover:bg-[#0F172A]/85 text-white backdrop-blur-md border border-white/20 flex items-center justify-center transition-all opacity-80 hover:opacity-100 z-20 cursor-pointer shadow-md hover:scale-110 active:scale-95"
-            aria-label="Next Banner"
+            aria-label="Next banner"
+            className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#0F172A] border border-[#E2E8F0] items-center justify-center transition-transform hover:scale-105 active:scale-95 z-20 cursor-pointer shadow-md"
           >
-            <ChevronRight className="w-5 h-5" />
+            <ChevronRight className="w-4.5 h-4.5" strokeWidth={2.5} />
           </button>
 
-          {/* Bottom Dot Indicators */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-[#0F172A]/50 px-3 py-1.5 rounded-full backdrop-blur-sm border border-white/15">
-            {activeSlides.map((_, dotIdx) => (
-              <button
-                key={dotIdx}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCurrentIndex(dotIdx);
-                }}
-                className={`h-2 transition-all duration-300 rounded-full cursor-pointer ${
-                  dotIdx === currentIndex
-                    ? 'w-6 bg-[#C4F82A] shadow-xs'
-                    : 'w-2 bg-white/40 hover:bg-white/70'
-                }`}
-                aria-label={`Go to slide ${dotIdx + 1}`}
-              />
-            ))}
+          {/* Stretchy Electric Cobalt Pill Indicators */}
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-[#0F172A]/60 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-white/15">
+            {slides.map((slide, dotIdx) => {
+              const isActive = dotIdx === currentIndex;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToIndex(dotIdx);
+                  }}
+                  aria-label={`Go to banner ${dotIdx + 1}`}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                    isActive
+                      ? 'w-7 bg-[#2563EB] ring-1 ring-[#C4F82A]/70'
+                      : 'w-2 bg-white/50 hover:bg-white/80'
+                  }`}
+                />
+              );
+            })}
           </div>
         </>
       )}
-    </div>
+    </section>
   );
-};
+});
+
+HomeBannerCarousel.displayName = 'HomeBannerCarousel';

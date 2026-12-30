@@ -128,6 +128,15 @@ function buildBaseGraph(): Record<string, unknown> {
     alternateName: [...BRAND_ALTERNATE_NAMES],
     url: baseUrl,
     logo: `${baseUrl}/brand/logo-mark.png`,
+    email: 'craftolearn@gmail.com',
+    parentOrganization: {
+      '@type': 'Organization',
+      name: 'Origlena',
+    },
+    address: {
+      '@type': 'PostalAddress',
+      addressCountry: 'IN',
+    },
     areaServed: 'IN',
   };
   if (BRAND.legalName && !BRAND.isPlaceholderContact(BRAND.legalName)) {

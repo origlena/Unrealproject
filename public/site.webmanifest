@@ -4,8 +4,8 @@
   "description": "Pre-tested DIY electronics project kits, Arduino, ESP32, sensors & spare parts in India with Digital Lab guides and verified STEM certificates.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0B5D2A",
+  "background_color": "#F2F5FA",
+  "theme_color": "#2563EB",
   "icons": [
     {
       "src": "/brand/favicon-48x48.png",

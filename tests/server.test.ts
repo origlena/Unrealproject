@@ -8059,5 +8059,320 @@ describe('Auth Audit, Unified User Sync & WhatsApp OTP (Mocked)', () => {
   });
 });
 
+describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
+  it('merges site_content mobile_app_release override, sanitizes unsafe URLs, and returns sorted active banners with absolute https URLs', async () => {
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    const prevMin = process.env.MOBILE_MIN_VERSION_CODE;
+    const prevLatest = process.env.MOBILE_LATEST_VERSION_CODE;
+    const prevName = process.env.MOBILE_LATEST_VERSION_NAME;
+    const prevApk = process.env.MOBILE_APK_URL;
+    const prevNotes = process.env.MOBILE_RELEASE_NOTES;
+
+    process.env.MOBILE_APP_API_KEY = 'test-bootstrap-key-123';
+    process.env.MOBILE_MIN_VERSION_CODE = '3';
+    process.env.MOBILE_LATEST_VERSION_CODE = '9';
+    process.env.MOBILE_LATEST_VERSION_NAME = '6.1.0';
+    process.env.MOBILE_APK_URL = 'https://www.craftolearn.in/downloads/craftolearn-6.1.0.apk';
+    process.env.MOBILE_RELEASE_NOTES = 'Fallback env release notes';
+
+    const expressMod = await import('express');
+    const { createMobileRouter } = await import('../server/lib/mobileRouter');
+
+    const app = expressMod.default();
+    app.use(expressMod.default.json());
+    app.use(
+      '/api/mobile',
+      createMobileRouter(undefined, {
+        bootstrapFetcher: async () => ({
+          categories: [{ id: 'cat-1', name: 'Arduino Kits' }],
+          siteContentRows: [
+            {
+              id: 'mobile_app_release',
+              data: {
+                minVersionCode: 4,
+                latestVersionCode: 12,
+                latestVersionName: '6.4.0',
+                apkUrl: 'https://www.craftolearn.in/downloads/craftolearn-6.4.0.apk',
+                releaseNotes: 'Override from Admin site_content',
+              },
+            },
+            {
+              id: 'hero_banners',
+              data: {
+                items: [
+                  {
+                    id: 'b-second',
+                    title: 'Second Banner',
+                    imageUrl: 'https://www.craftolearn.in/brand/og-cover.png',
+                    ctaText: 'Shop Parts',
+                    ctaLink: '/parts',
+                    displayOrder: 2,
+                    active: true,
+                  },
+                  {
+                    id: 'b-inactive',
+                    title: 'Inactive Banner',
+                    imageUrl: '/brand/logo-mark.png',
+                    displayOrder: 0,
+                    active: false,
+                  },
+                  {
+                    id: 'b-xss',
+                    title: 'Bad Image Banner',
+                    imageUrl: 'javascript:alert(1)',
+                    displayOrder: 1,
+                    active: true,
+                  },
+                  {
+                    id: 'b-first',
+                    title: 'First Banner',
+                    imageUrl: '/brand/og-cover.png',
+                    ctaText: 'Explore Kits',
+                    ctaLink: '/kits',
+                    displayOrder: 1,
+                    isActive: true,
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      })
+    );
+
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/mobile/bootstrap`, {
+        headers: { 'X-App-Key': 'test-bootstrap-key-123' },
+      });
+      assert.equal(res.status, 200);
+      const body = await res.json();
+      assert.equal(body.ok, true);
+
+      // Flat camelCase override fields
+      assert.equal(body.data.minVersionCode, 4);
+      assert.equal(body.data.latestVersionCode, 12);
+      assert.equal(body.data.latestVersionName, '6.4.0');
+      assert.equal(body.data.apkUrl, 'https://www.craftolearn.in/downloads/craftolearn-6.4.0.apk');
+      assert.equal(body.data.releaseNotes, 'Override from Admin site_content');
+
+      // Nested update object mirrors flat fields
+      assert.deepEqual(body.data.update, {
+        minVersionCode: 4,
+        latestVersionCode: 12,
+        latestVersionName: '6.4.0',
+        apkUrl: 'https://www.craftolearn.in/downloads/craftolearn-6.4.0.apk',
+        releaseNotes: 'Override from Admin site_content',
+      });
+
+      // Normalized active sorted banners with absolute https URLs (no inactive / no javascript:)
+      assert.equal(body.data.banners.length, 2);
+      assert.equal(body.data.banners[0].id, 'b-first');
+      assert.equal(body.data.banners[0].imageUrl, 'https://www.craftolearn.in/brand/og-cover.png');
+      assert.equal(body.data.banners[0].ctaLink, '/kits');
+      assert.equal(body.data.banners[1].id, 'b-second');
+      assert.equal(body.data.heroBanners.length, 2);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+      if (prevMin === undefined) delete process.env.MOBILE_MIN_VERSION_CODE;
+      else process.env.MOBILE_MIN_VERSION_CODE = prevMin;
+      if (prevLatest === undefined) delete process.env.MOBILE_LATEST_VERSION_CODE;
+      else process.env.MOBILE_LATEST_VERSION_CODE = prevLatest;
+      if (prevName === undefined) delete process.env.MOBILE_LATEST_VERSION_NAME;
+      else process.env.MOBILE_LATEST_VERSION_NAME = prevName;
+      if (prevApk === undefined) delete process.env.MOBILE_APK_URL;
+      else process.env.MOBILE_APK_URL = prevApk;
+      if (prevNotes === undefined) delete process.env.MOBILE_RELEASE_NOTES;
+      else process.env.MOBILE_RELEASE_NOTES = prevNotes;
+    }
+  });
+
+  it('falls back to env vars on /api/mobile/bootstrap and rejects javascript: override APK URL', async () => {
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    const prevMin = process.env.MOBILE_MIN_VERSION_CODE;
+    const prevLatest = process.env.MOBILE_LATEST_VERSION_CODE;
+    const prevName = process.env.MOBILE_LATEST_VERSION_NAME;
+    const prevApk = process.env.MOBILE_APK_URL;
+
+    process.env.MOBILE_APP_API_KEY = 'test-bootstrap-fallback-key';
+    process.env.MOBILE_MIN_VERSION_CODE = '2';
+    process.env.MOBILE_LATEST_VERSION_CODE = '10';
+    process.env.MOBILE_LATEST_VERSION_NAME = '6.2.0';
+    process.env.MOBILE_APK_URL = 'https://www.craftolearn.in/downloads/craftolearn-6.2.0.apk';
+
+    const expressMod = await import('express');
+    const { createMobileRouter } = await import('../server/lib/mobileRouter');
+    const app = expressMod.default();
+    app.use(
+      '/api/mobile',
+      createMobileRouter(undefined, {
+        bootstrapFetcher: async () => ({
+          categories: [],
+          siteContentRows: [
+            {
+              id: 'mobile_app_release',
+              data: { apkUrl: 'javascript:alert(1)' },
+            },
+          ],
+        }),
+      })
+    );
+
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/mobile/bootstrap`, {
+        headers: { 'X-App-Key': 'test-bootstrap-fallback-key' },
+      });
+      assert.equal(res.status, 200);
+      const body = await res.json();
+      assert.equal(body.data.minVersionCode, 2);
+      assert.equal(body.data.latestVersionCode, 10);
+      assert.equal(body.data.latestVersionName, '6.2.0');
+      assert.equal(body.data.apkUrl, 'https://www.craftolearn.in/downloads/craftolearn-6.2.0.apk');
+      assert.equal(body.data.update.apkUrl, 'https://www.craftolearn.in/downloads/craftolearn-6.2.0.apk');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+      if (prevMin === undefined) delete process.env.MOBILE_MIN_VERSION_CODE;
+      else process.env.MOBILE_MIN_VERSION_CODE = prevMin;
+      if (prevLatest === undefined) delete process.env.MOBILE_LATEST_VERSION_CODE;
+      else process.env.MOBILE_LATEST_VERSION_CODE = prevLatest;
+      if (prevName === undefined) delete process.env.MOBILE_LATEST_VERSION_NAME;
+      else process.env.MOBILE_LATEST_VERSION_NAME = prevName;
+      if (prevApk === undefined) delete process.env.MOBILE_APK_URL;
+      else process.env.MOBILE_APK_URL = prevApk;
+    }
+  });
+
+  it('serves SSR Product JSON-LD (no fake ratings, escaped script), UUID 301, 404 noindex, / ItemList, /faq FAQPage, sitemap.xml & robots.txt', async () => {
+    const { createApp } = await import('../server');
+    const legacyUuid = '11111111-2222-4333-8444-555555555555';
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({
+        products: [
+          {
+            id: legacyUuid,
+            slug: 'esp32-smart-farm-kit',
+            name: 'ESP32 Smart Farm Kit </script><script>evil()',
+            description: 'Complete ESP32 soil moisture and auto-watering IoT kit.',
+            productType: 'kit',
+            price: 1499,
+            stock: 5,
+            image: '/brand/og-cover.png',
+            updatedAt: '2026-12-20T00:00:00.000Z',
+          },
+        ],
+        projects: [
+          {
+            id: 'proj-1',
+            slug: 'esp32-smart-farm-kit',
+            title: 'ESP32 Smart Farm Guide',
+            shortDescription: 'Wire soil sensor and relay safely.',
+            updatedAt: '2026-12-21T00:00:00.000Z',
+          },
+        ],
+      }),
+    });
+
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    try {
+      // Homepage includes Organization (email + Origlena + IN), WebSite SearchAction, and ItemList
+      const homeRes = await fetch(`${baseUrl}/`);
+      assert.equal(homeRes.status, 200);
+      const homeHtml = await homeRes.text();
+      assert.ok(homeHtml.includes('"@type":"Organization"'));
+      assert.ok(homeHtml.includes('craftolearn@gmail.com'));
+      assert.ok(homeHtml.includes('Origlena'));
+      assert.ok(homeHtml.includes('"@type":"SearchAction"'));
+      assert.ok(homeHtml.includes('"@type":"ItemList"'));
+
+      // /faq includes FAQPage schema
+      const faqRes = await fetch(`${baseUrl}/faq`);
+      assert.equal(faqRes.status, 200);
+      const faqHtml = await faqRes.text();
+      assert.ok(faqHtml.includes('"@type":"FAQPage"'));
+
+      // Product page injects price, INR, shippingDetails, return policy, escapes </script, no fake aggregateRating
+      const prodRes = await fetch(`${baseUrl}/product/esp32-smart-farm-kit`);
+      assert.equal(prodRes.status, 200);
+      const prodHtml = await prodRes.text();
+      assert.ok(prodHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/product/esp32-smart-farm-kit" />'));
+      assert.ok(prodHtml.includes('1,499'));
+      assert.ok(prodHtml.includes('"priceCurrency":"INR"'));
+      assert.ok(prodHtml.includes('"OfferShippingDetails"'));
+      assert.ok(prodHtml.includes('"MerchantReturnPolicy"'));
+      assert.ok(prodHtml.includes('\\u003c/script>'));
+      assert.ok(!prodHtml.includes('<script>evil()'));
+      assert.ok(!prodHtml.includes('aggregateRating'));
+
+      // Legacy UUID redirects 301 to clean SEO slug
+      const redirectRes = await fetch(`${baseUrl}/product/${legacyUuid}`, { redirect: 'manual' });
+      assert.equal(redirectRes.status, 301);
+      assert.equal(redirectRes.headers.get('location'), '/product/esp32-smart-farm-kit');
+
+      // Missing product returns 404 with noindex
+      const notFoundRes = await fetch(`${baseUrl}/product/nonexistent-kit-slug`);
+      assert.equal(notFoundRes.status, 404);
+      const notFoundHtml = await notFoundRes.text();
+      assert.ok(notFoundHtml.includes('noindex, nofollow'));
+
+      // sitemap.xml
+      const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+      assert.equal(sitemapRes.status, 200);
+      assert.equal(
+        sitemapRes.headers.get('cache-control'),
+        'public, s-maxage=3600, stale-while-revalidate=86400'
+      );
+      const sitemapXml = await sitemapRes.text();
+      assert.ok(sitemapXml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
+      assert.ok(sitemapXml.includes('https://www.craftolearn.in/product/esp32-smart-farm-kit'));
+      assert.ok(sitemapXml.includes('2026-12-20'));
+
+      // robots.txt
+      const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+      assert.equal(robotsRes.status, 200);
+      const robotsTxt = await robotsRes.text();
+      for (const disallowed of [
+        '/admin',
+        '/account',
+        '/cart',
+        '/checkout',
+        '/pay',
+        '/orders',
+        '/order-confirmation',
+        '/login',
+        '/signup',
+        '/api/',
+      ]) {
+        assert.ok(robotsTxt.includes(`Disallow: ${disallowed}`), `Missing Disallow: ${disallowed}`);
+      }
+      assert.ok(robotsTxt.includes('Sitemap: https://www.craftolearn.in/sitemap.xml'));
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});
+
+
 
 

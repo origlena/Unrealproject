@@ -3493,14 +3493,44 @@ export function createApp(deps: AppDependencies = {}) {
       if (staticPreset) {
         const canonicalUrl = cleanPath === "/" ? `${baseUrl}/` : `${baseUrl}${cleanPath}`;
         let itemList: Array<{ name: string; slug: string; price?: number; image?: string | null }> | undefined;
+        let pageFaqs: Array<{ question: string; answer: string }> | undefined;
         let fallbackLinks: Array<{ label: string; href: string }> = getAllSeoCategoryLinks();
         if (cleanPath === "/") {
+          const { products } = await fetchPublishedSeoCatalog();
+          const featured = [...products].slice(0, 12);
+          if (featured.length > 0) {
+            itemList = featured.map((p) => ({
+              name: p.name,
+              slug: p.slug,
+              price: p.price,
+              image: p.image,
+            }));
+          }
           fallbackLinks = [
             { label: "Complete Project Kits", href: "/kits" },
             { label: "Spare Parts & Sensors", href: "/parts" },
             { label: "Public Build Guides", href: "/guides" },
             ...getAllSeoCategoryLinks(),
           ];
+        } else if (cleanPath === "/faq") {
+          if (isSupabaseConfigured()) {
+            try {
+              const { data: faqRows } = await getSupabaseAdmin()
+                .from("faqs")
+                .select("data")
+                .limit(25);
+              if (Array.isArray(faqRows) && faqRows.length > 0) {
+                pageFaqs = faqRows
+                  .map((r: any) => ({
+                    question: String(r?.data?.question || "").trim(),
+                    answer: String(r?.data?.answer || "").trim(),
+                  }))
+                  .filter((f) => f.question && f.answer);
+              }
+            } catch {
+              // Fall back to curated server FAQs
+            }
+          }
         } else if (cleanPath === "/kits" || cleanPath === "/parts" || cleanPath === "/shop" || cleanPath === "/guides") {
           const { products, projects } = await fetchPublishedSeoCatalog();
           if (cleanPath === "/guides") {
@@ -3530,7 +3560,7 @@ export function createApp(deps: AppDependencies = {}) {
             description: staticPreset.description,
             keywords: staticPreset.keywords,
             canonicalUrl,
-            structuredData: buildStaticPageStructuredData(cleanPath, itemList),
+            structuredData: buildStaticPageStructuredData(cleanPath, itemList, pageFaqs),
             rootFallbackHtml: buildRootFallbackHtml({
               h1: staticPreset.h1 || staticPreset.title,
               summary: staticPreset.description,
@@ -3540,6 +3570,7 @@ export function createApp(deps: AppDependencies = {}) {
                 href: `${cleanPath === "/guides" ? "/guides" : "/product"}/${encodeURIComponent(it.slug)}`,
                 subtitle: it.price ? `₹${it.price}` : undefined,
               })),
+              faqs: pageFaqs,
             }),
           })
         );
@@ -3612,6 +3643,16 @@ export function createApp(deps: AppDependencies = {}) {
             );
             return;
           }
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.status(404).send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: "Product Not Found | CraftoLearn",
+              description: "The requested hardware kit or spare part was not found.",
+              canonicalUrl,
+              noindex: true,
+            })
+          );
+          return;
         }
 
         if (isSupabaseConfigured()) {

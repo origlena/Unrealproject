@@ -33,7 +33,7 @@ import {
   resolveUserUnlockedKits,
 } from './entitlements.js';
 import { normalizeNotificationRow, notifyAdmins } from './notifications.js';
-import { getCanonicalSiteUrl } from './siteUrl.js';
+import { CANONICAL_SITE_URL, getCanonicalSiteUrl } from './siteUrl.js';
 import { listUserCertificatesServer, verifyCertificateServer } from './certificates.js';
 import { getStudentLearnPayload, submitBuildPhoto } from './submissions.js';
 import { completeVerifiedSignup, createEphemeralAuthClient } from './authHelpers.js';
@@ -239,6 +239,10 @@ export function createMobileRouter(
     sendEmailFn?: (opts: SendEmailOptions) => Promise<SendEmailResult>;
     createAuthClientFn?: () => any;
     otpSecretOverride?: string;
+    bootstrapFetcher?: () => Promise<{
+      categories?: any[];
+      siteContentRows?: Array<{ id: string; data: any }>;
+    }>;
   } = {}
 ): Router {
   const router = Router();
@@ -262,6 +266,49 @@ export function createMobileRouter(
     message: 'Too many UTR submissions. Please wait a moment and try again.',
   });
 
+  // Safe HTTP/HTTPS URL sanitizer for APK links and banner media
+  const sanitizeHttpUrl = (raw: unknown): string => {
+    const val = String(raw ?? '').trim();
+    if (!val) return '';
+    try {
+      const parsed = new URL(val);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.toString();
+      }
+      return '';
+    } catch {
+      return '';
+    }
+  };
+
+  const normalizeAbsoluteImageUrl = (baseUrl: string, raw: unknown): string => {
+    const val = String(raw ?? '').trim();
+    if (!val) return '';
+    if (/^https:\/\//i.test(val)) {
+      return sanitizeHttpUrl(val);
+    }
+    if (/^http:\/\//i.test(val)) {
+      const safe = sanitizeHttpUrl(val);
+      return safe ? safe.replace(/^http:\/\//i, 'https://') : '';
+    }
+    if (val.startsWith('/') && !val.startsWith('//')) {
+      return `${baseUrl.replace(/\/+$/, '')}${val}`;
+    }
+    return '';
+  };
+
+  const parsePositiveInt = (raw: unknown, fallback: number): number => {
+    const parsed = Number.parseInt(String(raw ?? '').trim(), 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+  };
+
+  const sanitizeCtaLink = (raw: unknown): string => {
+    const val = String(raw ?? '').trim();
+    if (!val) return '';
+    if (val.startsWith('/') && !val.startsWith('//')) return val;
+    return sanitizeHttpUrl(val);
+  };
+
   // 1. Bootstrap configuration & public storefront metadata
   router.get('/bootstrap', requireMobileAppKey, async (_req: MobileRequest, res: Response) => {
     const activeBaseUrl = getCanonicalSiteUrl();
@@ -273,63 +320,165 @@ export function createMobileRouter(
     ).trim();
 
     let announcements: any[] = [];
-    let heroBanners: any[] = [];
+    let rawHeroBanners: any[] = [];
     let categories: any[] = [];
+    let appReleaseOverride: Record<string, any> = {};
 
     try {
-      const supabase = requireSupabaseAdmin();
-      const [categoriesRes, contentRes] = await Promise.all([
-        supabase.from('categories').select('*').order('created_at', { ascending: true }).limit(100),
-        supabase
-          .from('site_content')
-          .select('id, data')
-          .in('id', ['announcements', 'hero_banners', 'mobile_bootstrap', 'homepage']),
-      ]);
+      let siteContentRows: Array<{ id: string; data: any }> = [];
 
-      if (!categoriesRes.error && Array.isArray(categoriesRes.data)) {
-        categories = categoriesRes.data.map((row: any) => rowToDocument(row));
+      if (typeof options.bootstrapFetcher === 'function') {
+        const fetched = await options.bootstrapFetcher();
+        if (Array.isArray(fetched?.categories)) {
+          categories = fetched.categories;
+        }
+        if (Array.isArray(fetched?.siteContentRows)) {
+          siteContentRows = fetched.siteContentRows;
+        }
+      } else {
+        const supabase = requireSupabaseAdmin();
+        const [categoriesRes, contentRes] = await Promise.all([
+          supabase.from('categories').select('*').order('created_at', { ascending: true }).limit(100),
+          supabase
+            .from('site_content')
+            .select('id, data')
+            .in('id', ['announcements', 'hero_banners', 'mobile_bootstrap', 'mobile_app_release', 'homepage']),
+        ]);
+
+        if (!categoriesRes.error && Array.isArray(categoriesRes.data)) {
+          categories = categoriesRes.data.map((row: any) => rowToDocument(row));
+        }
+        if (!contentRes.error && Array.isArray(contentRes.data)) {
+          siteContentRows = contentRes.data as Array<{ id: string; data: any }>;
+        }
       }
 
-      if (!contentRes.error && Array.isArray(contentRes.data)) {
-        for (const row of contentRes.data) {
-          const data = row?.data && typeof row.data === 'object' ? row.data : {};
-          if (row.id === 'announcements' && Array.isArray(data.items)) {
-            announcements = data.items;
-          } else if (row.id === 'hero_banners' && Array.isArray(data.items)) {
-            heroBanners = data.items;
-          } else if (row.id === 'mobile_bootstrap') {
-            if (Array.isArray(data.announcements) && announcements.length === 0) {
-              announcements = data.announcements;
-            }
-            if (Array.isArray(data.heroBanners) && heroBanners.length === 0) {
-              heroBanners = data.heroBanners;
-            }
+      for (const row of siteContentRows) {
+        const data = row?.data && typeof row.data === 'object' ? row.data : {};
+        if (row.id === 'announcements' && Array.isArray(data.items)) {
+          announcements = data.items;
+        } else if (row.id === 'hero_banners' && Array.isArray(data.items)) {
+          rawHeroBanners = data.items;
+        } else if (row.id === 'homepage') {
+          if (Array.isArray(data.banners) && rawHeroBanners.length === 0) {
+            rawHeroBanners = data.banners;
+          } else if (Array.isArray(data.heroBanners) && rawHeroBanners.length === 0) {
+            rawHeroBanners = data.heroBanners;
           }
+        } else if (row.id === 'mobile_bootstrap') {
+          if (Array.isArray(data.announcements) && announcements.length === 0) {
+            announcements = data.announcements;
+          }
+          if (Array.isArray(data.heroBanners) && rawHeroBanners.length === 0) {
+            rawHeroBanners = data.heroBanners;
+          } else if (Array.isArray(data.banners) && rawHeroBanners.length === 0) {
+            rawHeroBanners = data.banners;
+          }
+        } else if (row.id === 'mobile_app_release') {
+          appReleaseOverride = data;
         }
       }
     } catch {
       // Non-fatal: bootstrap still responds cleanly even before DB content is seeded or configured
     }
 
+    const envMinVersionCode = parsePositiveInt(process.env.MOBILE_MIN_VERSION_CODE, 2);
+    const envLatestVersionCode = parsePositiveInt(process.env.MOBILE_LATEST_VERSION_CODE, 8);
+    const envLatestVersionName = String(process.env.MOBILE_LATEST_VERSION_NAME || '6.0.0').trim() || '6.0.0';
+    const envReleaseNotes = String(
+      process.env.MOBILE_RELEASE_NOTES ||
+        'New CraftoLearn logo, Workbench Mode with Offline Labs, Free Shipping bar, and smoother animations.'
+    ).trim();
+    const envApkUrl = sanitizeHttpUrl(process.env.MOBILE_APK_URL || '');
+
+    const minVersionCode = parsePositiveInt(
+      appReleaseOverride.minVersionCode ?? appReleaseOverride.min_version_code,
+      envMinVersionCode
+    );
+    const latestVersionCode = parsePositiveInt(
+      appReleaseOverride.latestVersionCode ?? appReleaseOverride.latest_version_code,
+      envLatestVersionCode
+    );
+    const latestVersionName =
+      String(
+        appReleaseOverride.latestVersionName ?? appReleaseOverride.latest_version_name ?? envLatestVersionName
+      ).trim() || envLatestVersionName;
+    const releaseNotes =
+      String(
+        appReleaseOverride.releaseNotes ?? appReleaseOverride.release_notes ?? envReleaseNotes
+      ).trim() || envReleaseNotes;
+    const rawOverrideApk = appReleaseOverride.apkUrl ?? appReleaseOverride.apk_url;
+    const apkUrl =
+      rawOverrideApk !== undefined ? sanitizeHttpUrl(rawOverrideApk) || envApkUrl : envApkUrl;
+
+    const normalizedBanners = rawHeroBanners
+      .map((item: any, idx: number) => {
+        if (!item || typeof item !== 'object') return null;
+        const isActive =
+          item.active !== undefined
+            ? Boolean(item.active)
+            : item.isActive !== undefined
+              ? Boolean(item.isActive)
+              : true;
+        if (!isActive) return null;
+        const imageUrl = normalizeAbsoluteImageUrl(
+          CANONICAL_SITE_URL,
+          item.imageUrl ?? item.image_url ?? item.image
+        );
+        if (!imageUrl) return null;
+        const mobileImageUrl = normalizeAbsoluteImageUrl(
+          CANONICAL_SITE_URL,
+          item.mobileImageUrl ?? item.mobile_image_url
+        );
+        const rawOrder = item.displayOrder ?? item.display_order ?? item.order;
+        const displayOrder =
+          typeof rawOrder === 'number' && Number.isFinite(rawOrder)
+            ? rawOrder
+            : Number.isFinite(Number(rawOrder)) && String(rawOrder ?? '').trim() !== ''
+              ? Number(rawOrder)
+              : idx + 1;
+
+        return {
+          id: String(item.id || `banner-${idx + 1}`).trim(),
+          title: String(item.title || '').trim(),
+          subtitle: String(item.subtitle || '').trim(),
+          badge: String(item.badge || '').trim(),
+          imageUrl,
+          ...(mobileImageUrl ? { mobileImageUrl } : {}),
+          ctaText: String(item.ctaText ?? item.cta_text ?? '').trim(),
+          ctaLink: sanitizeCtaLink(item.ctaLink ?? item.cta_link ?? item.linkUrl ?? item.link_url),
+          displayOrder,
+          active: true,
+        };
+      })
+      .filter((b): b is NonNullable<typeof b> => Boolean(b))
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+
+    const update = {
+      minVersionCode,
+      latestVersionCode,
+      latestVersionName,
+      apkUrl,
+      releaseNotes,
+    };
+
     return res.status(200).json({
       ok: true,
       data: {
         activeBaseUrl,
-        minVersionCode: Number.parseInt(String(process.env.MOBILE_MIN_VERSION_CODE || '2'), 10) || 2,
-        latestVersionCode:
-          Number.parseInt(String(process.env.MOBILE_LATEST_VERSION_CODE || '8'), 10) || 8,
-        latestVersionName: String(process.env.MOBILE_LATEST_VERSION_NAME || '6.0.0'),
-        releaseNotes: String(
-          process.env.MOBILE_RELEASE_NOTES ||
-            'New CraftoLearn logo, Workbench Mode with Offline Labs, Free Shipping bar, and smoother animations.'
-        ),
-        apkUrl: String(process.env.MOBILE_APK_URL || ''),
+        minVersionCode,
+        latestVersionCode,
+        latestVersionName,
+        releaseNotes,
+        apkUrl,
+        update,
         freeShippingThresholdInr: 999,
         maintenanceMode: String(process.env.MOBILE_MAINTENANCE_MODE || '').toLowerCase() === 'true',
         supportEmail,
         whatsappNumber,
         announcements,
-        heroBanners,
+        banners: normalizedBanners,
+        heroBanners: normalizedBanners,
         categories,
       },
     });

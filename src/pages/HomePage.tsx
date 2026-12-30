@@ -28,6 +28,7 @@ import { KitCard } from '../components/shop/KitCard';
 import { PartCard } from '../components/shop/PartCard';
 import { SectionHeader } from '../components/home/SectionHeader';
 import { HomeReviewsSection } from '../components/home/HomeReviewsSection';
+import { HomeBannerCarousel } from '../components/home/HomeBannerCarousel';
 import { ShimmerCardSkeleton } from '../components/ui/TactileUI';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import {
@@ -118,10 +119,10 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   }, [kitCategories, partCategories]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F8FA] text-[#0F172A] font-sans animate-fade-slide-in">
+    <div className="flex flex-col min-h-screen bg-[#F2F5FA] text-[#0F172A] font-sans animate-fade-slide-in">
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 space-y-6 sm:space-y-9">
         {/* 1. ELECTRIC MAKER STUDIO SPLIT HERO */}
-        <section className="relative rounded-3xl hero-studio-grid border border-[#E5E7EB] shadow-studio overflow-hidden">
+        <section className="relative rounded-3xl hero-studio-grid clay-card overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:p-8 lg:p-10">
             {/* Left Copy & CTAs */}
             <div className="lg:col-span-7 space-y-4 text-left min-w-0">
@@ -148,7 +149,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                     type="button"
                     onClick={() => navigate('/kits')}
                     {...getPrefetchHandlers('/kits')}
-                    className="btn-tactile-cobalt h-11 sm:h-12 px-5 sm:px-6 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="clay-btn-primary h-11 sm:h-12 px-5 sm:px-6 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <span>Explore Project Kits</span>
                     <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
@@ -205,6 +206,9 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </div>
         </section>
 
+        {/* 1B. LIVE SLIDING BANNER CAROUSEL (Synced from Admin Storefront Banners) */}
+        <HomeBannerCarousel navigate={navigate} />
+
         {/* 2. COMPACT SIDE-BY-SIDE STOREFRONT SWITCHER */}
         <section aria-label="Storefront tracks" className="grid grid-cols-2 gap-3 sm:gap-4">
           <button
@@ -212,7 +216,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             id="storefront-switcher-kits"
             onClick={() => navigate('/kits')}
             {...getPrefetchHandlers('/kits')}
-            className="group text-left p-4 rounded-2xl bg-white border border-[#E5E7EB] shadow-studio hover:shadow-studio-hover hover:border-[#2563EB]/45 active:scale-[0.99] transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 min-h-[106px]"
+            className="group text-left p-4 rounded-2xl clay-card hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer flex flex-col justify-between gap-3 min-h-[106px]"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
@@ -243,7 +247,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             id="storefront-switcher-parts"
             onClick={() => navigate('/parts')}
             {...getPrefetchHandlers('/parts')}
-            className="group text-left p-4 rounded-2xl bg-white border border-[#E5E7EB] shadow-studio hover:shadow-studio-hover hover:border-[#2563EB]/45 active:scale-[0.99] transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 min-h-[106px]"
+            className="group text-left p-4 rounded-2xl clay-card hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer flex flex-col justify-between gap-3 min-h-[106px]"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="w-10 h-10 rounded-xl bg-[#F1F5F9] text-[#0F172A] flex items-center justify-center shrink-0">
@@ -288,7 +292,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                   type="button"
                   onClick={() => navigate(pill.href)}
                   {...getPrefetchHandlers(pill.href)}
-                  className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#EFF6FF] border border-[#E5E7EB] hover:border-[#2563EB]/45 text-xs font-bold text-[#0F172A] hover:text-[#2563EB] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                  className="clay-pill h-9 px-3.5 rounded-xl text-xs font-bold text-[#0F172A] hover:text-[#2563EB] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
                 >
                   <span>{pill.label}</span>
                   <span className="text-[10px] font-mono text-[#64748B]">{pill.count}</span>
@@ -387,7 +391,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           {TRUST_STRIP.map(({ icon: Icon, label }) => (
             <div
               key={label}
-              className="flex items-center justify-center sm:justify-start gap-2.5 py-3 px-3.5 rounded-2xl bg-white border border-[#E5E7EB] shadow-2xs"
+              className="flex items-center justify-center sm:justify-start gap-2.5 py-3 px-3.5 rounded-2xl clay-card"
             >
               <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
                 <Icon className="w-4 h-4" strokeWidth={2.25} />

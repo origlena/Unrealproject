@@ -227,7 +227,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
 
   if (authLoading) {
     return (
-      <div className="bg-[#F7F8FA] min-h-[75vh] flex flex-col items-center justify-center gap-3">
+      <div className="bg-[#F2F5FA] min-h-[75vh] flex flex-col items-center justify-center gap-3">
         <RefreshCw className="w-6 h-6 animate-spin text-[#2563EB]" />
         <span className="text-xs font-semibold text-[#334155]">Loading your account...</span>
       </div>
@@ -236,7 +236,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
 
   if (!currentUser) {
     return (
-      <div className="bg-[#F7F8FA] min-h-[75vh] py-16 px-4">
+      <div className="bg-[#F2F5FA] min-h-[75vh] py-16 px-4">
         <div className="max-w-3xl mx-auto">
           <EmptyState
             icon={User}
@@ -349,7 +349,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
   ];
 
   const renderProfileCard = (compact = false) => (
-    <div className="rounded-2xl bg-white p-4 sm:p-5 border border-[#E5E7EB] shadow-botanical">
+    <div className="rounded-2xl clay-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-12 h-12 rounded-full bg-[#DBEAFE] text-[#2563EB] font-extrabold text-base flex items-center justify-center shrink-0">
@@ -432,10 +432,10 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, subview = 'd
 
     return (
       <div
-        className={`rounded-2xl border p-4 sm:p-5 space-y-3 shadow-botanical ${
+        className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${
           needsPayment
-            ? 'bg-[#FFFBEB]/60 border-[#FDE68A]'
-            : 'bg-white border-[#E5E7EB]'
+            ? 'bg-[#FFFBEB]/60 border-[#FDE68A] shadow-studio'
+            : 'clay-card'
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

@@ -1043,6 +1043,15 @@ const BASE_GRAPH_JSON = JSON.stringify({
       alternateName: [...BRAND_ALTERNATE_NAMES],
       url: CANONICAL_SITE_URL,
       logo: `${CANONICAL_SITE_URL}/brand/logo-mark.png`,
+      email: 'craftolearn@gmail.com',
+      parentOrganization: {
+        '@type': 'Organization',
+        name: 'Origlena',
+      },
+      address: {
+        '@type': 'PostalAddress',
+        addressCountry: 'IN',
+      },
       areaServed: 'IN',
     },
     {
@@ -1109,13 +1118,125 @@ export function loadDistIndexHtmlTemplate(overrideTemplate?: string): string {
   return FALLBACK_SPA_HTML;
 }
 
+export const DEFAULT_SERVER_FAQS: ReadonlyArray<{ question: string; answer: string }> = [
+  {
+    question: 'What age groups are CraftoLearn kits designed for?',
+    answer:
+      'Our beginner kits are crafted for students in Grades 6–8 (ages 10+), while intermediate and advanced IoT kits are tailored for high school (Grades 9–12) and introductory engineering college students.',
+  },
+  {
+    question: 'How does the QR Code digital guide work?',
+    answer:
+      'Every physical kit box has a unique QR code printed on the inside lid. Scanning it on any smartphone or tablet directly opens the interactive lab with step-by-step assembly, circuit diagrams, and sample code.',
+  },
+  {
+    question: 'Is shipping free across India?',
+    answer:
+      'Yes, CraftoLearn offers free Pan-India delivery on orders above ₹999 (₹79 flat shipping below ₹999), dispatched across West Bengal and serviceable Indian PIN codes.',
+  },
+  {
+    question: 'What if a component is defective on arrival?',
+    answer:
+      'CraftoLearn provides an eligible 10-day defective/DOA replacement policy. Reach out to craftolearn@gmail.com with your order ID for troubleshooting or replacement support.',
+  },
+];
+
 export function buildStaticPageStructuredData(
   cleanPath: string,
-  itemList?: Array<{ name: string; slug: string; price?: number; image?: string | null }>
+  itemList?: Array<{ name: string; slug: string; price?: number; image?: string | null }>,
+  faqs?: ReadonlyArray<{ question: string; answer: string }>
 ): Record<string, unknown> | null {
   const preset = STATIC_PAGE_META_MAP[cleanPath];
   if (!preset) return null;
   const canonicalUrl = cleanPath === '/' ? `${CANONICAL_SITE_URL}/` : `${CANONICAL_SITE_URL}${cleanPath}`;
+
+  if (cleanPath === '/') {
+    const graph: Record<string, unknown>[] = [
+      {
+        '@type': 'Organization',
+        name: 'CraftoLearn',
+        alternateName: [...BRAND_ALTERNATE_NAMES],
+        url: CANONICAL_SITE_URL,
+        logo: `${CANONICAL_SITE_URL}/brand/logo-mark.png`,
+        email: 'craftolearn@gmail.com',
+        parentOrganization: {
+          '@type': 'Organization',
+          name: 'Origlena',
+        },
+        address: {
+          '@type': 'PostalAddress',
+          addressCountry: 'IN',
+        },
+        areaServed: 'IN',
+      },
+      {
+        '@type': 'WebSite',
+        name: 'CraftoLearn',
+        alternateName: [...BRAND_ALTERNATE_NAMES],
+        url: CANONICAL_SITE_URL,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${CANONICAL_SITE_URL}/shop?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ];
+    if (itemList && itemList.length > 0) {
+      graph.push({
+        '@type': 'ItemList',
+        name: 'Featured CraftoLearn DIY Electronics Kits & Parts',
+        numberOfItems: Math.min(itemList.length, 16),
+        itemListElement: itemList.slice(0, 16).map((item, idx) => {
+          const url = `${CANONICAL_SITE_URL}/product/${encodeURIComponent(item.slug)}`;
+          const entry: Record<string, unknown> = {
+            '@type': 'Product',
+            name: item.name,
+            url,
+          };
+          const safeImg = normalizeSafeHttpsImageUrl(CANONICAL_SITE_URL, item.image);
+          if (safeImg) entry.image = safeImg;
+          if (typeof item.price === 'number' && item.price > 0) {
+            entry.offers = {
+              '@type': 'Offer',
+              priceCurrency: 'INR',
+              price: item.price,
+              url,
+            };
+          }
+          return {
+            '@type': 'ListItem',
+            position: idx + 1,
+            url,
+            item: entry,
+          };
+        }),
+      });
+    }
+    return {
+      '@context': 'https://schema.org',
+      '@graph': graph,
+    };
+  }
+
+  if (cleanPath === '/faq') {
+    const activeFaqs = (faqs && faqs.length > 0 ? faqs : DEFAULT_SERVER_FAQS)
+      .filter((f) => f.question?.trim() && f.answer?.trim())
+      .slice(0, 25);
+    if (activeFaqs.length > 0) {
+      return {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: activeFaqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question.trim(),
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer.trim(),
+          },
+        })),
+      };
+    }
+  }
 
   if (preset.collectionName) {
     const graph: Record<string, unknown>[] = [
