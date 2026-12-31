@@ -39,7 +39,13 @@ import { getStudentLearnPayload, submitBuildPhoto } from './submissions.js';
 import { completeVerifiedSignup, createEphemeralAuthClient } from './authHelpers.js';
 import { extractClientIp, requestEmailOtp } from './emailOtp.js';
 import type { SendEmailOptions, SendEmailResult } from './mailer.js';
-import { isUserBlockedInDb, SUSPENDED_ACCOUNT_MESSAGE, upsertUnifiedUserRecord } from './userSync.js';
+import {
+  completeUserProfile,
+  isUserBlockedInDb,
+  SUSPENDED_ACCOUNT_MESSAGE,
+  upsertUnifiedUserRecord,
+} from './userSync.js';
+import { getUserFeedbackAndKits, submitMobileFeedback } from './feedbackApi.js';
 import { completeWhatsappOtpAuth, requestWhatsappOtp } from './whatsappOtp.js';
 
 export interface MobileUser extends VerifiedUser {
@@ -234,6 +240,7 @@ export function createMobileRouter(
     catalogFetcher?: MobileCatalogFetcher;
     deviceStore?: DeviceTokenStore;
     submissionsSupabase?: any;
+    feedbackSupabase?: any;
     notifyAdminsFn?: (payload: any) => Promise<any>;
     authSupabase?: any;
     sendEmailFn?: (opts: SendEmailOptions) => Promise<SendEmailResult>;
@@ -1564,6 +1571,98 @@ export function createMobileRouter(
         return res.status(200).json({ ok: true, data: cert });
       } catch (err: any) {
         return sendError(res, err, 'Unable to load certificate.');
+      }
+    }
+  );
+
+  // 14. Complete First-Time WhatsApp Profile Onboarding
+  router.post(
+    '/auth/complete-profile',
+    requireMobileAppKey,
+    requireMobileUser,
+    authRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const result = await completeUserProfile({
+          supabaseOverride: options.authSupabase,
+          userId: req.user!.id,
+          authEmail: req.user!.email || null,
+          authMetadata: null,
+          input: req.body || {},
+        });
+
+        if (!result.ok) {
+          return res.status(result.status).json({
+            ok: false,
+            error: result.error,
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          data: result.data,
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to complete profile right now.');
+      }
+    }
+  );
+
+  // 15. Mobile Feedback & Reviews (1 review per account)
+  const feedbackRateLimit = createMobileIpRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 15,
+    message: 'Too many feedback requests. Please wait a minute and try again.',
+  });
+
+  router.get(
+    '/feedback/me',
+    requireMobileAppKey,
+    requireMobileUser,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const supabase = options.feedbackSupabase || requireSupabaseAdmin();
+        const data = await getUserFeedbackAndKits({
+          supabase,
+          userId: req.user!.id,
+          userEmail: req.user!.email || null,
+        });
+        return res.status(200).json({ ok: true, data });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to load your feedback status.');
+      }
+    }
+  );
+
+  router.post(
+    '/feedback',
+    requireMobileAppKey,
+    requireMobileUser,
+    feedbackRateLimit,
+    async (req: MobileRequest, res: Response) => {
+      try {
+        const supabase = options.feedbackSupabase || requireSupabaseAdmin();
+        const result = await submitMobileFeedback({
+          supabase,
+          userId: req.user!.id,
+          userEmail: req.user!.email || null,
+          userName: req.user!.name || null,
+          input: req.body || {},
+        });
+
+        if (!result.ok) {
+          return res.status(result.status).json({
+            ok: false,
+            error: result.error,
+          });
+        }
+
+        return res.status(result.status).json({
+          ok: true,
+          data: result.data,
+        });
+      } catch (err: any) {
+        return sendError(res, err, 'Unable to submit feedback right now.');
       }
     }
   );

@@ -2,8 +2,10 @@ import crypto from 'node:crypto';
 import { createEphemeralAuthClient, formatAuthUserSummary } from './authHelpers.js';
 import { requireSupabaseAdmin } from './supabaseAdmin.js';
 import {
+  extractExtendedProfile,
   findVerifiedUserByPhone,
   isMissingColumnError,
+  isProfileComplete,
   isUserBlockedInDb,
   normalizeIndianPhoneDigits,
   normalizeIndianPhoneE164,
@@ -508,7 +510,18 @@ export interface CompleteWhatsappOtpAuthResult {
     refresh_token: string;
     expires_at: number | null;
     linkedExistingAccount: boolean;
-    user: ReturnType<typeof formatAuthUserSummary>;
+    isNewUser: boolean;
+    needsProfileCompletion: boolean;
+    user: ReturnType<typeof formatAuthUserSummary> & {
+      fullName: string;
+      profileCompleted: boolean;
+      educationLevel: string;
+      institution: string;
+      stemFocus: string[];
+      city: string;
+      state: string;
+      authProvider: string;
+    };
   };
 }
 
@@ -588,6 +601,7 @@ export async function completeWhatsappOtpAuth(params: {
   let targetEmail = '';
   let generatedPassword: string | null = null;
   let authUserObj: any = null;
+  let isNewUser = false;
 
   if (linkedExistingAccount && targetUserId) {
     // Log directly into the existing verified account WITHOUT overwriting password or auth_provider
@@ -665,6 +679,7 @@ export async function completeWhatsappOtpAuth(params: {
       targetUserId = String(created.user.id);
       targetEmail = String(created.user.email || syntheticEmail).trim().toLowerCase();
       authUserObj = created.user;
+      isNewUser = true;
     }
   }
 
@@ -789,6 +804,43 @@ export async function completeWhatsappOtpAuth(params: {
     };
   }
 
+  // Fetch latest row for accurate profile completeness check (non-fatal fallback)
+  let latestUserRow: Record<string, any> | null = existingUserRow;
+  if (!linkedExistingAccount) {
+    try {
+      const freshRes = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', targetUserId)
+        .maybeSingle();
+      if (!freshRes?.error && freshRes?.data) {
+        latestUserRow = freshRes.data;
+      }
+    } catch {
+      latestUserRow = existingUserRow;
+    }
+  }
+
+  const profileSnapshot = extractExtendedProfile(
+    latestUserRow || {
+      id: targetUserId,
+      email: syncedEmail || targetEmail,
+      name: syncedName,
+      phone: syncedPhone || phoneE164,
+      phone_verified: true,
+      role: syncedRole,
+      auth_provider: linkedExistingAccount
+        ? existingUserRow?.auth_provider || 'email_password'
+        : 'whatsapp_otp',
+    },
+    sessionUser
+  );
+
+  // Existing verified Email accounts linked with WhatsApp never get trapped in /complete-profile
+  const needsProfileCompletion = linkedExistingAccount
+    ? false
+    : isNewUser || !isProfileComplete(latestUserRow, sessionUser);
+
   const profileRole = syncedRole === 'customer' ? 'student' : syncedRole;
   return {
     ok: true,
@@ -798,13 +850,27 @@ export async function completeWhatsappOtpAuth(params: {
       refresh_token: session.refresh_token,
       expires_at: session.expires_at ?? null,
       linkedExistingAccount,
-      user: formatAuthUserSummary(sessionUser, {
-        email: syncedEmail || targetEmail,
-        full_name: syncedName,
-        phone: syncedPhone || phoneE164,
-        role: profileRole,
-        phoneVerified: true,
-      }),
+      isNewUser,
+      needsProfileCompletion,
+      user: {
+        ...formatAuthUserSummary(sessionUser, {
+          email: syncedEmail || targetEmail,
+          full_name: syncedName,
+          phone: syncedPhone || phoneE164,
+          role: profileRole,
+          phoneVerified: true,
+        }),
+        fullName: profileSnapshot.fullName || syncedName,
+        profileCompleted: !needsProfileCompletion,
+        educationLevel: profileSnapshot.educationLevel,
+        institution: profileSnapshot.institution,
+        stemFocus: profileSnapshot.stemFocus,
+        city: profileSnapshot.city,
+        state: profileSnapshot.state,
+        authProvider:
+          profileSnapshot.authProvider ||
+          (linkedExistingAccount ? 'email_password' : 'whatsapp_otp'),
+      },
     },
   };
 }

@@ -156,8 +156,11 @@ import {
 import { extractClientIp, requestEmailOtp } from "./server/lib/emailOtp.js";
 import { completeVerifiedSignup } from "./server/lib/authHelpers.js";
 import {
+  completeUserProfile,
+  extractExtendedProfile,
   isAuthProviderType,
   isMissingColumnError,
+  isProfileComplete,
   isUserBlockedInDb,
   isValidUnifiedRole,
   normalizeStoredPhone,
@@ -730,15 +733,104 @@ export function createApp(deps: AppDependencies = {}) {
         logDbRouteError("Unified user role sync", dbErr);
       }
 
+      let needsProfileCompletion = false;
+      let profileMeta: {
+        fullName?: string;
+        authProvider?: string;
+        educationLevel?: string;
+        institution?: string;
+        stemFocus?: string[];
+        city?: string;
+        state?: string;
+        contactEmail?: string;
+        phone?: string;
+        phoneVerified?: boolean;
+      } = {};
+
+      try {
+        const supabase = deps.emailSupabase || deps.storeSupabase || getSupabaseAdmin();
+        if (supabase) {
+          const { data: userRow } = await supabase
+            .from("users")
+            .select("*")
+            .eq("id", user.uid)
+            .maybeSingle();
+          if (userRow) {
+            const snap = extractExtendedProfile(userRow, {
+              id: user.uid,
+              email: user.email,
+              user_metadata: {},
+            });
+            needsProfileCompletion = !isProfileComplete(userRow, {
+              id: user.uid,
+              email: user.email,
+              user_metadata: {},
+            });
+            profileMeta = {
+              fullName: snap.fullName,
+              authProvider: snap.authProvider,
+              educationLevel: snap.educationLevel,
+              institution: snap.institution,
+              stemFocus: snap.stemFocus,
+              city: snap.city,
+              state: snap.state,
+              contactEmail: snap.contactEmail,
+              phone: snap.phone,
+              phoneVerified: snap.phoneVerified,
+            };
+          }
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+
       const isAdminEffective = allowedAdmin || syncedRole === "admin";
       return res.json({
         isAdmin: isAdminEffective,
         role: isAdminEffective ? "admin" : syncedRole,
         claimsUpdated: profileUpdated,
+        profileCompleted: !needsProfileCompletion,
+        needsProfileCompletion,
+        profile: profileMeta,
       });
     } catch (err: any) {
       logDbRouteError("Auth sync-role error", err);
       return res.status(500).json({ error: "Unable to synchronize account role." });
+    }
+  });
+
+  // --- First-Time WhatsApp Onboarding: Complete Profile ---
+  app.post("/api/auth/complete-profile", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const user = req.user!;
+      const supabase = deps.emailSupabase || deps.storeSupabase || getSupabaseAdmin();
+      const result = await completeUserProfile({
+        supabaseOverride: supabase,
+        userId: user.uid,
+        authEmail: user.email || null,
+        authMetadata: null,
+        input: req.body || {},
+      });
+
+      if (!result.ok) {
+        return res.status(result.status).json({
+          ok: false,
+          error: result.error,
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        ...result.data,
+        data: result.data,
+      });
+    } catch (err: any) {
+      logDbRouteError("POST /api/auth/complete-profile error", err);
+      const status = err instanceof SupabaseConfigError || err?.status === 503 ? 503 : 500;
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || "Unable to complete your profile right now.",
+      });
     }
   });
 

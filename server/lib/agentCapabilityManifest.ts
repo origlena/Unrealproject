@@ -10,7 +10,7 @@
  * See AGENT_SYNC_RULES.md at repository root for full checklist.
  */
 
-export const SITE_CAPABILITY_VERSION = 'v9.3';
+export const SITE_CAPABILITY_VERSION = 'v9.4';
 
 export interface SyncedFeatureNote {
   area: string;
@@ -60,6 +60,20 @@ export const LAST_SYNCED_FEATURES: SyncedFeatureNote[] = [
     summary:
       'Centralized serverless-safe SMTP mailer (craftolearn@gmail.com) powering 6-digit HMAC-hashed email OTP verification on Web & Mobile signup, Admin SMTP health monitoring, and confirmation-gated support emails.',
     routes: ['/api/auth/otp/send', '/api/auth/otp/verify-signup', '/api/mobile/auth/otp/send', '/api/mobile/auth/signup-verified', '/api/admin/email/status', '/api/admin/email/test'],
+  },
+  {
+    area: 'WhatsApp Onboarding (/complete-profile), Navigation Tiles & Feedback Sync',
+    summary:
+      'First-time WhatsApp OTP onboarding via /complete-profile with graceful schema fallback (existing Email-linked accounts untouched), portal-rendered FeedbackModal + standalone /feedback page, 6 compact Home Navigation Tiles replacing bottom keyword pills, and synced mobile endpoints.',
+    routes: [
+      '/complete-profile',
+      '/feedback',
+      '/api/auth/complete-profile',
+      '/api/mobile/auth/complete-profile',
+      '/api/mobile/auth/whatsapp-otp/verify',
+      '/api/mobile/feedback/me',
+      '/api/mobile/feedback',
+    ],
   },
 ];
 

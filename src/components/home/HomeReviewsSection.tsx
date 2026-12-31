@@ -1,18 +1,14 @@
-import React, { Suspense, lazy, useState, useEffect } from 'react';
-import { Star, CheckCircle2, Plus, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Star, CheckCircle2, MessageSquarePlus, ArrowRight } from 'lucide-react';
 import { FeedbackItem, SiteStats } from '../../types';
 import { feedbackService } from '../../services/feedbackService';
 import { FEATURES } from '../../config/features';
-
-const FeedbackModal = lazy(() =>
-  import('../feedback/FeedbackModal').then((m) => ({ default: m.FeedbackModal }))
-);
 
 interface HomeReviewsSectionProps {
   navigate?: (path: string) => void;
 }
 
-export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = () => {
+export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({ navigate }) => {
   const [reviews, setReviews] = useState<FeedbackItem[]>([]);
   const [stats, setStats] = useState<SiteStats>({
     averageRating: 0,
@@ -22,30 +18,43 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = () => {
     projectCategories: 0,
   });
   const [loading, setLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const loadReviewsData = async () => {
-    try {
-      setLoading(true);
-      const [fetchedReviews, realStats] = await Promise.all([
-        feedbackService.getFeaturedReviews(),
-        feedbackService.getRealStats(),
-      ]);
-      setReviews(fetchedReviews);
-      setStats(realStats);
-    } catch (err) {
-      console.warn('Error loading reviews:', err);
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        setLoading(true);
+        const [fetchedReviews, realStats] = await Promise.all([
+          feedbackService.getFeaturedReviews(),
+          feedbackService.getRealStats(),
+        ]);
+        if (!active) return;
+        setReviews(fetchedReviews);
+        setStats(realStats);
+      } catch {
+        if (!active) return;
+        setReviews([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const goToFeedback = (e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    if (navigate) {
+      navigate('/feedback');
+    } else if (typeof window !== 'undefined') {
+      window.location.href = '/feedback';
     }
   };
 
-  useEffect(() => {
-    void loadReviewsData();
-  }, []);
-
   return (
-    <section aria-label="Builder reviews" className="space-y-3.5 content-auto">
+    <section aria-label="Builder reviews" className="space-y-3.5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-1.5 h-5 rounded-full bg-[#2563EB] shrink-0" aria-hidden="true" />
@@ -60,14 +69,14 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = () => {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsModalOpen(true)}
-          className="btn-tactile-midnight inline-flex items-center gap-1 h-8 px-3 rounded-xl text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap"
+        <a
+          href="/feedback"
+          onClick={goToFeedback}
+          className="btn-tactile-midnight inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-bold shrink-0 whitespace-nowrap"
         >
-          <Plus className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={2.5} />
+          <MessageSquarePlus className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={2.5} />
           <span>Review</span>
-        </button>
+        </a>
       </div>
 
       {loading ? (
@@ -138,31 +147,32 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = () => {
             </div>
           ))}
         </div>
-      ) : (
-        <div className="py-3.5 px-4 rounded-2xl bg-[#F1F5F9] border border-[#E5E7EB] flex items-center justify-between gap-3">
-          <p className="text-xs text-[#64748B]">
-            No builder reviews yet — built a CraftoLearn kit?
-          </p>
-          <button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:text-[#1D4ED8] cursor-pointer shrink-0"
-          >
-            <span>Share feedback</span>
-            <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
-          </button>
-        </div>
-      )}
+      ) : null}
 
-      {isModalOpen && (
-        <Suspense fallback={null}>
-          <FeedbackModal
-            isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
-            onSuccess={loadReviewsData}
-          />
-        </Suspense>
-      )}
+      {/* Full-width crisp Feedback CTA card */}
+      <a
+        href="/feedback"
+        onClick={goToFeedback}
+        className="w-full rounded-2xl clay-card bg-white px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3 group"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+            <Star className="w-4.5 h-4.5" strokeWidth={2.25} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-[#0F172A] truncate">
+              Built a CraftoLearn kit?
+            </p>
+            <p className="text-xs text-[#64748B] truncate">
+              Share your rating &amp; feedback in 30 seconds
+            </p>
+          </div>
+        </div>
+        <ArrowRight
+          className="w-4 h-4 text-[#2563EB] shrink-0 transition-transform group-hover:translate-x-0.5"
+          strokeWidth={2.5}
+        />
+      </a>
     </section>
   );
 };

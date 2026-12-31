@@ -45,6 +45,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
     refreshProfile,
     currentUser,
     role: authRole,
+    needsProfileCompletion: authNeedsProfileCompletion,
     loading: authLoading,
     authConfigured,
     authNotice,
@@ -101,10 +102,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
   useEffect(() => {
     if (authLoading || celebrating) return;
     if (currentUser) {
+      if (authNeedsProfileCompletion) {
+        const cpTarget = safeRedirect
+          ? `/complete-profile?next=${encodeURIComponent(safeRedirect)}`
+          : '/complete-profile';
+        navigate(cpTarget, { replace: true });
+        return;
+      }
       const target = safeRedirect || (authRole === 'admin' ? '/admin' : '/account');
       navigate(target, { replace: true });
     }
-  }, [authLoading, celebrating, currentUser, authRole, safeRedirect, navigate]);
+  }, [authLoading, celebrating, currentUser, authNeedsProfileCompletion, authRole, safeRedirect, navigate]);
 
   // Countdown timer for OTP resend
   useEffect(() => {
@@ -243,10 +251,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
           ok: boolean;
           access_token?: string;
           refresh_token?: string;
+          isNewUser?: boolean;
+          needsProfileCompletion?: boolean;
           user?: { role?: string };
           data?: {
             access_token?: string;
             refresh_token?: string;
+            isNewUser?: boolean;
+            needsProfileCompletion?: boolean;
             user?: { role?: string };
           };
         }>('/api/auth/whatsapp-otp/verify', {
@@ -260,6 +272,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
         const accessToken = res?.access_token || res?.data?.access_token;
         const refreshToken = res?.refresh_token || res?.data?.refresh_token;
         const role = res?.user?.role || res?.data?.user?.role || 'customer';
+        const isNewUser = Boolean(res?.isNewUser ?? res?.data?.isNewUser);
+        const needsOnboarding = Boolean(
+          isNewUser || (res?.needsProfileCompletion ?? res?.data?.needsProfileCompletion)
+        );
 
         if (!accessToken || !refreshToken || !supabase) {
           throw new Error('Unable to start your authenticated session. Please try again.');
@@ -274,6 +290,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
         // Wait for AuthContext hydration before redirecting so guards see the active session
         await refreshProfile().catch(() => {});
 
+        if (needsOnboarding) {
+          const cpTarget = safeRedirect
+            ? `/complete-profile?next=${encodeURIComponent(safeRedirect)}`
+            : '/complete-profile';
+          setCelebrating({
+            title: 'WhatsApp Verified!',
+            subtitle: 'One quick step to finish setting up your account...',
+          });
+          redirectTimerRef.current = window.setTimeout(() => {
+            navigate(cpTarget, { replace: true });
+          }, 550);
+          return;
+        }
+
         triggerCelebrationAndRedirect(
           'WhatsApp Verified!',
           safeRedirect ? 'Taking you right back...' : 'Launching your CraftoLearn hub...',
@@ -287,7 +317,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
         verifyInFlightRef.current = false;
       }
     },
-    [celebrating, clearAuthNotice, phoneState.digits, refreshProfile, safeRedirect, triggerCelebrationAndRedirect]
+    [celebrating, clearAuthNotice, navigate, phoneState.digits, refreshProfile, safeRedirect, triggerCelebrationAndRedirect]
   );
 
   const handleVerifySubmit = (e: React.FormEvent) => {

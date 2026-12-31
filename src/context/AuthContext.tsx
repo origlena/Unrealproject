@@ -120,6 +120,7 @@ interface AuthContextType {
   isEducator: boolean;
   loading: boolean;
   isRecoveryMode: boolean;
+  needsProfileCompletion: boolean;
   authConfigured: boolean;
   authNotice: string | null;
   clearAuthNotice: () => void;
@@ -130,6 +131,15 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  markProfileComplete: (updated: {
+    name?: string;
+    educationLevel?: string;
+    institution?: string;
+    stemFocus?: string[];
+    city?: string;
+    state?: string;
+    contactEmail?: string;
+  }) => void;
   getIdToken: (forceRefresh?: boolean) => Promise<string | null>;
 }
 
@@ -142,6 +152,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [role, setRole] = useState<ProfileRole>('student');
   const [loading, setLoading] = useState<boolean>(true);
   const [isRecoveryMode, setIsRecoveryMode] = useState<boolean>(false);
+  const [needsProfileCompletion, setNeedsProfileCompletion] = useState<boolean>(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const sessionVersionRef = useRef(0);
 
@@ -152,7 +163,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       user: SupabaseUser,
       activeSession?: Session | null,
       authProviderHint?: 'email_password' | 'email_otp' | 'email_link' | 'whatsapp_otp'
-    ): Promise<{ profile: UserProfile; role: ProfileRole } | null> => {
+    ): Promise<{ profile: UserProfile; role: ProfileRole; needsCompletion: boolean } | null> => {
       const fallbackName =
         (typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
         user.email?.split('@')[0] ||
@@ -179,10 +190,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       let derivedRole: ProfileRole = normalizeProfileRole(profileRow?.role);
 
+      let serverNeedsCompletion = false;
+      let serverProfileMeta: {
+        fullName?: string;
+        authProvider?: string;
+        educationLevel?: string;
+        institution?: string;
+        stemFocus?: string[];
+        city?: string;
+        state?: string;
+        contactEmail?: string;
+        phone?: string;
+        phoneVerified?: boolean;
+      } = {};
+
       // Sync unified public.users record (last_login_at, provider, role) and enforce blocked status
       if (activeSession?.access_token) {
         try {
-          const syncRes = await apiRequest<{ isAdmin?: boolean; role?: string }>(
+          const syncRes = await apiRequest<{
+            isAdmin?: boolean;
+            role?: string;
+            needsProfileCompletion?: boolean;
+            profileCompleted?: boolean;
+            profile?: typeof serverProfileMeta;
+          }>(
             '/api/auth/sync-role',
             {
               method: 'POST',
@@ -195,6 +226,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           if (syncRes?.isAdmin === true) {
             derivedRole = 'admin';
           }
+          if (typeof syncRes?.needsProfileCompletion === 'boolean') {
+            serverNeedsCompletion = syncRes.needsProfileCompletion;
+          }
+          if (syncRes?.profile && typeof syncRes.profile === 'object') {
+            serverProfileMeta = syncRes.profile;
+          }
         } catch (syncErr: any) {
           if (syncErr?.status === 403 && supabase) {
             sessionVersionRef.current += 1;
@@ -203,6 +240,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setCurrentUser(null);
             setUserProfile(null);
             setRole('student');
+            setNeedsProfileCompletion(false);
             setAuthNotice(syncErr?.message || SUSPENDED_MSG);
             setLoading(false);
             return null;
@@ -231,13 +269,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       const effectiveProfile: UserProfile = {
         uid: user.id,
-        name: profileRow?.full_name || extended?.name || fallbackName,
+        name: serverProfileMeta.fullName || profileRow?.full_name || extended?.name || fallbackName,
         email: profileRow?.email || user.email || extended?.email || '',
-        phone: profileRow?.phone || extended?.phone || fallbackPhone,
+        phone: serverProfileMeta.phone || profileRow?.phone || extended?.phone || fallbackPhone,
+        phoneVerified: serverProfileMeta.phoneVerified ?? extended?.phoneVerified,
         photoURL: profileRow?.avatar_url || extended?.photoURL || '',
         bio: extended?.bio || '',
         specialization: extended?.specialization || '',
-        gradeLevel: extended?.gradeLevel || '',
+        gradeLevel: serverProfileMeta.educationLevel || extended?.gradeLevel || '',
+        educationLevel: serverProfileMeta.educationLevel || extended?.educationLevel || extended?.gradeLevel || '',
+        institution: serverProfileMeta.institution || extended?.institution || '',
+        stemFocus: serverProfileMeta.stemFocus || extended?.stemFocus || [],
+        city: serverProfileMeta.city || extended?.city || '',
+        state: serverProfileMeta.state || extended?.state || '',
+        contactEmail: serverProfileMeta.contactEmail || extended?.contactEmail || '',
+        authProvider: serverProfileMeta.authProvider || authProviderHint || extended?.authProvider || '',
+        profileCompleted: !serverNeedsCompletion,
         avatarColor: extended?.avatarColor || '',
         shippingAddress: extended?.shippingAddress,
         role: toUserRole(derivedRole),
@@ -245,7 +292,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         updatedAt: profileRow?.updated_at || extended?.updatedAt,
       };
 
-      return { profile: effectiveProfile, role: derivedRole };
+      return { profile: effectiveProfile, role: derivedRole, needsCompletion: serverNeedsCompletion };
     },
     []
   );
@@ -263,6 +310,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           setCurrentUser(null);
           setUserProfile(null);
           setRole('student');
+          setNeedsProfileCompletion(false);
         }
         return;
       }
@@ -271,10 +319,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (!loaded) {
         return;
       }
-      const { profile, role: derivedRole } = loaded;
+      const { profile, role: derivedRole, needsCompletion } = loaded;
       if ((!isActive || isActive()) && version === sessionVersionRef.current) {
         setRole(derivedRole);
         setUserProfile(profile);
+        setNeedsProfileCompletion(needsCompletion);
         setCurrentUser(toUnifiedUser(nextSession.user, derivedRole, profile));
       }
     },
@@ -329,6 +378,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setCurrentUser(null);
         setUserProfile(null);
         setRole('student');
+        setNeedsProfileCompletion(false);
         return;
       }
 
@@ -427,10 +477,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!loaded) {
       throw new Error(SUSPENDED_MSG);
     }
-    const { profile, role: derivedRole } = loaded;
+    const { profile, role: derivedRole, needsCompletion } = loaded;
     if (version === sessionVersionRef.current) {
       setRole(derivedRole);
       setUserProfile(profile);
+      setNeedsProfileCompletion(needsCompletion);
       setCurrentUser(toUnifiedUser(data.user, derivedRole, profile));
       setIsRecoveryMode(false);
     }
@@ -477,6 +528,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setCurrentUser(null);
     setUserProfile(null);
     setRole('student');
+    setNeedsProfileCompletion(false);
     setIsRecoveryMode(false);
     setAuthNotice(null);
   };
@@ -488,6 +540,45 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       await applySession(data.session);
     }
   };
+
+  const markProfileComplete = useCallback(
+    (updated: {
+      name?: string;
+      educationLevel?: string;
+      institution?: string;
+      stemFocus?: string[];
+      city?: string;
+      state?: string;
+      contactEmail?: string;
+    }) => {
+      setNeedsProfileCompletion(false);
+      setUserProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              name: updated.name || prev.name,
+              educationLevel: updated.educationLevel ?? prev.educationLevel,
+              gradeLevel: updated.educationLevel ?? prev.gradeLevel,
+              institution: updated.institution ?? prev.institution,
+              stemFocus: updated.stemFocus ?? prev.stemFocus,
+              city: updated.city ?? prev.city,
+              state: updated.state ?? prev.state,
+              contactEmail: updated.contactEmail ?? prev.contactEmail,
+              profileCompleted: true,
+            }
+          : prev
+      );
+      setCurrentUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              displayName: updated.name || prev.displayName,
+            }
+          : prev
+      );
+    },
+    []
+  );
 
   const getIdToken = async (_forceRefresh = false): Promise<string | null> => {
     if (!supabase) return null;
@@ -513,6 +604,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isEducator,
         loading,
         isRecoveryMode,
+        needsProfileCompletion,
         authConfigured: isBrowserSupabaseConfigured,
         authNotice,
         clearAuthNotice,
@@ -523,6 +615,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         signOut,
         logout: signOut,
         refreshProfile,
+        markProfileComplete,
         getIdToken,
       }}
     >

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { CartProvider, useCart } from './context/CartContext';
 import { CatalogProvider } from './context/CatalogContext';
@@ -115,6 +115,12 @@ const ForgotPasswordPage = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
 );
+const CompleteProfilePage = lazy(() =>
+  import('./pages/CompleteProfilePage').then((m) => ({ default: m.CompleteProfilePage }))
+);
+const FeedbackPage = lazy(() =>
+  import('./pages/FeedbackPage').then((m) => ({ default: m.FeedbackPage }))
+);
 
 function normalizePathname(raw: string): string {
   const withoutQuery = (raw || '/').split('?')[0].split('#')[0];
@@ -202,6 +208,28 @@ export function AppContent() {
     setCurrentSearch(nextSearch);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  const {
+    currentUser,
+    loading: authLoading,
+    needsProfileCompletion,
+  } = useAuth();
+
+  // Redirect authenticated incomplete WhatsApp accounts away from protected routes only
+  useEffect(() => {
+    if (authLoading || !currentUser || !needsProfileCompletion) return;
+    const isProtected =
+      currentPath === '/account' ||
+      currentPath.startsWith('/account/') ||
+      currentPath === '/checkout' ||
+      currentPath === '/orders' ||
+      currentPath.startsWith('/orders/') ||
+      currentPath === '/learn' ||
+      currentPath.startsWith('/learn/');
+    if (!isProtected) return;
+    const nextRaw = `${currentPath}${currentSearch || ''}`;
+    navigate(`/complete-profile?next=${encodeURIComponent(nextRaw)}`, { replace: true });
+  }, [authLoading, currentUser, needsProfileCompletion, currentPath, currentSearch, navigate]);
 
   const getFallbackVariant = (): 'default' | 'grid' | 'detail' | 'checkout' | 'account' | 'admin' => {
     if (currentPath.startsWith('/admin')) return 'admin';
@@ -410,6 +438,14 @@ export function AppContent() {
 
     if (path === '/reset-password') {
       return <ResetPasswordPage navigate={navigate} />;
+    }
+
+    if (path === '/complete-profile') {
+      return <CompleteProfilePage navigate={navigate} />;
+    }
+
+    if (path === '/feedback' || path === '/reviews') {
+      return <FeedbackPage navigate={navigate} />;
     }
 
     // 21. Account & Student Hub

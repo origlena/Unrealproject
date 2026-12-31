@@ -11,6 +11,14 @@ export interface UserProfile {
   bio?: string;
   specialization?: string;
   gradeLevel?: string;
+  educationLevel?: string;
+  institution?: string;
+  stemFocus?: string[];
+  city?: string;
+  state?: string;
+  contactEmail?: string;
+  authProvider?: string;
+  profileCompleted?: boolean;
   avatarColor?: string;
   shippingAddress?: ShippingAddress;
   createdAt: string;

@@ -29,6 +29,7 @@ import { PartCard } from '../components/shop/PartCard';
 import { SectionHeader } from '../components/home/SectionHeader';
 import { HomeReviewsSection } from '../components/home/HomeReviewsSection';
 import { HomeBannerCarousel } from '../components/home/HomeBannerCarousel';
+import { NavigationTilesSection } from '../components/home/NavigationTilesSection';
 import { ShimmerCardSkeleton } from '../components/ui/TactileUI';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import {
@@ -470,53 +471,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         {/* 8. BUILDER REVIEWS */}
         <HomeReviewsSection navigate={navigate} />
 
-        {/* 9. SEO BRAND & CATEGORY DISCOVERY BLOCK */}
-        <section
-          aria-label="About CraftoLearn"
-          className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 shadow-studio space-y-3 content-auto"
-        >
-          <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
-            CraftoLearn by Origlena — Pre-Tested DIY Electronics Kits &amp; Components in India
-          </h2>
-          <p className="text-xs sm:text-sm text-[#334155] leading-relaxed max-w-4xl">
-            CraftoLearn (also searched as Crafto Learn or Crafto), built by Origlena, delivers
-            bench-tested Arduino, ESP32 IoT, robotics, and school science fair kits paired with
-            interactive 5-Step Learn guides, working code, and QR-verified STEM certificates.
-            Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and
-            Pan-India — Free Delivery above ₹999.
-          </p>
-          <nav aria-label="Explore electronics categories" className="flex flex-wrap gap-2 pt-1">
-            {[
-              { label: 'Arduino Kits', href: '/kits/arduino' },
-              { label: 'ESP32 & IoT Kits', href: '/kits/esp32-iot' },
-              { label: 'Robotics Kits', href: '/kits/robotics' },
-              { label: 'School & Science Fair Kits', href: '/kits/school-science-fair' },
-              { label: 'Engineering Project Kits', href: '/kits/engineering-projects' },
-              { label: 'Microcontrollers', href: '/parts/microcontrollers' },
-              { label: 'Sensors', href: '/parts/sensors' },
-              { label: 'Motors & Drivers', href: '/parts/motors-drivers' },
-              { label: 'Displays & Modules', href: '/parts/displays-modules' },
-              { label: 'Breadboards & Wires', href: '/parts/breadboards-wires' },
-              { label: 'Public Build Guides', href: '/guides' },
-              { label: 'Arduino vs ESP32 Guide', href: '/guides/arduino-uno-vs-esp32-which-kit-to-buy' },
-              { label: 'Science Exhibition Kits Guide', href: '/guides/science-exhibition-working-model-kits-india' },
-              { label: 'ESP32 IoT Mini-Project Guide', href: '/guides/esp32-iot-mini-project-kits-guide' },
-              { label: 'Beginner Parts Checklist', href: '/guides/beginner-electronics-components-checklist-india' },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(item.href);
-                }}
-                className="px-3 py-1.5 rounded-xl bg-[#F1F5F9] hover:bg-[#EFF6FF] border border-[#E5E7EB] hover:border-[#BFDBFE] text-[11px] font-bold text-[#0F172A] hover:text-[#2563EB] transition-colors"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-        </section>
+        {/* 9. EXPLORE CRAFTOLEARN NAVIGATION TILES */}
+        <NavigationTilesSection navigate={navigate} />
       </div>
 
       <FindMyKitModal

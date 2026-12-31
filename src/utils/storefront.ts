@@ -237,6 +237,7 @@ export function shouldHideMobileBottomNav(pathname: string): boolean {
     path.startsWith('/pay/') ||
     path === '/login' ||
     path === '/signup' ||
+    path === '/complete-profile' ||
     path === '/forgot-password' ||
     path === '/reset-password' ||
     path.startsWith('/admin')
@@ -337,6 +338,7 @@ export function getSafeNextPath(search: string): string | null {
     if (
       pathOnly === '/login' ||
       pathOnly === '/signup' ||
+      pathOnly === '/complete-profile' ||
       pathOnly === '/forgot-password' ||
       pathOnly === '/reset-password'
     ) {

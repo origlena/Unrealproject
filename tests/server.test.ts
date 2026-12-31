@@ -8681,6 +8681,416 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+
+  it('WhatsApp onboarding helpers: isProfileComplete, isSyntheticUserName, and completeUserProfile validation & fallback', async () => {
+    const { isProfileComplete, isSyntheticUserName, completeUserProfile } = await import(
+      '../server/lib/userSync'
+    );
+    const { SITE_CAPABILITY_VERSION } = await import('../server/lib/agentCapabilityManifest');
+
+    assert.equal(SITE_CAPABILITY_VERSION, 'v9.4');
+    assert.equal(isSyntheticUserName('Learner 3210'), true);
+    assert.equal(isSyntheticUserName('Student'), true);
+    assert.equal(isSyntheticUserName('Maker'), true);
+    assert.equal(isSyntheticUserName('wa_919876543210'), true);
+    assert.equal(isSyntheticUserName('+919876543210'), true);
+    assert.equal(isSyntheticUserName('Rohan Sharma'), false);
+
+    // Brand-new WhatsApp account is incomplete
+    assert.equal(
+      isProfileComplete({
+        id: 'wa-1',
+        email: 'wa_919876543210@phone.craftolearn.local',
+        name: 'Learner 3210',
+        auth_provider: 'whatsapp_otp',
+      }),
+      false
+    );
+
+    // Existing verified Email account linked to WhatsApp stays complete
+    assert.equal(
+      isProfileComplete({
+        id: 'email-1',
+        email: 'rohan@example.com',
+        name: 'Rohan',
+        auth_provider: 'email_password',
+        phone_verified: true,
+      }),
+      true
+    );
+
+    // Mock DB supporting missing-column fallback, blocked check, and duplicate email check
+    const usersStore = new Map<string, any>([
+      [
+        'wa-user-1',
+        {
+          id: 'wa-user-1',
+          email: 'wa_919876543210@phone.craftolearn.local',
+          name: 'Learner 3210',
+          phone: '+919876543210',
+          phone_verified: true,
+          auth_provider: 'whatsapp_otp',
+          role: 'customer',
+          is_blocked: false,
+          data: { phoneVerified: true, authProvider: 'whatsapp_otp' },
+        },
+      ],
+      [
+        'other-user',
+        {
+          id: 'other-user',
+          email: 'taken@example.com',
+          name: 'Other',
+          role: 'customer',
+          is_blocked: false,
+          data: { email: 'taken@example.com' },
+        },
+      ],
+      [
+        'blocked-user',
+        {
+          id: 'blocked-user',
+          email: 'wa_919111111111@phone.craftolearn.local',
+          name: 'Learner 1111',
+          auth_provider: 'whatsapp_otp',
+          role: 'customer',
+          is_blocked: true,
+          data: { isBlocked: true },
+        },
+      ],
+    ]);
+
+    const makeUsersMock = (simulateMissingColumns = false) => ({
+      auth: {
+        admin: {
+          updateUserById: async () => ({ data: {}, error: null }),
+        },
+      },
+      from: (table: string) => {
+        if (table === 'profiles') {
+          return { upsert: async () => ({ data: null, error: null }) };
+        }
+        return {
+          select: () => {
+            const filters: Array<(row: any) => boolean> = [];
+            const q: any = {
+              eq: (col: string, val: any) => {
+                filters.push((r) => r?.[col] === val);
+                return q;
+              },
+              or: (expr: string) => {
+                const emailMatch = expr.match(/contactEmail\.eq\.([^,]+)/);
+                const e = emailMatch?.[1];
+                filters.push((r) => e && (r?.data?.contactEmail === e || r?.data?.email === e));
+                return q;
+              },
+              limit: async () => ({
+                data: Array.from(usersStore.values()).filter((r) => filters.every((f) => f(r))),
+                error: null,
+              }),
+              maybeSingle: async () => ({
+                data: Array.from(usersStore.values()).find((r) => filters.every((f) => f(r))) || null,
+                error: null,
+              }),
+            };
+            return q;
+          },
+          upsert: async (payload: any) => {
+            if (simulateMissingColumns && 'education_level' in payload) {
+              return {
+                data: null,
+                error: { code: '42703', message: 'column "education_level" does not exist' },
+              };
+            }
+            usersStore.set(payload.id, { ...(usersStore.get(payload.id) || {}), ...payload });
+            return { data: payload, error: null };
+          },
+        };
+      },
+    });
+
+    const mockDb = makeUsersMock(true);
+
+    // 403 blocked user
+    const blockedRes = await completeUserProfile({
+      supabaseOverride: mockDb,
+      userId: 'blocked-user',
+      input: { fullName: 'Blocked Maker', educationLevel: 'Class 9-10' },
+    });
+    assert.equal(blockedRes.ok, false);
+    assert.equal(blockedRes.status, 403);
+
+    // 400 missing required fields / synthetic name
+    const missingRes = await completeUserProfile({
+      supabaseOverride: mockDb,
+      userId: 'wa-user-1',
+      input: { fullName: 'Learner 3210', educationLevel: '' },
+    });
+    assert.equal(missingRes.ok, false);
+    assert.equal(missingRes.status, 400);
+
+    // 409 duplicate contact email
+    const dupRes = await completeUserProfile({
+      supabaseOverride: mockDb,
+      userId: 'wa-user-1',
+      input: {
+        fullName: 'Ananya Sen',
+        educationLevel: 'Class 11-12',
+        contactEmail: 'taken@example.com',
+      },
+    });
+    assert.equal(dupRes.ok, false);
+    assert.equal(dupRes.status, 409);
+
+    // 200 happy path with JSONB fallback & preserved auth_provider/login email
+    const okRes = await completeUserProfile({
+      supabaseOverride: mockDb,
+      userId: 'wa-user-1',
+      authEmail: 'wa_919876543210@phone.craftolearn.local',
+      input: {
+        fullName: 'Ananya Sen',
+        educationLevel: 'Class 11-12',
+        institution: 'St. Xavier School',
+        stemFocus: ['Arduino', 'Robotics'],
+        city: 'Kolkata',
+        state: 'West Bengal',
+        contactEmail: 'ananya.new@example.com',
+      },
+    });
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.status, 200);
+    assert.equal(okRes.data?.user.profileCompleted, true);
+    assert.equal(okRes.data?.user.needsProfileCompletion, false);
+    assert.equal(okRes.data?.user.fullName, 'Ananya Sen');
+    assert.equal(okRes.data?.user.educationLevel, 'Class 11-12');
+    assert.equal(okRes.data?.user.authProvider, 'whatsapp_otp');
+    assert.equal(okRes.data?.user.email, 'wa_919876543210@phone.craftolearn.local');
+    assert.equal(okRes.data?.user.contactEmail, 'ananya.new@example.com');
+  });
+
+  it('Mobile API: /auth/complete-profile, /feedback/me, and POST /feedback enforce auth and 1-review-per-account', async () => {
+    const expressMod = await import('express');
+    const express = expressMod.default;
+    const { createMobileRouter } = await import('../server/lib/mobileRouter');
+
+    const prevKey = process.env.MOBILE_APP_API_KEY;
+    process.env.MOBILE_APP_API_KEY = 'test-mobile-key-v94';
+
+    const feedbackRows: any[] = [];
+    const usersStore = new Map<string, any>([
+      [
+        'u-mobile-1',
+        {
+          id: 'u-mobile-1',
+          email: 'wa_919999999999@phone.craftolearn.local',
+          name: 'Learner 9999',
+          phone: '+919999999999',
+          phone_verified: true,
+          auth_provider: 'whatsapp_otp',
+          role: 'customer',
+          is_blocked: false,
+          data: { phoneVerified: true, authProvider: 'whatsapp_otp' },
+        },
+      ],
+    ]);
+
+    const fakeFeedbackDb = {
+      from: (table: string) => {
+        if (table === 'products') {
+          return {
+            select: () => ({
+              eq: () => ({
+                order: () => ({
+                  limit: async () => ({
+                    data: [
+                      { id: 'k1', name: 'Arduino Starter Kit', status: 'published', product_type: 'kit', data: {} },
+                      { id: 'p1', name: 'Jumper Wires', status: 'published', product_type: 'part', data: {} },
+                    ],
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'feedback') {
+          return {
+            select: () => {
+              const filters: Array<(r: any) => boolean> = [];
+              const q: any = {
+                eq: (col: string, val: any) => {
+                  filters.push((r) => r?.[col] === val);
+                  return q;
+                },
+                or: () => {
+                  filters.push(() => false);
+                  return q;
+                },
+                order: () => q,
+                limit: async () => ({
+                  data: feedbackRows.filter((r) => filters.every((f) => f(r))),
+                  error: null,
+                }),
+              };
+              return q;
+            },
+            insert: (row: any) => ({
+              select: () => ({
+                single: async () => {
+                  feedbackRows.push(row);
+                  return { data: row, error: null };
+                },
+              }),
+            }),
+          };
+        }
+        return { upsert: async () => ({ data: null, error: null }) };
+      },
+    };
+
+    const fakeAuthDb = {
+      auth: { admin: { updateUserById: async () => ({ data: {}, error: null }) } },
+      from: (table: string) => {
+        if (table === 'profiles') return { upsert: async () => ({ data: null, error: null }) };
+        return {
+          select: () => {
+            const filters: Array<(r: any) => boolean> = [];
+            const q: any = {
+              eq: (col: string, val: any) => {
+                filters.push((r) => r?.[col] === val);
+                return q;
+              },
+              or: () => {
+                filters.push(() => false);
+                return q;
+              },
+              limit: async () => ({
+                data: Array.from(usersStore.values()).filter((r) => filters.every((f) => f(r))),
+                error: null,
+              }),
+              maybeSingle: async () => ({
+                data: Array.from(usersStore.values()).find((r) => filters.every((f) => f(r))) || null,
+                error: null,
+              }),
+            };
+            return q;
+          },
+          upsert: async (payload: any) => {
+            usersStore.set(payload.id, { ...(usersStore.get(payload.id) || {}), ...payload });
+            return { data: payload, error: null };
+          },
+        };
+      },
+    };
+
+    const app = express();
+    app.use(express.json());
+    app.use(
+      '/api/mobile',
+      createMobileRouter(
+        async (token: string) => {
+          if (token === 'valid-tok') {
+            return {
+              uid: 'u-mobile-1',
+              email: 'wa_919999999999@phone.craftolearn.local',
+              name: 'Learner 9999',
+              role: 'customer',
+            };
+          }
+          throw new Error('bad token');
+        },
+        {
+          authSupabase: fakeAuthDb,
+          feedbackSupabase: fakeFeedbackDb,
+        }
+      )
+    );
+
+    const server = await new Promise<any>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const base = `http://127.0.0.1:${addr.port}/api/mobile`;
+
+    try {
+      // 401 without Bearer token
+      const unauth = await fetch(`${base}/feedback/me`, {
+        headers: { 'X-App-Key': 'test-mobile-key-v94' },
+      });
+      assert.equal(unauth.status, 401);
+
+      // GET /feedback/me returns empty existing review + published kit names only (no spare parts)
+      const meRes = await fetch(`${base}/feedback/me`, {
+        headers: {
+          'X-App-Key': 'test-mobile-key-v94',
+          Authorization: 'Bearer valid-tok',
+        },
+      });
+      assert.equal(meRes.status, 200);
+      const meJson = (await meRes.json()) as any;
+      assert.equal(meJson.ok, true);
+      assert.equal(meJson.data.hasSubmitted, false);
+      assert.deepEqual(meJson.data.kits, ['Arduino Starter Kit']);
+
+      // POST /feedback creates review (201)
+      const createRes = await fetch(`${base}/feedback`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'test-mobile-key-v94',
+          Authorization: 'Bearer valid-tok',
+        },
+        body: JSON.stringify({
+          rating: 5,
+          kitBuilt: 'Arduino Starter Kit',
+          message: 'Super clean wiring guide and all parts worked on first try.',
+        }),
+      });
+      assert.equal(createRes.status, 201);
+      const createJson = (await createRes.json()) as any;
+      assert.equal(createJson.ok, true);
+      assert.equal(createJson.data.review.rating, 5);
+
+      // Duplicate POST /feedback returns 409
+      const dupRes = await fetch(`${base}/feedback`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'test-mobile-key-v94',
+          Authorization: 'Bearer valid-tok',
+        },
+        body: JSON.stringify({
+          rating: 4,
+          message: 'Trying to post a second review for the same account.',
+        }),
+      });
+      assert.equal(dupRes.status, 409);
+
+      // POST /auth/complete-profile succeeds (200)
+      const cpRes = await fetch(`${base}/auth/complete-profile`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Key': 'test-mobile-key-v94',
+          Authorization: 'Bearer valid-tok',
+        },
+        body: JSON.stringify({
+          fullName: 'Kabir Roy',
+          educationLevel: 'College / Degree',
+          stemFocus: ['IoT & ESP32'],
+        }),
+      });
+      assert.equal(cpRes.status, 200);
+      const cpJson = (await cpRes.json()) as any;
+      assert.equal(cpJson.ok, true);
+      assert.equal(cpJson.data.user.profileCompleted, true);
+      assert.equal(cpJson.data.user.needsProfileCompletion, false);
+    } finally {
+      if (prevKey === undefined) delete process.env.MOBILE_APP_API_KEY;
+      else process.env.MOBILE_APP_API_KEY = prevKey;
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });
 
 

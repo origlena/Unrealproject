@@ -511,3 +511,578 @@ export async function upsertUnifiedUserRecord(
     };
   }
 }
+
+export const EDUCATION_LEVELS = [
+  'Class 6-8',
+  'Class 9-10',
+  'Class 11-12',
+  'College / Degree',
+  'Maker / Hobbyist',
+] as const;
+
+export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
+
+export const STEM_FOCUS_OPTIONS = [
+  'IoT & ESP32',
+  'Arduino',
+  'Robotics',
+  'Electronics',
+  'Coding',
+] as const;
+
+export type StemFocusOption = (typeof STEM_FOCUS_OPTIONS)[number];
+
+const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function isSyntheticUserName(name: unknown): boolean {
+  const cleaned = String(name ?? '').trim();
+  if (!cleaned) return true;
+  if (/^wa_/i.test(cleaned)) return true;
+  if (/^(student|maker|whatsapp\s*user|learner)(\s+\d{3,6})?$/i.test(cleaned)) return true;
+  if (/^\+?\d[\d\s()-]{5,}$/.test(cleaned)) return true;
+  return false;
+}
+
+export interface ExtendedUserProfileSnapshot {
+  id: string;
+  email: string;
+  contactEmail: string;
+  name: string;
+  fullName: string;
+  phone: string;
+  phoneVerified: boolean;
+  role: string;
+  authProvider: string;
+  educationLevel: string;
+  institution: string;
+  stemFocus: string[];
+  city: string;
+  state: string;
+  profileCompleted: boolean;
+}
+
+function normalizeStemFocusList(raw: unknown): string[] {
+  let items: string[] = [];
+  if (Array.isArray(raw)) {
+    items = raw.map((v) => String(v ?? '').trim()).filter(Boolean);
+  } else if (typeof raw === 'string' && raw.trim()) {
+    items = raw
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean);
+  }
+  const allowedLower = new Map<string, string>(
+    STEM_FOCUS_OPTIONS.map((opt) => [opt.toLowerCase(), opt])
+  );
+  const out: string[] = [];
+  for (const item of items) {
+    const matched = allowedLower.get(item.toLowerCase());
+    if (matched && !out.includes(matched)) {
+      out.push(matched);
+    }
+  }
+  return out.slice(0, STEM_FOCUS_OPTIONS.length);
+}
+
+export function extractExtendedProfile(
+  userRow: Record<string, any> | null | undefined,
+  authUser?: Record<string, any> | null | undefined
+): ExtendedUserProfileSnapshot {
+  const rowData = userRow?.data && typeof userRow.data === 'object' ? userRow.data : {};
+  const meta =
+    authUser?.user_metadata && typeof authUser.user_metadata === 'object'
+      ? authUser.user_metadata
+      : {};
+
+  const fullName = String(
+    userRow?.name ||
+      rowData.fullName ||
+      rowData.name ||
+      meta.full_name ||
+      meta.name ||
+      ''
+  ).trim();
+
+  const educationLevel = String(
+    userRow?.education_level ||
+      userRow?.class_level ||
+      rowData.educationLevel ||
+      rowData.gradeLevel ||
+      meta.education_level ||
+      meta.educationLevel ||
+      ''
+  ).trim();
+
+  const institution = String(
+    userRow?.institution ||
+      rowData.institution ||
+      rowData.school ||
+      meta.institution ||
+      ''
+  ).trim();
+
+  const stemFocusRaw =
+    userRow?.stem_focus ?? rowData.stemFocus ?? meta.stem_focus ?? meta.stemFocus ?? [];
+  const stemFocus = normalizeStemFocusList(stemFocusRaw);
+
+  const city = String(userRow?.city || rowData.city || meta.city || '').trim();
+  const state = String(userRow?.state || rowData.state || meta.state || '').trim();
+
+  const rawEmail = String(
+    userRow?.email || rowData.email || authUser?.email || ''
+  )
+    .trim()
+    .toLowerCase();
+  const contactEmail = String(
+    userRow?.contact_email || rowData.contactEmail || meta.contact_email || ''
+  )
+    .trim()
+    .toLowerCase();
+
+  const phone = String(
+    userRow?.phone || rowData.phone || meta.phone || authUser?.phone || ''
+  ).trim();
+  const phoneVerified =
+    userRow?.phone_verified === true ||
+    rowData.phoneVerified === true ||
+    meta.phone_verified === true;
+
+  const authProvider = String(
+    userRow?.auth_provider || rowData.authProvider || meta.auth_provider || ''
+  )
+    .trim()
+    .toLowerCase();
+
+  const role = String(userRow?.role || rowData.role || 'customer').trim().toLowerCase();
+  const explicitFlag =
+    userRow?.profile_completed ?? rowData.profileCompleted ?? meta.profile_completed;
+
+  const complete = isProfileComplete(userRow, authUser);
+
+  return {
+    id: String(userRow?.id || authUser?.id || ''),
+    email: rawEmail,
+    contactEmail:
+      contactEmail || (rawEmail && !isSyntheticWhatsappEmail(rawEmail) ? rawEmail : ''),
+    name: fullName,
+    fullName,
+    phone,
+    phoneVerified,
+    role,
+    authProvider,
+    educationLevel,
+    institution,
+    stemFocus,
+    city,
+    state,
+    profileCompleted: typeof explicitFlag === 'boolean' ? explicitFlag && complete : complete,
+  };
+}
+
+export function isProfileComplete(
+  userRow: Record<string, any> | null | undefined,
+  authUser?: Record<string, any> | null | undefined
+): boolean {
+  const rowData = userRow?.data && typeof userRow.data === 'object' ? userRow.data : {};
+  const meta =
+    authUser?.user_metadata && typeof authUser.user_metadata === 'object'
+      ? authUser.user_metadata
+      : {};
+
+  const explicitFlag =
+    userRow?.profile_completed ?? rowData.profileCompleted ?? meta.profile_completed;
+
+  const rawName = String(
+    userRow?.name ||
+      rowData.fullName ||
+      rowData.name ||
+      meta.full_name ||
+      meta.name ||
+      ''
+  ).trim();
+
+  if (explicitFlag === false) return false;
+
+  const rawEmail = String(userRow?.email || rowData.email || authUser?.email || '')
+    .trim()
+    .toLowerCase();
+  const authProvider = String(
+    userRow?.auth_provider || rowData.authProvider || meta.auth_provider || ''
+  )
+    .trim()
+    .toLowerCase();
+
+  const isWhatsappAccount =
+    authProvider === 'whatsapp_otp' || isSyntheticWhatsappEmail(rawEmail);
+
+  // Non-WhatsApp accounts (existing Email-linked accounts) stay complete unless explicitly marked false
+  if (!isWhatsappAccount) {
+    return true;
+  }
+
+  // WhatsApp accounts require a real name (not synthetic placeholder) AND education level
+  if (isSyntheticUserName(rawName)) return false;
+
+  const educationLevel = String(
+    userRow?.education_level ||
+      userRow?.class_level ||
+      rowData.educationLevel ||
+      rowData.gradeLevel ||
+      meta.education_level ||
+      meta.educationLevel ||
+      ''
+  ).trim();
+
+  if (!educationLevel) return false;
+
+  return true;
+}
+
+export interface CompleteUserProfileParams {
+  supabaseOverride?: any;
+  userId: string;
+  authEmail?: string | null;
+  authMetadata?: Record<string, any> | null;
+  input: {
+    fullName?: unknown;
+    name?: unknown;
+    educationLevel?: unknown;
+    classLevel?: unknown;
+    institution?: unknown;
+    stemFocus?: unknown;
+    city?: unknown;
+    state?: unknown;
+    contactEmail?: unknown;
+    email?: unknown;
+  };
+}
+
+export interface CompleteUserProfileResult {
+  ok: boolean;
+  status: number;
+  error?: string;
+  data?: {
+    user: ExtendedUserProfileSnapshot & {
+      needsProfileCompletion: boolean;
+    };
+  };
+}
+
+export async function completeUserProfile(
+  params: CompleteUserProfileParams
+): Promise<CompleteUserProfileResult> {
+  const userId = String(params.userId || '').trim();
+  if (!userId) {
+    return { ok: false, status: 401, error: 'Authentication required.' };
+  }
+
+  const supabase = params.supabaseOverride || getSupabaseAdmin();
+  if (!supabase) {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Database service is not configured right now.',
+    };
+  }
+
+  if (await isUserBlockedInDb(supabase, userId)) {
+    return { ok: false, status: 403, error: SUSPENDED_ACCOUNT_MESSAGE };
+  }
+
+  const rawFullName = String(params.input?.fullName ?? params.input?.name ?? '')
+    .trim()
+    .replace(/\s+/g, ' ');
+  if (rawFullName.length < 2 || rawFullName.length > 80) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please enter your full name (2 to 80 characters).',
+    };
+  }
+  if (isSyntheticUserName(rawFullName)) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please enter your real full name to complete your profile.',
+    };
+  }
+
+  const rawEdu = String(
+    params.input?.educationLevel ?? params.input?.classLevel ?? ''
+  ).trim();
+  const matchedEdu = EDUCATION_LEVELS.find(
+    (lvl) => lvl.toLowerCase() === rawEdu.toLowerCase()
+  );
+  if (!matchedEdu) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Please choose a valid education level (${EDUCATION_LEVELS.join(', ')}).`,
+    };
+  }
+
+  const institution = String(params.input?.institution ?? '').trim().slice(0, 120);
+  const city = String(params.input?.city ?? '').trim().slice(0, 80);
+  const state = String(params.input?.state ?? '').trim().slice(0, 80);
+  const stemFocus = normalizeStemFocusList(params.input?.stemFocus);
+
+  const rawContactEmail = String(
+    params.input?.contactEmail ?? params.input?.email ?? ''
+  )
+    .trim()
+    .toLowerCase();
+
+  if (rawContactEmail && (rawContactEmail.length > 160 || !EMAIL_FORMAT_REGEX.test(rawContactEmail))) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please enter a valid email address or leave it blank.',
+    };
+  }
+
+  let existing: Record<string, any> | null = null;
+  try {
+    const fetchRes = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+    if (!fetchRes.error && fetchRes.data) {
+      existing = fetchRes.data;
+    }
+  } catch {
+    existing = null;
+  }
+
+  const existingData =
+    existing?.data && typeof existing.data === 'object' ? { ...existing.data } : {};
+  const existingEmail = String(
+    existing?.email || existingData.email || params.authEmail || ''
+  )
+    .trim()
+    .toLowerCase();
+
+  // Optional contact email: never hijack another account's email, never overwrite Auth login email
+  if (rawContactEmail && rawContactEmail !== existingEmail && !isSyntheticWhatsappEmail(rawContactEmail)) {
+    try {
+      const { data: conflictRows, error: conflictErr } = await supabase
+        .from('users')
+        .select('id, email')
+        .eq('email', rawContactEmail)
+        .limit(5);
+      if (!conflictErr && Array.isArray(conflictRows)) {
+        const otherOwner = conflictRows.find((r: any) => String(r.id) !== userId);
+        if (otherOwner) {
+          return {
+            ok: false,
+            status: 409,
+            error:
+              'This email address is already registered to another CraftoLearn account. Use a different email or leave it blank.',
+          };
+        }
+      }
+    } catch {
+      // Non-fatal fallback; keep going if email column query is unavailable
+    }
+
+    try {
+      const { data: jsonConflictRows } = await supabase
+        .from('users')
+        .select('id, data')
+        .or(`data->>contactEmail.eq.${rawContactEmail},data->>email.eq.${rawContactEmail}`)
+        .limit(5);
+      if (Array.isArray(jsonConflictRows)) {
+        const otherOwner = jsonConflictRows.find((r: any) => String(r.id) !== userId);
+        if (otherOwner) {
+          return {
+            ok: false,
+            status: 409,
+            error:
+              'This email address is already registered to another CraftoLearn account. Use a different email or leave it blank.',
+          };
+        }
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const preservedRole = normalizeUserRole(existing?.role || existingData.role);
+  const preservedProvider = isAuthProviderType(
+    existing?.auth_provider || existingData.authProvider
+  )
+    ? (existing?.auth_provider || existingData.authProvider)
+    : isSyntheticWhatsappEmail(existingEmail)
+    ? 'whatsapp_otp'
+    : 'email_password';
+  const preservedPhone =
+    normalizeStoredPhone(existing?.phone || existingData.phone || params.authMetadata?.phone) ||
+    null;
+  const preservedPhoneVerified = isUserPhoneVerifiedRow(existing);
+  const effectiveContactEmail =
+    rawContactEmail ||
+    String(existingData.contactEmail || '').trim().toLowerCase() ||
+    (existingEmail && !isSyntheticWhatsappEmail(existingEmail) ? existingEmail : '');
+
+  const nextData: Record<string, any> = {
+    ...existingData,
+    uid: userId,
+    name: rawFullName,
+    fullName: rawFullName,
+    email: existingEmail || '',
+    ...(effectiveContactEmail ? { contactEmail: effectiveContactEmail } : {}),
+    ...(preservedPhone ? { phone: preservedPhone } : {}),
+    phoneVerified: preservedPhoneVerified,
+    authProvider: preservedProvider,
+    role: preservedRole,
+    isBlocked: false,
+    educationLevel: matchedEdu,
+    gradeLevel: matchedEdu,
+    institution,
+    stemFocus,
+    city,
+    state,
+    profileCompleted: true,
+    updatedAt: nowIso,
+  };
+
+  try {
+    const fullPayload: Record<string, any> = {
+      id: userId,
+      email: existingEmail || null,
+      name: rawFullName,
+      ...(preservedPhone ? { phone: preservedPhone } : {}),
+      auth_provider: preservedProvider,
+      role: preservedRole,
+      education_level: matchedEdu,
+      institution: institution || null,
+      stem_focus: stemFocus,
+      city: city || null,
+      state: state || null,
+      profile_completed: true,
+      data: nextData,
+      updated_at: nowIso,
+    };
+
+    const fullUpsert = await supabase.from('users').upsert(fullPayload);
+    if (fullUpsert?.error) {
+      if (isMissingColumnError(fullUpsert.error)) {
+        // Fallback if new profile columns have not been migrated yet (JSONB + core columns)
+        const fallbackPayload: Record<string, any> = {
+          id: userId,
+          email: existingEmail || null,
+          name: rawFullName,
+          role: preservedRole,
+          data: nextData,
+          updated_at: nowIso,
+        };
+        const retry = await supabase.from('users').upsert(fallbackPayload);
+        if (retry?.error) {
+          throw retry.error;
+        }
+      } else {
+        throw fullUpsert.error;
+      }
+    }
+
+    // Mirror safe fields to public.profiles (best-effort)
+    const profileRole = preservedRole === 'customer' ? 'student' : preservedRole;
+    try {
+      const pRes = await supabase.from('profiles').upsert({
+        id: userId,
+        email: existingEmail || null,
+        full_name: rawFullName,
+        ...(preservedPhone ? { phone: preservedPhone } : {}),
+        role: profileRole,
+        updated_at: nowIso,
+      });
+      if (pRes?.error && isMissingColumnError(pRes.error)) {
+        await supabase.from('profiles').upsert({
+          id: userId,
+          email: existingEmail || null,
+          full_name: rawFullName,
+          role: profileRole,
+          updated_at: nowIso,
+        });
+      }
+    } catch {
+      // Non-fatal
+    }
+
+    // Sync metadata on auth.users WITHOUT touching login email or password
+    try {
+      if (typeof supabase.auth?.admin?.updateUserById === 'function') {
+        const mergedMeta: Record<string, any> = {
+          ...(params.authMetadata && typeof params.authMetadata === 'object'
+            ? params.authMetadata
+            : {}),
+          name: rawFullName,
+          full_name: rawFullName,
+          education_level: matchedEdu,
+          institution,
+          stem_focus: stemFocus,
+          city,
+          state,
+          ...(effectiveContactEmail ? { contact_email: effectiveContactEmail } : {}),
+          profile_completed: true,
+        };
+        await supabase.auth.admin.updateUserById(userId, { user_metadata: mergedMeta });
+      }
+    } catch {
+      // Non-fatal: DB row & JSONB already persisted
+    }
+
+    const snapshot = extractExtendedProfile(
+      {
+        id: userId,
+        email: existingEmail,
+        name: rawFullName,
+        phone: preservedPhone,
+        phone_verified: preservedPhoneVerified,
+        role: preservedRole,
+        auth_provider: preservedProvider,
+        education_level: matchedEdu,
+        institution,
+        stem_focus: stemFocus,
+        city,
+        state,
+        profile_completed: true,
+        data: nextData,
+      },
+      {
+        id: userId,
+        email: existingEmail,
+        user_metadata: {
+          full_name: rawFullName,
+          education_level: matchedEdu,
+          institution,
+          stem_focus: stemFocus,
+          city,
+          state,
+          contact_email: effectiveContactEmail,
+          profile_completed: true,
+        },
+      }
+    );
+
+    return {
+      ok: true,
+      status: 200,
+      data: {
+        user: {
+          ...snapshot,
+          profileCompleted: true,
+          needsProfileCompletion: false,
+        },
+      },
+    };
+  } catch (err: any) {
+    console.error('[userSync] Failed to complete user profile:', err?.message || err);
+    return {
+      ok: false,
+      status: 500,
+      error: err?.message || 'Unable to save your profile right now.',
+    };
+  }
+}
