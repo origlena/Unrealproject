@@ -22,6 +22,7 @@ import {
   isOrderVerified,
   isOrderPendingVerification,
 } from '../../services/adminAnalyticsService';
+import { getPendingDispatchAgeHours } from '../../utils/v76Guardrails';
 import { AnalyticsDateFilterBar } from './analytics/AnalyticsDateFilterBar';
 import { AnalyticsKpiCards } from './analytics/AnalyticsKpiCards';
 import { PaymentOperationsQueue } from './analytics/PaymentOperationsQueue';
@@ -365,8 +366,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                             ₹{order.total?.toLocaleString() || 0}
                           </span>
                           <span className="block text-[10px] text-stone-400 font-mono">
-                            {order.paymentMethod === 'qr_upi' ? 'Legacy UPI' : 'Razorpay'}
+                            {order.paymentMethod === 'qr_upi' ? 'Legacy UPI' : 'Instant UPI'}
                           </span>
+                          {(() => {
+                            const ageHours = getPendingDispatchAgeHours(order);
+                            if (ageHours === null) return null;
+                            const label = ageHours >= 24 ? `${Math.floor(ageHours / 24)}d pending dispatch` : `${ageHours}h pending dispatch`;
+                            return (
+                              <span className={`block text-[10px] font-bold ${ageHours >= 48 ? 'text-rose-600' : 'text-amber-700'}`}>
+                                {label}
+                              </span>
+                            );
+                          })()}
                         </div>
                       </div>
                     );

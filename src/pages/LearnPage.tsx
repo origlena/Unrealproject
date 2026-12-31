@@ -10,6 +10,7 @@ import { CertificateModal } from '../components/certificate/CertificateModal';
 import { EmptyState } from '../components/common/EmptyState';
 import { GuideStep, normalizeGuideSteps } from '../utils/guideSteps';
 import { isOrderItemPureSparePart } from '../utils/orderLab';
+import { loadMonoFont } from '../utils/lazyFonts';
 import {
   Lock,
   BookOpen,
@@ -88,6 +89,10 @@ function getLocalCompletedStepCount(slug: string): number {
 
 export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
   const { currentUser } = useAuth();
+
+  useEffect(() => {
+    loadMonoFont();
+  }, []);
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
@@ -342,8 +347,13 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
     const displayTitle = formatKitTitle(selectedProject.title);
 
     if (singleProjectAccess === false) {
+      const hasOrderBanner = Boolean(
+        projectOrderStatus?.isVerificationPending ||
+          projectOrderStatus?.isRejected ||
+          projectOrderStatus?.isPendingPayment
+      );
       return (
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-5">
           <button
             type="button"
             onClick={() => navigate('/learn')}
@@ -353,7 +363,13 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
             <span>Back to Learn</span>
           </button>
 
-          <div className="bg-white border border-[#EAECEB] rounded-2xl p-7 sm:p-10 text-center space-y-5">
+          <div
+            className={
+              hasOrderBanner
+                ? 'bg-white border border-[#EAECEB] rounded-2xl p-7 sm:p-10 text-center space-y-5'
+                : 'space-y-5'
+            }
+          >
             {projectOrderStatus?.isVerificationPending ? (
               <>
                 <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
@@ -475,58 +491,52 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
               </>
             ) : (
               <>
-                <div className="w-12 h-12 rounded-xl bg-[#F5F6F5] border border-[#EAECEB] text-[#647068] flex items-center justify-center mx-auto">
-                  <Lock className="w-5 h-5" />
-                </div>
-                <div className="space-y-2 max-w-md mx-auto">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F6F5] border border-[#EAECEB] text-[#111613] text-[11px] font-bold">
-                    Kit Purchase Required
-                  </span>
-                  <h1 className="text-xl sm:text-2xl font-extrabold text-[#111613] tracking-tight">
-                    {displayTitle}
-                  </h1>
-                  <p className="text-xs sm:text-sm text-[#647068] leading-relaxed">
-                    Follow the 5-step Project Guide — Intro, Component Checklist, Code, Diagram, and Certificate Submission — included with every physical Project Kit.
-                  </p>
-                </div>
-
-                {(selectedProject.coverImage || selectedProject.thumbnail) && (
-                  <div className="max-w-sm mx-auto aspect-16/10 rounded-xl overflow-hidden border border-[#EAECEB] bg-[#F5F6F5]">
-                    <img
-                      src={selectedProject.coverImage || selectedProject.thumbnail}
-                      alt={displayTitle}
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
+                <div className="rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                      <Lock className="w-3.5 h-3.5" />
+                      Free Preview (Steps 1–2 of 5)
+                    </span>
+                    <h1 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+                      {displayTitle}
+                    </h1>
+                    <p className="text-xs text-[#334155]">
+                      Preview the Intro and Component Checklist free. Purchase the Project Kit to unlock firmware code, wiring diagram, and certificate submission.
+                    </p>
                   </div>
-                )}
-
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/order-kit/${selectedProject.slug}`)}
-                    className="w-full sm:w-auto h-10 px-6 bg-[#0B5D2A] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>Buy Project Kit</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/projects/${selectedProject.slug}`)}
-                    className="w-full sm:w-auto h-10 px-5 border border-[#EAECEB] bg-white hover:bg-[#F5F6F5] text-[#111613] rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    View Kit Details
-                  </button>
-                  {!currentUser && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => navigate(`/login?redirect=/learn/${selectedProject.slug}`)}
-                      className="w-full sm:w-auto h-10 px-5 border border-[#EAECEB] bg-white hover:bg-[#F5F6F5] text-[#0B5D2A] rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                      onClick={() => navigate(`/order-kit/${selectedProject.slug}`)}
+                      className="h-9 px-4 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
-                      Already own it? Sign In
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>Buy Kit to Unlock</span>
                     </button>
-                  )}
+                    {!currentUser && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/login?redirect=/learn/${selectedProject.slug}`)}
+                        className="h-9 px-3.5 border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] rounded-xl text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        Sign In
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                <GuideStepPlayer
+                  projectSlug={selectedProject.slug}
+                  projectTitle={displayTitle}
+                  guideSteps={guideSteps.length === 5 ? guideSteps : normalizeGuideSteps(selectedProject)}
+                  initialSubmission={null}
+                  initialCertificate={null}
+                  navigate={navigate}
+                  isPreviewOnly={true}
+                  isSignedIn={Boolean(currentUser)}
+                  onBuyKit={() => navigate(`/order-kit/${selectedProject.slug}`)}
+                  onSignIn={() => navigate(`/login?redirect=/learn/${selectedProject.slug}`)}
+                />
               </>
             )}
           </div>

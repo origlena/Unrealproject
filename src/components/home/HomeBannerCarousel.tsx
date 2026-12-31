@@ -2,8 +2,6 @@ import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { HeroBanner } from '../../types';
 import { contentService } from '../../services/contentService';
-import heroForestKit from '../../assets/images/hero_pcb_forest_kit_1798305333142.jpg';
-import heroRoboticsKit from '../../assets/images/hero_pcb_robotics_kit_1798305332052.jpg';
 
 interface HomeBannerCarouselProps {
   navigate?: (path: string) => void;
@@ -20,27 +18,6 @@ interface NormalizedSlide {
   ctaText?: string;
   ctaLink?: string;
 }
-
-const FALLBACK_SLIDES: NormalizedSlide[] = [
-  {
-    id: 'fallback-iot-kits',
-    title: 'Bench-Tested IoT & Arduino Kits',
-    subtitle: 'Complete hardware box with 5-Step Digital Lab, working firmware, and STEM certificate.',
-    badge: 'Live Lab Kits',
-    imageUrl: heroForestKit,
-    ctaText: 'Shop Kits',
-    ctaLink: '/kits',
-  },
-  {
-    id: 'fallback-robotics-kits',
-    title: 'Robotics, Sensors & Spare Parts',
-    subtitle: 'Genuine microcontrollers, motor drivers, and prototyping parts dispatched across India.',
-    badge: 'Free Ship 999+',
-    imageUrl: heroRoboticsKit,
-    ctaText: 'Browse Parts',
-    ctaLink: '/parts',
-  },
-];
 
 function isSafeLink(raw?: string): boolean {
   const val = String(raw || '').trim();
@@ -72,7 +49,8 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
   navigate,
   customBannerUrl,
 }) => {
-  const [slides, setSlides] = useState<NormalizedSlide[]>(FALLBACK_SLIDES);
+  const [slides, setSlides] = useState<NormalizedSlide[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
@@ -104,13 +82,15 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
           ]);
           setCurrentIndex(0);
         } else {
-          setSlides(FALLBACK_SLIDES);
+          setSlides([]);
           setCurrentIndex(0);
         }
       } catch {
         if (isMounted) {
-          setSlides(FALLBACK_SLIDES);
+          setSlides([]);
         }
+      } finally {
+        if (isMounted) setLoading(false);
       }
     };
 
@@ -203,6 +183,19 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
       window.location.assign(link);
     }
   };
+
+  if (loading) {
+    return (
+      <div
+        aria-hidden="true"
+        className="w-full aspect-[16/9] sm:aspect-[21/9] max-h-[380px] rounded-3xl bg-[#E2E8F0]/60 skeleton-shimmer"
+      />
+    );
+  }
+
+  if (totalSlides === 0) {
+    return null;
+  }
 
   return (
     <section

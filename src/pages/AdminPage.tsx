@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { clearCatalogLocalCache, useCatalog } from '../context/CatalogContext';
+import { loadMonoFont } from '../utils/lazyFonts';
 import { categoryService } from '../services/categoryService';
 import { productService } from '../services/productService';
 import { projectService } from '../services/projectService';
@@ -147,6 +148,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate, initialTab }) =>
   };
 
   const { refresh: refreshGlobalCatalog } = useCatalog();
+
+  useEffect(() => {
+    loadMonoFont();
+  }, []);
 
   const loadAllAdminResources = async () => {
     try {

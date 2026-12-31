@@ -1,11 +1,14 @@
 import React from 'react';
-import { Cpu, Heart, ShieldCheck, Target, Users, Zap } from 'lucide-react';
+import { ShieldCheck, Target } from 'lucide-react';
+import { BRAND, getPublicAddressLabel, getShippingPolicyConfig } from '../config/brand';
 
 interface AboutPageProps {
   navigate: (path: string) => void;
 }
 
 export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
+  const shippingPolicy = getShippingPolicyConfig(BRAND.shippingScope);
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-16">
       {/* Intro */}
@@ -17,7 +20,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
           Empowering the next generation of builders and inventors
         </h1>
         <p className="text-base text-ori-muted max-w-2xl mx-auto leading-relaxed">
-          CraftoLearn (also searched as Crafto Learn or Crafto), built by Origlena, was born out of a simple observation: students spend years learning physics and computer science through textbooks, yet rarely get the chance to connect a real circuit or program an actual microcontroller.
+          {BRAND.displayBrand} (also searched as Crafto Learn or Crafto), founded by{' '}
+          <strong className="text-ori-primary">{BRAND.founderName}</strong>, was built out of a simple observation: students spend years learning physics and computer science through textbooks, yet rarely get the chance to connect a real circuit or program an actual microcontroller.
         </p>
       </div>
 
@@ -29,7 +33,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
           </div>
           <h2 className="text-lg font-display font-bold text-ori-primary">Real Engineering, Not Toys</h2>
           <p className="text-xs text-ori-muted leading-relaxed">
-            We use industrial-standard electronic sensors, microcontroller boards, and real code (C++/Python). When students build a project with CraftoLearn, they gain practical skills that prepare them for future engineering disciplines.
+            We use standard electronic sensors, microcontroller boards, and real code (Arduino C++ / MicroPython). When students build a project with {BRAND.name}, they practice wiring, debugging, and embedded logic skills directly on physical hardware.
           </p>
         </article>
 
@@ -39,9 +43,28 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
           </div>
           <h2 className="text-lg font-display font-bold text-ori-primary">Zero Guesswork Scaffolding</h2>
           <p className="text-xs text-ori-muted leading-relaxed">
-            Every step is clearly explained with pin diagrams, color-coded wiring guides, and troubleshooting notes. Students learn how to debug mistakes instead of getting frustrated.
+            Project kits include access to the 5-Step Learn guide with component checklists, wiring diagrams, working code snippets, and troubleshooting notes — designed so students can build and verify their circuits step by step.
           </p>
         </article>
+      </section>
+
+      {/* Founder & Location */}
+      <section className="bg-white border border-ori-border p-8 space-y-3">
+        <span className="text-xs font-bold uppercase tracking-wider text-ori-accent">
+          Founded By
+        </span>
+        <h2 className="text-xl font-extrabold text-ori-primary">
+          {BRAND.founderName} — {BRAND.displayBrand}
+        </h2>
+        <p className="text-sm text-ori-muted leading-relaxed max-w-3xl">
+          Operating from {getPublicAddressLabel()}, {BRAND.founderName} built {BRAND.name} to pair genuine DIY electronics hardware with clear, structured learning guides for school students, college labs, and independent makers.
+        </p>
+        <p className="text-xs text-ori-muted">
+          Official support email:{' '}
+          <a href={`mailto:${BRAND.supportEmail}`} className="font-semibold text-ori-accent underline">
+            {BRAND.supportEmail}
+          </a>
+        </p>
       </section>
 
       {/* Story */}
@@ -50,7 +73,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
           "Build real things. Learn how they work."
         </h2>
         <p className="text-sm text-ori-border leading-relaxed">
-          From smart plant watering sensors to obstacle-avoiding robotic vehicles, our mission is to make STEM education experiential, joyful, and rigorous. Each kit is assembled with carefully tested components and backed by comprehensive interactive digital lab materials — dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India with free delivery above ₹999.
+          From sensor automation kits to robotics builds, our focus is practical hands-on STEM learning backed by step-by-step digital guides. {shippingPolicy.summaryText}
         </p>
         <nav aria-label="Explore CraftoLearn" className="pt-2 flex flex-wrap items-center gap-3">
           <button
@@ -79,7 +102,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
             onClick={() => navigate('/learn')}
             className="px-4 py-2.5 border border-white/25 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
-            Digital Lab Guides
+            5-Step Learn Guides
           </button>
           <button
             type="button"

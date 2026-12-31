@@ -7,6 +7,7 @@ const NOINDEX_EXACT_PATHS = new Set([
   '/checkout',
   '/login',
   '/signup',
+  '/complete-profile',
   '/forgot-password',
   '/reset-password',
 ]);
@@ -21,8 +22,13 @@ const NOINDEX_PREFIXES = [
   '/order-details/',
   '/order-confirmation/',
   '/order-confirmed/',
+  '/order-kit/',
+  '/direct-order/',
+  '/track-order/',
   '/checkout/success/',
   '/certificate/',
+  '/verify-certificate/',
+  '/verify/',
 ];
 
 export function normalizeCanonicalSiteUrl(raw?: string | null): string {

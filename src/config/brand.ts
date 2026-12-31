@@ -2,11 +2,27 @@
  * CraftoLearn V2 — Single Source of Truth for Brand, Legal & Shipping Config.
  * Override values in production using VITE_* environment variables.
  */
-export type ShippingScope = 'WB_ONLY' | 'PAN_INDIA';
-export { STORE_SHIPPING_POLICY, STORE_RETURN_POLICY } from '../utils/shipping';
+import {
+  FREE_SHIPPING_THRESHOLD,
+  getShippingPolicyConfig,
+  resolveShippingScope,
+  ShippingScope,
+  STANDARD_SHIPPING_FEE,
+  STORE_RETURN_POLICY,
+  STORE_SHIPPING_POLICY,
+} from '../utils/shipping';
 
-const rawShippingScope = (import.meta.env.VITE_SHIPPING_SCOPE || 'WB_ONLY').toUpperCase();
-const shippingScope: ShippingScope = rawShippingScope === 'PAN_INDIA' ? 'PAN_INDIA' : 'WB_ONLY';
+export type { ShippingScope };
+export {
+  STORE_SHIPPING_POLICY,
+  STORE_RETURN_POLICY,
+  FREE_SHIPPING_THRESHOLD,
+  STANDARD_SHIPPING_FEE,
+  getShippingPolicyConfig,
+  resolveShippingScope,
+};
+
+const shippingScope: ShippingScope = resolveShippingScope(import.meta.env.VITE_SHIPPING_SCOPE || 'WB_ONLY');
 
 const gstRegistered = String(import.meta.env.VITE_GST_REGISTERED || 'false').toLowerCase() === 'true';
 const rawGstin = (import.meta.env.VITE_GSTIN || '').trim();
@@ -48,25 +64,75 @@ export function getCanonicalSiteUrl(): string {
 
 export const BRAND = {
   name: import.meta.env.VITE_BRAND_NAME || 'CraftoLearn',
-  legalName: import.meta.env.VITE_LEGAL_BUSINESS_NAME || '[YOUR REGISTERED LEGAL NAME]',
+  brandName: import.meta.env.VITE_BRAND_NAME || 'CraftoLearn',
+  legalName: import.meta.env.VITE_LEGAL_BUSINESS_NAME || 'Origlena', // TODO (DECISION BLOCK): confirm registered proprietor legal name
+  founderName: 'Jarjish Alam',
+  displayBrand: 'CraftoLearn by Origlena',
+  canonicalUrl: CANONICAL_SITE_URL,
   supportEmail: import.meta.env.VITE_SUPPORT_EMAIL || 'craftolearn@gmail.com',
-  supportPhone: import.meta.env.VITE_SUPPORT_PHONE || '[+91 XXXXX XXXXX]',
+  // TODO (DECISION BLOCK): set VITE_SUPPORT_PHONE when public phone/WhatsApp is confirmed. Never put bracketed placeholders here.
+  supportPhone: (import.meta.env.VITE_SUPPORT_PHONE || '').trim(),
   whatsappNumber: (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, ''),
-  address:
-    import.meta.env.VITE_REGISTERED_ADDRESS ||
-    '[YOUR ACTUAL STREET, CITY, WEST BENGAL, PIN, INDIA]',
+  // TODO (DECISION BLOCK): set VITE_REGISTERED_ADDRESS when public business address is confirmed. UI falls back to dispatchRegion.
+  address: (import.meta.env.VITE_REGISTERED_ADDRESS || '').trim(),
   city: import.meta.env.VITE_REGISTERED_CITY || 'West Bengal',
   state: import.meta.env.VITE_REGISTERED_STATE || 'West Bengal',
+  dispatchRegion: 'West Bengal, India',
   country: 'India',
   gstRegistered,
   gstin: gstRegistered ? rawGstin : '',
   shippingScope,
+  freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+  flatShippingFee: STANDARD_SHIPPING_FEE,
+  // TODO (DECISION BLOCK): confirm DOA_REPLACEMENT_DAYS (currently 10 via STORE_RETURN_POLICY.merchantReturnDays; ReturnsPage previously said 7)
+  returnWindowDays: STORE_RETURN_POLICY.merchantReturnDays,
+  // TODO (DECISION BLOCK): confirm exact dispatch & delivery windows
+  dispatchTimeLabel: (import.meta.env.VITE_DISPATCH_TIME || '').trim(),
+  deliveryTimeLabel: (import.meta.env.VITE_DELIVERY_TIME || '').trim(),
+  // TODO (DECISION BLOCK): confirm PAYMENT_METHODS_LIVE & COD_AVAILABLE
+  paymentMethodsLabel: 'Instant UPI checkout',
+  codAvailable: false,
+  refundTimelineLabel: '5–7 business days after approval',
+  // TODO (DECISION BLOCK): add verified public social URLs via env vars
+  socialLinks: {
+    instagram: (import.meta.env.VITE_SOCIAL_INSTAGRAM || '').trim(),
+    youtube: (import.meta.env.VITE_SOCIAL_YOUTUBE || '').trim(),
+    github: (import.meta.env.VITE_SOCIAL_GITHUB || '').trim(),
+    linkedin: (import.meta.env.VITE_SOCIAL_LINKEDIN || '').trim(),
+  },
   siteUrl: getCanonicalSiteUrl(),
-  isPlaceholderContact: (val: string) => val.includes('[') && val.includes(']'),
+  isPlaceholderContact: (val: string) => !val || (val.includes('[') && val.includes(']')),
 } as const;
 
+export function hasPublicPhone(): boolean {
+  return Boolean(
+    BRAND.supportPhone &&
+      !BRAND.isPlaceholderContact(BRAND.supportPhone) &&
+      BRAND.supportPhone.replace(/\D/g, '').length >= 10
+  );
+}
+
+export function hasPublicAddress(): boolean {
+  return Boolean(BRAND.address && !BRAND.isPlaceholderContact(BRAND.address));
+}
+
+export function getPublicAddressLabel(): string {
+  return hasPublicAddress() ? BRAND.address : BRAND.dispatchRegion;
+}
+
+export function getPublicSocialLinks(): Array<{ id: 'instagram' | 'youtube' | 'github' | 'linkedin'; label: string; url: string }> {
+  const entries: Array<{ id: 'instagram' | 'youtube' | 'github' | 'linkedin'; label: string; url: string }> = [
+    { id: 'instagram', label: 'Instagram', url: BRAND.socialLinks.instagram },
+    { id: 'youtube', label: 'YouTube', url: BRAND.socialLinks.youtube },
+    { id: 'github', label: 'GitHub', url: BRAND.socialLinks.github },
+    { id: 'linkedin', label: 'LinkedIn', url: BRAND.socialLinks.linkedin },
+  ];
+  return entries.filter((item) => /^https:\/\//i.test(item.url));
+}
+
 export function getWhatsAppHref(message?: string): string | null {
-  const digits = BRAND.whatsappNumber || BRAND.supportPhone.replace(/\D/g, '');
+  const rawPhone = hasPublicPhone() ? BRAND.supportPhone.replace(/\D/g, '') : '';
+  const digits = BRAND.whatsappNumber || rawPhone;
   if (!digits || digits.length < 10) return null;
   const full = digits.length === 10 ? `91${digits}` : digits;
   const query = message ? `?text=${encodeURIComponent(message)}` : '';

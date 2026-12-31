@@ -1,8 +1,14 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Logo } from './Logo';
 import { Mail, MessageCircle, Send } from 'lucide-react';
 import { feedbackService } from '../../services/feedbackService';
-import { BRAND, getWhatsAppHref } from '../../config/brand';
+import { BRAND, getPublicSocialLinks, getShippingPolicyConfig, getWhatsAppHref } from '../../config/brand';
+import { useCatalog } from '../../context/CatalogContext';
+import {
+  ALL_SEO_CATEGORIES,
+  matchesSeoCategory,
+} from '../../config/seoCategories';
+import { SEO_COMPARISON_GUIDES } from '../../config/seoComparisonGuides';
 
 interface FooterProps {
   navigate: (path: string) => void;
@@ -11,6 +17,32 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ navigate }) => {
   const [feedback, setFeedback] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
+  const { kits, parts } = useCatalog();
+
+  const shippingPolicy = useMemo(
+    () => getShippingPolicyConfig(BRAND.shippingScope),
+    []
+  );
+
+  // Live non-empty SEO categories only (never link empty categories in crawlable nav)
+  const activeCategories = useMemo(() => {
+    const allItems = [
+      ...(Array.isArray(kits) ? kits : []).map((k) => ({
+        type: 'kit' as const,
+        blob: `${k.title || ''} ${k.category || ''} ${k.shortDescription || ''} ${k.description || ''}`,
+      })),
+      ...(Array.isArray(parts) ? parts : []).map((p) => ({
+        type: 'part' as const,
+        blob: `${p.name || ''} ${p.categoryName || ''} ${p.shortDescription || ''} ${p.description || ''}`,
+      })),
+    ];
+    if (allItems.length === 0) {
+      return ALL_SEO_CATEGORIES;
+    }
+    return ALL_SEO_CATEGORIES.filter((cat) =>
+      allItems.some((item) => item.type === cat.type && matchesSeoCategory(item.blob, cat))
+    );
+  }, [kits, parts]);
 
   const handleSendFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +73,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               onClick={() => navigate('/')}
             />
             <p className="text-xs text-[#94A3B8] leading-relaxed max-w-xs">
-              Pre-tested STEM hardware kits, genuine components, 5-step wiring labs, and QR-verified certificates by Origlena.
+              Pre-tested STEM hardware kits, genuine components, 5-Step Learn guides, and QR-verified certificates by Origlena.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               {whatsappHref && (
@@ -56,11 +88,11 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                 </a>
               )}
               <a
-                href="mailto:craftolearn@gmail.com"
+                href={`mailto:${BRAND.supportEmail}`}
                 className="px-3.5 py-2 bg-white/10 hover:bg-white/15 text-white border border-white/15 font-semibold text-xs rounded-xl inline-flex items-center gap-1.5 transition-colors"
               >
                 <Mail className="w-3.5 h-3.5" strokeWidth={2} />
-                craftolearn@gmail.com
+                {BRAND.supportEmail}
               </a>
             </div>
           </div>
@@ -170,20 +202,109 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
           </div>
         </div>
 
-        <div className="pt-5 border-t border-white/10 space-y-3">
-          <nav aria-label="Popular categories and guides" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#94A3B8]">
-            <a href="/kits/arduino" onClick={(e) => { e.preventDefault(); navigate('/kits/arduino'); }} className="hover:text-[#C4F82A] transition-colors">Arduino Kits</a>
-            <a href="/kits/esp32-iot" onClick={(e) => { e.preventDefault(); navigate('/kits/esp32-iot'); }} className="hover:text-[#C4F82A] transition-colors">ESP32 &amp; IoT Kits</a>
-            <a href="/kits/robotics" onClick={(e) => { e.preventDefault(); navigate('/kits/robotics'); }} className="hover:text-[#C4F82A] transition-colors">Robotics Kits</a>
-            <a href="/kits/school-science-fair" onClick={(e) => { e.preventDefault(); navigate('/kits/school-science-fair'); }} className="hover:text-[#C4F82A] transition-colors">Science Fair Kits</a>
-            <a href="/parts/sensors" onClick={(e) => { e.preventDefault(); navigate('/parts/sensors'); }} className="hover:text-[#C4F82A] transition-colors">Sensors</a>
-            <a href="/parts/microcontrollers" onClick={(e) => { e.preventDefault(); navigate('/parts/microcontrollers'); }} className="hover:text-[#C4F82A] transition-colors">Microcontrollers</a>
-            <a href="/parts/motors-drivers" onClick={(e) => { e.preventDefault(); navigate('/parts/motors-drivers'); }} className="hover:text-[#C4F82A] transition-colors">Motors &amp; Drivers</a>
-            <a href="/guides" onClick={(e) => { e.preventDefault(); navigate('/guides'); }} className="hover:text-[#C4F82A] transition-colors font-semibold text-white">Build Guides</a>
+        {/* Dynamic crawlable Shop Categories & Buying Guides */}
+        <div className="pt-5 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 gap-6 text-[11px]">
+          <nav aria-label="Shop Categories">
+            <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2.5 text-[10px]">
+              Shop Categories
+            </h2>
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[#94A3B8]">
+              {activeCategories.map((cat) => (
+                <li key={cat.path}>
+                  <a
+                    href={cat.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(cat.path);
+                    }}
+                    className="hover:text-[#C4F82A] transition-colors"
+                  >
+                    {cat.label}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a
+                  href="/shop"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/shop');
+                  }}
+                  className="hover:text-[#C4F82A] transition-colors font-semibold text-[#CBD5E1]"
+                >
+                  All Catalog
+                </a>
+              </li>
+            </ul>
           </nav>
 
+          <nav aria-label="Buying Guides and Resources">
+            <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2.5 text-[10px]">
+              Buying Guides &amp; Info
+            </h2>
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[#94A3B8]">
+              {SEO_COMPARISON_GUIDES.map((guide) => (
+                <li key={guide.path}>
+                  <a
+                    href={guide.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(guide.path);
+                    }}
+                    className="hover:text-[#C4F82A] transition-colors"
+                  >
+                    {guide.categoryLabel}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a href="/guides" onClick={(e) => { e.preventDefault(); navigate('/guides'); }} className="hover:text-[#C4F82A] transition-colors font-semibold text-[#CBD5E1]">
+                  All Guides
+                </a>
+              </li>
+              <li>
+                <a href="/about" onClick={(e) => { e.preventDefault(); navigate('/about'); }} className="hover:text-[#C4F82A] transition-colors">
+                  About
+                </a>
+              </li>
+              <li>
+                <a href="/feedback" onClick={(e) => { e.preventDefault(); navigate('/feedback'); }} className="hover:text-[#C4F82A] transition-colors">
+                  Feedback
+                </a>
+              </li>
+              <li>
+                <a href="/shipping" onClick={(e) => { e.preventDefault(); navigate('/shipping'); }} className="hover:text-[#C4F82A] transition-colors">
+                  Shipping
+                </a>
+              </li>
+              <li>
+                <a href="/returns" onClick={(e) => { e.preventDefault(); navigate('/returns'); }} className="hover:text-[#C4F82A] transition-colors">
+                  Returns
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+
+        <div className="pt-4 border-t border-white/10 space-y-2.5">
+          {getPublicSocialLinks().length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#CBD5E1]">
+              {getPublicSocialLinks().map((social) => (
+                <a
+                  key={social.id}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#C4F82A] transition-colors font-semibold"
+                >
+                  {social.label}
+                </a>
+              ))}
+            </div>
+          )}
+
           <p className="text-[11px] text-[#94A3B8]">
-            CraftoLearn (Crafto Learn / Crafto) by Origlena — Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India · Free Delivery above ₹999.
+            {BRAND.displayBrand} — {shippingPolicy.dispatchNote} · Free Delivery above ₹{BRAND.freeShippingThreshold}.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#94A3B8]">

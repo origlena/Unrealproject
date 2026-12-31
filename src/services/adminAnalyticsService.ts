@@ -9,6 +9,7 @@ import {
   Category,
 } from '../types';
 import { projectShopIntegrationService } from './projectShopIntegrationService';
+import { isTestOrder } from '../utils/v76Guardrails';
 
 export type DateRangePreset = 'today' | '7d' | '30d' | '90d' | 'year' | 'all' | 'custom';
 
@@ -95,11 +96,12 @@ export function getDateRangeLabel(filter: DateRangeFilter): string {
 }
 
 /**
- * STRICT RULE: Only verified or paid orders are eligible for verified revenue.
- * Excludes pending, unverified, rejected, failed, and cancelled orders.
+ * STRICT RULE: Only verified or paid non-test orders are eligible for verified revenue.
+ * Excludes pending, unverified, rejected, failed, cancelled, and tagged test orders.
  */
 export function isOrderVerified(order: Order): boolean {
   if (order.orderStatus === 'cancelled') return false;
+  if (isTestOrder(order as Order & Record<string, any>)) return false;
   return order.paymentStatus === 'verified' || order.paymentStatus === 'paid';
 }
 

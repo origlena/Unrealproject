@@ -2,6 +2,7 @@ import html2canvas from 'html2canvas';
 import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import { CERTIFICATE_HEIGHT, CERTIFICATE_WIDTH } from '../components/certificate/CertificateTemplate';
+import { loadCertificateFonts, loadMonoFont } from './lazyFonts';
 
 const FONT_LOAD_SPECS = [
   "700 52px 'Playfair Display'",
@@ -13,6 +14,8 @@ const FONT_LOAD_SPECS = [
 
 async function ensureFontsReady(): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts) return;
+  loadCertificateFonts();
+  loadMonoFont();
   try {
     await Promise.race([
       Promise.allSettled(FONT_LOAD_SPECS.map((spec) => document.fonts.load(spec))),

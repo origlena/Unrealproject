@@ -1,10 +1,10 @@
 # CraftoLearn
 
-> CraftoLearn (also known as Crafto Learn, Crafto, and Craftolearn — https://www.craftolearn.in) by Origlena is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, genuine Arduino/ESP32/sensor spare parts, public build guides, step-by-step interactive Digital Labs, and verified STEM certificates.
+> CraftoLearn (also known as Crafto Learn, Crafto, and Craftolearn — https://www.craftolearn.in) by Origlena is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, genuine Arduino/ESP32/sensor spare parts, public build guides, interactive 5-Step Learn guides, and verified STEM certificates.
 
 ## Storefront Architecture
 
-- [Complete Project Kits](https://www.craftolearn.in/kits): Pre-tested STEM electronics boxes paired with wiring diagrams, firmware code, troubleshooting guides, interactive Digital Lab access, and student completion certificates.
+- [Complete Project Kits](https://www.craftolearn.in/kits): Pre-tested STEM electronics boxes paired with wiring diagrams, firmware code, troubleshooting guides, interactive 5-Step Learn access, and student completion certificates.
   - [Arduino Kits](https://www.craftolearn.in/kits/arduino)
   - [ESP32 & IoT Kits](https://www.craftolearn.in/kits/esp32-iot)
   - [Robotics Kits](https://www.craftolearn.in/kits/robotics)
@@ -19,7 +19,7 @@
 - [Public Build Guides Hub](https://www.craftolearn.in/guides): Freemium project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs, and viva previews for CraftoLearn kits.
 - [Unified Hardware Store](https://www.craftolearn.in/shop): Combined catalog with tabbed switching between Project Kits and Spare Parts plus fuzzy search.
 - [Project Showcase](https://www.craftolearn.in/projects): Curated electronics and robotics builds with difficulty ratings, build times, and component checklists.
-- [Digital Lab & Learning Hub](https://www.craftolearn.in/learn): Interactive pinouts, step-by-step assembly guides, offline-savable Workbench labs, and milestone submissions (unlocked exclusively upon verified Project Kit purchases).
+- [5-Step Learn Hub](https://www.craftolearn.in/learn): Interactive pinouts, step-by-step assembly guides, tested code, wiring diagrams, and certification milestones (unlocked exclusively upon verified Project Kit purchases).
 - [Verify STEM Certificate](https://www.craftolearn.in/verify-certificate): Public credential lookup for verifying CraftoLearn student certificates by unique ID.
 
 ## Shipping, Payments & Policies
@@ -27,7 +27,7 @@
 - Brand & Legal Entity: CraftoLearn by Origlena
 - Currency: Indian Rupee (INR, ₹)
 - Payment Methods: Instant UPI checkout with automated bridge verification and 12-digit manual UTR verification
-- Shipping: Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India; free delivery above ₹999 (₹79 flat shipping below ₹999)
+- Shipping: Dispatched from West Bengal, India; free delivery above ₹999 (₹79 flat shipping below ₹999). Refer to the live Shipping Policy for active serviceable PIN codes.
 - Returns & Support: Eligible 10-day defective/DOA replacement window for damaged or non-working hardware parts via our support channels
 - [Shipping Policy](https://www.craftolearn.in/shipping)
 - [Returns & Replacement Policy](https://www.craftolearn.in/returns)
@@ -39,4 +39,5 @@
 
 - [XML Sitemap](https://www.craftolearn.in/sitemap.xml): Canonical catalog index of all published kits, spare parts, SEO category pages, public build guides, and information pages.
 - [Google Merchant Feed](https://www.craftolearn.in/api/feeds/google-merchant.xml): RSS 2.0 XML product catalog feed for INR shopping listings.
+- [OpenAI Product Feed](https://www.craftolearn.in/api/feeds/openai-products.json): JSON product feed for AI shopping discovery.
 - [Robots Policy](https://www.craftolearn.in/robots.txt): Crawler allow/disallow directives excluding private account, cart, checkout, payment, and admin routes.

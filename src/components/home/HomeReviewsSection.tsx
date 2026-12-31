@@ -3,6 +3,7 @@ import { Star, CheckCircle2, MessageSquarePlus, ArrowRight } from 'lucide-react'
 import { FeedbackItem, SiteStats } from '../../types';
 import { feedbackService } from '../../services/feedbackService';
 import { FEATURES } from '../../config/features';
+import { getWhatsAppHref } from '../../config/brand';
 
 interface HomeReviewsSectionProps {
   navigate?: (path: string) => void;

@@ -4,9 +4,11 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import {
+  buildAndroidAssetLinksJson,
   buildComparisonGuideFallbackHtml,
   buildDynamicLlmsTxt,
   buildGoogleMerchantXml,
+  buildOpenAiProductsJson,
   buildRobotsTxt,
   buildRootFallbackHtml,
   buildServerCategoryStructuredData,
@@ -280,6 +282,7 @@ export function createApp(deps: AppDependencies = {}) {
     "/part": "/parts",
     "/components": "/parts",
     "/guide": "/guides",
+    "/track": "/track-order",
   };
   Object.entries(SEO_REDIRECT_MAP).forEach(([fromPath, toPath]) => {
     app.get(fromPath, (req, res) => {
@@ -287,6 +290,14 @@ export function createApp(deps: AppDependencies = {}) {
       const qs = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
       res.redirect(301, `${toPath}${qs}`);
     });
+  });
+
+  app.get(["/lab/:slug", "/learn/:slug/lab"], (req, res) => {
+    const slug = String(req.params.slug || "").trim();
+    const queryIdx = req.originalUrl.indexOf("?");
+    const qs = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
+    if (!slug) return res.redirect(301, `/learn${qs}`);
+    return res.redirect(301, `/learn/${encodeURIComponent(slug)}${qs}`);
   });
 
   const requireAuth = createRequireAuth(deps.verifyToken);
@@ -3482,6 +3493,26 @@ export function createApp(deps: AppDependencies = {}) {
     res.status(200).send(xml);
   });
 
+  app.get("/api/feeds/openai-products.json", async (_req, res) => {
+    const { products } = await fetchPublishedSeoCatalog();
+    const items = buildOpenAiProductsJson(products);
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    res.status(200).json(items);
+  });
+
+  app.get("/.well-known/assetlinks.json", (_req, res) => {
+    const assetLinks = buildAndroidAssetLinksJson();
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    if (!assetLinks) {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(404).json({ error: "ANDROID_CERT_SHA256 is not configured." });
+      return;
+    }
+    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    res.status(200).json(assetLinks);
+  });
+
   app.get("/sitemap.xml", async (_req, res) => {
     const baseUrl = getCanonicalSiteUrl();
     const { products: rawProducts, projects: rawProjects } = await fetchPublishedSeoCatalog();
@@ -4344,12 +4375,16 @@ export function createApp(deps: AppDependencies = {}) {
         "/about",
         "/faq",
         "/contact",
+        "/feedback",
         "/shipping",
         "/returns",
         "/privacy",
         "/terms",
+        "/complete-profile",
+        "/certificate/:id",
         "/verify-certificate",
         "/verify-certificate/:id",
+        "/verify/:id",
       ],
       handleCrawlerHtmlRequest
     );

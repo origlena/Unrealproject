@@ -9093,6 +9093,433 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
   });
 });
 
+describe('V7.5 SEO, AI-Search, CWV & Cross-Chat Consistency', () => {
+  it('enforces single-hop 301 redirects for /lab/:slug, /learn/:slug/lab, and /track, and privacy noindex on /complete-profile & /certificate/:id', async () => {
+    const { createApp } = await import('../server');
+    const { buildSitemapXml } = await import('../server/lib/seoHtml');
+    const appInstance = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({
+        products: [
+          {
+            id: 'prod-uno-1',
+            slug: 'arduino-uno-starter-kit',
+            name: 'Arduino Uno Starter Kit',
+            category: 'Arduino Kits',
+            productType: 'kit',
+            price: 799,
+            compareAtPrice: 999,
+            stock: 10,
+            shortDescription: '<p>Bench-tested Arduino Uno kit with sensors and 5-Step Learn guide.</p>',
+            status: 'published',
+          },
+          {
+            id: 'prod-draft-1',
+            slug: 'hidden-draft-part',
+            name: 'Hidden Draft Part',
+            category: 'Sensors',
+            productType: 'part',
+            price: 199,
+            stock: 5,
+            status: 'draft',
+          },
+        ],
+        projects: [
+          {
+            id: 'proj-radar-1',
+            slug: 'arduino-radar-system',
+            title: 'Arduino Radar System',
+            shortDescription: 'Ultrasonic radar kit with Servo and OLED.',
+          },
+        ],
+      }),
+    });
+
+    const server = await new Promise<Server>((resolve) => {
+      const s = appInstance.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address() as { port: number };
+    const base = `http://127.0.0.1:${addr.port}`;
+    const prevCert = process.env.ANDROID_CERT_SHA256;
+
+    try {
+      // Single-hop 301 redirects
+      const labRes = await fetch(`${base}/lab/arduino-radar-system`, { redirect: 'manual' });
+      assert.equal(labRes.status, 301);
+      assert.equal(labRes.headers.get('location'), '/learn/arduino-radar-system');
+
+      const learnLabRes = await fetch(`${base}/learn/arduino-radar-system/lab`, { redirect: 'manual' });
+      assert.equal(learnLabRes.status, 301);
+      assert.equal(learnLabRes.headers.get('location'), '/learn/arduino-radar-system');
+
+      const trackRes = await fetch(`${base}/track`, { redirect: 'manual' });
+      assert.equal(trackRes.status, 301);
+      assert.equal(trackRes.headers.get('location'), '/track-order');
+
+      // Privacy noindex (HTTP header + meta robots)
+      for (const p of ['/complete-profile', '/certificate/CL-CERT-2026-ABCDEF']) {
+        const res = await fetch(`${base}${p}`);
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+        const html = await res.text();
+        assert.match(html, /<meta\s+name="robots"\s+content="noindex,\s*nofollow"/i);
+      }
+
+      // Public /verify-certificate landing page remains indexable
+      const verifyLanding = await fetch(`${base}/verify-certificate`);
+      assert.equal(verifyLanding.status, 200);
+      assert.equal(verifyLanding.headers.get('x-robots-tag'), null);
+      const verifyHtml = await verifyLanding.text();
+      assert.match(verifyHtml, /<meta\s+name="robots"\s+content="index,\s*follow/i);
+
+      // Sitemap excludes private routes
+      const sitemapXml = buildSitemapXml({
+        products: [{ slug: 'arduino-uno-starter-kit', title: 'Arduino Uno Starter Kit' }],
+      });
+      assert.ok(!sitemapXml.includes('/complete-profile'));
+      assert.ok(!sitemapXml.includes('/certificate/'));
+      assert.ok(sitemapXml.includes('/verify-certificate'));
+
+      // Homepage SSR fallback HTML exposes crawlable links inside <div id="root">
+      const homeRes = await fetch(`${base}/`);
+      assert.equal(homeRes.status, 200);
+      const homeHtml = await homeRes.text();
+      const rootMatch = homeHtml.match(/<div\s+id="root">([\s\S]*?)<\/div>/i);
+      assert.ok(rootMatch, 'Home HTML must contain populated <div id="root">');
+      const rootHtml = rootMatch[1];
+      assert.ok(rootHtml.includes('href="/kits"'));
+      assert.ok(rootHtml.includes('href="/parts"'));
+      assert.ok(rootHtml.includes('href="/shop"'));
+      assert.ok(rootHtml.includes('href="/guides"'));
+      assert.ok(rootHtml.includes('href="/guides/arduino-uno-vs-esp32-which-kit-to-buy"'));
+      assert.ok(rootHtml.includes('href="/guides/science-exhibition-working-model-kits-india"'));
+      assert.ok(rootHtml.includes('href="/guides/esp32-iot-mini-project-kits-guide"'));
+      assert.ok(rootHtml.includes('href="/guides/beginner-electronics-components-checklist-india"'));
+      assert.ok(rootHtml.includes('href="/product/arduino-uno-starter-kit"'));
+
+      // OpenAI Commerce feed serves only published items with stripped descriptions
+      const oaiRes = await fetch(`${base}/api/feeds/openai-products.json`);
+      assert.equal(oaiRes.status, 200);
+      assert.match(String(oaiRes.headers.get('content-type') || ''), /application\/json/i);
+      const oaiItems = (await oaiRes.json()) as any[];
+      assert.equal(oaiItems.length, 1);
+      assert.equal(oaiItems[0].item_id, 'prod-uno-1');
+      assert.equal(oaiItems[0].title, 'Arduino Uno Starter Kit');
+      assert.ok(!oaiItems[0].description.includes('<p>'));
+      assert.equal(oaiItems[0].url, 'https://www.craftolearn.in/product/arduino-uno-starter-kit');
+      assert.equal(oaiItems[0].price, '999.00 INR');
+      assert.equal(oaiItems[0].sale_price, '799.00 INR');
+      assert.equal(oaiItems[0].availability, 'in_stock');
+      assert.equal(oaiItems[0].condition, 'new');
+      assert.equal(oaiItems[0].brand, 'CraftoLearn');
+      assert.equal(oaiItems[0].seller_name, 'CraftoLearn by Origlena');
+      assert.equal(oaiItems[0].enable_search, true);
+      assert.equal(oaiItems[0].enable_checkout, false);
+
+      // Android Asset Links: 404 when unset, 200 valid JSON when set
+      delete process.env.ANDROID_CERT_SHA256;
+      const alUnset = await fetch(`${base}/.well-known/assetlinks.json`);
+      assert.equal(alUnset.status, 404);
+
+      const sampleSha =
+        'aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99';
+      process.env.ANDROID_CERT_SHA256 = `${sampleSha}, ${sampleSha.toUpperCase()}`;
+      const alSet = await fetch(`${base}/.well-known/assetlinks.json`);
+      assert.equal(alSet.status, 200);
+      const alJson = (await alSet.json()) as any[];
+      assert.equal(alJson[0].target.package_name, 'in.craftolearn.app');
+      assert.deepEqual(alJson[0].target.sha256_cert_fingerprints, [sampleSha.toUpperCase()]);
+    } finally {
+      if (prevCert === undefined) delete process.env.ANDROID_CERT_SHA256;
+      else process.env.ANDROID_CERT_SHA256 = prevCert;
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('builds robots.txt with repeated private disallows across all AI search bots', async () => {
+    const { buildRobotsTxt } = await import('../server/lib/seoHtml');
+    const txt = buildRobotsTxt('https://www.craftolearn.in');
+    const expectedAgents = ['OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Claude-SearchBot', '*'];
+    const requiredDisallows = [
+      '/api/',
+      '/admin',
+      '/account',
+      '/cart',
+      '/checkout',
+      '/pay',
+      '/orders',
+      '/order',
+      '/order-kit',
+      '/direct-order',
+      '/track-order',
+      '/complete-profile',
+      '/certificate/',
+    ];
+
+    const groups = txt.split(/\n\n+/).filter((g) => g.startsWith('User-agent:'));
+    assert.equal(groups.length, expectedAgents.length);
+    for (const agent of expectedAgents) {
+      const group = groups.find((g) => g.startsWith(`User-agent: ${agent}\n`));
+      assert.ok(group, `Missing robots group for ${agent}`);
+      assert.ok(group.includes('Allow: /api/feeds/google-merchant.xml'));
+      assert.ok(group.includes('Allow: /api/feeds/openai-products.json'));
+      assert.ok(group.includes('Allow: /llms.txt'));
+      assert.ok(group.includes('Allow: /.well-known/assetlinks.json'));
+      for (const dis of requiredDisallows) {
+        assert.ok(group.includes(`Disallow: ${dis}`), `${agent} missing Disallow: ${dis}`);
+      }
+    }
+    assert.ok(txt.includes('Sitemap: https://www.craftolearn.in/sitemap.xml'));
+  });
+
+  it('adapts OnlineStore JSON-LD, Merchant XML, OpenAI feed, and llms.txt dynamically to SHIPPING_SCOPE', async () => {
+    const {
+      buildOnlineStoreEntity,
+      buildGoogleMerchantXml,
+      buildOpenAiProductsJson,
+      buildDynamicLlmsTxt,
+    } = await import('../server/lib/seoHtml');
+
+    const sampleProducts = [
+      {
+        slug: 'esp32-iot-kit',
+        name: 'ESP32 IoT Kit',
+        price: 1299,
+        stock: 4,
+        productType: 'kit' as const,
+        status: 'published',
+      },
+    ];
+
+    // WB_ONLY mode
+    const wbOrg = buildOnlineStoreEntity('WB_ONLY') as any;
+    assert.equal(wbOrg.hasShippingService.name, 'West Bengal Standard Delivery');
+    assert.equal(wbOrg.hasShippingService.shippingConditions[0].shippingDestination.addressRegion, 'WB');
+    const wbXml = buildGoogleMerchantXml(sampleProducts, { shippingScope: 'WB_ONLY' });
+    assert.ok(wbXml.includes('<g:region>WB</g:region>'));
+    assert.ok(wbXml.includes('<g:identifier_exists>no</g:identifier_exists>'));
+    const wbOai = buildOpenAiProductsJson(sampleProducts, { shippingScope: 'WB_ONLY' });
+    assert.equal(wbOai[0].shipping_scope, 'WB_ONLY');
+    const wbLlms = buildDynamicLlmsTxt({ products: sampleProducts, shippingScope: 'WB_ONLY' });
+    assert.ok(wbLlms.includes('West Bengal PIN codes'));
+    assert.ok(!wbLlms.includes('Free Pan-India delivery'));
+
+    // PAN_INDIA / IN mode
+    const inOrg = buildOnlineStoreEntity('IN') as any;
+    assert.equal(inOrg.hasShippingService.name, 'Standard Pan-India Delivery');
+    assert.equal(inOrg.hasShippingService.shippingConditions[0].shippingDestination.addressRegion, undefined);
+    const inXml = buildGoogleMerchantXml(sampleProducts, { shippingScope: 'IN' });
+    assert.ok(!inXml.includes('<g:region>WB</g:region>'));
+    const inOai = buildOpenAiProductsJson(sampleProducts, { shippingScope: 'IN' });
+    assert.equal(inOai[0].shipping_scope, 'PAN_INDIA');
+    const inLlms = buildDynamicLlmsTxt({ products: sampleProducts, shippingScope: 'IN' });
+    assert.ok(inLlms.includes('Free Pan-India delivery'));
+  });
+
+  it('excludes decorative certificate fonts and JetBrains Mono from global index.html', async () => {
+    const fsMod = await import('node:fs');
+    const html = fsMod.readFileSync('index.html', 'utf-8');
+    assert.ok(html.includes('Plus+Jakarta+Sans'));
+    assert.ok(!html.includes('Playfair+Display'));
+    assert.ok(!html.includes('Cinzel'));
+    assert.ok(!html.includes('Great+Vibes'));
+    assert.ok(!html.includes('JetBrains+Mono'));
+  });
+});
+
+describe('V7.6 Trust Fix guardrails, policy consistency, BOM matching & Learn preview', () => {
+  it('enforces ratings truth: 0 reviews never qualify for public rating UI or schema', async () => {
+    const { hasPublicVerifiedRating } = await import('../src/utils/v76Guardrails');
+    assert.equal(hasPublicVerifiedRating({ averageRating: 4.8, totalReviews: 0 }), false);
+    assert.equal(hasPublicVerifiedRating({ averageRating: 0, totalReviews: 5 }), false);
+    assert.equal(hasPublicVerifiedRating({ averageRating: 0, totalReviews: 0 }), false);
+    assert.equal(hasPublicVerifiedRating({ averageRating: 4.6, totalReviews: 3 }), true);
+  });
+
+  it('prevents BOM components from self-linking to parent kit or matching other kits', async () => {
+    const { resolveProjectMappedComponents, isParentKitForProject } = await import(
+      '../src/services/projectShopIntegrationService'
+    );
+
+    const parkingProject: any = {
+      id: 'proj-parking',
+      slug: 'smart-ultrasonic-parking-assistant',
+      title: 'Smart Ultrasonic Parking Assistant',
+      status: 'published',
+      productId: 'kit-parking',
+      requiredComponents: [
+        { name: 'Arduino Uno R3', quantity: 1, isRequired: true },
+        { name: 'HC-SR04 Ultrasonic Sensor', quantity: 1, isRequired: true },
+        { name: 'Custom Acrylic Stand', quantity: 1, isRequired: true },
+      ],
+    };
+
+    const catalog: any[] = [
+      {
+        id: 'kit-parking',
+        name: 'Smart Ultrasonic Parking Assistant Kit (Arduino Uno + HC-SR04)',
+        slug: 'smart-ultrasonic-parking-kit',
+        productType: 'kit',
+        projectId: 'proj-parking',
+        linkedProjectSlug: 'smart-ultrasonic-parking-assistant',
+        status: 'published',
+        price: 799,
+        stock: 10,
+      },
+      {
+        id: 'kit-other',
+        name: 'Arduino Uno Starter Robotics Kit',
+        slug: 'arduino-uno-starter-robotics-kit',
+        productType: 'kit',
+        status: 'published',
+        price: 1299,
+        stock: 5,
+      },
+      {
+        id: 'part-uno',
+        name: 'Arduino Uno R3 Compatible Board',
+        slug: 'arduino-uno-r3-board',
+        productType: 'part',
+        status: 'published',
+        price: 399,
+        stock: 8,
+      },
+    ];
+
+    assert.equal(isParentKitForProject(catalog[0], parkingProject), true);
+    assert.equal(isParentKitForProject(catalog[2], parkingProject), false);
+
+    const mapped = resolveProjectMappedComponents(parkingProject, catalog);
+    assert.equal(mapped.length, 3);
+    assert.equal(mapped[0].matchedProduct?.id, 'part-uno');
+    assert.equal(mapped[1].matchedProduct, undefined);
+    assert.equal(mapped[2].matchedProduct, undefined);
+  });
+
+  it('triggers coupon safety guardrail on test/free/high-discount/no-min-spend coupons', async () => {
+    const { evaluateCouponRisk } = await import('../src/utils/v76Guardrails');
+    assert.equal(
+      evaluateCouponRisk({ code: 'STUDENT10', discountType: 'percentage', discountValue: 10, minSpend: 0 })
+        .requiresConfirmation,
+      false
+    );
+    const testCoupon = evaluateCouponRisk({
+      code: 'TEST50',
+      discountType: 'percentage',
+      discountValue: 50,
+      minSpend: 0,
+    });
+    assert.equal(testCoupon.requiresConfirmation, true);
+    assert.equal(testCoupon.riskLevel, 'high');
+
+    const bigFlat = evaluateCouponRisk({
+      code: 'STEM500',
+      discountType: 'fixed',
+      discountValue: 500,
+      minSpend: 0,
+    });
+    assert.equal(bigFlat.requiresConfirmation, true);
+  });
+
+  it('computes read-only catalog data-quality warnings accurately', async () => {
+    const { computeCatalogDataWarnings } = await import('../src/utils/v76Guardrails');
+    const warnings = computeCatalogDataWarnings({
+      products: [
+        {
+          id: 'p-1',
+          name: 'Smart Plant Watering Kit',
+          slug: 'smart-plant-watering-kit',
+          productType: 'kit',
+          status: 'published',
+          price: 999,
+          compareAtPrice: 799,
+          shortDescription: 'Uses Arduino Uno and ESP32 WiFi together',
+          averageRating: 4.9,
+          reviewCount: 0,
+          categoryId: 'cat-1',
+        } as any,
+        {
+          id: 'p-2',
+          name: 'HC-SR04 Sensor',
+          slug: 'hc-sr04-sensor',
+          productType: 'part',
+          status: 'published',
+          price: 99,
+          shortDescription: 'Includes 5-Step Learn guide and code included',
+          categoryId: 'cat-1',
+        } as any,
+      ],
+      projects: [
+        {
+          id: 'proj-1',
+          slug: 'demo-proj',
+          title: 'Demo Project',
+          productId: 'p-1',
+          kitContents: [{ name: 'Kit Box', quantity: 1, componentId: 'p-1' }],
+        } as any,
+      ],
+      categories: [
+        { id: 'cat-1', name: 'Arduino & ATL Labs', slug: 'arduino-atl-1' } as any,
+        { id: 'cat-2', name: 'Arduino & ATL Labs', slug: 'arduino-atl-2' } as any,
+      ],
+    });
+
+    const ids = warnings.map((w) => w.id);
+    assert.ok(ids.includes('rating-no-reviews-p-1'));
+    assert.ok(ids.includes('mrp-below-price-p-1'));
+    assert.ok(ids.includes('plant-controller-mismatch-p-1'));
+    assert.ok(ids.includes('part-kit-claim-p-2'));
+    assert.ok(ids.includes('bom-self-link-proj-1'));
+    assert.ok(ids.includes('empty-category-cat-2'));
+    assert.ok(ids.some((id) => id.startsWith('dup-category-')));
+  });
+
+  it('enforces Learn 2-of-5 free preview lock for non-buyers and unlocks all 5 for buyers', async () => {
+    const { buildLearnPreviewState } = await import('../src/utils/v76Guardrails');
+    const steps = ['Intro', 'Checklist', 'Code', 'Diagram', 'Submit'];
+
+    const preview = buildLearnPreviewState(steps, false);
+    assert.equal(preview.isPreviewOnly, true);
+    assert.equal(preview.freeStepCount, 2);
+    assert.equal(preview.lockedStepCount, 3);
+    assert.equal(preview.isStepLocked(0), false);
+    assert.equal(preview.isStepLocked(1), false);
+    assert.equal(preview.isStepLocked(2), true);
+    assert.equal(preview.isStepLocked(3), true);
+    assert.equal(preview.isStepLocked(4), true);
+
+    const unlocked = buildLearnPreviewState(steps, true);
+    assert.equal(unlocked.isPreviewOnly, false);
+    assert.equal(unlocked.lockedStepCount, 0);
+    assert.equal(unlocked.isStepLocked(4), false);
+  });
+
+  it('excludes tagged test orders and calculates pending-dispatch age', async () => {
+    const { isTestOrder, getPendingDispatchAgeHours } = await import('../src/utils/v76Guardrails');
+    assert.equal(isTestOrder({ isTestOrder: true }), true);
+    assert.equal(isTestOrder({ notes: 'Internal [TEST] checkout run' }), true);
+    assert.equal(isTestOrder({ shippingAddress: { email: 'student@gmail.com' } as any }), false);
+
+    const now = Date.UTC(2026, 11, 31, 12, 0, 0);
+    const created = new Date(now - 30 * 60 * 60 * 1000).toISOString();
+    assert.equal(
+      getPendingDispatchAgeHours(
+        { paymentStatus: 'paid', orderStatus: 'processing', createdAt: created },
+        now
+      ),
+      30
+    );
+    assert.equal(
+      getPendingDispatchAgeHours(
+        { paymentStatus: 'paid', orderStatus: 'delivered', createdAt: created },
+        now
+      ),
+      null
+    );
+  });
+});
+
+
 
 
 

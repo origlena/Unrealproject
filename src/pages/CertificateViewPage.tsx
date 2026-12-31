@@ -8,6 +8,7 @@ import {
   buildLinkedInAddToProfileUrl,
   buildLinkedInPostUrl,
 } from '../utils/certificateShare';
+import { loadCertificateFonts, loadMonoFont } from '../utils/lazyFonts';
 import {
   ShieldCheck,
   Printer,
@@ -41,6 +42,8 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
   const [downloadingPng, setDownloadingPng] = useState(false);
 
   useEffect(() => {
+    loadCertificateFonts();
+    loadMonoFont();
     const fetchCert = async () => {
       if (!certificateId) {
         setError('No certificate ID specified.');

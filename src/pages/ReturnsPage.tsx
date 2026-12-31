@@ -20,7 +20,7 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
           Returns, Replacements &amp; Refunds
         </h1>
         <p className="text-stone-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-          Clear, honest coverage for defective-on-arrival (DOA) electronics, unopened returns, and Razorpay refund timelines.
+          Clear, honest coverage for defective-on-arrival (DOA) electronics, unopened returns, and {BRAND.paymentMethodsLabel.toLowerCase()} refund timelines.
         </p>
       </div>
 
@@ -28,10 +28,10 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
         <section className="space-y-3">
           <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
             <RotateCcw className="w-5 h-5 text-ori-accent" />
-            1. 7-Day DOA Component Replacement
+            1. {BRAND.returnWindowDays}-Day DOA Component Replacement
           </h2>
           <p className="text-stone-600">
-            We offer a <strong>7-Day Dead-on-Arrival (DOA) Replacement</strong> for items that arrive defective, damaged in transit, or missing from your kit.
+            We offer a <strong>{BRAND.returnWindowDays}-Day Dead-on-Arrival (DOA) Replacement</strong> for items that arrive defective, damaged in transit, or missing from your kit.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl space-y-2 text-emerald-900">
@@ -76,7 +76,7 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
               ) : (
                 <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span>
               )}{' '}
-              with your Order ID within 7 days of delivery.
+              with your Order ID within {BRAND.returnWindowDays} days of delivery.
             </li>
             <li>Once approved, we dispatch the replacement component or share return instructions.</li>
           </ol>
@@ -88,7 +88,7 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
             3. Unopened Returns &amp; Refund Timelines
           </h2>
           <p className="text-stone-600">
-            Unopened and unused STEM kits in original sealed condition may be returned within <strong>7 days</strong> of delivery. After we receive and inspect the return, approved refunds are initiated to your original Razorpay payment method and typically reflect within <strong>5–7 business days</strong> (depending on your bank or UPI provider).
+            Unopened and unused STEM kits in original sealed condition may be returned within <strong>{BRAND.returnWindowDays} days</strong> of delivery. After we receive and inspect the return, approved refunds are initiated back to your original payment account (UPI / bank account) and typically reflect within <strong>{BRAND.refundTimelineLabel}</strong>.
           </p>
         </section>
       </div>

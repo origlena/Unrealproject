@@ -394,7 +394,7 @@ export function createMobileRouter(
     const envLatestVersionName = String(process.env.MOBILE_LATEST_VERSION_NAME || '6.0.0').trim() || '6.0.0';
     const envReleaseNotes = String(
       process.env.MOBILE_RELEASE_NOTES ||
-        'New CraftoLearn logo, Workbench Mode with Offline Labs, Free Shipping bar, and smoother animations.'
+        'New CraftoLearn logo, 5-Step Learn guides, Free Shipping bar, and smoother animations.'
     ).trim();
     const envApkUrl = sanitizeHttpUrl(process.env.MOBILE_APK_URL || '');
 

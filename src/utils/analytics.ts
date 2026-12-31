@@ -171,9 +171,9 @@ function injectGtmScriptDeferred(): void {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
   };
   if (typeof win.requestIdleCallback === 'function') {
-    win.requestIdleCallback(append, { timeout: 2000 });
+    win.requestIdleCallback(append, { timeout: 2500 });
   } else {
-    globalThis.setTimeout(append, 0);
+    globalThis.setTimeout(append, 1500);
   }
 }
 

@@ -7,6 +7,7 @@ import { SEO_COMPARISON_GUIDES } from '../config/seoComparisonGuides';
 import { applyCollectionStructuredData, applySeoSettings } from '../utils/seoManager';
 import { matchesFuzzyQuery } from '../utils/search';
 import { safeString } from '../utils/catalog';
+import { BRAND, getShippingPolicyConfig } from '../config/brand';
 
 interface GuidesPageProps {
   navigate: (path: string) => void;
@@ -409,9 +410,9 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
             ))}
           </div>
           <p className="text-xs text-[#334155] leading-relaxed">
-            CraftoLearn (Crafto Learn / Crafto), built by Origlena, dispatches pre-tested STEM
-            project kits and individual components across West Bengal (Kolkata, Siliguri, Balurghat,
-            Durgapur, Howrah) and Pan-India with free delivery above ₹999.
+            CraftoLearn (Crafto Learn / Crafto), built by Origlena, supplies pre-tested STEM
+            project kits and individual components.{' '}
+            {getShippingPolicyConfig(BRAND.shippingScope).summaryText}
           </p>
         </section>
       </div>

@@ -101,7 +101,7 @@ export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
             We inspect component counts prior to shipping. If a component arrives damaged in transit or missing from your kit:
           </p>
           <p className="text-stone-600 text-xs bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
-            Please notify us within <strong>7 days</strong> of delivery at{' '}
+            Please notify us within <strong>{BRAND.returnWindowDays} days</strong> of delivery at{' '}
             {emailHref ? (
               <a href={emailHref} className="font-semibold text-amber-900 underline">
                 {BRAND.supportEmail}

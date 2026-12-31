@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { certificateService } from '../services/certificateService';
 import { PublicCertificateVerification } from '../types';
 import { Logo } from '../components/common/Logo';
+import { loadCertificateFonts, loadMonoFont } from '../utils/lazyFonts';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -33,6 +34,11 @@ export const CertificateVerificationPage: React.FC<CertificateVerificationPagePr
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<PublicCertificateVerification | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+
+  useEffect(() => {
+    loadCertificateFonts();
+    loadMonoFont();
+  }, []);
 
   const performLookup = async (idToLookup: string) => {
     const cleanId = idToLookup.trim();

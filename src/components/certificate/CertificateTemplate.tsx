@@ -11,6 +11,7 @@ import {
   CERT_PALETTE,
   resolveCertificateDisplayFields,
 } from '../../utils/certificateGuilloche';
+import { loadCertificateFonts, loadMonoFont } from '../../utils/lazyFonts';
 
 export const CERTIFICATE_WIDTH = CERT_CANVAS_WIDTH;
 export const CERTIFICATE_HEIGHT = CERT_CANVAS_HEIGHT;
@@ -43,6 +44,8 @@ export const ScaledCertificatePreview: React.FC<ScaledCertificatePreviewProps> =
   const [scale, setScale] = useState<number>(1);
 
   useEffect(() => {
+    loadCertificateFonts();
+    loadMonoFont();
     const el = hostRef.current;
     if (!el) return;
 

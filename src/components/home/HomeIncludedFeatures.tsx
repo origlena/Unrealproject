@@ -46,10 +46,16 @@ export const HomeIncludedFeatures: React.FC<HomeIncludedFeaturesProps> = ({ navi
       icon: Star,
       iconColor: 'text-[#2563EB]',
       iconBg: 'bg-[#EFF6FF]',
-      value: statsData.averageRating ? statsData.averageRating.toFixed(1) : '4.8',
-      hasStar: true,
+      value:
+        statsData.totalReviews > 0 && statsData.averageRating > 0
+          ? statsData.averageRating.toFixed(1)
+          : '',
+      hasStar: statsData.totalReviews > 0 && statsData.averageRating > 0,
       label: 'Average rating',
-      sublabel: `${statsData.totalReviews || 128}+ reviews`,
+      sublabel:
+        statsData.totalReviews > 0
+          ? `${statsData.totalReviews} ${statsData.totalReviews === 1 ? 'review' : 'reviews'}`
+          : '',
       actionable: true,
       onClick: () => setIsFeedbackModalOpen(true),
       title: 'Click to leave feedback or review',

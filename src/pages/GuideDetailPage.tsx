@@ -20,6 +20,8 @@ import {
   getComparisonGuideBySlug,
   SEO_COMPARISON_GUIDES,
 } from '../config/seoComparisonGuides';
+import { loadMonoFont } from '../utils/lazyFonts';
+import { BRAND, getShippingPolicyConfig } from '../config/brand';
 
 interface GuideDetailPageProps {
   slug: string;
@@ -27,6 +29,9 @@ interface GuideDetailPageProps {
 }
 
 export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate }) => {
+  useEffect(() => {
+    loadMonoFont();
+  }, []);
   const decodedSlug = useMemo(() => {
     try {
       return decodeURIComponent(slug || '');
@@ -167,8 +172,7 @@ const KitGuideDetailView: React.FC<{
       },
       {
         question: 'Can I buy individual spare parts listed in the BOM?',
-        answer:
-          'Yes. Click any component in the Bill of Materials above to search matching microcontrollers, sensors, drivers, or wires in /parts. Orders above ₹999 qualify for free Pan-India delivery.',
+        answer: `Yes. Click any component in the Bill of Materials above to search matching microcontrollers, sensors, drivers, or wires in /parts. Orders above ₹${BRAND.freeShippingThreshold} qualify for free delivery (${getShippingPolicyConfig(BRAND.shippingScope).shortRegionLabel}).`,
       },
       {
         question: 'Is soldering required to complete this build?',

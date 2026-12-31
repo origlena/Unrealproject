@@ -6,6 +6,7 @@ import { AdminProductModal } from './AdminProductModal';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
+import { computeCatalogDataWarnings } from '../../utils/v76Guardrails';
 import {
   Package,
   Plus,

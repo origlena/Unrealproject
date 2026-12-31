@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import { feedbackService } from '../services/feedbackService';
+import { orderService } from '../services/orderService';
 import { FeedbackItem } from '../types';
 
 interface FeedbackPageProps {
@@ -129,6 +130,18 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({ navigate }) => {
 
     try {
       setSubmitting(true);
+      let hasDeliveredOrder = false;
+      if (currentUser?.uid) {
+        try {
+          const orders = await orderService.getUserOrders(currentUser.uid);
+          hasDeliveredOrder = Array.isArray(orders)
+            ? orders.some((o) => o.orderStatus === 'delivered' && o.paymentStatus !== 'refunded')
+            : false;
+        } catch {
+          hasDeliveredOrder = false;
+        }
+      }
+
       const res = await feedbackService.submitFeedback({
         message: trimmedMsg,
         rating,
@@ -138,14 +151,16 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({ navigate }) => {
         subject: `${rating} Star Review`,
         projectName: projectName.trim() || undefined,
         inquiryType: 'review',
-        verifiedBuyer: Boolean(currentUser?.uid),
+        verifiedBuyer: hasDeliveredOrder,
       });
 
       setExistingReview(res.item);
       setSubmittedNotice(
         res.isUpdate
           ? 'Your review has been updated.'
-          : 'Thank you! Your review has been published.'
+          : hasDeliveredOrder
+          ? 'Thank you! Your verified review has been published.'
+          : 'Thank you for your feedback! Reviews from accounts without a delivered order are held for moderation before appearing publicly.'
       );
       void loadData();
     } catch (err: any) {

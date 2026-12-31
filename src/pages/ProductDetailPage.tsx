@@ -9,7 +9,7 @@ import { PageSkeleton } from '../components/common/PageSkeleton';
 import { WishlistButton } from '../components/common/WishlistButton';
 import { UsedInProjects } from '../components/shop/UsedInProjects';
 import { addressService } from '../services/addressService';
-import { BRAND } from '../config/brand';
+import { BRAND, getShippingPolicyConfig } from '../config/brand';
 import { checkShippingServiceability } from '../utils/shipping';
 import { buildAuthUrl } from '../utils/storefront';
 import { buildParentShareMessage, triggerShareWithParent } from '../utils/shareParent';
@@ -721,8 +721,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 )}
               </div>
 
-              {/* Linked Digital Lab Card */}
-              {relatedProject && (
+              {/* Linked Digital Lab Card (kits only) */}
+              {!(product.productType === 'part' || product.product_type === 'part') && relatedProject && (
                 <div className="p-4 sm:p-5 rounded-xl border border-[#DCE9E1] bg-[#EFF6FF] relative overflow-hidden">
                   <div className="absolute top-0 right-0 p-3 opacity-10 text-[#2563EB]">
                     <QrCode className="w-20 h-20" />

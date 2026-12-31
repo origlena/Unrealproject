@@ -1,12 +1,13 @@
 import React from 'react';
 import { BookOpen, Scale, Cpu, UserCheck } from 'lucide-react';
-import { BRAND } from '../config/brand';
+import { BRAND, getPublicAddressLabel, getShippingPolicyConfig } from '../config/brand';
 
 interface TermsPageProps {
   navigate: (path: string) => void;
 }
 
 export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
+  const shippingPolicy = getShippingPolicyConfig(BRAND.shippingScope);
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10">
       {/* Header */}
@@ -41,10 +42,10 @@ export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
         <section className="space-y-3">
           <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-ori-accent" />
-            2. Educational License &amp; Digital Lab Access
+            2. Educational License &amp; 5-Step Learn Access
           </h2>
           <p className="text-stone-600">
-            Code snippets and pinout references included in purchased project guides may be modified for personal and educational projects. Commercial redistribution or unauthorized republication of paid curriculum content without written consent is prohibited. Digital Lab simulations are logical educational models and do not replace testing on physical hardware.
+            Code snippets and pinout references included in purchased project guides may be modified for personal and educational projects. Commercial redistribution or unauthorized republication of paid curriculum content without written consent is prohibited. 5-Step Learn guides are educational references and should be followed carefully on physical hardware.
           </p>
         </section>
 
@@ -54,10 +55,8 @@ export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
             3. Pricing, Orders &amp; Delivery Scope
           </h2>
           <p className="text-stone-600">
-            All order totals, coupon discounts, and shipping fees are calculated and verified on our server before Razorpay payment capture.{' '}
-            {BRAND.shippingScope === 'WB_ONLY'
-              ? 'At present, physical kit deliveries are serviceable within West Bengal, India only.'
-              : 'Physical kit deliveries are serviceable across supported PIN codes in India.'}
+            All order totals, coupon discounts, and shipping fees are calculated and verified on our server before {BRAND.paymentMethodsLabel.toLowerCase()} verification.{' '}
+            {shippingPolicy.summaryText}
           </p>
         </section>
 

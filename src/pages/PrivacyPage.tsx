@@ -1,6 +1,6 @@
 import React from 'react';
 import { ShieldCheck, Lock, Eye, FileText } from 'lucide-react';
-import { BRAND, getSupportEmailHref } from '../config/brand';
+import { BRAND, getPublicAddressLabel, getSupportEmailHref } from '../config/brand';
 
 interface PrivacyPageProps {
   navigate: (path: string) => void;
@@ -52,7 +52,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
             2. Payment Security
           </h2>
           <p className="text-stone-600">
-            All online transactions (UPI, Credit/Debit Cards, NetBanking, Wallets) are processed securely through <strong>Razorpay</strong>, a PCI-DSS compliant Indian payment gateway. {BRAND.name} <strong>never stores, logs, or accesses your card numbers, CVV, UPI PIN, or banking credentials</strong>.
+            All online orders are paid via <strong>{BRAND.paymentMethodsLabel}</strong> directly inside your own UPI app. {BRAND.name} <strong>never stores, logs, or accesses your UPI PIN, card numbers, CVV, or banking passwords</strong>. We store only order verification references (such as the UTR number) needed to confirm payment and unlock your order.
           </p>
         </section>
 
@@ -62,7 +62,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
             3. No Data Selling
           </h2>
           <p className="text-stone-600">
-            We respect maker and student privacy. We <strong>never sell, rent, or trade your personal data</strong> to third-party advertisers. Information is shared strictly with essential service providers (Supabase for authentication and database, Razorpay for payments, and courier partners for physical delivery).
+            We respect maker and student privacy. We <strong>never sell, rent, or trade your personal data</strong> to third-party advertisers. Information is shared strictly with essential service providers (Supabase for authentication and database, payment confirmation workflows, and courier partners for physical delivery).
           </p>
         </section>
 
@@ -83,7 +83,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
             .
           </p>
           <p className="text-xs text-stone-500">
-            Business Address: {BRAND.legalName}, {BRAND.address}.
+            Business Location: {BRAND.legalName}, {getPublicAddressLabel()}.
           </p>
         </section>
       </div>

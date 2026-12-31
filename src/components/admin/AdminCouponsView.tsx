@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Coupon } from '../../types';
 import { couponService } from '../../services/couponService';
+import { evaluateCouponRisk, CouponRiskAssessment } from '../../utils/v76Guardrails';
 import {
-  Ticket,
   Plus,
   Trash2,
   Check,
   X,
-  Percent,
-  DollarSign,
-  Calendar,
-  AlertCircle,
+  AlertTriangle,
   Sparkles,
 } from 'lucide-react';
 
@@ -24,6 +21,12 @@ export const AdminCouponsView: React.FC = () => {
   const [expiryDays, setExpiryDays] = useState<number>(30);
   const [usageLimit, setUsageLimit] = useState<number>(100);
   const [message, setMessage] = useState<string | null>(null);
+  const [pendingRisk, setPendingRisk] = useState<{
+    risk: CouponRiskAssessment;
+    payload: Omit<Coupon, 'id'>;
+    sourceLabel: string;
+  } | null>(null);
+  const [riskAcknowledged, setRiskAcknowledged] = useState(false);
 
   const loadCoupons = async () => {
     try {
@@ -36,8 +39,19 @@ export const AdminCouponsView: React.FC = () => {
   };
 
   useEffect(() => {
-    loadCoupons();
+    void loadCoupons();
   }, []);
+
+  const commitCoupon = async (payload: Omit<Coupon, 'id'>, sourceLabel: string) => {
+    await couponService.saveCoupon(payload);
+    setMessage(`${sourceLabel} ${payload.code} created successfully!`);
+    setCode('');
+    setIsAdding(false);
+    setPendingRisk(null);
+    setRiskAcknowledged(false);
+    await loadCoupons();
+    setTimeout(() => setMessage(null), 3000);
+  };
 
   const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,12 +72,14 @@ export const AdminCouponsView: React.FC = () => {
       createdAt: new Date().toISOString(),
     };
 
-    await couponService.saveCoupon(newCoupon);
-    setMessage(`Coupon ${newCoupon.code} created successfully!`);
-    setCode('');
-    setIsAdding(false);
-    await loadCoupons();
-    setTimeout(() => setMessage(null), 3000);
+    const risk = evaluateCouponRisk(newCoupon);
+    if (risk.requiresConfirmation) {
+      setRiskAcknowledged(false);
+      setPendingRisk({ risk, payload: newCoupon, sourceLabel: 'Coupon' });
+      return;
+    }
+
+    await commitCoupon(newCoupon, 'Coupon');
   };
 
   const handleToggleActive = async (id: string, currentStatus: boolean) => {
@@ -89,7 +105,7 @@ export const AdminCouponsView: React.FC = () => {
     const expiryDate = new Date();
     expiryDate.setDate(expiryDate.getDate() + 60);
 
-    await couponService.saveCoupon({
+    const payload: Omit<Coupon, 'id'> = {
       code: presetCode,
       discountType: type,
       discountValue: val,
@@ -98,10 +114,17 @@ export const AdminCouponsView: React.FC = () => {
       usageLimit: 500,
       usedCount: 0,
       isActive: true,
-    });
-    setMessage(`Preset coupon ${presetCode} added!`);
-    await loadCoupons();
-    setTimeout(() => setMessage(null), 3000);
+      createdAt: new Date().toISOString(),
+    };
+
+    const risk = evaluateCouponRisk(payload);
+    if (risk.requiresConfirmation) {
+      setRiskAcknowledged(false);
+      setPendingRisk({ risk, payload, sourceLabel: 'Preset coupon' });
+      return;
+    }
+
+    await commitCoupon(payload, 'Preset coupon');
   };
 
   return (
@@ -136,6 +159,61 @@ export const AdminCouponsView: React.FC = () => {
         <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs font-bold flex items-center gap-2">
           <Check className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{message}</span>
+        </div>
+      )}
+
+      {pendingRisk && (
+        <div
+          role="alertdialog"
+          aria-labelledby="coupon-risk-title"
+          className={`p-5 rounded-2xl border space-y-3 ${
+            pendingRisk.risk.riskLevel === 'high'
+              ? 'bg-rose-50 border-rose-300 text-rose-900'
+              : 'bg-amber-50 border-amber-300 text-amber-900'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h2 id="coupon-risk-title" className="text-sm font-extrabold">
+                Confirm Risky Coupon: {pendingRisk.payload.code}
+              </h2>
+              <ul className="list-disc pl-5 text-xs space-y-0.5">
+                {pendingRisk.risk.reasons.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input
+              type="checkbox"
+              checked={riskAcknowledged}
+              onChange={(e) => setRiskAcknowledged(e.target.checked)}
+              className="rounded border-stone-400"
+            />
+            <span>I understand this coupon can significantly reduce order revenue on live checkout.</span>
+          </label>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!riskAcknowledged}
+              onClick={() => void commitCoupon(pendingRisk.payload, pendingRisk.sourceLabel)}
+              className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-40 text-white text-xs font-bold cursor-pointer"
+            >
+              Confirm &amp; Activate
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPendingRisk(null);
+                setRiskAcknowledged(false);
+              }}
+              className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs font-bold cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       )}
 

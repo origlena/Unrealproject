@@ -7,6 +7,7 @@ import { CertificateSettings, CertificateSignatory } from '../../types';
 import { CertificateTemplate, ScaledCertificatePreview } from '../certificate/CertificateTemplate';
 import { storageService } from '../../services/storageService';
 import { useAuth } from '../../context/AuthContext';
+import { loadCertificateFonts, loadMonoFont } from '../../utils/lazyFonts';
 import {
   Award,
   Upload,
@@ -34,6 +35,8 @@ export const AdminCertificateSettingsView: React.FC = () => {
 
   // Load current settings from Supabase
   useEffect(() => {
+    loadCertificateFonts();
+    loadMonoFont();
     const loadSettings = async () => {
       try {
         setLoading(true);

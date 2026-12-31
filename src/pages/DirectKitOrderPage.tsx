@@ -617,14 +617,14 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-extrabold text-stone-900">Razorpay Secure Checkout</span>
-                    <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full uppercase">Automated</span>
+                    <span className="text-sm font-extrabold text-stone-900">Instant UPI Checkout</span>
+                    <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full uppercase">Verified</span>
                   </div>
                   <p className="text-xs text-stone-600">
-                    Pay securely via UPI, Debit/Credit Cards, Netbanking, or Wallets.
+                    Pay directly using any UPI app (GPay, PhonePe, Paytm, BHIM) with an instant amount-locked session or UTR verification fallback.
                   </p>
                   <p className="text-[11px] text-stone-500 pt-1">
-                    Instant server-side verification unlocks your Digital STEM Lab immediately after payment confirmation.
+                    Server-side payment verification unlocks your 5-Step Learn guide automatically once confirmed.
                   </p>
                 </div>
               </div>

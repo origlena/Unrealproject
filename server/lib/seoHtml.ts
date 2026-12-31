@@ -16,6 +16,8 @@ import {
 } from '../../src/config/seoComparisonGuides.js';
 import {
   FREE_SHIPPING_THRESHOLD,
+  getServerShippingScope,
+  getShippingPolicyConfig,
   STANDARD_SHIPPING_FEE,
   STORE_RETURN_POLICY,
   STORE_SHIPPING_POLICY,
@@ -82,6 +84,7 @@ export interface SeoCatalogProduct {
   gtin?: string;
   mpn?: string;
   relatedItems?: Array<{ title: string; slug: string; price?: number }>;
+  status?: string;
 }
 
 export interface SeoCatalogProject {
@@ -293,6 +296,50 @@ ${urlBlocks.join('\n')}
 </urlset>`;
 }
 
+const ROBOTS_ALLOW_PATHS: readonly string[] = [
+  '/',
+  '/kits',
+  '/parts',
+  '/guides',
+  '/product',
+  '/projects',
+  '/api/feeds/google-merchant.xml',
+  '/api/feeds/openai-products.json',
+  '/llms.txt',
+  '/.well-known/assetlinks.json',
+  '/assets/',
+  '/brand/',
+];
+
+const ROBOTS_DISALLOW_PATHS: readonly string[] = [
+  '/api/',
+  '/admin',
+  '/account',
+  '/cart',
+  '/checkout',
+  '/pay',
+  '/orders',
+  '/order',
+  '/order-confirmation',
+  '/order-kit',
+  '/direct-order',
+  '/track-order',
+  '/login',
+  '/signup',
+  '/complete-profile',
+  '/forgot-password',
+  '/reset-password',
+  '/certificate/',
+];
+
+const ROBOTS_USER_AGENTS: readonly string[] = [
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'PerplexityBot',
+  'Claude-SearchBot',
+  '*',
+];
+
 export function buildRobotsTxt(baseUrl?: string): string {
   const cleanBase = (
     baseUrl &&
@@ -301,39 +348,29 @@ export function buildRobotsTxt(baseUrl?: string): string {
       ? baseUrl
       : CANONICAL_SITE_URL
   ).replace(/\/+$/, '');
-  return `User-agent: *
-Allow: /
-Allow: /kits
-Allow: /parts
-Allow: /guides
-Allow: /product
-Allow: /projects
-Allow: /api/feeds/google-merchant.xml
-Allow: /llms.txt
-Allow: /assets/
-Allow: /brand/
-Disallow: /api/
-Disallow: /admin
-Disallow: /account
-Disallow: /cart
-Disallow: /checkout
-Disallow: /pay
-Disallow: /orders
-Disallow: /order-confirmation
-Disallow: /login
-Disallow: /signup
-Disallow: /forgot-password
-Disallow: /reset-password
 
-Sitemap: ${cleanBase}/sitemap.xml
-`;
+  const blocks = ROBOTS_USER_AGENTS.map((agent) => {
+    const lines = [
+      `User-agent: ${agent}`,
+      ...ROBOTS_ALLOW_PATHS.map((p) => `Allow: ${p}`),
+      ...ROBOTS_DISALLOW_PATHS.map((p) => `Disallow: ${p}`),
+    ];
+    return lines.join('\n');
+  });
+
+  return `${blocks.join('\n\n')}\n\nSitemap: ${cleanBase}/sitemap.xml\n`;
 }
 
-export function buildGoogleMerchantXml(products: SeoCatalogProduct[]): string {
+export function buildGoogleMerchantXml(
+  products: SeoCatalogProduct[],
+  options?: { shippingScope?: string }
+): string {
   const baseUrl = CANONICAL_SITE_URL;
+  const shippingPolicy = getShippingPolicyConfig(options?.shippingScope ?? getServerShippingScope());
   const itemsXml: string[] = [];
 
   for (const prod of products || []) {
+    if (prod.status && prod.status !== 'published') continue;
     const slug = String(prod.slug || '').trim().replace(/^\/+|\/+$/g, '');
     const price = Number(prod.price);
     if (!slug || !prod.name || !Number.isFinite(price) || price <= 0) continue;
@@ -379,6 +416,9 @@ export function buildGoogleMerchantXml(products: SeoCatalogProduct[]): string {
           realMpn ? `\n      <g:mpn>${escapeXml(realMpn)}</g:mpn>` : ''
         }\n      <g:identifier_exists>yes</g:identifier_exists>`
       : `\n      <g:identifier_exists>no</g:identifier_exists>`;
+    const regionXml = shippingPolicy.merchantShippingRegion
+      ? `\n        <g:region>${escapeXml(shippingPolicy.merchantShippingRegion)}</g:region>`
+      : '';
 
     itemsXml.push(`    <item>
       <g:id>${escapeXml(id)}</g:id>
@@ -393,8 +433,8 @@ export function buildGoogleMerchantXml(products: SeoCatalogProduct[]): string {
       <g:google_product_category>${escapeXml(googleCategory)}</g:google_product_category>
       <g:product_type>${escapeXml(productType)}</g:product_type>
       <g:shipping>
-        <g:country>IN</g:country>
-        <g:service>Standard</g:service>
+        <g:country>IN</g:country>${regionXml}
+        <g:service>${escapeXml(shippingPolicy.serviceName)}</g:service>
         <g:price>${shippingPrice} INR</g:price>
       </g:shipping>
     </item>`);
@@ -411,11 +451,133 @@ ${itemsXml.join('\n')}
 </rss>`;
 }
 
+export interface OpenAiProductFeedItem {
+  item_id: string;
+  title: string;
+  description: string;
+  url: string;
+  image_url: string;
+  price: string;
+  sale_price?: string;
+  availability: 'in_stock' | 'out_of_stock';
+  condition: 'new';
+  brand: string;
+  seller_name: string;
+  seller_url: string;
+  seller_privacy_policy: string;
+  seller_tos: string;
+  return_policy: string;
+  shipping_policy_url: string;
+  shipping_scope: 'WB_ONLY' | 'PAN_INDIA';
+  shipping_region: string;
+  enable_search: true;
+  enable_checkout: false;
+}
+
+export function buildOpenAiProductsJson(
+  products: SeoCatalogProduct[],
+  options?: { shippingScope?: string }
+): OpenAiProductFeedItem[] {
+  const baseUrl = CANONICAL_SITE_URL;
+  const shippingPolicy = getShippingPolicyConfig(options?.shippingScope ?? getServerShippingScope());
+  const items: OpenAiProductFeedItem[] = [];
+
+  for (const prod of products || []) {
+    if (prod.status && prod.status !== 'published') continue;
+    const slug = String(prod.slug || '').trim().replace(/^\/+|\/+$/g, '');
+    const price = Number(prod.price);
+    if (!slug || !prod.name || !Number.isFinite(price) || price <= 0) continue;
+
+    const itemId = String(prod.sku || prod.id || slug).slice(0, 64);
+    const title = String(prod.name).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
+    const description = String(
+      prod.shortDescription || prod.description || `${title} — DIY electronics hardware by CraftoLearn by Origlena.`
+    )
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 4900);
+    const url = `${baseUrl}/product/${encodeURIComponent(slug)}`;
+    const imageUrl =
+      normalizeSafeHttpsImageUrl(baseUrl, prod.image) || `${baseUrl}/brand/og-cover.png`;
+    const availability =
+      typeof prod.stock === 'number' && prod.stock <= 0 ? 'out_of_stock' : 'in_stock';
+    const compareAt = Number(prod.compareAtPrice);
+    const hasSale = Number.isFinite(compareAt) && compareAt > price;
+    const regularPrice = hasSale ? compareAt : price;
+
+    const entry: OpenAiProductFeedItem = {
+      item_id: itemId,
+      title,
+      description,
+      url,
+      image_url: imageUrl,
+      price: `${regularPrice.toFixed(2)} INR`,
+      availability,
+      condition: 'new',
+      brand: 'CraftoLearn',
+      seller_name: 'CraftoLearn by Origlena',
+      seller_url: baseUrl,
+      seller_privacy_policy: `${baseUrl}/privacy`,
+      seller_tos: `${baseUrl}/terms`,
+      return_policy: `${baseUrl}/returns`,
+      shipping_policy_url: `${baseUrl}/shipping`,
+      shipping_scope: shippingPolicy.scope,
+      shipping_region: shippingPolicy.shortRegionLabel,
+      enable_search: true,
+      enable_checkout: false,
+    };
+    if (hasSale) {
+      entry.sale_price = `${price.toFixed(2)} INR`;
+    }
+    items.push(entry);
+  }
+
+  return items;
+}
+
+const SHA256_FINGERPRINT_RE = /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/;
+
+export function buildAndroidAssetLinksJson(
+  sha256Env?: string | null
+): Array<{
+  relation: string[];
+  target: {
+    namespace: 'android_app';
+    package_name: 'in.craftolearn.app';
+    sha256_cert_fingerprints: string[];
+  };
+}> | null {
+  const raw = String(sha256Env ?? process.env.ANDROID_CERT_SHA256 ?? '').trim();
+  if (!raw) return null;
+  const fingerprints = Array.from(
+    new Set(
+      raw
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter((s) => SHA256_FINGERPRINT_RE.test(s))
+    )
+  );
+  if (fingerprints.length === 0) return null;
+  return [
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: 'in.craftolearn.app',
+        sha256_cert_fingerprints: fingerprints,
+      },
+    },
+  ];
+}
+
 export function buildDynamicLlmsTxt(params: {
   products?: SeoCatalogProduct[];
   projects?: SeoCatalogProject[];
+  shippingScope?: string;
 }): string {
   const baseUrl = CANONICAL_SITE_URL;
+  const shippingPolicy = getShippingPolicyConfig(params.shippingScope ?? getServerShippingScope());
   const products = params.products || [];
   const projects = params.projects || [];
   const kits = products.filter((p) => p.productType !== 'part').slice(0, 40);
@@ -432,7 +594,7 @@ export function buildDynamicLlmsTxt(params: {
     `- Known Variations: ${BRAND_ALTERNATE_NAMES.join(', ')}`,
     `- Legal Entity / Parent Brand: Origlena (CraftoLearn by Origlena)`,
     `- Canonical Storefront: ${baseUrl}`,
-    `- Region: India — ${BRAND_REGIONAL_DISPATCH}`,
+    `- Region: India — ${shippingPolicy.dispatchNote}`,
     '',
     '## Core Storefront & Categories',
     `- [Complete Project Kits](${baseUrl}/kits): Bench-tested STEM project kits paired with 5-Step Learn wiring guides, working firmware, troubleshooting FAQs, and verified certificates.`,
@@ -447,7 +609,7 @@ export function buildDynamicLlmsTxt(params: {
     '## Shipping, Payments & Policies',
     '- Currency: Indian Rupee (INR, ₹)',
     '- Payment Methods: Instant UPI checkout with automated bridge verification and 12-digit manual UTR verification',
-    `- Shipping: Free Pan-India delivery above ₹${FREE_SHIPPING_THRESHOLD} (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}). Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and serviceable Indian PIN codes.`,
+    `- Shipping: ${shippingPolicy.summaryText}`,
     '- Returns: Eligible 10-day defective/DOA replacement policy for hardware issues.',
     `- [Shipping Policy](${baseUrl}/shipping) | [Returns Policy](${baseUrl}/returns) | [FAQ](${baseUrl}/faq) | [About](${baseUrl}/about) | [Contact](${baseUrl}/contact)`,
     '',
@@ -498,6 +660,7 @@ export function buildDynamicLlmsTxt(params: {
     '## Machine-Readable Feeds & Indexes',
     `- [XML Sitemap](${baseUrl}/sitemap.xml)`,
     `- [Google Merchant Feed](${baseUrl}/api/feeds/google-merchant.xml)`,
+    `- [OpenAI Product Feed](${baseUrl}/api/feeds/openai-products.json)`,
     `- [Robots Policy](${baseUrl}/robots.txt)`,
     ''
   );
@@ -618,7 +781,9 @@ export function buildServerProductStructuredData(params: {
   videoUploadDate?: string;
   reviewStats?: { averageRating: number; reviewCount: number };
   faqs?: Array<{ question: string; answer: string }>;
+  shippingScope?: string;
 }): Record<string, unknown> {
+  const shippingPolicy = getShippingPolicyConfig(params.shippingScope ?? getServerShippingScope());
   const imgUrl = params.image || `${CANONICAL_SITE_URL}/brand/og-cover.png`;
   const slugKey = encodeURIComponent(params.canonicalUrl.split('/').pop() || 'item');
   const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
@@ -672,10 +837,7 @@ export function buildServerProductStructuredData(params: {
           value: shippingRateValue,
           currency: 'INR',
         },
-        shippingDestination: {
-          '@type': 'DefinedRegion',
-          addressCountry: STORE_SHIPPING_POLICY.countryCode,
-        },
+        shippingDestination: shippingPolicy.definedRegion,
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',
           handlingTime: {
@@ -1176,7 +1338,7 @@ export const STATIC_PAGE_META_MAP: Record<
   '/shop': {
     title: 'All Kits & Electronic Parts Catalog India | CraftoLearn',
     description:
-      'Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free Pan-India delivery above ₹999.',
+      `Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free delivery above ₹${FREE_SHIPPING_THRESHOLD}.`,
     h1: 'Full Hardware Catalog & Search',
     collectionName: 'CraftoLearn Hardware Catalog',
   },
@@ -1371,7 +1533,8 @@ export function injectRouteMetaIntoHtml(html: string, meta: DynamicPageMeta): st
   return out;
 }
 
-export function buildOnlineStoreEntity(): Record<string, unknown> {
+export function buildOnlineStoreEntity(shippingScopeOverride?: string): Record<string, unknown> {
+  const shippingPolicy = getShippingPolicyConfig(shippingScopeOverride ?? getServerShippingScope());
   return {
     '@type': 'OnlineStore',
     '@id': `${CANONICAL_SITE_URL}/#organization`,
@@ -1379,7 +1542,7 @@ export function buildOnlineStoreEntity(): Record<string, unknown> {
     alternateName: [...BRAND_ALTERNATE_NAMES],
     url: CANONICAL_SITE_URL,
     logo: `${CANONICAL_SITE_URL}/brand/logo-mark.png`,
-    email: 'craftolearn@gmail.com',
+    email: process.env.SUPPORT_EMAIL || 'craftolearn@gmail.com',
     parentOrganization: {
       '@type': 'Organization',
       name: 'Origlena',
@@ -1388,18 +1551,15 @@ export function buildOnlineStoreEntity(): Record<string, unknown> {
       '@type': 'PostalAddress',
       addressCountry: STORE_SHIPPING_POLICY.countryCode,
     },
-    areaServed: STORE_SHIPPING_POLICY.countryCode,
+    areaServed: shippingPolicy.areaServed,
     hasShippingService: {
       '@type': 'ShippingService',
-      name: 'Standard Pan-India Delivery',
+      name: shippingPolicy.serviceName,
       url: STORE_SHIPPING_POLICY.policyUrl,
       shippingConditions: [
         {
           '@type': 'ShippingConditions',
-          shippingDestination: {
-            '@type': 'DefinedRegion',
-            addressCountry: STORE_SHIPPING_POLICY.countryCode,
-          },
+          shippingDestination: shippingPolicy.definedRegion,
           orderValue: {
             '@type': 'MonetaryAmount',
             minValue: 0,
@@ -1420,10 +1580,7 @@ export function buildOnlineStoreEntity(): Record<string, unknown> {
         },
         {
           '@type': 'ShippingConditions',
-          shippingDestination: {
-            '@type': 'DefinedRegion',
-            addressCountry: STORE_SHIPPING_POLICY.countryCode,
-          },
+          shippingDestination: shippingPolicy.definedRegion,
           orderValue: {
             '@type': 'MonetaryAmount',
             minValue: STORE_SHIPPING_POLICY.freeShippingThreshold,
@@ -1539,9 +1696,9 @@ export const DEFAULT_SERVER_FAQS: ReadonlyArray<{ question: string; answer: stri
       'Every physical kit box has a unique QR code printed on the inside lid. Scanning it on any smartphone or tablet directly opens the interactive 5-Step Learn guide with step-by-step assembly, circuit diagrams, and sample code.',
   },
   {
-    question: 'Is shipping free across India?',
+    question: 'Is shipping free?',
     answer:
-      `Yes, CraftoLearn offers free Pan-India delivery on orders above ₹${FREE_SHIPPING_THRESHOLD} (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}), dispatched across West Bengal and serviceable Indian PIN codes.`,
+      `Yes, CraftoLearn offers ${getShippingPolicyConfig(getServerShippingScope()).summaryText}`,
   },
   {
     question: 'What if a component is defective on arrival?',

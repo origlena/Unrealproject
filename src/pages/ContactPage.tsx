@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send, MessageSquare, Clock, CheckCircle2, MessageCircle, AlertCircle } from 'lucide-react';
 import { feedbackService } from '../services/feedbackService';
-import { BRAND, getSupportEmailHref, getWhatsAppHref } from '../config/brand';
+import { BRAND, getPublicSocialLinks, getSupportEmailHref, getWhatsAppHref } from '../config/brand';
 
 interface ContactPageProps {
   navigate: (path: string) => void;

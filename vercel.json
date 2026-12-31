@@ -26,7 +26,7 @@
       ]
     },
     {
-      "source": "/(api|admin|account|cart|checkout|pay|orders|order-confirmation|order-confirmed|login|signup|forgot-password|reset-password|certificate)(.*)",
+      "source": "/(api|admin|account|cart|checkout|pay|orders|order|order-details|order-confirmation|order-confirmed|order-kit|direct-order|track-order/.*|login|signup|complete-profile|forgot-password|reset-password|certificate|verify-certificate/.*|verify/.*)(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]
@@ -44,6 +44,7 @@
     { "source": "/sitemap.xml", "destination": "/api/index" },
     { "source": "/robots.txt", "destination": "/api/index" },
     { "source": "/llms.txt", "destination": "/api/index" },
+    { "source": "/.well-known/assetlinks.json", "destination": "/api/index" },
     { "source": "/kits", "destination": "/api/index" },
     { "source": "/kits/(.*)", "destination": "/api/index" },
     { "source": "/kit", "destination": "/api/index" },
@@ -63,6 +64,11 @@
     { "source": "/products/(.*)", "destination": "/api/index" },
     { "source": "/learn", "destination": "/api/index" },
     { "source": "/learn/(.*)", "destination": "/api/index" },
+    { "source": "/lab/(.*)", "destination": "/api/index" },
+    { "source": "/track", "destination": "/api/index" },
+    { "source": "/track-order/(.*)", "destination": "/api/index" },
+    { "source": "/complete-profile", "destination": "/api/index" },
+    { "source": "/feedback", "destination": "/api/index" },
     { "source": "/about", "destination": "/api/index" },
     { "source": "/faq", "destination": "/api/index" },
     { "source": "/contact", "destination": "/api/index" },
@@ -72,6 +78,7 @@
     { "source": "/terms", "destination": "/api/index" },
     { "source": "/verify-certificate", "destination": "/api/index" },
     { "source": "/verify-certificate/(.*)", "destination": "/api/index" },
-    { "source": "/((?!api/|assets/|brand/|site\\.webmanifest|llms\\.txt|sitemap\\.xml|robots\\.txt|.*\\.(?:js|css|svg|png|webp|jpg|jpeg|ico|xml|txt|webmanifest|woff2?|json)$).*)", "destination": "/index.html" }
+    { "source": "/verify/(.*)", "destination": "/api/index" },
+    { "source": "/((?!api/|assets/|brand/|\\.well-known/|site\\.webmanifest|llms\\.txt|sitemap\\.xml|robots\\.txt|.*\\.(?:js|css|svg|png|webp|jpg|jpeg|ico|xml|txt|webmanifest|woff2?|json)$).*)", "destination": "/index.html" }
   ]
 }

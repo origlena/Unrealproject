@@ -13,19 +13,25 @@ export const DEFAULT_FEEDBACK_ITEMS: FeedbackItem[] = [];
 
 const normalizeFeedback = (f: any): FeedbackItem => {
   const time = f.timestamp || f.createdAt || new Date().toISOString();
+  const parsedRating =
+    typeof f.rating === 'number' && Number.isFinite(f.rating) && f.rating > 0
+      ? f.rating
+      : f.rating && Number(f.rating) > 0
+      ? Number(f.rating)
+      : undefined;
   return {
     id: f.id || `fb-${Date.now()}`,
     message: (f.message || '').trim(),
-    rating: typeof f.rating === 'number' ? f.rating : f.rating ? Number(f.rating) : 5,
+    rating: parsedRating,
     userId: f.userId || undefined,
     userEmail: f.userEmail || f.email || undefined,
     name: f.name || 'Anonymous Builder',
     subject: f.subject || undefined,
-    inquiryType: f.inquiryType || (f.rating ? 'review' : 'feedback'),
+    inquiryType: f.inquiryType || (parsedRating ? 'review' : 'feedback'),
     projectName: f.projectName || undefined,
-    isFeatured: f.isFeatured !== undefined ? Boolean(f.isFeatured) : true,
+    isFeatured: f.isFeatured !== undefined ? Boolean(f.isFeatured) : false,
     isApproved: f.isApproved !== undefined ? Boolean(f.isApproved) : true,
-    verifiedBuyer: f.verifiedBuyer !== undefined ? Boolean(f.verifiedBuyer) : true,
+    verifiedBuyer: f.verifiedBuyer === true,
     adminReply: f.adminReply || undefined,
     timestamp: time,
     createdAt: time,
@@ -124,29 +130,30 @@ export const feedbackService = {
     if (existing) {
       const updated = await storeUpdate(FEEDBACK, existing.id, {
         message: data.message.trim(),
-        rating: data.rating !== undefined ? Number(data.rating) : existing.rating || 5,
+        rating: data.rating !== undefined ? Number(data.rating) : existing.rating,
         name: data.name?.trim() || existing.name || 'Anonymous Builder',
         subject: data.subject?.trim() || existing.subject,
         projectName: data.projectName?.trim() || existing.projectName,
         inquiryType: data.inquiryType || existing.inquiryType || 'review',
-        verifiedBuyer: data.verifiedBuyer ?? existing.verifiedBuyer,
+        verifiedBuyer: data.verifiedBuyer === true ? true : Boolean(existing.verifiedBuyer),
         updatedAt: now,
       });
       return { item: normalizeFeedback(updated), isUpdate: true };
     }
 
+    const isVerified = data.verifiedBuyer === true;
     const created = await storeCreate(FEEDBACK, {
       message: data.message.trim(),
-      rating: data.rating !== undefined ? Number(data.rating) : 5,
+      rating: data.rating !== undefined ? Number(data.rating) : undefined,
       name: data.name?.trim() || 'Anonymous Builder',
       userId: data.userId,
       userEmail: data.userEmail,
       subject: data.subject?.trim(),
       projectName: data.projectName?.trim(),
       inquiryType: data.inquiryType || (data.rating ? 'review' : 'feedback'),
-      verifiedBuyer: data.verifiedBuyer ?? true,
-      isApproved: true,
-      isFeatured: true,
+      verifiedBuyer: isVerified,
+      isApproved: isVerified,
+      isFeatured: false,
       timestamp: now,
     });
     return { item: normalizeFeedback(created), isUpdate: false };

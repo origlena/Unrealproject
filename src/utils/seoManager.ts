@@ -10,6 +10,7 @@ import {
 } from '../config/seoComparisonGuides';
 import {
   FREE_SHIPPING_THRESHOLD,
+  getShippingPolicyConfig,
   STANDARD_SHIPPING_FEE,
   STORE_RETURN_POLICY,
   STORE_SHIPPING_POLICY,
@@ -80,12 +81,18 @@ export function isNoIndexRoute(pathname: string): boolean {
     p.startsWith('/order-details/') ||
     p.startsWith('/order-confirmation/') ||
     p.startsWith('/order-confirmed/') ||
+    p.startsWith('/order-kit/') ||
+    p.startsWith('/direct-order/') ||
+    p.startsWith('/track-order/') ||
     p.startsWith('/checkout/success/') ||
     p === '/login' ||
     p === '/signup' ||
+    p === '/complete-profile' ||
     p === '/forgot-password' ||
     p === '/reset-password' ||
-    p.startsWith('/certificate/')
+    p.startsWith('/certificate/') ||
+    p.startsWith('/verify-certificate/') ||
+    p.startsWith('/verify/')
   );
 }
 
@@ -142,6 +149,7 @@ function setJsonLdScript(id: string, payload: Record<string, unknown> | null) {
 
 function buildBaseGraph(): Record<string, unknown> {
   const baseUrl = getCanonicalBaseUrl();
+  const shippingPolicy = getShippingPolicyConfig(BRAND.shippingScope);
   const org: Record<string, unknown> = {
     '@type': 'OnlineStore',
     '@id': `${baseUrl}/#organization`,
@@ -149,7 +157,7 @@ function buildBaseGraph(): Record<string, unknown> {
     alternateName: [...BRAND_ALTERNATE_NAMES],
     url: baseUrl,
     logo: `${baseUrl}/brand/logo-mark.png`,
-    email: 'craftolearn@gmail.com',
+    email: BRAND.supportEmail || 'craftolearn@gmail.com',
     parentOrganization: {
       '@type': 'Organization',
       name: 'Origlena',
@@ -158,18 +166,15 @@ function buildBaseGraph(): Record<string, unknown> {
       '@type': 'PostalAddress',
       addressCountry: STORE_SHIPPING_POLICY.countryCode,
     },
-    areaServed: STORE_SHIPPING_POLICY.countryCode,
+    areaServed: shippingPolicy.areaServed,
     hasShippingService: {
       '@type': 'ShippingService',
-      name: 'Standard Pan-India Delivery',
+      name: shippingPolicy.serviceName,
       url: STORE_SHIPPING_POLICY.policyUrl,
       shippingConditions: [
         {
           '@type': 'ShippingConditions',
-          shippingDestination: {
-            '@type': 'DefinedRegion',
-            addressCountry: STORE_SHIPPING_POLICY.countryCode,
-          },
+          shippingDestination: shippingPolicy.definedRegion,
           orderValue: {
             '@type': 'MonetaryAmount',
             minValue: 0,
@@ -190,10 +195,7 @@ function buildBaseGraph(): Record<string, unknown> {
         },
         {
           '@type': 'ShippingConditions',
-          shippingDestination: {
-            '@type': 'DefinedRegion',
-            addressCountry: STORE_SHIPPING_POLICY.countryCode,
-          },
+          shippingDestination: shippingPolicy.definedRegion,
           orderValue: {
             '@type': 'MonetaryAmount',
             minValue: STORE_SHIPPING_POLICY.freeShippingThreshold,
@@ -407,7 +409,7 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
   '/shop': {
     title: 'All Kits & Electronic Parts Catalog India | CraftoLearn',
     description:
-      'Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free Pan-India delivery above ₹999.',
+      `Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free delivery above ₹${FREE_SHIPPING_THRESHOLD}.`,
     collectionName: 'CraftoLearn Hardware Catalog',
   },
   '/projects': {
@@ -503,7 +505,7 @@ export function applyRouteSeo(pathname: string): void {
       if (preset.learningResource) {
         graph.push({
           '@type': 'LearningResource',
-          name: 'CraftoLearn Digital Lab',
+          name: 'CraftoLearn 5-Step Learn',
           description: preset.description,
           url: `${baseUrl}${p}`,
           learningResourceType: 'Interactive Hardware Tutorials & Wiring Guides',

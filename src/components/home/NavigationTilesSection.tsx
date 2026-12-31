@@ -8,6 +8,7 @@ import {
   ShoppingCart,
   Truck,
 } from 'lucide-react';
+import { BRAND, getShippingPolicyConfig } from '../../config/brand';
 
 interface NavigationTilesSectionProps {
   navigate: (path: string) => void;
@@ -124,8 +125,8 @@ export const NavigationTilesSection: React.FC<NavigationTilesSectionProps> = ({
       </nav>
 
       <p className="text-[11px] sm:text-xs text-[#64748B] leading-relaxed">
-        CraftoLearn by Origlena delivers pre-tested DIY electronics kits, spare parts, and
-        guided 5-Step Learn projects across India — Free Delivery above ₹999.
+        {BRAND.displayBrand} delivers pre-tested DIY electronics kits, spare parts, and
+        guided 5-Step Learn projects ({getShippingPolicyConfig(BRAND.shippingScope).shortRegionLabel}) — Free Delivery above ₹{BRAND.freeShippingThreshold}.
       </p>
     </section>
   );

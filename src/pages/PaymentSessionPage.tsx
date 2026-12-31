@@ -993,7 +993,7 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
               <div className="p-3.5 rounded-xl bg-[#EFF6FF] border border-[#E5E7EB] text-[11px] text-[#0F172A] flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#2563EB] mt-0.5 shrink-0" />
                 <span>
-                  Stock deduction and eligible Kit Digital Lab access update atomically once the exact-paise UPI transfer is verified.
+                  Stock deduction and eligible Kit 5-Step Learn access update atomically once the exact-paise UPI transfer is verified.
                 </span>
               </div>
             </div>

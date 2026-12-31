@@ -359,7 +359,7 @@ export function buildStandardFiveStepTemplate(projectTitle = 'STEM Hardware Kit'
       stepType: 'intro',
       title: 'Introduction & Bill of Materials',
       estimatedMinutes: 10,
-      contentMarkdown: `Welcome to the **${projectTitle}** Digital Lab. Unpack all components from your kit box, verify each item against the checklist below, and inspect headers for straight pins before wiring.`,
+      contentMarkdown: `Welcome to the **${projectTitle}** 5-Step Learn guide. Unpack all components from your kit box, verify each item against the checklist below, and inspect headers for straight pins before wiring.`,
       bomItems: [
         { partName: 'Microcontroller Board (Arduino / ESP32)', qty: 1 },
         { partName: 'Sensor Module', qty: 1 },

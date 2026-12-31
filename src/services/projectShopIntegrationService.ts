@@ -31,107 +31,137 @@ const HARDWARE_MATCH_PATTERNS: Array<{ pattern: RegExp; tags: string[] }> = [
   { pattern: /relay\s*module/i, tags: ['relay', 'switch'] },
 ];
 
-export const projectShopIntegrationService = {
-  /**
-   * Maps a project's BOM and required components to published Shop products.
-   */
-  getProjectMappedComponents(project: Project, allProducts: Product[]): MappedComponentPart[] {
-    const publishedProducts = allProducts.filter((p) => p.status === 'published');
-    const mapped: MappedComponentPart[] = [];
+function isSparePartProduct(p: Product): boolean {
+  const rawType = String(p.productType || p.product_type || '').trim().toLowerCase();
+  if (rawType === 'kit') return false;
+  if (rawType === 'part') return true;
+  // Legacy products without explicit productType: treat items linked to a project as kits
+  return !Boolean(p.linkedProjectSlug && p.linkedProjectSlug.trim());
+}
 
-    // Source 1: project.requiredComponents
-    const rawComponents = project.requiredComponents || [];
-    // Source 2: project.kitContents (if requiredComponents is empty)
-    const kitItems = project.kitContents || [];
+export function isParentKitForProject(product: Product, project: Project): boolean {
+  if (project.productId && product.id === project.productId) return true;
+  if (product.projectId && product.projectId === project.id) return true;
+  if (
+    product.linkedProjectSlug &&
+    project.slug &&
+    product.linkedProjectSlug.trim().toLowerCase() === project.slug.trim().toLowerCase()
+  ) {
+    return true;
+  }
+  return false;
+}
 
-    const unifiedList: Array<{ name: string; quantity: string | number; isRequired: boolean; description?: string; componentId?: string }> = [];
+export function resolveProjectMappedComponents(
+  project: Project,
+  allProducts: Product[]
+): MappedComponentPart[] {
+  // STRICT: BOM components must only resolve to published spare parts and NEVER to the parent kit itself.
+  const candidateParts = allProducts.filter(
+    (p) => p.status === 'published' && isSparePartProduct(p) && !isParentKitForProject(p, project)
+  );
+  const mapped: MappedComponentPart[] = [];
 
-    if (rawComponents.length > 0) {
-      rawComponents.forEach((c) => {
-        unifiedList.push({
-          name: c.name,
-          quantity: c.quantity || 1,
-          isRequired: c.isRequired !== false,
-          description: c.description,
-        });
+  // Source 1: project.requiredComponents
+  const rawComponents = project.requiredComponents || [];
+  // Source 2: project.kitContents (if requiredComponents is empty)
+  const kitItems = project.kitContents || [];
+
+  const unifiedList: Array<{ name: string; quantity: string | number; isRequired: boolean; description?: string; componentId?: string }> = [];
+
+  if (rawComponents.length > 0) {
+    rawComponents.forEach((c) => {
+      unifiedList.push({
+        name: c.name,
+        quantity: c.quantity || 1,
+        isRequired: c.isRequired !== false,
+        description: c.description,
       });
-    } else if (kitItems.length > 0) {
-      kitItems.forEach((k) => {
-        unifiedList.push({
-          name: k.name,
-          quantity: k.quantity || 1,
-          isRequired: k.isIncluded !== false,
-          description: k.description,
-          componentId: k.componentId,
-        });
+    });
+  } else if (kitItems.length > 0) {
+    kitItems.forEach((k) => {
+      unifiedList.push({
+        name: k.name,
+        quantity: k.quantity || 1,
+        isRequired: k.isIncluded !== false,
+        description: k.description,
+        componentId: k.componentId,
       });
-    } else if (project.components && project.components.length > 0) {
-      project.components.forEach((compName) => {
-        unifiedList.push({
-          name: compName,
-          quantity: 1,
-          isRequired: true,
-        });
+    });
+  } else if (project.components && project.components.length > 0) {
+    project.components.forEach((compName) => {
+      unifiedList.push({
+        name: compName,
+        quantity: 1,
+        isRequired: true,
+      });
+    });
+  }
+
+  unifiedList.forEach((item) => {
+    const normItem = normalizeName(item.name);
+
+    // Strategy 1: Direct ID or SKU match within spare parts only
+    let matched = candidateParts.find((p) => {
+      if (item.componentId && p.id === item.componentId) return true;
+      if (p.sku && item.name.toLowerCase().includes(p.sku.toLowerCase())) return true;
+      return false;
+    });
+
+    // Strategy 2: High confidence pattern & token overlap within spare parts only
+    if (!matched && normItem.length > 1) {
+      matched = candidateParts.find((p) => {
+        const normProd = normalizeName(p.name);
+        if (!normProd) return false;
+        if (normProd === normItem) return true;
+        if (normProd.includes(normItem) || normItem.includes(normProd)) return true;
+
+        for (const patternObj of HARDWARE_MATCH_PATTERNS) {
+          if (patternObj.pattern.test(item.name) && patternObj.pattern.test(p.name)) {
+            return true;
+          }
+        }
+        return false;
       });
     }
 
-    unifiedList.forEach((item) => {
-      const normItem = normalizeName(item.name);
-
-      // Strategy 1: Direct ID or SKU or explicit link
-      let matched = publishedProducts.find((p) => {
-        if (item.componentId && p.id === item.componentId) return true;
-        if (p.projectId && p.projectId === project.id && normalizeName(p.name).includes(normItem)) return true;
-        if (p.sku && item.name.toLowerCase().includes(p.sku.toLowerCase())) return true;
-        return false;
-      });
-
-      // Strategy 2: High confidence pattern & token overlap
-      if (!matched) {
-        matched = publishedProducts.find((p) => {
-          const normProd = normalizeName(p.name);
-          if (normProd === normItem) return true;
-          if (normProd.includes(normItem) || normItem.includes(normProd)) return true;
-
-          // Check pattern matches
-          for (const patternObj of HARDWARE_MATCH_PATTERNS) {
-            if (patternObj.pattern.test(item.name) && patternObj.pattern.test(p.name)) {
-              return true;
-            }
-          }
-          return false;
-        });
-      }
-
-      // Find compatible alternatives (if product is matched and there are other products in same category/tags)
-      let compatibleAlternatives: Product[] = [];
-      if (matched) {
-        compatibleAlternatives = publishedProducts.filter((p) => {
+    // Compatible spare-part alternatives only
+    let compatibleAlternatives: Product[] = [];
+    if (matched) {
+      compatibleAlternatives = candidateParts
+        .filter((p) => {
           if (p.id === matched?.id) return false;
-          // Match by category
           if (matched?.categoryId && p.categoryId === matched.categoryId) return true;
-          // Match by hardware pattern
           for (const patternObj of HARDWARE_MATCH_PATTERNS) {
             if (patternObj.pattern.test(matched!.name) && patternObj.pattern.test(p.name)) {
               return true;
             }
           }
           return false;
-        }).slice(0, 2);
-      }
+        })
+        .slice(0, 2);
+    }
 
-      mapped.push({
-        componentName: item.name,
-        quantity: item.quantity,
-        isRequired: item.isRequired,
-        description: item.description,
-        matchedProduct: matched,
-        isAvailable: Boolean(matched && matched.stock > 0),
-        compatibleAlternatives,
-      });
+    mapped.push({
+      componentName: item.name,
+      quantity: item.quantity,
+      isRequired: item.isRequired,
+      description: item.description,
+      matchedProduct: matched,
+      isAvailable: Boolean(matched && matched.stock > 0),
+      compatibleAlternatives,
     });
+  });
 
-    return mapped;
+  return mapped;
+}
+
+export const projectShopIntegrationService = {
+  /**
+   * Maps a project's BOM and required components to published Shop spare parts only.
+   */
+  getProjectMappedComponents(project: Project, allProducts: Product[]): MappedComponentPart[] {
+    return resolveProjectMappedComponents(project, allProducts);
   },
 
   /**

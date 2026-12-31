@@ -14,11 +14,13 @@ import {
   ExternalLink,
   Image as ImageIcon,
   Loader2,
+  Lock,
   Maximize2,
   Minus,
   Plus,
   RefreshCw,
   ShieldAlert,
+  ShoppingBag,
   Upload,
   X,
   XCircle,
@@ -26,6 +28,7 @@ import {
   ListChecks,
   Cpu,
 } from 'lucide-react';
+import { buildLearnPreviewState } from '../../utils/v76Guardrails';
 import {
   formatPhotoCountdown,
   GuideChecklistStep,
@@ -61,6 +64,10 @@ interface GuideStepPlayerProps {
   initialCertificate: Record<string, any> | null;
   navigate: (path: string) => void;
   onSubmissionUpdated?: (sub: GuideSubmissionInfo | null) => void;
+  isPreviewOnly?: boolean;
+  isSignedIn?: boolean;
+  onBuyKit?: () => void;
+  onSignIn?: () => void;
 }
 
 const STEP_META: Array<{ label: string; shortLabel: string; icon: any }> = [
@@ -146,6 +153,10 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
   initialCertificate,
   navigate,
   onSubmissionUpdated,
+  isPreviewOnly = false,
+  isSignedIn = false,
+  onBuyKit,
+  onSignIn,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -912,14 +923,18 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
     );
   };
 
+  const previewState = buildLearnPreviewState(guideSteps, !isPreviewOnly);
+  const currentLocked = previewState.isStepLocked(activeIndex);
+
   return (
     <div ref={containerRef} className="space-y-5 pb-40 md:pb-24 scroll-mt-20">
       {/* Compact 5-Step Linear Stepper */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
         {STEP_META.map((meta, idx) => {
           const isActive = idx === activeIndex;
-          const isDone = completedSteps.has(idx) || (idx === 4 && isApproved);
-          const Icon = meta.icon;
+          const isLocked = previewState.isStepLocked(idx);
+          const isDone = !isLocked && (completedSteps.has(idx) || (idx === 4 && isApproved));
+          const Icon = isLocked ? Lock : meta.icon;
           return (
             <button
               key={meta.shortLabel}
@@ -928,9 +943,11 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
               className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 border transition-all cursor-pointer ${
                 isActive
                   ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-xs'
-                  : isDone
-                    ? 'bg-[#EFF6FF] border-[#86C89A] text-[#2563EB]'
-                    : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
+                  : isLocked
+                    ? 'bg-stone-50 border-stone-200 text-stone-500 hover:border-stone-300'
+                    : isDone
+                      ? 'bg-[#EFF6FF] border-[#86C89A] text-[#2563EB]'
+                      : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
               }`}
             >
               <span
@@ -942,7 +959,13 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                       : 'bg-stone-100 text-stone-600'
                 }`}
               >
-                {isDone && !isActive ? <Check className="w-3 h-3 stroke-[3]" /> : idx + 1}
+                {isLocked ? (
+                  <Lock className="w-2.5 h-2.5" />
+                ) : isDone && !isActive ? (
+                  <Check className="w-3 h-3 stroke-[3]" />
+                ) : (
+                  idx + 1
+                )}
               </span>
               <Icon className="w-3.5 h-3.5 hidden sm:inline" />
               <span>{meta.shortLabel}</span>
@@ -953,11 +976,53 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
 
       {/* Single Focused Card Per Step */}
       <div className="rounded-3xl bg-white border border-[#E4EBE6] p-5 sm:p-7 shadow-xs">
-        {currentStep.stepType === 'intro' && renderIntro(currentStep)}
-        {currentStep.stepType === 'checklist' && renderChecklist(currentStep)}
-        {currentStep.stepType === 'code' && renderCode(currentStep)}
-        {currentStep.stepType === 'diagram' && renderDiagram(currentStep)}
-        {currentStep.stepType === 'submit' && renderSubmit(currentStep)}
+        {currentLocked ? (
+          <div className="py-10 px-4 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] flex items-center justify-center mx-auto">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div className="space-y-1.5 max-w-md mx-auto">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 text-[11px] font-bold">
+                Step {activeIndex + 1} of {guideSteps.length} · Locked
+              </span>
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                Purchase the Project Kit to Unlock {STEP_META[activeIndex]?.label || 'This Step'}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
+                Steps 1–{previewState.freeStepCount} are free to preview. Full firmware code, circuit diagrams, and certificate submission unlock automatically after buying the physical Project Kit.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => (onBuyKit ? onBuyKit() : navigate(`/order-kit/${projectSlug}`))}
+                className="h-10 px-5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Buy Project Kit</span>
+              </button>
+              {!isSignedIn && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSignIn ? onSignIn() : navigate(`/login?redirect=/learn/${projectSlug}`)
+                  }
+                  className="h-10 px-4 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+                >
+                  Already own it? Sign In
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <>
+            {currentStep.stepType === 'intro' && renderIntro(currentStep)}
+            {currentStep.stepType === 'checklist' && renderChecklist(currentStep)}
+            {currentStep.stepType === 'code' && renderCode(currentStep)}
+            {currentStep.stepType === 'diagram' && renderDiagram(currentStep)}
+            {currentStep.stepType === 'submit' && renderSubmit(currentStep)}
+          </>
+        )}
       </div>
 
       {/* Sticky Bottom Navigation Bar (sits cleanly above MobileBottomNav on mobile) */}

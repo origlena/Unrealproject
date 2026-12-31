@@ -380,7 +380,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
                 Confirming payment for {project.title}
               </h3>
               <p className="text-xs text-[#334155] mt-0.5">
-                Digital Lab access unlocks automatically as soon as Razorpay confirms your payment.
+                5-Step Learn access unlocks automatically as soon as your payment is confirmed.
               </p>
             </div>
           </div>
@@ -410,7 +410,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
               <p className="text-xs text-[#334155] mt-0.5">
                 {projectOrderStatus.rejectionReason
                   ? `Reason: ${projectOrderStatus.rejectionReason}`
-                  : 'Your previous payment attempt could not be confirmed. Retry securely via Razorpay.'}
+                  : 'Your previous payment attempt could not be confirmed. Retry via Instant UPI checkout.'}
               </p>
             </div>
           </div>
@@ -837,7 +837,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
                 onClick={() => navigate(`/learn/${project.slug}`)}
                 className="px-6 py-3 bg-[#2563EB] text-white rounded-xl text-xs font-bold hover:bg-[#1D4ED8] transition-colors shrink-0 cursor-pointer shadow-xs"
               >
-                OPEN DIGITAL LAB →
+                OPEN 5-STEP LEARN →
               </button>
             </div>
           ) : (
@@ -845,7 +845,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
               <div className="w-10 h-10 rounded-xl bg-stone-200 text-stone-600 flex items-center justify-center mx-auto">
                 <Lock className="w-5 h-5" />
               </div>
-              <h4 className="text-sm font-bold text-stone-900">Order Complete Kit to Access Digital Lab</h4>
+              <h4 className="text-sm font-bold text-stone-900">Order Complete Kit to Access 5-Step Learn</h4>
               <p className="text-xs text-stone-600">
                 The comprehensive learning guide with step-by-step video lessons, live code snippets, and physical build certification unlocks automatically with your order.
               </p>
