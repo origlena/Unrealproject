@@ -397,7 +397,7 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
                       <div className="flex items-center justify-end gap-1">
                         <button
                           type="button"
-                          onClick={() => navigate(`/products/${p.slug}`)}
+                          onClick={() => navigate(`/product/${p.slug}`)}
                           className="p-2 rounded-lg text-stone-400 hover:text-stone-900 hover:bg-stone-100 transition-colors cursor-pointer"
                           title="View in store"
                         >

@@ -64,7 +64,7 @@ const FIVE_STEPS = [
 const TRUST_STRIP = [
   { icon: BadgeCheck, label: 'Lab Tested' },
   { icon: ShieldCheck, label: 'Instant UPI' },
-  { icon: Truck, label: 'WB Delivery' },
+  { icon: Truck, label: 'Pan-India' },
   { icon: BookOpen, label: '5-Step Lab' },
 ];
 

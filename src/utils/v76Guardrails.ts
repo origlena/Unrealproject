@@ -320,6 +320,71 @@ export function hasPublicVerifiedRating(stats: {
   return Number.isFinite(count) && count > 0 && Number.isFinite(avg) && avg > 0;
 }
 
+/**
+ * Computes real aggregate review stats strictly from approved public.feedback rows.
+ * Never trusts stale rating/reviewCount values stored on product JSONB documents.
+ */
+export function computeApprovedProductReviewStats(
+  feedbackRows: ReadonlyArray<{
+    is_approved?: boolean | null;
+    isApproved?: boolean | null;
+    rating?: number | null;
+    data?: Record<string, any> | null;
+    productId?: string | null;
+    projectSlug?: string | null;
+    projectName?: string | null;
+  }>,
+  target: {
+    id?: string | null;
+    slug?: string | null;
+    name?: string | null;
+    projectId?: string | null;
+  }
+): { averageRating: number; reviewCount: number } | undefined {
+  if (!Array.isArray(feedbackRows) || feedbackRows.length === 0) return undefined;
+  const targetId = String(target?.id || '').trim().toLowerCase();
+  const targetSlug = String(target?.slug || '').trim().toLowerCase();
+  const targetName = String(target?.name || '').trim().toLowerCase();
+  const targetProjectId = String(target?.projectId || '').trim().toLowerCase();
+
+  let sum = 0;
+  let count = 0;
+
+  for (const row of feedbackRows) {
+    if (!row) continue;
+    const d = (row.data && typeof row.data === 'object' ? row.data : {}) as Record<string, any>;
+    const approved =
+      row.is_approved === false || row.isApproved === false || d.isApproved === false
+        ? false
+        : row.is_approved === true || row.isApproved === true || d.isApproved === true;
+    if (!approved) continue;
+
+    const rawRating = Number(row.rating ?? d.rating ?? 0);
+    if (!Number.isFinite(rawRating) || rawRating < 1 || rawRating > 5) continue;
+
+    const rProdId = String(row.productId ?? d.productId ?? '').trim().toLowerCase();
+    const rProjId = String(d.projectId ?? '').trim().toLowerCase();
+    const rSlug = String(row.projectSlug ?? d.projectSlug ?? d.productSlug ?? '').trim().toLowerCase();
+    const rName = String(row.projectName ?? d.projectName ?? d.productName ?? '').trim().toLowerCase();
+
+    const matched =
+      (targetId && (rProdId === targetId || rProjId === targetId)) ||
+      (targetProjectId && rProjId === targetProjectId) ||
+      (targetSlug && rSlug === targetSlug) ||
+      (targetName && rName === targetName);
+
+    if (!matched) continue;
+    sum += rawRating;
+    count += 1;
+  }
+
+  if (count === 0) return undefined;
+  return {
+    reviewCount: count,
+    averageRating: Number((sum / count).toFixed(1)),
+  };
+}
+
 export function isCouponExpired(coupon: Partial<Coupon>, nowMs: number = Date.now()): boolean {
   if (!coupon.expiryDate) return false;
   const t = new Date(coupon.expiryDate).getTime();

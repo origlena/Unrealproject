@@ -445,7 +445,7 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
   '/faq': {
     title: 'FAQ — Kits, 5-Step Learn, Shipping & Certificates | CraftoLearn',
     description:
-      'Answers on CraftoLearn DIY electronics kits, QR 5-Step Learn guides, Indian shipping timelines, 10-day DOA replacements & certificates.',
+      'Answers on CraftoLearn DIY electronics kits, QR 5-Step Learn guides, Indian shipping timelines, 7-day DOA replacements & certificates.',
   },
   '/contact': {
     title: 'Contact CraftoLearn Support — Kits, Orders & School Labs',
@@ -458,9 +458,9 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
       `Delivery zones, ₹${FREE_SHIPPING_THRESHOLD} free shipping threshold, dispatch times & tracking policies for CraftoLearn electronics kits and spare parts.`,
   },
   '/returns': {
-    title: 'Returns & Replacement Policy (10-Day DOA) | CraftoLearn',
+    title: 'Returns & Replacement Policy (7-Day DOA) | CraftoLearn',
     description:
-      'CraftoLearn 10-day defective/DOA replacement policy, eligibility & maker hardware support for electronics kits and parts.',
+      'CraftoLearn 7-day defective/DOA replacement policy, eligibility & maker hardware support for electronics kits and parts.',
   },
   '/privacy': {
     title: 'Privacy Policy | CraftoLearn',

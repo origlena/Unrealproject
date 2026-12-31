@@ -14,7 +14,7 @@ export const BRAND_ALTERNATE_NAMES: readonly string[] = [
 ];
 
 export const BRAND_REGIONAL_DISPATCH =
-  'Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India — Free Delivery above ₹999.';
+  'Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India — Free Delivery on orders of ₹999 or more.';
 
 export type SeoCategoryType = 'kit' | 'part';
 
@@ -55,7 +55,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'CraftoLearn (also searched as Crafto Learn or Crafto), built by Origlena, pre-tests every microcontroller board, sensor, and jumper pack before dispatch so students never lose project week to a faulty clone or missing library.',
       'Each Arduino project kit pairs physical hardware with a 5-Step Learn guide containing clear pin-by-pin wiring tables, verified Arduino IDE sketches, troubleshooting checkpoints, and viva preparation notes tailored for Class 8–12, Atal Tinkering Labs (ATL), diploma, and B.Tech learners.',
-      'Orders ship across West Bengal — including Kolkata, Siliguri, Balurghat, Durgapur, and Howrah — and Pan-India with free delivery on orders above ₹999 and a 10-day DOA replacement policy.',
+      'Orders ship across West Bengal — including Kolkata, Siliguri, Balurghat, Durgapur, and Howrah — and Pan-India with free delivery on orders of ₹999 or more and a 7-day DOA replacement policy.',
     ],
     faqs: [
       {
@@ -71,7 +71,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'How fast is delivery across India and West Bengal?',
         answer:
-          'Orders are dispatched quickly across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India, typically arriving within 2–5 working days after dispatch. Free delivery applies above ₹999.',
+          'Orders are dispatched quickly across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India, typically arriving within 3–7 business days after dispatch. Free delivery applies on orders of ₹999 or more.',
       },
     ],
   },
@@ -163,7 +163,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Students preparing for school science exhibitions, NCSC, INSPIRE Awards, or Atal Tinkering Lab showcases need working hardware they genuinely understand and can explain to judges. CraftoLearn (Crafto Learn) builds every student kit with clean wiring layouts and plain-language concept guides.',
       'Beyond the components in the box, our 5-Step Learn guide provides working principle explanations, circuit diagrams, common judge viva questions with answers, and quick fault-recovery steps if a wire loosens during exhibition day.',
-      'Parents and teachers across West Bengal and India trust Origlena and CraftoLearn for timely dispatch, pre-tested reliability, and free delivery above ₹999.',
+      'Parents and teachers across West Bengal and India trust Origlena and CraftoLearn for timely dispatch, pre-tested reliability, and free delivery on orders of ₹999 or more.',
     ],
     faqs: [
       {
@@ -199,7 +199,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'When lab evaluations and internal vivas approach, sourcing genuine boards, calibrating sensors, and debugging power supplies across multiple vendors wastes critical weeks. CraftoLearn by Origlena consolidates verified components into cohesive engineering mini-project boxes tested together as working systems.',
       'Every kit unlocks structured 5-Step Learn documentation covering block architecture, pinout tables, firmware source code, calibration methodology, and troubleshooting flows suitable for ECE, EEE, CSE, and Instrumentation coursework.',
-      'Order online with instant UPI checkout, Pan-India courier tracking, free shipping above ₹999, and 10-day DOA replacement protection.',
+      'Order online with instant UPI checkout, Pan-India courier tracking, free shipping on orders of ₹999 or more, and 7-day DOA replacement protection.',
     ],
     faqs: [
       {
@@ -238,7 +238,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'A single defective USB-to-serial chip can stall an entire robotics or IoT build. CraftoLearn (Crafto Learn) by Origlena visually inspects and bench-tests microcontroller batches so your Arduino Uno, Nano, ESP32, or NodeMCU flashes cleanly on the first plug-in.',
       'Not sure which board fits your project? Choose Arduino Uno or Nano for 5V sensor compatibility and classroom robotics; step up to ESP32 when you need Wi-Fi, Bluetooth, faster clocks, and extra ADC channels for smart IoT dashboards.',
-      'Available across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and all of India with free delivery on orders above ₹999.',
+      'Available across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and all of India with free delivery on orders of ₹999 or more.',
     ],
     faqs: [
       {
@@ -274,7 +274,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Sensors let your microcontroller measure the physical world — distance, motion, temperature, humidity, soil moisture, gas concentration, and light. CraftoLearn by Origlena stocks the exact sensor modules used across school science fairs, Atal Tinkering Labs, and B.Tech prototypes.',
       'Pair ultrasonic HC-SR04 and IR obstacle sensors with our motor drivers for autonomous rovers, or combine DHT11/DHT22 and soil moisture probes with an ESP32 for smart agriculture and indoor monitoring.',
-      'Fast dispatch across West Bengal and Pan-India, carefully packed in anti-static sleeves with free shipping above ₹999.',
+      'Fast dispatch across West Bengal and Pan-India, carefully packed in anti-static sleeves with free shipping on orders of ₹999 or more.',
     ],
     faqs: [
       {
@@ -310,7 +310,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Driving DC motors directly from microcontroller pins will damage your board. CraftoLearn (Crafto Learn) supplies dependable L298N/L293D H-bridge driver modules, SG90 micro servos, and high-torque BO gear motors engineered to work together safely.',
       'Whether you are upgrading a line-follower bot, building a radar scanner sweep with an SG90 servo, or automating a water pump through a relay module, you will find dependable student-ready actuators ready to ship from Origlena.',
-      'Enjoy fast West Bengal and Pan-India shipping, transparent INR pricing, and free delivery above ₹999.',
+      'Enjoy fast West Bengal and Pan-India shipping, transparent INR pricing, and free delivery on orders of ₹999 or more.',
     ],
     faqs: [
       {
@@ -326,7 +326,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'What is your replacement policy on DOA motors or drivers?',
         answer:
-          'Eligible defective or dead-on-arrival components are covered under CraftoLearn’s 10-day replacement policy (/returns).',
+          'Eligible defective or dead-on-arrival components are covered under CraftoLearn’s 7-day replacement policy (/returns).',
       },
     ],
   },
@@ -346,7 +346,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Local visual feedback transforms a hidden circuit into an impressive exhibition or lab instrument. CraftoLearn by Origlena carries crisp I2C 16x2 LCD displays, compact OLED screens, indicator LEDs, and wireless/relay support modules ready for clean breadboard prototyping.',
       'I2C backpacks cut LCD wiring from six data pins down to just SDA and SCL, leaving plenty of GPIO pins free for additional sensors and buttons.',
-      'All display and support modules ship across Kolkata, Siliguri, Balurghat, Durgapur, Howrah, and Pan-India with free delivery on carts above ₹999.',
+      'All display and support modules ship across Kolkata, Siliguri, Balurghat, Durgapur, Howrah, and Pan-India with free delivery on carts of ₹999 or more.',
     ],
     faqs: [
       {
@@ -398,7 +398,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'What is the minimum order for free shipping?',
         answer:
-          'Orders of ₹999 or more qualify for free shipping anywhere in India. Smaller spare-part orders ship at a flat ₹79 rate.',
+          'Orders of ₹999 or more qualify for free shipping anywhere in India. Smaller spare-part orders ship at a flat ₹49 rate.',
       },
     ],
   },

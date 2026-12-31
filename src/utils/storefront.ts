@@ -104,7 +104,7 @@ export function buildUnifiedCatalog(
       productId: prod.id,
       projectId: linkedProj?.id,
       slug: prod.slug,
-      href: `/products/${prod.slug}`,
+      href: `/product/${prod.slug}`,
       kind: 'product',
       title: prod.name,
       category: prod.categoryName || linkedProj?.category || 'STEM Hardware',

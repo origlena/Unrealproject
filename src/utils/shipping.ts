@@ -1,23 +1,23 @@
 export type ShippingScope = 'WB_ONLY' | 'PAN_INDIA';
 
 export const FREE_SHIPPING_THRESHOLD = 999;
-export const STANDARD_SHIPPING_FEE = 79;
+export const STANDARD_SHIPPING_FEE = 49;
 
 export const STORE_SHIPPING_POLICY = {
   currency: 'INR',
   countryCode: 'IN',
   freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
   standardShippingFee: STANDARD_SHIPPING_FEE,
-  handlingMinDays: 0,
-  handlingMaxDays: 1,
-  transitMinDays: 2,
-  transitMaxDays: 5,
+  handlingMinDays: 1,
+  handlingMaxDays: 2,
+  transitMinDays: 3,
+  transitMaxDays: 7,
   policyUrl: 'https://www.craftolearn.in/shipping',
 } as const;
 
 export const STORE_RETURN_POLICY = {
   countryCode: 'IN',
-  merchantReturnDays: 10,
+  merchantReturnDays: 7,
   policyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
   returnMethod: 'https://schema.org/ReturnByMail',
   returnFees: 'https://schema.org/FreeReturn',
@@ -38,10 +38,10 @@ export interface ShippingPolicyConfig {
 
 export function resolveShippingScope(raw?: string | null): ShippingScope {
   const normalized = String(raw || '').trim().toUpperCase();
-  if (normalized === 'PAN_INDIA' || normalized === 'IN' || normalized === 'INDIA' || normalized === 'ALL_INDIA') {
-    return 'PAN_INDIA';
+  if (normalized === 'WB_ONLY' || normalized === 'WB' || normalized === 'WEST_BENGAL') {
+    return 'WB_ONLY';
   }
-  return 'WB_ONLY';
+  return 'PAN_INDIA';
 }
 
 export function getServerShippingScope(override?: string | null): ShippingScope {
@@ -63,7 +63,7 @@ export function getShippingPolicyConfig(rawScope?: string | null): ShippingPolic
       isPanIndia: true,
       serviceName: 'Standard Pan-India Delivery',
       shortRegionLabel: 'Pan-India',
-      summaryText: `Free Pan-India delivery on orders above ₹${FREE_SHIPPING_THRESHOLD} (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}), dispatched across West Bengal and serviceable Indian PIN codes.`,
+      summaryText: `Free Pan-India delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} or more (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}), dispatched across West Bengal and serviceable Indian PIN codes.`,
       dispatchNote: 'Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India',
       areaServed: 'IN',
       definedRegion: {
@@ -77,7 +77,7 @@ export function getShippingPolicyConfig(rawScope?: string | null): ShippingPolic
     isPanIndia: false,
     serviceName: 'West Bengal Standard Delivery',
     shortRegionLabel: 'West Bengal, India',
-    summaryText: `Free delivery within West Bengal on orders above ₹${FREE_SHIPPING_THRESHOLD} (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}). Serviceable for West Bengal PIN codes (700001–743999, excluding Sikkim 737xxx).`,
+    summaryText: `Free delivery within West Bengal on orders of ₹${FREE_SHIPPING_THRESHOLD} or more (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}). Serviceable for West Bengal PIN codes (700001–743999, excluding Sikkim 737xxx).`,
     dispatchNote: 'Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah)',
     areaServed: {
       '@type': 'AdministrativeArea',

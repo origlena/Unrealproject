@@ -37,7 +37,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
       })),
     ];
     if (allItems.length === 0) {
-      return ALL_SEO_CATEGORIES;
+      return [];
     }
     return ALL_SEO_CATEGORIES.filter((cat) =>
       allItems.some((item) => item.type === cat.type && matchesSeoCategory(item.blob, cat))
@@ -204,39 +204,41 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
 
         {/* Dynamic crawlable Shop Categories & Buying Guides */}
         <div className="pt-5 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 gap-6 text-[11px]">
-          <nav aria-label="Shop Categories">
-            <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2.5 text-[10px]">
-              Shop Categories
-            </h2>
-            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[#94A3B8]">
-              {activeCategories.map((cat) => (
-                <li key={cat.path}>
+          {activeCategories.length > 0 && (
+            <nav aria-label="Shop Categories">
+              <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2.5 text-[10px]">
+                Shop Categories
+              </h2>
+              <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[#94A3B8]">
+                {activeCategories.map((cat) => (
+                  <li key={cat.path}>
+                    <a
+                      href={cat.path}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate(cat.path);
+                      }}
+                      className="hover:text-[#C4F82A] transition-colors"
+                    >
+                      {cat.label}
+                    </a>
+                  </li>
+                ))}
+                <li>
                   <a
-                    href={cat.path}
+                    href="/shop"
                     onClick={(e) => {
                       e.preventDefault();
-                      navigate(cat.path);
+                      navigate('/shop');
                     }}
-                    className="hover:text-[#C4F82A] transition-colors"
+                    className="hover:text-[#C4F82A] transition-colors font-semibold text-[#CBD5E1]"
                   >
-                    {cat.label}
+                    All Catalog
                   </a>
                 </li>
-              ))}
-              <li>
-                <a
-                  href="/shop"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('/shop');
-                  }}
-                  className="hover:text-[#C4F82A] transition-colors font-semibold text-[#CBD5E1]"
-                >
-                  All Catalog
-                </a>
-              </li>
-            </ul>
-          </nav>
+              </ul>
+            </nav>
+          )}
 
           <nav aria-label="Buying Guides and Resources">
             <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2.5 text-[10px]">
@@ -304,7 +306,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
           )}
 
           <p className="text-[11px] text-[#94A3B8]">
-            {BRAND.displayBrand} — {shippingPolicy.dispatchNote} · Free Delivery above ₹{BRAND.freeShippingThreshold}.
+            {BRAND.displayBrand} — {shippingPolicy.dispatchNote} · Free Delivery on orders of ₹{BRAND.freeShippingThreshold} or more.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#94A3B8]">

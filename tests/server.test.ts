@@ -67,7 +67,7 @@ import {
 } from '../server/lib/storage';
 
 describe('Pricing & Shipping Serviceability', () => {
-  it('computes subtotal, ₹79 shipping under ₹999, and ignores tampered fields', () => {
+  it('computes subtotal, ₹49 shipping under ₹999, and ignores tampered fields', () => {
     const pricing = calculateOrderPricing([
       {
         itemId: 'p1',
@@ -80,9 +80,9 @@ describe('Pricing & Shipping Serviceability', () => {
 
     assert.equal(pricing.subtotal, 400);
     assert.equal(pricing.discountAmount, 0);
-    assert.equal(pricing.shippingFee, 79);
-    assert.equal(pricing.totalAmount, 479);
-    assert.equal(pricing.amountInPaise, 47900);
+    assert.equal(pricing.shippingFee, 49);
+    assert.equal(pricing.totalAmount, 449);
+    assert.equal(pricing.amountInPaise, 44900);
   });
 
   it('applies free shipping at ₹999 threshold and above', () => {
@@ -2662,7 +2662,7 @@ describe('V7.2 SEO & Organic Growth Engine', () => {
       assert.ok(feedXml.includes('<g:price>1599.00 INR</g:price>'));
       assert.ok(feedXml.includes('<g:sale_price>1299.00 INR</g:sale_price>'));
       assert.ok(feedXml.includes('<g:price>0.00 INR</g:price>'));
-      assert.ok(feedXml.includes('<g:price>79.00 INR</g:price>'));
+      assert.ok(feedXml.includes('<g:price>49.00 INR</g:price>'));
       assert.ok(!feedXml.includes('unrealproject.vercel.app'));
 
       // 6. Dynamic llms.txt
@@ -9516,6 +9516,171 @@ describe('V7.6 Trust Fix guardrails, policy consistency, BOM matching & Learn pr
       ),
       null
     );
+  });
+
+  it('ignores stale product JSONB ratings unless real approved feedback rows exist', async () => {
+    const { computeApprovedProductReviewStats } = await import('../src/utils/v76Guardrails');
+    const { buildServerProductStructuredData } = await import('../server/lib/seoHtml');
+
+    // No approved reviews (only pending/unapproved) -> undefined even if product had stale rating
+    const none = computeApprovedProductReviewStats(
+      [
+        { is_approved: false, rating: 5, data: { productSlug: 'esp32-kit', isApproved: false } },
+        { is_approved: true, rating: null, data: { productSlug: 'esp32-kit' } },
+      ],
+      { id: 'p-1', slug: 'esp32-kit', name: 'ESP32 Kit' }
+    );
+    assert.equal(none, undefined);
+
+    const schemaNoRating = buildServerProductStructuredData({
+      name: 'ESP32 Kit',
+      description: 'Test kit',
+      canonicalUrl: 'https://www.craftolearn.in/product/esp32-kit',
+      categoryLabel: 'Project Kits',
+      categoryPath: '/kits',
+      price: 999,
+      reviewStats: none,
+    });
+    const prodNodeNoRating = (schemaNoRating['@graph'] as any[]).find((n) => n['@type'] === 'Product');
+    assert.equal(prodNodeNoRating.aggregateRating, undefined);
+
+    // Real approved reviews -> accurate average and count
+    const real = computeApprovedProductReviewStats(
+      [
+        { is_approved: true, rating: 5, data: { productSlug: 'esp32-kit' } },
+        { is_approved: true, rating: 4, data: { projectName: 'ESP32 Kit' } },
+        { is_approved: false, rating: 1, data: { productSlug: 'esp32-kit' } },
+        { is_approved: true, rating: 5, data: { productSlug: 'other-kit' } },
+      ],
+      { id: 'p-1', slug: 'esp32-kit', name: 'ESP32 Kit' }
+    );
+    assert.deepEqual(real, { reviewCount: 2, averageRating: 4.5 });
+  });
+
+  it('aligns shipping threshold >= rule with policy copy and sorts non-empty categories by admin sortOrder', async () => {
+    const {
+      computeShippingFee,
+      FREE_SHIPPING_THRESHOLD,
+      getShippingPolicyConfig,
+      STANDARD_SHIPPING_FEE,
+    } = await import('../src/utils/shipping');
+    const { classifyCatalog } = await import('../src/utils/catalog');
+
+    assert.equal(computeShippingFee(FREE_SHIPPING_THRESHOLD - 1), STANDARD_SHIPPING_FEE);
+    assert.equal(computeShippingFee(FREE_SHIPPING_THRESHOLD), 0);
+    assert.match(getShippingPolicyConfig('WB_ONLY').summaryText, /of ₹999 or more/);
+    assert.match(getShippingPolicyConfig('PAN_INDIA').summaryText, /of ₹999 or more/);
+
+    const classified = classifyCatalog(
+      [
+        { id: 'part-1', slug: 'uno', name: 'Uno', price: 399, stock: 5, status: 'published', productType: 'part', categoryId: 'c-boards', categoryName: 'Boards' } as any,
+        { id: 'part-2', slug: 'ir', name: 'IR Sensor', price: 49, stock: 10, status: 'published', productType: 'part', categoryId: 'c-sensors', categoryName: 'Sensors' } as any,
+      ],
+      [],
+      [
+        { id: 'c-sensors', slug: 'sensors', name: 'Sensors', sortOrder: 20 } as any,
+        { id: 'c-boards', slug: 'boards', name: 'Boards', sortOrder: 10 } as any,
+        { id: 'c-empty', slug: 'empty', name: 'Empty Category', sortOrder: 1 } as any,
+      ]
+    );
+    assert.deepEqual(
+      classified.partCategories.map((c) => c.name),
+      ['Boards', 'Sensors']
+    );
+  });
+
+  it('redirects /products/:slug 301 to canonical /product/:slug and keeps feeds free of fake ratings/GTINs', async () => {
+    const { createApp } = await import('../server');
+    const { buildGoogleMerchantXml, buildOpenAiProductsJson } = await import('../server/lib/seoHtml');
+    const app = await createApp({
+      seoCatalogFetcher: async () => ({
+        products: [
+          {
+            id: 'prod-1',
+            slug: 'uno-r3-board',
+            name: 'Arduino Uno R3 Board',
+            price: 499,
+            stock: 10,
+            productType: 'part',
+            status: 'published',
+          },
+        ],
+        projects: [],
+      }),
+    });
+
+    const server = app.listen(0);
+    try {
+      const addr = server.address() as any;
+      const res = await fetch(`http://127.0.0.1:${addr.port}/products/uno-r3-board?ref=nav`, {
+        redirect: 'manual',
+      });
+      assert.equal(res.status, 301);
+      assert.equal(res.headers.get('location'), '/product/uno-r3-board?ref=nav');
+    } finally {
+      server.close();
+    }
+
+    const xml = buildGoogleMerchantXml([
+      {
+        id: 'prod-1',
+        slug: 'uno-r3-board',
+        name: 'Arduino Uno R3 Board',
+        price: 499,
+        stock: 10,
+        productType: 'part',
+        status: 'published',
+        averageRating: 4.9,
+        reviewCount: 128,
+      },
+    ]);
+    assert.ok(!xml.includes('<g:gtin>'));
+    assert.ok(!xml.includes('rating'));
+    assert.ok(xml.includes('<g:identifier_exists>no</g:identifier_exists>'));
+
+    const jsonFeed = buildOpenAiProductsJson([
+      {
+        id: 'prod-1',
+        slug: 'uno-r3-board',
+        name: 'Arduino Uno R3 Board',
+        price: 499,
+        stock: 10,
+        productType: 'part',
+        status: 'published',
+        averageRating: 4.9,
+        reviewCount: 128,
+      },
+    ]);
+    assert.equal(jsonFeed.length, 1);
+    assert.equal(jsonFeed[0].price, '499.00 INR');
+    assert.equal((jsonFeed[0] as any).rating, undefined);
+    assert.equal((jsonFeed[0] as any).review_count, undefined);
+  });
+
+  it('enforces owner-confirmed V7.6 DECISION BLOCK policy defaults', async () => {
+    const {
+      FREE_SHIPPING_THRESHOLD,
+      STANDARD_SHIPPING_FEE,
+      STORE_RETURN_POLICY,
+      STORE_SHIPPING_POLICY,
+      computeShippingFee,
+      resolveShippingScope,
+    } = await import('../src/utils/shipping');
+    const { getServerShippingScope } = await import('../server/lib/pricing');
+
+    assert.equal(FREE_SHIPPING_THRESHOLD, 999);
+    assert.equal(STANDARD_SHIPPING_FEE, 49);
+    assert.equal(computeShippingFee(998), 49);
+    assert.equal(computeShippingFee(999), 0);
+    assert.equal(STORE_SHIPPING_POLICY.handlingMinDays, 1);
+    assert.equal(STORE_SHIPPING_POLICY.handlingMaxDays, 2);
+    assert.equal(STORE_SHIPPING_POLICY.transitMinDays, 3);
+    assert.equal(STORE_SHIPPING_POLICY.transitMaxDays, 7);
+    assert.equal(STORE_RETURN_POLICY.merchantReturnDays, 7);
+    assert.equal(resolveShippingScope(''), 'PAN_INDIA');
+    assert.equal(resolveShippingScope(undefined), 'PAN_INDIA');
+    assert.equal(resolveShippingScope('WB_ONLY'), 'WB_ONLY');
+    assert.equal(getServerShippingScope(), 'PAN_INDIA');
   });
 });
 

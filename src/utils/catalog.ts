@@ -397,13 +397,21 @@ export function classifyCatalog(
       };
     });
 
-  // Dynamic part categories (ONLY categories with >= 1 published part)
+  // Dynamic part & kit categories (ONLY categories with >= 1 published item), matching admin sortOrder
   const categoryNameById = new Map<string, string>();
+  const categoryOrderById = new Map<string, number>();
+  const categoryOrderByName = new Map<string, number>();
   for (const cat of safeCategories) {
     const catId = safeString(cat.id).trim();
     const catName = safeString(cat.name).trim();
+    const order = safeNumber((cat as any).sortOrder ?? (cat as any).sort_order ?? (cat as any).order, 999);
     if (catId && catName) categoryNameById.set(catId, catName);
+    if (catId) categoryOrderById.set(catId, order);
+    if (catName) categoryOrderByName.set(catName.toLowerCase(), order);
   }
+
+  const getCategorySortOrder = (id: string, name: string) =>
+    categoryOrderById.get(id) ?? categoryOrderByName.get(name.toLowerCase()) ?? 999;
 
   const partCatCounts = new Map<string, { id: string; name: string; count: number }>();
   for (const part of parts) {
@@ -420,9 +428,12 @@ export function classifyCatalog(
     }
   }
 
-  const partCategories = Array.from(partCatCounts.values()).sort((a, b) =>
-    a.name.localeCompare(b.name)
-  );
+  const partCategories = Array.from(partCatCounts.values()).sort((a, b) => {
+    const orderDiff = getCategorySortOrder(a.id, a.name) - getCategorySortOrder(b.id, b.name);
+    if (orderDiff !== 0) return orderDiff;
+    if (b.count !== a.count) return b.count - a.count;
+    return a.name.localeCompare(b.name);
+  });
 
   const kitCatCounts = new Map<string, { id: string; name: string; count: number }>();
   for (const kit of kits) {
@@ -437,9 +448,12 @@ export function classifyCatalog(
     }
   }
 
-  const kitCategories = Array.from(kitCatCounts.values()).sort((a, b) =>
-    a.name.localeCompare(b.name)
-  );
+  const kitCategories = Array.from(kitCatCounts.values()).sort((a, b) => {
+    const orderDiff = getCategorySortOrder(a.id, a.name) - getCategorySortOrder(b.id, b.name);
+    if (orderDiff !== 0) return orderDiff;
+    if (b.count !== a.count) return b.count - a.count;
+    return a.name.localeCompare(b.name);
+  });
 
   return {
     kits,

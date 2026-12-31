@@ -46,8 +46,8 @@ export interface OrderPricingResult {
 }
 
 export function getServerShippingScope(): ServerShippingScope {
-  const raw = (process.env.SHIPPING_SCOPE || process.env.VITE_SHIPPING_SCOPE || 'WB_ONLY').toUpperCase();
-  return raw === 'PAN_INDIA' ? 'PAN_INDIA' : 'WB_ONLY';
+  const raw = (process.env.SHIPPING_SCOPE || process.env.VITE_SHIPPING_SCOPE || 'PAN_INDIA').trim().toUpperCase();
+  return raw === 'WB_ONLY' || raw === 'WB' || raw === 'WEST_BENGAL' ? 'WB_ONLY' : 'PAN_INDIA';
 }
 
 export function validateShippingAddress(
@@ -199,7 +199,7 @@ export function calculateOrderPricing(
 
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
   // Shipping is based on subtotal before coupon? Keep consistent with prompt:
-  // "Free at ₹999+, else ₹79" on subtotal.
+  // "Free at ₹999+, else ₹49" on subtotal.
   const shippingFee = computeShippingFee(subtotal);
   const totalAmount = Math.max(0, discountedSubtotal + shippingFee);
 

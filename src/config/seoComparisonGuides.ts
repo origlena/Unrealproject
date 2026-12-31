@@ -164,7 +164,7 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
     cta: {
       heading: 'Ready to Start with Pre-Tested Hardware?',
       description:
-        'Every CraftoLearn complete Project Kit ships bench-tested with pin-by-pin wiring, working code, and a 5-Step Learn guide — free delivery above ₹999.',
+        'Every CraftoLearn complete Project Kit ships bench-tested with pin-by-pin wiring, working code, and a 5-Step Learn guide — free delivery on orders of ₹999 or more.',
       primaryLabel: 'Explore Complete Kits',
       primaryHref: '/kits',
       secondaryLabel: 'Compare Microcontrollers',
@@ -225,7 +225,7 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
       {
         question: 'How many days before the exhibition should we order a working model kit?',
         answer:
-          'Order at least 7–10 days before the event so you have 2–5 working days for courier delivery plus enough calm time to assemble, calibrate thresholds, and rehearse Viva answers.',
+          'Order at least 7–10 days before the event so you have 3–7 business days for courier delivery plus enough calm time to assemble, calibrate thresholds, and rehearse Viva answers.',
       },
       {
         question: 'Do CraftoLearn kits come ready-soldered or DIY?',
@@ -360,7 +360,7 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
       {
         question: 'Can I order all starter components in a single shipment?',
         answer:
-          'Yes. Add microcontrollers, sensors, motors, displays, and breadboards from /parts into one cart. Orders of ₹999 or more unlock free Pan-India delivery (₹79 flat shipping below ₹999).',
+          'Yes. Add microcontrollers, sensors, motors, displays, and breadboards from /parts into one cart. Orders of ₹999 or more unlock free Pan-India delivery (₹49 flat shipping below ₹999).',
       },
       {
         question: 'Should beginners buy loose parts or a complete Project Kit first?',

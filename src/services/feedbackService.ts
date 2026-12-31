@@ -208,7 +208,10 @@ export const feedbackService = {
         storeList('projects').catch(() => []),
         storeList('categories').catch(() => []),
       ]);
-      const ratings = feedbacks.filter((f) => typeof f.rating === 'number' && f.rating > 0);
+      const approvedFeedbacks = feedbacks.filter((f) => f.isApproved !== false);
+      const ratings = approvedFeedbacks.filter(
+        (f) => typeof f.rating === 'number' && f.rating >= 1 && f.rating <= 5
+      );
       const calculatedRating =
         ratings.length > 0
           ? Number(
@@ -218,7 +221,7 @@ export const feedbackService = {
       return {
         averageRating: calculatedRating,
         totalReviews: ratings.length,
-        happyCustomers: feedbacks.length,
+        happyCustomers: approvedFeedbacks.length,
         projectsBuilt: projects.length,
         projectCategories: categories.length,
       };

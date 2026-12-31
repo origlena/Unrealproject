@@ -38,6 +38,7 @@ import {
   SEO_COMPARISON_GUIDES,
 } from "./src/config/seoComparisonGuides.js";
 import { getIndexNowKey } from "./server/lib/indexNow.js";
+import { computeApprovedProductReviewStats } from "./src/utils/v76Guardrails.js";
 import {
   getCanonicalSiteUrl,
   isNoIndexPath,
@@ -298,6 +299,14 @@ export function createApp(deps: AppDependencies = {}) {
     const qs = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
     if (!slug) return res.redirect(301, `/learn${qs}`);
     return res.redirect(301, `/learn/${encodeURIComponent(slug)}${qs}`);
+  });
+
+  app.get("/products/:slug", (req, res) => {
+    const slug = String(req.params.slug || "").trim();
+    const queryIdx = req.originalUrl.indexOf("?");
+    const qs = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
+    if (!slug) return res.redirect(301, `/shop${qs}`);
+    return res.redirect(301, `/product/${encodeURIComponent(slug)}${qs}`);
   });
 
   const requireAuth = createRequireAuth(deps.verifyToken);
@@ -3310,7 +3319,7 @@ export function createApp(deps: AppDependencies = {}) {
     if (isSupabaseConfigured()) {
       try {
         const supabase = getSupabaseAdmin();
-        const [prodRes, projRes] = await Promise.all([
+        const [prodRes, projRes, feedbackRes] = await Promise.all([
           supabase
             .from("products")
             .select("id, slug, updated_at, name, data")
@@ -3321,7 +3330,14 @@ export function createApp(deps: AppDependencies = {}) {
             .select("id, slug, updated_at, title, data")
             .eq("status", "published")
             .limit(1000),
+          supabase
+            .from("feedback")
+            .select("id, is_approved, rating, data")
+            .eq("is_approved", true)
+            .limit(1000),
         ]);
+        const approvedFeedbackRows =
+          !feedbackRes.error && Array.isArray(feedbackRes.data) ? feedbackRes.data : [];
 
         if (!prodRes.error && Array.isArray(prodRes.data)) {
           for (const row of prodRes.data) {
@@ -3335,8 +3351,15 @@ export function createApp(deps: AppDependencies = {}) {
               typeof d.compareAtPrice === "number" ? d.compareAtPrice : Number(d.compareAtPrice);
             const rawStock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
             const isPart = d.productType === "part" || d.product_type === "part";
-            const reviewCount = Number(d.reviewCount ?? d.ratingCount ?? 0);
-            const averageRating = Number(d.averageRating ?? d.rating ?? 0);
+            // Strictly compute review stats from real approved public.feedback rows — ignore stale product JSONB ratings
+            const realReviewStats = computeApprovedProductReviewStats(approvedFeedbackRows, {
+              id: String((row as any)?.id || ""),
+              slug: String((row as any)?.slug || ""),
+              name: String((row as any)?.name || d.name || ""),
+              projectId: d.projectId || null,
+            });
+            const reviewCount = realReviewStats?.reviewCount;
+            const averageRating = realReviewStats?.averageRating;
             const faqs = Array.isArray(d.faqs)
               ? d.faqs
                   .filter((f: any) => f?.question && f?.answer)
@@ -3396,8 +3419,8 @@ export function createApp(deps: AppDependencies = {}) {
               sku: String(d.sku || (row as any)?.id || (row as any)?.slug || ""),
               updatedAt: (row as any)?.updated_at || null,
               projectId: d.projectId || null,
-              reviewCount: Number.isFinite(reviewCount) && reviewCount > 0 ? reviewCount : undefined,
-              averageRating: Number.isFinite(averageRating) && averageRating > 0 ? averageRating : undefined,
+              reviewCount,
+              averageRating,
               faqs,
               boxContents: boxContents.length > 0 ? boxContents : undefined,
               specs: specs.length > 0 ? specs : undefined,
@@ -4052,10 +4075,22 @@ export function createApp(deps: AppDependencies = {}) {
             const stock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
             const isPart = d.productType === "part" || d.product_type === "part";
             const priceLabel = price && price > 0 ? ` — ₹${price.toLocaleString("en-IN")}` : "";
-            const reviewCount = Number(d.reviewCount ?? d.ratingCount ?? 0);
-            const averageRating = Number(d.averageRating ?? d.rating ?? 0);
-            const reviewStats =
-              reviewCount > 0 && averageRating > 0 ? { reviewCount, averageRating } : undefined;
+            const approvedFeedbackRes = await supabase
+              .from("feedback")
+              .select("id, is_approved, rating, data")
+              .eq("is_approved", true)
+              .limit(1000);
+            const reviewStats = computeApprovedProductReviewStats(
+              !approvedFeedbackRes.error && Array.isArray(approvedFeedbackRes.data)
+                ? approvedFeedbackRes.data
+                : [],
+              {
+                id: String((data as any).id || ""),
+                slug: String((data as any).slug || slug),
+                name,
+                projectId: d.projectId || null,
+              }
+            );
             const faqs = Array.isArray(d.faqs)
               ? d.faqs
                   .filter((f: any) => f?.question && f?.answer)

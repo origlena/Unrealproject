@@ -215,7 +215,7 @@ export const AdminFeedbackView: React.FC = () => {
           <div className="p-5 bg-white border border-stone-200/90 rounded-2xl shadow-2xs space-y-1">
             <span className="text-xs font-bold text-stone-500">Average Review Rating</span>
             <p className="text-2xl font-extrabold text-stone-900 flex items-center gap-1.5">
-              <span>{stats.averageRating || '5.0'}</span>
+              <span>{stats.totalReviews > 0 && stats.averageRating > 0 ? stats.averageRating.toFixed(1) : '—'}</span>
               <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
             </p>
           </div>

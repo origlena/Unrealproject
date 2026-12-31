@@ -187,6 +187,15 @@ export function AppContent() {
         return;
       }
     }
+    if (currentPath.startsWith('/products/')) {
+      const slug = currentPath.slice('/products/'.length);
+      if (slug) {
+        const target = `/product/${slug}`;
+        window.history.replaceState({}, '', `${target}${currentSearch || ''}`);
+        setCurrentPath(target);
+        return;
+      }
+    }
     applyRouteSeo(currentPath);
     trackPageView(currentPath, typeof document !== 'undefined' ? document.title : '');
   }, [currentPath, currentSearch]);

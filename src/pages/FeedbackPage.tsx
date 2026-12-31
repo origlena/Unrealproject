@@ -366,23 +366,27 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({ navigate }) => {
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <div
-                        className="flex items-center gap-0.5"
-                        role="img"
-                        aria-label={`Rated ${rev.rating || 5} out of 5 stars`}
-                      >
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Star
-                            key={s}
-                            aria-hidden="true"
-                            className={`w-3.5 h-3.5 ${
-                              (rev.rating || 5) >= s
-                                ? 'text-[#D97706] fill-[#D97706]'
-                                : 'text-[#E5E7EB]'
-                            }`}
-                          />
-                        ))}
-                      </div>
+                      {typeof rev.rating === 'number' && rev.rating >= 1 && rev.rating <= 5 ? (
+                        <div
+                          className="flex items-center gap-0.5"
+                          role="img"
+                          aria-label={`Rated ${rev.rating} out of 5 stars`}
+                        >
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              aria-hidden="true"
+                              className={`w-3.5 h-3.5 ${
+                                rev.rating! >= s
+                                  ? 'text-[#D97706] fill-[#D97706]'
+                                  : 'text-[#E5E7EB]'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] font-medium text-[#64748B]">Builder note</span>
+                      )}
                       {rev.projectName && (
                         <span className="text-[11px] font-medium text-[#64748B] truncate max-w-[160px]">
                           {rev.projectName}

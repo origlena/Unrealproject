@@ -22,7 +22,7 @@ export {
   resolveShippingScope,
 };
 
-const shippingScope: ShippingScope = resolveShippingScope(import.meta.env.VITE_SHIPPING_SCOPE || 'WB_ONLY');
+const shippingScope: ShippingScope = resolveShippingScope(import.meta.env.VITE_SHIPPING_SCOPE || 'PAN_INDIA');
 
 const gstRegistered = String(import.meta.env.VITE_GST_REGISTERED || 'false').toLowerCase() === 'true';
 const rawGstin = (import.meta.env.VITE_GSTIN || '').trim();
@@ -84,13 +84,10 @@ export const BRAND = {
   shippingScope,
   freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
   flatShippingFee: STANDARD_SHIPPING_FEE,
-  // TODO (DECISION BLOCK): confirm DOA_REPLACEMENT_DAYS (currently 10 via STORE_RETURN_POLICY.merchantReturnDays; ReturnsPage previously said 7)
   returnWindowDays: STORE_RETURN_POLICY.merchantReturnDays,
-  // TODO (DECISION BLOCK): confirm exact dispatch & delivery windows
-  dispatchTimeLabel: (import.meta.env.VITE_DISPATCH_TIME || '').trim(),
-  deliveryTimeLabel: (import.meta.env.VITE_DELIVERY_TIME || '').trim(),
-  // TODO (DECISION BLOCK): confirm PAYMENT_METHODS_LIVE & COD_AVAILABLE
-  paymentMethodsLabel: 'Instant UPI checkout',
+  dispatchTimeLabel: (import.meta.env.VITE_DISPATCH_TIME || '1–2 business days').trim(),
+  deliveryTimeLabel: (import.meta.env.VITE_DELIVERY_TIME || '3–7 business days').trim(),
+  paymentMethodsLabel: 'Instant UPI only',
   codAvailable: false,
   refundTimelineLabel: '5–7 business days after approval',
   // TODO (DECISION BLOCK): add verified public social URLs via env vars

@@ -98,22 +98,26 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({ navigate
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div
-                    className="flex items-center gap-0.5"
-                    role="img"
-                    aria-label={`Rated ${rev.rating || 5} out of 5 stars`}
-                  >
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        aria-hidden="true"
-                        className={`w-3 h-3 ${
-                          (rev.rating || 5) >= s ? 'text-[#D97706] fill-[#D97706]' : 'text-[#E5E7EB]'
-                        }`}
-                        strokeWidth={2}
-                      />
-                    ))}
-                  </div>
+                  {typeof rev.rating === 'number' && rev.rating >= 1 && rev.rating <= 5 ? (
+                    <div
+                      className="flex items-center gap-0.5"
+                      role="img"
+                      aria-label={`Rated ${rev.rating} out of 5 stars`}
+                    >
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          aria-hidden="true"
+                          className={`w-3 h-3 ${
+                            rev.rating! >= s ? 'text-[#D97706] fill-[#D97706]' : 'text-[#E5E7EB]'
+                          }`}
+                          strokeWidth={2}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-[10px] font-medium text-[#64748B]">Builder note</span>
+                  )}
                   {rev.projectName && (
                     <span className="text-[10px] font-medium text-[#64748B] truncate max-w-[140px]">
                       {rev.projectName}

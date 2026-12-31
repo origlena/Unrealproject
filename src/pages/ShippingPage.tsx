@@ -31,11 +31,11 @@ export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
           <div className="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center">
             <Truck className="w-5 h-5" />
           </div>
-          <h3 className="font-bold text-stone-900 text-base">Free Shipping at ₹999+</h3>
+          <h3 className="font-bold text-stone-900 text-base">Free Shipping at ₹{BRAND.freeShippingThreshold}+</h3>
           <p className="text-stone-600 text-xs leading-relaxed">
             {isWbOnly
-              ? 'Free shipping across West Bengal on orders of ₹999 or more (₹79 flat fee below ₹999).'
-              : 'Free shipping across India on orders of ₹999 or more (₹79 flat fee below ₹999).'}
+              ? `Free shipping across West Bengal on orders of ₹${BRAND.freeShippingThreshold} or more (₹${BRAND.flatShippingFee} flat fee below ₹${BRAND.freeShippingThreshold}).`
+              : `Free shipping across India on orders of ₹${BRAND.freeShippingThreshold} or more (₹${BRAND.flatShippingFee} flat fee below ₹${BRAND.freeShippingThreshold}).`}
           </p>
         </div>
 
@@ -45,7 +45,7 @@ export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
           </div>
           <h3 className="font-bold text-stone-900 text-base">Fast Dispatch</h3>
           <p className="text-stone-600 text-xs leading-relaxed">
-            Confirmed orders are tested, packed, and dispatched within 1–2 business days (Mon–Sat).
+            Confirmed orders are tested, packed, and dispatched within {BRAND.dispatchTimeLabel} (Mon–Sat).
           </p>
         </div>
 
@@ -74,11 +74,8 @@ export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
               : ' Currently, physical kit orders ship to serviceable PIN codes across India.'}
           </p>
           <ul className="list-disc pl-5 space-y-1 text-stone-600 text-xs">
-            <li><strong>West Bengal (Metro &amp; Urban):</strong> 2–4 business days after dispatch.</li>
-            <li><strong>West Bengal (District &amp; Rural PIN codes):</strong> 4–6 business days after dispatch.</li>
-            {!isWbOnly && (
-              <li><strong>Other Indian States:</strong> 4–8 business days via courier or India Post.</li>
-            )}
+            <li><strong>Order Dispatch:</strong> {BRAND.dispatchTimeLabel} after payment confirmation.</li>
+            <li><strong>Standard Delivery ({isWbOnly ? 'West Bengal' : 'Pan-India'}):</strong> {BRAND.deliveryTimeLabel} after dispatch.</li>
           </ul>
         </section>
 

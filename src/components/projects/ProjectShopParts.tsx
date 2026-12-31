@@ -210,7 +210,7 @@ export const ProjectShopParts: React.FC<ProjectShopPartsProps> = ({ project, nav
                 <div className="flex items-center justify-between pt-2 border-t border-stone-200/50 text-xs">
                   <button
                     type="button"
-                    onClick={() => navigate(`/products/${product.slug}`)}
+                    onClick={() => navigate(`/product/${product.slug}`)}
                     className="text-stone-600 hover:text-[#0F172A] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <span>View Component Details</span>

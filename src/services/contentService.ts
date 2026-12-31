@@ -53,9 +53,9 @@ export const defaultSettings: SiteSettings = {
   supportPhone: BRAND.supportPhone,
   currencySymbol: '₹',
   currencyCode: 'INR',
-  freeShippingThreshold: 999,
-  standardShippingFee: 79,
-  paymentGatewayNotice: 'Secure online checkout powered by Razorpay (UPI, Cards, NetBanking).',
+  freeShippingThreshold: BRAND.freeShippingThreshold,
+  standardShippingFee: BRAND.flatShippingFee,
+  paymentGatewayNotice: 'Instant UPI checkout via CraftoLearn.',
 };
 
 export const contentService = {
@@ -160,7 +160,7 @@ export const contentService = {
   async getHeroBanners(): Promise<HeroBanner[]> {
     try {
       const items = await storeList(HERO_BANNERS);
-      if (!items.length) return DEFAULT_HERO_BANNERS;
+      if (!items.length) return [];
       return items
         .map((data) => ({
           id: data.id,
@@ -177,7 +177,7 @@ export const contentService = {
         .sort((a, b) => (a.order || 0) - (b.order || 0));
     } catch (error) {
       console.error('Error fetching hero banners:', error);
-      return DEFAULT_HERO_BANNERS;
+      return [];
     }
   },
 

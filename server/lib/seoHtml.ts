@@ -610,7 +610,7 @@ export function buildDynamicLlmsTxt(params: {
     '- Currency: Indian Rupee (INR, ₹)',
     '- Payment Methods: Instant UPI checkout with automated bridge verification and 12-digit manual UTR verification',
     `- Shipping: ${shippingPolicy.summaryText}`,
-    '- Returns: Eligible 10-day defective/DOA replacement policy for hardware issues.',
+    '- Returns: Eligible 7-day defective/DOA replacement policy for hardware issues.',
     `- [Shipping Policy](${baseUrl}/shipping) | [Returns Policy](${baseUrl}/returns) | [FAQ](${baseUrl}/faq) | [About](${baseUrl}/about) | [Contact](${baseUrl}/contact)`,
     '',
     // Note: Google Search ignores llms.txt; maintained solely for optional AI/LLM answer engines.
@@ -1338,7 +1338,7 @@ export const STATIC_PAGE_META_MAP: Record<
   '/shop': {
     title: 'All Kits & Electronic Parts Catalog India | CraftoLearn',
     description:
-      `Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free delivery above ₹${FREE_SHIPPING_THRESHOLD}.`,
+      `Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} or more.`,
     h1: 'Full Hardware Catalog & Search',
     collectionName: 'CraftoLearn Hardware Catalog',
   },
@@ -1366,7 +1366,7 @@ export const STATIC_PAGE_META_MAP: Record<
   '/faq': {
     title: 'FAQ — Kits, 5-Step Learn, Shipping & Certificates | CraftoLearn',
     description:
-      'Answers on CraftoLearn DIY electronics kits, QR 5-Step Learn guides, Indian shipping timelines, 10-day DOA replacements & certificates.',
+      'Answers on CraftoLearn DIY electronics kits, QR 5-Step Learn guides, Indian shipping timelines, 7-day DOA replacements & certificates.',
     h1: 'CraftoLearn Frequently Asked Questions',
   },
   '/contact': {
@@ -1388,10 +1388,10 @@ export const STATIC_PAGE_META_MAP: Record<
     h1: 'CraftoLearn Shipping Policy',
   },
   '/returns': {
-    title: 'Returns & Replacement Policy (10-Day DOA) | CraftoLearn',
+    title: 'Returns & Replacement Policy (7-Day DOA) | CraftoLearn',
     description:
-      'CraftoLearn 10-day defective/DOA replacement policy, eligibility & maker hardware support for electronics kits and parts.',
-    h1: 'CraftoLearn Returns & 10-Day DOA Replacement Policy',
+      'CraftoLearn 7-day defective/DOA replacement policy, eligibility & maker hardware support for electronics kits and parts.',
+    h1: 'CraftoLearn Returns & 7-Day DOA Replacement Policy',
   },
   '/privacy': {
     title: 'Privacy Policy | CraftoLearn',
@@ -1703,7 +1703,7 @@ export const DEFAULT_SERVER_FAQS: ReadonlyArray<{ question: string; answer: stri
   {
     question: 'What if a component is defective on arrival?',
     answer:
-      'CraftoLearn provides an eligible 10-day defective/DOA replacement policy. Reach out to craftolearn@gmail.com with your order ID for troubleshooting or replacement support.',
+      'CraftoLearn provides an eligible 7-day defective/DOA replacement policy. Reach out to craftolearn@gmail.com with your order ID for troubleshooting or replacement support.',
   },
 ];
 
