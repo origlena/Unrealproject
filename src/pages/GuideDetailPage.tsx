@@ -137,9 +137,9 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
     return [
       ...troubleshootingFaqs,
       {
-        question: `What is included in the public ${title} guide vs the Digital Lab?`,
+        question: `What is included in the public ${title} guide vs 5-Step Learn?`,
         answer:
-          'This public guide gives you the project overview, Bill of Materials (BOM), wiring summary, troubleshooting preview, and starter viva questions. Purchasing the complete Project Kit unlocks the full Digital Lab with tested firmware code, interactive pinouts, offline Workbench mode, and a verified STEM certificate.',
+          'This public guide gives you the project overview, Bill of Materials (BOM), wiring summary, troubleshooting preview, and starter viva questions. Purchasing the complete Project Kit unlocks full 5-Step Learn access with tested firmware code, interactive pinouts, and a verified STEM certificate.',
       },
       {
         question: 'Can I buy individual spare parts listed in the BOM?',
@@ -200,7 +200,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
         },
         {
           name: 'Flash Firmware & Calibrate',
-          text: 'Upload the tested firmware inside the CraftoLearn Digital Lab and verify readings.',
+          text: 'Upload the tested firmware inside CraftoLearn 5-Step Learn and verify readings.',
         },
         {
           name: 'Troubleshoot & Prepare Viva',
@@ -433,8 +433,8 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
                 Unlock Full Code, Interactive Pinouts &amp; STEM Certificate
               </h2>
               <p className="text-xs text-white/80 leading-relaxed">
-                Every verified {title} Kit purchase unlocks full Digital Lab firmware source code,
-                interactive pin-by-pin wiring tables, offline Workbench mode, and a publicly
+                Every verified {title} Kit purchase unlocks full 5-Step Learn firmware source code,
+                interactive pin-by-pin wiring tables, guided troubleshooting, and a publicly
                 verifiable student certificate.
               </p>
             </div>

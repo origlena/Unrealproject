@@ -295,6 +295,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   useEffect(() => {
     if (!product) return;
     const isPart = product.productType === 'part' || product.product_type === 'part';
+    const rawProd = product as unknown as Record<string, unknown>;
     applyProductStructuredData({
       name: product.name,
       description: product.shortDescription || product.description || product.name,
@@ -303,7 +304,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
       categoryLabel: isPart ? 'Spare Parts' : 'Project Kits',
       categoryPath: isPart ? '/parts' : '/kits',
       sku: product.sku || product.id,
-      mpn: product.sku || product.id,
+      mpn: typeof rawProd.mpn === 'string' && rawProd.mpn.trim() ? rawProd.mpn.trim() : undefined,
+      gtin: typeof rawProd.gtin === 'string' && rawProd.gtin.trim() ? rawProd.gtin.trim() : undefined,
+      videoUrl:
+        typeof rawProd.videoUrl === 'string' && rawProd.videoUrl.trim()
+          ? rawProd.videoUrl.trim()
+          : typeof rawProd.youtubeUrl === 'string' && rawProd.youtubeUrl.trim()
+            ? rawProd.youtubeUrl.trim()
+            : undefined,
       image: product.thumbnail || product.images?.[0],
       images: product.images,
       price: product.price,

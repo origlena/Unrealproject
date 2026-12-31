@@ -30,9 +30,16 @@
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
     }
   ],
   "rewrites": [
+    { "source": "/", "destination": "/api/index" },
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/sitemap.xml", "destination": "/api/index" },
     { "source": "/robots.txt", "destination": "/api/index" },
@@ -65,6 +72,6 @@
     { "source": "/terms", "destination": "/api/index" },
     { "source": "/verify-certificate", "destination": "/api/index" },
     { "source": "/verify-certificate/(.*)", "destination": "/api/index" },
-    { "source": "/((?!api/|assets/|brand/|site\\.webmanifest|llms\\.txt|sitemap\\.xml|robots\\.txt).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|brand/|site\\.webmanifest|llms\\.txt|sitemap\\.xml|robots\\.txt|.*\\.(?:js|css|svg|png|webp|jpg|jpeg|ico|xml|txt|webmanifest|woff2?|json)$).*)", "destination": "/index.html" }
   ]
 }

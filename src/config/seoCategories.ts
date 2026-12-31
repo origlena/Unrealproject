@@ -46,7 +46,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     path: '/kits/arduino',
     title: 'Arduino Project Kits India — Starter & Uno Kits with Code | CraftoLearn',
     metaDescription:
-      'Buy bench-tested Arduino Uno & Nano DIY project kits in India with step-by-step wiring diagrams, working code, Digital Lab guides & STEM certificates.',
+      'Buy bench-tested Arduino Uno & Nano DIY project kits in India with step-by-step wiring diagrams, working code, 5-Step Learn guides & STEM certificates.',
     keywords:
       'Arduino kit India, Arduino starter kit with code, Arduino Uno project kit, DIY Arduino projects for students, CraftoLearn Arduino, Crafto Learn',
     h1: 'Arduino Project Kits for Students & Makers',
@@ -54,14 +54,14 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideTitle: 'Why Start with a CraftoLearn Arduino Kit in India?',
     bottomGuideParagraphs: [
       'CraftoLearn (also searched as Crafto Learn or Crafto), built by Origlena, pre-tests every microcontroller board, sensor, and jumper pack before dispatch so students never lose project week to a faulty clone or missing library.',
-      'Each Arduino project kit pairs physical hardware with a guided Digital Lab containing clear pin-by-pin wiring tables, verified Arduino IDE sketches, troubleshooting checkpoints, and viva preparation notes tailored for Class 8–12, Atal Tinkering Labs (ATL), diploma, and B.Tech learners.',
+      'Each Arduino project kit pairs physical hardware with a 5-Step Learn guide containing clear pin-by-pin wiring tables, verified Arduino IDE sketches, troubleshooting checkpoints, and viva preparation notes tailored for Class 8–12, Atal Tinkering Labs (ATL), diploma, and B.Tech learners.',
       'Orders ship across West Bengal — including Kolkata, Siliguri, Balurghat, Durgapur, and Howrah — and Pan-India with free delivery on orders above ₹999 and a 10-day DOA replacement policy.',
     ],
     faqs: [
       {
         question: 'Do CraftoLearn Arduino kits include working code and wiring diagrams?',
         answer:
-          'Yes. Every complete CraftoLearn project kit unlocks its step-by-step Digital Lab inside /learn with pin-by-pin wiring guides, tested Arduino sketches, troubleshooting FAQs, and viva notes.',
+          'Yes. Every complete CraftoLearn project kit unlocks its interactive 5-Step Learn guide inside /learn with pin-by-pin wiring guides, tested Arduino sketches, troubleshooting FAQs, and viva notes.',
       },
       {
         question: 'Are these Arduino kits suitable for complete beginners?',
@@ -90,7 +90,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideTitle: 'Build Real Wi-Fi & Cloud IoT Systems with Tested Hardware',
     bottomGuideParagraphs: [
       'Internet of Things projects are among the most popular submissions for engineering mini-projects, college hackathons, and senior school exhibitions. CraftoLearn by Origlena bundles ESP32 and ESP8266 boards with matched relays, power protection, and calibrated sensors so Wi-Fi brownouts and logic-level mismatches are solved up front.',
-      'Inside the Digital Lab unlocked by each kit, makers follow step-by-step flashing instructions, board-manager setup, sensor calibration, and live testing checklists that can even be saved offline in Workbench Mode.',
+      'Inside the 5-Step Learn guide unlocked by each kit, makers follow step-by-step flashing instructions, board-manager setup, sensor calibration, and live testing checklists.',
       'Whether you are prototyping a smart irrigation rig, home automation dashboard, or air-quality monitor anywhere in West Bengal or across India, our pre-tested IoT kits help you go from unboxing to working demo faster.',
     ],
     faqs: [
@@ -102,12 +102,12 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'Do ESP32 kits come with board-setup instructions for Arduino IDE?',
         answer:
-          'Yes. Every CraftoLearn ESP32 kit includes step-by-step driver installation, board manager URLs, required libraries, and tested firmware inside the Digital Lab.',
+          'Yes. Every CraftoLearn ESP32 kit includes step-by-step driver installation, board manager URLs, required libraries, and tested firmware inside its 5-Step Learn guide.',
       },
       {
         question: 'Can I earn a verified STEM certificate after building an IoT kit?',
         answer:
-          'Yes. Complete the Digital Lab milestones and submit your build photo for review to receive a publicly verifiable CraftoLearn STEM certificate.',
+          'Yes. Complete the 5-Step Learn milestones and submit your build photo for review to receive a publicly verifiable CraftoLearn STEM certificate.',
       },
     ],
   },
@@ -126,7 +126,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideTitle: 'Hands-On Robotics Learning from Mechanics to Motion Control',
     bottomGuideParagraphs: [
       'A working robot brings together three core engineering disciplines: mechanical chassis assembly, motor-driver power electronics, and closed-loop sensor programming. CraftoLearn robotics kits by Origlena combine matched DC gear motors, L298N/L293D drivers, servos, and ultrasonic or IR arrays so wheels spin reliably under real battery loads.',
-      'Each complete kit ships with pre-checked hardware and links to a structured Digital Lab covering polarity checks, PWM speed tuning, obstacle-threshold debugging, and exhibition demo tips.',
+      'Each complete kit ships with pre-checked hardware and links to a structured 5-Step Learn guide covering polarity checks, PWM speed tuning, obstacle-threshold debugging, and exhibition demo tips.',
       'We dispatch robotics kits across Kolkata, Siliguri, Balurghat, Durgapur, Howrah, and every serviceable PIN code in India — with free shipping on orders ₹999 and above.',
     ],
     faqs: [
@@ -162,7 +162,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideTitle: 'Exhibition-Ready Working Models with Viva Preparation',
     bottomGuideParagraphs: [
       'Students preparing for school science exhibitions, NCSC, INSPIRE Awards, or Atal Tinkering Lab showcases need working hardware they genuinely understand and can explain to judges. CraftoLearn (Crafto Learn) builds every student kit with clean wiring layouts and plain-language concept guides.',
-      'Beyond the components in the box, our Digital Lab provides working principle explanations, circuit diagrams, common judge viva questions with answers, and quick fault-recovery steps if a wire loosens during exhibition day.',
+      'Beyond the components in the box, our 5-Step Learn guide provides working principle explanations, circuit diagrams, common judge viva questions with answers, and quick fault-recovery steps if a wire loosens during exhibition day.',
       'Parents and teachers across West Bengal and India trust Origlena and CraftoLearn for timely dispatch, pre-tested reliability, and free delivery above ₹999.',
     ],
     faqs: [
@@ -174,7 +174,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'Do the kits include viva questions for science exhibition judges?',
         answer:
-          'Yes. Each kit includes a viva preparation preview on its public Guide page (/guides) and full Q&A notes inside the Digital Lab.',
+          'Yes. Each kit includes a viva preparation preview on its public Guide page (/guides) and full Q&A notes inside its 5-Step Learn guide.',
       },
       {
         question: 'Do schools get bulk order support?',
@@ -198,14 +198,14 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideTitle: 'Reliable Prototype Hardware for Diploma & B.Tech Submissions',
     bottomGuideParagraphs: [
       'When lab evaluations and internal vivas approach, sourcing genuine boards, calibrating sensors, and debugging power supplies across multiple vendors wastes critical weeks. CraftoLearn by Origlena consolidates verified components into cohesive engineering mini-project boxes tested together as working systems.',
-      'Every kit unlocks structured Digital Lab documentation covering block architecture, pinout tables, firmware source code, calibration methodology, and troubleshooting flows suitable for ECE, EEE, CSE, and Instrumentation coursework.',
+      'Every kit unlocks structured 5-Step Learn documentation covering block architecture, pinout tables, firmware source code, calibration methodology, and troubleshooting flows suitable for ECE, EEE, CSE, and Instrumentation coursework.',
       'Order online with instant UPI checkout, Pan-India courier tracking, free shipping above ₹999, and 10-day DOA replacement protection.',
     ],
     faqs: [
       {
         question: 'Can I modify the provided firmware code for my final project?',
         answer:
-          'Absolutely. All sketches and configuration files inside the Digital Lab are fully editable so you can extend features, adjust thresholds, or connect custom dashboards.',
+          'Absolutely. All sketches and configuration files inside the 5-Step Learn guide are fully editable so you can extend features, adjust thresholds, or connect custom dashboards.',
       },
       {
         question: 'Are spare components available if I want to expand my prototype?',
@@ -215,7 +215,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'Does CraftoLearn issue a completion certificate for engineering builds?',
         answer:
-          'Yes. Students who assemble their kit, complete the Digital Lab milestones, and pass verification receive a shareable certificate validated at /verify-certificate.',
+          'Yes. Students who assemble their kit, complete the 5-Step Learn milestones, and pass verification receive a shareable certificate validated at /verify-certificate.',
       },
     ],
   },
@@ -242,9 +242,9 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     ],
     faqs: [
       {
-        question: 'Do spare microcontroller boards include the Digital Lab?',
+        question: 'Do spare microcontroller boards include 5-Step Learn access?',
         answer:
-          'Digital Lab access, step-by-step project firmware, and verified STEM certificates are unlocked exclusively with complete Project Kits (/kits). Spare parts are shipped for repairs, upgrades, and custom builds.',
+          '5-Step Learn access, step-by-step project firmware, and verified STEM certificates are unlocked exclusively with complete Project Kits (/kits). Spare parts are shipped for repairs, upgrades, and custom builds.',
       },
       {
         question: 'Are CraftoLearn Arduino and ESP32 boards tested before shipping?',

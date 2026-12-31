@@ -26,7 +26,7 @@
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="CraftoLearn — DIY Electronics Kits, Arduino &amp; ESP32 India" />
-    <meta name="twitter:description" content="Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors &amp; spare parts in India with Digital Lab guides &amp; verified STEM certificates." />
+    <meta name="twitter:description" content="Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors &amp; spare parts in India with step-by-step 5-Step Learn guides &amp; verified STEM certificates." />
     <meta name="twitter:image" content="https://www.craftolearn.in/brand/og-cover.png" />
 
     <!-- Google Search Favicon Stack & Web Manifest -->
@@ -73,12 +73,13 @@
     </noscript>
 
     <!-- Baseline Organization + WebSite JSON-LD -->
-    <script id="craftolearn-structured-data" type="application/ld+json">
+    <script id="craftolearn-structured-data" data-seo-jsonld="server" type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
           {
             "@type": "Organization",
+            "@id": "https://www.craftolearn.in/#organization",
             "name": "CraftoLearn",
             "alternateName": [
               "CraftoLearn",
@@ -104,6 +105,7 @@
           },
           {
             "@type": "WebSite",
+            "@id": "https://www.craftolearn.in/#website",
             "name": "CraftoLearn",
             "alternateName": [
               "CraftoLearn",
@@ -115,6 +117,9 @@
               "Origlena"
             ],
             "url": "https://www.craftolearn.in",
+            "publisher": {
+              "@id": "https://www.craftolearn.in/#organization"
+            },
             "potentialAction": {
               "@type": "SearchAction",
               "target": "https://www.craftolearn.in/shop?q={search_term_string}",

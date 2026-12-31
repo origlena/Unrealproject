@@ -8,7 +8,7 @@ import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 import { matchesFuzzyQuery } from '../utils/search';
-import { applyCollectionStructuredData } from '../utils/seoManager';
+import { applyCollectionStructuredData, applySeoSettings } from '../utils/seoManager';
 import {
   getSeoCategoryBySlug,
   KIT_SEO_CATEGORIES,
@@ -124,16 +124,38 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
   );
 
   useEffect(() => {
-    const targetList = filteredKits.length > 0 ? filteredKits : kits;
-    if (!Array.isArray(targetList) || targetList.length === 0) return;
     if (seoCategory) {
+      const isEmpty = !loading && filteredKits.length === 0;
+      if (isEmpty) {
+        applySeoSettings(
+          undefined,
+          seoCategory.title,
+          seoCategory.metaDescription,
+          undefined,
+          {
+            canonicalPath: seoCategory.path,
+            robotsDirective: 'noindex, follow',
+          }
+        );
+      } else {
+        applySeoSettings(
+          undefined,
+          seoCategory.title,
+          seoCategory.metaDescription,
+          undefined,
+          {
+            canonicalPath: seoCategory.path,
+            noindex: false,
+          }
+        );
+      }
       applyCollectionStructuredData({
         path: seoCategory.path,
         collectionName: seoCategory.h1,
         description: seoCategory.metaDescription,
         parentBreadcrumb: { name: 'Complete Project Kits', path: '/kits' },
         faqs: seoCategory.faqs,
-        items: targetList.slice(0, 20).map((kit) => ({
+        items: filteredKits.slice(0, 20).map((kit) => ({
           name: kit.title,
           urlPath: kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`,
           image: kit.image,
@@ -142,19 +164,20 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
       });
       return;
     }
+    if (!Array.isArray(filteredKits) || filteredKits.length === 0) return;
     applyCollectionStructuredData({
       path: '/kits',
       collectionName: 'Complete Project Kits',
       description:
-        'Pre-tested Arduino, ESP32 IoT & robotics project kits with Digital Lab wiring guides, working code & verified STEM certificates across India.',
-      items: targetList.slice(0, 20).map((kit) => ({
+        'All-in-one pre-tested Arduino, ESP32 IoT & robotics project kits with 5-Step Learn wiring guides, working code & QR-verified STEM certificates across India.',
+      items: filteredKits.slice(0, 20).map((kit) => ({
         name: kit.title,
         urlPath: kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`,
         image: kit.image,
         price: safeNumber(kit.price, 0) || undefined,
       })),
     });
-  }, [kits, filteredKits, seoCategory]);
+  }, [loading, filteredKits, seoCategory]);
 
   return (
     <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">

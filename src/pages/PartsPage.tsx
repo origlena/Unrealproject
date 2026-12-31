@@ -8,7 +8,7 @@ import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
 import { matchesFuzzyQuery } from '../utils/search';
-import { applyCollectionStructuredData } from '../utils/seoManager';
+import { applyCollectionStructuredData, applySeoSettings } from '../utils/seoManager';
 import {
   getSeoCategoryBySlug,
   matchesSeoCategory,
@@ -119,16 +119,24 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
   const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all' || inStockOnly);
 
   useEffect(() => {
-    const targetList = filteredParts.length > 0 ? filteredParts : parts;
-    if (!Array.isArray(targetList) || targetList.length === 0) return;
     if (seoCategory) {
+      const isEmpty = !loading && filteredParts.length === 0;
+      applySeoSettings(
+        undefined,
+        seoCategory.title,
+        seoCategory.metaDescription,
+        undefined,
+        isEmpty
+          ? { canonicalPath: seoCategory.path, robotsDirective: 'noindex, follow' }
+          : { canonicalPath: seoCategory.path, noindex: false }
+      );
       applyCollectionStructuredData({
         path: seoCategory.path,
         collectionName: seoCategory.h1,
         description: seoCategory.metaDescription,
         parentBreadcrumb: { name: 'Spare Parts & Electronic Components', path: '/parts' },
         faqs: seoCategory.faqs,
-        items: targetList.slice(0, 20).map((part) => ({
+        items: filteredParts.slice(0, 20).map((part) => ({
           name: part.name,
           urlPath: `/product/${part.slug || part.id}`,
           image: part.thumbnail || part.images?.[0],
@@ -137,19 +145,20 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
       });
       return;
     }
+    if (!Array.isArray(filteredParts) || filteredParts.length === 0) return;
     applyCollectionStructuredData({
       path: '/parts',
       collectionName: 'Spare Parts & Electronic Components',
       description:
-        'Buy genuine Arduino, ESP32 boards, ultrasonic & IR sensors, L298N motor drivers, breadboards & jumper wires across India.',
-      items: targetList.slice(0, 20).map((part) => ({
+        'Individual bench-tested Arduino & ESP32 boards, ultrasonic & IR sensors, L298N motor drivers, breadboards & jumper wires across India.',
+      items: filteredParts.slice(0, 20).map((part) => ({
         name: part.name,
         urlPath: `/product/${part.slug || part.id}`,
         image: part.thumbnail || part.images?.[0],
         price: safeNumber(part.price, 0) || undefined,
       })),
     });
-  }, [parts, filteredParts, seoCategory]);
+  }, [loading, filteredParts, seoCategory]);
 
   return (
     <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">

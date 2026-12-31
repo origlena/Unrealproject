@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, Clock, Layers, Search, Wrench } from 'lucide-reac
 import { useCatalog } from '../context/CatalogContext';
 import { EmptyState } from '../components/common/EmptyState';
 import { KIT_SEO_CATEGORIES, PART_SEO_CATEGORIES } from '../config/seoCategories';
-import { applyCollectionStructuredData } from '../utils/seoManager';
+import { applyCollectionStructuredData, applySeoSettings } from '../utils/seoManager';
 import { matchesFuzzyQuery } from '../utils/search';
 import { safeString } from '../utils/catalog';
 
@@ -92,7 +92,24 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
   }, [guideEntries, searchQuery, difficultyFilter]);
 
   useEffect(() => {
+    if (!loading && guideEntries.length === 0) {
+      applySeoSettings(
+        undefined,
+        'DIY Electronics Build Guides, Wiring & Viva Previews | CraftoLearn',
+        'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for CraftoLearn kits in India.',
+        undefined,
+        { canonicalPath: '/guides', robotsDirective: 'noindex, follow' }
+      );
+      return;
+    }
     if (guideEntries.length === 0) return;
+    applySeoSettings(
+      undefined,
+      'DIY Electronics Build Guides, Wiring & Viva Previews | CraftoLearn',
+      'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for CraftoLearn kits in India.',
+      undefined,
+      { canonicalPath: '/guides', noindex: false }
+    );
     applyCollectionStructuredData({
       path: '/guides',
       collectionName: 'Public DIY Electronics Build Guides Hub',
@@ -104,7 +121,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
         image: g.image,
       })),
     });
-  }, [guideEntries]);
+  }, [loading, guideEntries]);
 
   return (
     <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">

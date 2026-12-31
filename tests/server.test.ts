@@ -8371,6 +8371,150 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+
+  it('enforces V7.3 GSC recovery: 301 legacy/trailing-slash redirects, staging X-Robots-Tag, unknown cat 404, empty cat noindex,follow + sitemap exclusion, rich fallback HTML, Merchant XML identifier_exists=no, and IndexNow key txt', async () => {
+    const prevKey = process.env.INDEXNOW_KEY;
+    process.env.INDEXNOW_KEY = 'cl-indexnow-test-key-2026';
+
+    const { createApp } = await import('../server');
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({
+        products: [
+          {
+            id: 'kit-1',
+            slug: 'esp32-smart-farm-kit',
+            name: 'ESP32 Smart Farm Kit',
+            description: 'Complete ESP32 soil moisture and auto-watering IoT kit.',
+            category: 'ESP32 IoT',
+            productType: 'kit',
+            price: 1499,
+            stock: 5,
+            image: '/brand/og-cover.png',
+            updatedAt: '2026-12-20T00:00:00.000Z',
+            boxContents: ['ESP32 DevKit v1', 'Soil Moisture Sensor', '5V Relay Module'],
+            specs: [{ label: 'Voltage', value: '5V DC' }],
+            idealFor: 'Engineering mini-projects and school science fairs',
+          },
+        ],
+        projects: [],
+      }),
+    });
+
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    try {
+      // 1. 301 redirects for legacy/singular routes and trailing slashes
+      const redirects: Array<[string, string]> = [
+        ['/product', '/shop'],
+        ['/products', '/shop'],
+        ['/kit', '/kits'],
+        ['/part', '/parts'],
+        ['/components', '/parts'],
+        ['/guide', '/guides'],
+        ['/kits/', '/kits'],
+      ];
+      for (const [fromPath, expectedTo] of redirects) {
+        const res = await fetch(`${baseUrl}${fromPath}`, { redirect: 'manual' });
+        assert.equal(res.status, 301, `Expected 301 for ${fromPath}`);
+        assert.equal(res.headers.get('location'), expectedTo, `Expected Location ${expectedTo} for ${fromPath}`);
+      }
+
+      // 2. Staging host receives X-Robots-Tag: noindex, nofollow
+      const http = await import('node:http');
+      const stagingHeader = await new Promise<string | undefined>((resolve, reject) => {
+        const req = http.request(
+          { hostname: '127.0.0.1', port, path: '/', headers: { Host: 'unrealproject.vercel.app' } },
+          (res) => {
+            res.resume();
+            resolve(String(res.headers['x-robots-tag'] || ''));
+          }
+        );
+        req.on('error', reject);
+        req.end();
+      });
+      assert.equal(stagingHeader, 'noindex, nofollow');
+
+      // 3. Unknown category returns HTTP 404 + noindex, nofollow (no soft-404)
+      const unknownCatRes = await fetch(`${baseUrl}/kits/unknown-category-xyz`);
+      assert.equal(unknownCatRes.status, 404);
+      const unknownCatHtml = await unknownCatRes.text();
+      assert.ok(unknownCatHtml.includes('noindex, nofollow'));
+
+      // 4. Empty known sub-category (/parts/sensors has 0 parts) returns 200 noindex, follow and NO unrelated clone products
+      const emptyCatRes = await fetch(`${baseUrl}/parts/sensors`);
+      assert.equal(emptyCatRes.status, 200);
+      const emptyCatHtml = await emptyCatRes.text();
+      assert.ok(emptyCatHtml.includes('content="noindex, follow"'));
+      assert.ok(!emptyCatHtml.includes('ESP32 Smart Farm Kit'));
+
+      // 5. Non-empty sub-category (/kits/esp32-iot) is indexable and contains matching kit
+      const activeCatRes = await fetch(`${baseUrl}/kits/esp32-iot`);
+      assert.equal(activeCatRes.status, 200);
+      const activeCatHtml = await activeCatRes.text();
+      assert.ok(activeCatHtml.includes('index, follow'));
+      assert.ok(activeCatHtml.includes('ESP32 Smart Farm Kit'));
+      assert.ok(activeCatHtml.includes('data-seo-jsonld="server"'));
+
+      // 6. Empty /guides hub returns noindex, follow
+      const emptyGuidesRes = await fetch(`${baseUrl}/guides`);
+      assert.equal(emptyGuidesRes.status, 200);
+      const emptyGuidesHtml = await emptyGuidesRes.text();
+      assert.ok(emptyGuidesHtml.includes('content="noindex, follow"'));
+
+      // 7. Rich product SSR fallback HTML includes boxContents, specs table, idealFor, and data-seo-jsonld="server"
+      const prodRes = await fetch(`${baseUrl}/product/esp32-smart-farm-kit`);
+      assert.equal(prodRes.status, 200);
+      const prodHtml = await prodRes.text();
+      assert.ok(prodHtml.includes('data-seo-jsonld="server"'));
+      assert.ok(prodHtml.includes('ESP32 DevKit v1'));
+      assert.ok(prodHtml.includes('<td>5V DC</td>'));
+      assert.ok(prodHtml.includes('Engineering mini-projects and school science fairs'));
+
+      // 8. Sitemap excludes empty categories & empty /guides, includes active /kits/esp32-iot, omits fake static <lastmod>
+      const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+      assert.equal(sitemapRes.status, 200);
+      const sitemapXml = await sitemapRes.text();
+      assert.ok(sitemapXml.includes('https://www.craftolearn.in/kits/esp32-iot'));
+      assert.ok(!sitemapXml.includes('https://www.craftolearn.in/parts/sensors'));
+      assert.ok(!sitemapXml.includes('<loc>https://www.craftolearn.in/guides</loc>'));
+      assert.ok(sitemapXml.includes('<lastmod>2026-12-20</lastmod>'));
+      const homeBlockMatch = sitemapXml.match(/<url>\s*<loc>https:\/\/www\.craftolearn\.in\/<\/loc>[\s\S]*?<\/url>/);
+      assert.ok(homeBlockMatch && !homeBlockMatch[0].includes('<lastmod>'), 'Static homepage entry must not fabricate <lastmod>');
+
+      // 9. Google Merchant XML emits identifier_exists=no when no real GTIN/MPN exists and uses INR
+      const feedRes = await fetch(`${baseUrl}/api/feeds/google-merchant.xml`);
+      assert.equal(feedRes.status, 200);
+      const feedXml = await feedRes.text();
+      assert.ok(feedXml.includes('<g:brand>CraftoLearn</g:brand>'));
+      assert.ok(feedXml.includes('<g:price>1499.00 INR</g:price>'));
+      assert.ok(feedXml.includes('<g:identifier_exists>no</g:identifier_exists>'));
+      assert.ok(!feedXml.includes('<g:mpn>'));
+      assert.ok(feedXml.includes('<g:price>0.00 INR</g:price>'));
+
+      // 10. llms.txt includes brand variations & Origlena
+      const llmsRes = await fetch(`${baseUrl}/llms.txt`);
+      assert.equal(llmsRes.status, 200);
+      const llms = await llmsRes.text();
+      for (const brandTerm of ['CraftoLearn', 'Crafto Learn', 'Crafto', 'Origlena']) {
+        assert.ok(llms.includes(brandTerm), `llms.txt missing ${brandTerm}`);
+      }
+
+      // 11. IndexNow key verification endpoint serves key when configured
+      const indexNowRes = await fetch(`${baseUrl}/cl-indexnow-test-key-2026.txt`);
+      assert.equal(indexNowRes.status, 200);
+      assert.equal(await indexNowRes.text(), 'cl-indexnow-test-key-2026');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      if (prevKey === undefined) delete process.env.INDEXNOW_KEY;
+      else process.env.INDEXNOW_KEY = prevKey;
+    }
+  });
 });
 
 

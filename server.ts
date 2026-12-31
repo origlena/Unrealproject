@@ -23,11 +23,13 @@ import {
   STATIC_PAGE_META_MAP,
 } from "./server/lib/seoHtml.js";
 import {
+  ALL_SEO_CATEGORIES,
   getSeoCategoryBySlug,
   KIT_SEO_CATEGORIES,
   matchesSeoCategory,
   PART_SEO_CATEGORIES,
 } from "./src/config/seoCategories.js";
+import { getIndexNowKey } from "./server/lib/indexNow.js";
 import {
   getCanonicalSiteUrl,
   isNoIndexPath,
@@ -3231,6 +3233,41 @@ export function createApp(deps: AppDependencies = {}) {
                   .filter((f: any) => f?.question && f?.answer)
                   .map((f: any) => ({ question: String(f.question), answer: String(f.answer) }))
               : undefined;
+            const rawBox = Array.isArray(d.boxContents)
+              ? d.boxContents
+              : Array.isArray(d.whatsInTheBox)
+                ? d.whatsInTheBox
+                : Array.isArray(d.kitContents)
+                  ? d.kitContents
+                  : [];
+            const boxContents = rawBox
+              .map((entry: any) =>
+                typeof entry === "string"
+                  ? entry.trim()
+                  : entry?.name
+                    ? `${entry.name}${entry.quantity ? ` (${entry.quantity})` : ""}`.trim()
+                    : ""
+              )
+              .filter(Boolean);
+            const rawSpecs = Array.isArray(d.specs)
+              ? d.specs
+              : Array.isArray(d.specifications)
+                ? d.specifications
+                : d.specifications && typeof d.specifications === "object"
+                  ? Object.entries(d.specifications).map(([label, value]) => ({ label, value }))
+                  : [];
+            const specs = rawSpecs
+              .map((s: any) => {
+                if (!s) return null;
+                const label = String(s.label ?? s.key ?? s.name ?? "").trim();
+                const value = String(s.value ?? "").trim();
+                return label && value ? { label, value } : null;
+              })
+              .filter(Boolean) as Array<{ label: string; value: string }>;
+            const idealFor = String(d.idealFor || d.targetAudience || "").trim() || undefined;
+            const videoUrl = String(d.videoUrl || d.youtubeUrl || "").trim() || undefined;
+            const gtin = String(d.gtin || "").trim() || undefined;
+            const mpn = String(d.mpn || "").trim() || undefined;
 
             products.push({
               id: String((row as any)?.id || (row as any)?.slug || ""),
@@ -3250,6 +3287,12 @@ export function createApp(deps: AppDependencies = {}) {
               reviewCount: Number.isFinite(reviewCount) && reviewCount > 0 ? reviewCount : undefined,
               averageRating: Number.isFinite(averageRating) && averageRating > 0 ? averageRating : undefined,
               faqs,
+              boxContents: boxContents.length > 0 ? boxContents : undefined,
+              specs: specs.length > 0 ? specs : undefined,
+              idealFor,
+              videoUrl,
+              gtin,
+              mpn,
             });
           }
         }
@@ -3315,6 +3358,20 @@ export function createApp(deps: AppDependencies = {}) {
     return result;
   };
 
+  const computeActiveSeoCategoryPaths = (products: SeoCatalogProduct[]): Set<string> => {
+    const active = new Set<string>();
+    for (const cat of ALL_SEO_CATEGORIES) {
+      const hasMatch = products.some((p) => {
+        const pType = p.productType === "part" ? "part" : "kit";
+        if (pType !== cat.type) return false;
+        const blob = `${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`;
+        return matchesSeoCategory(blob, cat);
+      });
+      if (hasMatch) active.add(cat.path);
+    }
+    return active;
+  };
+
   app.get("/api/feeds/google-merchant.xml", async (_req, res) => {
     const { products } = await fetchPublishedSeoCatalog();
     const xml = buildGoogleMerchantXml(products);
@@ -3326,6 +3383,7 @@ export function createApp(deps: AppDependencies = {}) {
   app.get("/sitemap.xml", async (_req, res) => {
     const baseUrl = getCanonicalSiteUrl();
     const { products: rawProducts, projects: rawProjects } = await fetchPublishedSeoCatalog();
+    const activeCategoryPaths = computeActiveSeoCategoryPaths(rawProducts);
     const products: SitemapRecord[] = rawProducts.map((p) => ({
       slug: p.slug,
       updatedAt: p.updatedAt,
@@ -3339,7 +3397,14 @@ export function createApp(deps: AppDependencies = {}) {
       image: p.image,
     }));
 
-    const xml = buildSitemapXml({ baseUrl, products, projects, guides: projects });
+    const xml = buildSitemapXml({
+      baseUrl,
+      products,
+      projects,
+      guides: projects,
+      activeCategoryPaths,
+      hasGuides: rawProjects.length > 0,
+    });
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     res.status(200).send(xml);
@@ -3358,6 +3423,17 @@ export function createApp(deps: AppDependencies = {}) {
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     res.status(200).send(content);
+  });
+
+  // Optional IndexNow ownership verification file when INDEXNOW_KEY is configured
+  app.get("/:indexNowFile([a-zA-Z0-9-]{8,128}\\.txt)", (req, res, next) => {
+    const configuredKey = getIndexNowKey();
+    if (!configuredKey) return next();
+    const requested = String(req.params.indexNowFile || "");
+    if (requested !== `${configuredKey}.txt`) return next();
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.status(200).send(configuredKey);
   });
 
   app.get("/api/health", (_req, res) => {
@@ -3402,43 +3478,61 @@ export function createApp(deps: AppDependencies = {}) {
       if (seoCatMatch) {
         const type = seoCatMatch[1] === "kits" ? "kit" : "part";
         const category = getSeoCategoryBySlug(type, decodeURIComponent(seoCatMatch[2]));
-        if (category) {
-          const { products } = await fetchPublishedSeoCatalog();
-          const matching = products
-            .filter((p) => (p.productType === "part" ? "part" : "kit") === type)
-            .filter((p) =>
-              matchesSeoCategory(`${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`, category)
-            );
-          const displayItems = matching.length > 0 ? matching : products.filter((p) => (p.productType === "part" ? "part" : "kit") === type);
-          const siblingLinks = (type === "kit" ? KIT_SEO_CATEGORIES : PART_SEO_CATEGORIES).map((c) => ({
-            label: c.label,
-            href: c.path,
-          }));
-
+        if (!category) {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
-          res.status(200).send(
+          res.status(404).send(
             injectRouteMetaIntoHtml(rawHtml, {
-              title: category.title,
-              description: category.metaDescription,
-              keywords: category.keywords,
-              canonicalUrl: `${baseUrl}${category.path}`,
-              structuredData: buildServerCategoryStructuredData(category, displayItems),
-              rootFallbackHtml: buildRootFallbackHtml({
-                h1: category.h1,
-                summary: `${category.metaDescription} ${category.bottomGuideParagraphs[0]}`,
-                links: siblingLinks,
-                items: displayItems.slice(0, 16).map((item) => ({
-                  title: item.name,
-                  href: `/product/${encodeURIComponent(item.slug)}`,
-                  subtitle: item.price ? `₹${item.price}` : undefined,
-                })),
-                faqs: category.faqs,
-              }),
+              title: "Category Not Found | CraftoLearn",
+              description: "The requested hardware category does not exist.",
+              canonicalUrl: `${baseUrl}${cleanPath}`,
+              noindex: true,
+              robotsContent: "noindex, nofollow",
             })
           );
           return;
         }
+        const { products } = await fetchPublishedSeoCatalog();
+        const activeCats = computeActiveSeoCategoryPaths(products);
+        const matching = products
+          .filter((p) => (p.productType === "part" ? "part" : "kit") === type)
+          .filter((p) =>
+            matchesSeoCategory(`${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`, category)
+          );
+        const isEmptyCategory = matching.length === 0;
+        const siblingLinks = [
+          { label: type === "kit" ? "All Project Kits" : "All Spare Parts", href: type === "kit" ? "/kits" : "/parts" },
+          ...(type === "kit" ? KIT_SEO_CATEGORIES : PART_SEO_CATEGORIES)
+            .filter((c) => activeCats.has(c.path))
+            .map((c) => ({ label: c.label, href: c.path })),
+        ];
+
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+        res.status(200).send(
+          injectRouteMetaIntoHtml(rawHtml, {
+            title: category.title,
+            description: category.metaDescription,
+            keywords: category.keywords,
+            canonicalUrl: `${baseUrl}${category.path}`,
+            robotsContent: isEmptyCategory ? "noindex, follow" : undefined,
+            structuredData: buildServerCategoryStructuredData(category, matching),
+            rootFallbackHtml: buildRootFallbackHtml({
+              h1: category.h1,
+              summary: isEmptyCategory
+                ? `${category.metaDescription} New hardware in this category is being stocked — browse all available ${type === "kit" ? "project kits" : "spare parts"} in the meantime.`
+                : `${category.metaDescription} ${category.bottomGuideParagraphs[0]}`,
+              links: siblingLinks,
+              itemsHeading: type === "kit" ? "Available Project Kits" : "Available Spare Parts",
+              items: matching.slice(0, 60).map((item) => ({
+                title: item.name,
+                href: `/product/${encodeURIComponent(item.slug)}`,
+                subtitle: item.price ? `₹${item.price}` : undefined,
+              })),
+              faqs: category.faqs,
+            }),
+          })
+        );
+        return;
       }
 
       const guideDetailMatch = cleanPath.match(/^\/guides\/([^/]+)$/);
@@ -3447,46 +3541,58 @@ export function createApp(deps: AppDependencies = {}) {
         const canonicalUrl = `${baseUrl}/guides/${encodeURIComponent(slug)}`;
         const { projects } = await fetchPublishedSeoCatalog();
         const found = projects.find((p) => p.slug === slug);
-        if (found) {
-          const rawDesc = String(found.shortDescription || found.description || found.title)
-            .replace(/\s+/g, " ")
-            .trim();
-          const desc = rawDesc.slice(0, 160);
-          const fullImg = found.image
-            ? /^https?:\/\//i.test(found.image)
-              ? found.image
-              : `${baseUrl}${found.image.startsWith("/") ? found.image : `/${found.image}`}`
-            : undefined;
+        if (!found) {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
-          res.status(200).send(
+          res.status(404).send(
             injectRouteMetaIntoHtml(rawHtml, {
-              title: `${found.title} — Wiring & Build Guide | CraftoLearn`,
-              description: desc,
-              keywords: `CraftoLearn, ${found.title}, Arduino project guide India, DIY electronics wiring, BOM`,
+              title: "Guide Not Found | CraftoLearn",
+              description: "The requested DIY electronics build guide was not found.",
               canonicalUrl,
-              ogImage: fullImg,
-              ogType: "article",
-              structuredData: buildServerGuideStructuredData(found),
-              rootFallbackHtml: buildRootFallbackHtml({
-                h1: `${found.title} — Build Guide & BOM`,
-                summary: rawDesc,
-                links: [
-                  { label: "All Build Guides", href: "/guides" },
-                  { label: "Browse Complete Project Kits", href: "/kits" },
-                  { label: "Buy Individual Spare Parts", href: "/parts" },
-                ],
-                items: (found.components || []).slice(0, 15).map((c) => ({
-                  title: c.name,
-                  href: `/parts?q=${encodeURIComponent(c.name)}`,
-                  subtitle: c.quantity ? `Qty: ${c.quantity}` : undefined,
-                })),
-                faqs: found.faqs,
-              }),
+              noindex: true,
+              robotsContent: "noindex, nofollow",
             })
           );
           return;
         }
+        const rawDesc = String(found.shortDescription || found.description || found.title)
+          .replace(/\s+/g, " ")
+          .trim();
+        const desc = rawDesc.slice(0, 160);
+        const fullImg = found.image
+          ? /^https?:\/\//i.test(found.image)
+            ? found.image
+            : `${baseUrl}${found.image.startsWith("/") ? found.image : `/${found.image}`}`
+          : undefined;
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+        res.status(200).send(
+          injectRouteMetaIntoHtml(rawHtml, {
+            title: `${found.title} — Wiring & Build Guide | CraftoLearn`,
+            description: desc,
+            keywords: `CraftoLearn, ${found.title}, Arduino project guide India, DIY electronics wiring, BOM`,
+            canonicalUrl,
+            ogImage: fullImg,
+            ogType: "article",
+            structuredData: buildServerGuideStructuredData(found),
+            rootFallbackHtml: buildRootFallbackHtml({
+              h1: `${found.title} — Build Guide & BOM`,
+              summary: rawDesc,
+              links: [
+                { label: "All Build Guides", href: "/guides" },
+                { label: "Browse Complete Project Kits", href: "/kits" },
+                { label: "Buy Individual Spare Parts", href: "/parts" },
+              ],
+              itemsHeading: "Bill of Materials",
+              items: (found.components || []).slice(0, 20).map((c) => ({
+                title: c.name,
+                href: `/parts?q=${encodeURIComponent(c.name)}`,
+                subtitle: c.quantity ? `Qty: ${c.quantity}` : undefined,
+              })),
+              faqs: found.faqs,
+            }),
+          })
+        );
+        return;
       }
 
       const staticPreset = STATIC_PAGE_META_MAP[cleanPath];
@@ -3494,25 +3600,39 @@ export function createApp(deps: AppDependencies = {}) {
         const canonicalUrl = cleanPath === "/" ? `${baseUrl}/` : `${baseUrl}${cleanPath}`;
         let itemList: Array<{ name: string; slug: string; price?: number; image?: string | null }> | undefined;
         let pageFaqs: Array<{ question: string; answer: string }> | undefined;
-        let fallbackLinks: Array<{ label: string; href: string }> = getAllSeoCategoryLinks();
+        let fallbackLinks: Array<{ label: string; href: string }> = [];
+        let robotsContent: string | undefined;
+        let itemsHeading: string | undefined;
+
         if (cleanPath === "/") {
-          const { products } = await fetchPublishedSeoCatalog();
-          const featured = [...products].slice(0, 12);
-          if (featured.length > 0) {
-            itemList = featured.map((p) => ({
+          const { products, projects } = await fetchPublishedSeoCatalog();
+          const activeCats = computeActiveSeoCategoryPaths(products);
+          if (products.length > 0) {
+            itemList = products.slice(0, 60).map((p) => ({
               name: p.name,
               slug: p.slug,
               price: p.price,
               image: p.image,
             }));
+            itemsHeading = "Published Project Kits & Spare Parts";
           }
           fallbackLinks = [
             { label: "Complete Project Kits", href: "/kits" },
             { label: "Spare Parts & Sensors", href: "/parts" },
-            { label: "Public Build Guides", href: "/guides" },
-            ...getAllSeoCategoryLinks(),
+            { label: "All Hardware Catalog", href: "/shop" },
+            ...(projects.length > 0 ? [{ label: "Public Build Guides", href: "/guides" }] : []),
+            ...ALL_SEO_CATEGORIES.filter((c) => activeCats.has(c.path)).map((c) => ({
+              label: c.label,
+              href: c.path,
+            })),
           ];
         } else if (cleanPath === "/faq") {
+          fallbackLinks = [
+            { label: "Complete Project Kits", href: "/kits" },
+            { label: "Spare Parts & Sensors", href: "/parts" },
+            { label: "Shipping Policy", href: "/shipping" },
+            { label: "Returns Policy", href: "/returns" },
+          ];
           if (isSupabaseConfigured()) {
             try {
               const { data: faqRows } = await getSupabaseAdmin()
@@ -3533,24 +3653,63 @@ export function createApp(deps: AppDependencies = {}) {
           }
         } else if (cleanPath === "/kits" || cleanPath === "/parts" || cleanPath === "/shop" || cleanPath === "/guides") {
           const { products, projects } = await fetchPublishedSeoCatalog();
+          const activeCats = computeActiveSeoCategoryPaths(products);
           if (cleanPath === "/guides") {
-            itemList = projects.slice(0, 20).map((g) => ({
+            if (projects.length === 0) {
+              robotsContent = "noindex, follow";
+            }
+            itemList = projects.slice(0, 60).map((g) => ({
               name: g.title,
               slug: g.slug,
               image: g.image,
             }));
+            itemsHeading = "Public Build Guides";
+            fallbackLinks = [
+              { label: "Complete Project Kits", href: "/kits" },
+              { label: "Spare Parts & Sensors", href: "/parts" },
+            ];
           } else {
             const filtered =
               cleanPath === "/shop"
                 ? products
                 : products.filter((p) => (p.productType === "part" ? "/parts" : "/kits") === cleanPath);
-            itemList = filtered.slice(0, 20).map((p) => ({
+            itemList = filtered.slice(0, 60).map((p) => ({
               name: p.name,
               slug: p.slug,
               price: p.price,
               image: p.image,
             }));
+            itemsHeading =
+              cleanPath === "/kits"
+                ? "Complete Project Kits"
+                : cleanPath === "/parts"
+                  ? "Spare Parts & Components"
+                  : "All Project Kits & Spare Parts";
+            const relevantCats =
+              cleanPath === "/kits"
+                ? KIT_SEO_CATEGORIES
+                : cleanPath === "/parts"
+                  ? PART_SEO_CATEGORIES
+                  : ALL_SEO_CATEGORIES;
+            fallbackLinks = [
+              { label: "Complete Project Kits", href: "/kits" },
+              { label: "Spare Parts & Sensors", href: "/parts" },
+              ...relevantCats
+                .filter((c) => activeCats.has(c.path))
+                .map((c) => ({ label: c.label, href: c.path })),
+            ];
           }
+        } else {
+          const { products } = await fetchPublishedSeoCatalog();
+          const activeCats = computeActiveSeoCategoryPaths(products);
+          fallbackLinks = [
+            { label: "Complete Project Kits", href: "/kits" },
+            { label: "Spare Parts & Sensors", href: "/parts" },
+            ...ALL_SEO_CATEGORIES.filter((c) => activeCats.has(c.path)).map((c) => ({
+              label: c.label,
+              href: c.path,
+            })),
+          ];
         }
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
@@ -3560,11 +3719,13 @@ export function createApp(deps: AppDependencies = {}) {
             description: staticPreset.description,
             keywords: staticPreset.keywords,
             canonicalUrl,
+            robotsContent,
             structuredData: buildStaticPageStructuredData(cleanPath, itemList, pageFaqs),
             rootFallbackHtml: buildRootFallbackHtml({
               h1: staticPreset.h1 || staticPreset.title,
               summary: staticPreset.description,
               links: fallbackLinks,
+              itemsHeading,
               items: itemList?.map((it) => ({
                 title: it.name,
                 href: `${cleanPath === "/guides" ? "/guides" : "/product"}/${encodeURIComponent(it.slug)}`,
@@ -3602,6 +3763,9 @@ export function createApp(deps: AppDependencies = {}) {
               p.reviewCount && p.reviewCount > 0 && p.averageRating && p.averageRating > 0
                 ? { reviewCount: p.reviewCount, averageRating: p.averageRating }
                 : undefined;
+            const relatedItems = products
+              .filter((r) => r.slug && r.slug !== p.slug && (r.productType === "part") === isPart)
+              .slice(0, 4);
 
             res.setHeader("Content-Type", "text/html; charset=utf-8");
             res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
@@ -3621,10 +3785,13 @@ export function createApp(deps: AppDependencies = {}) {
                   categoryLabel: isPart ? "Spare Parts" : "Project Kits",
                   categoryPath: isPart ? "/parts" : "/kits",
                   sku: p.sku || p.id || slug,
+                  mpn: p.mpn,
+                  gtin: p.gtin,
                   image: fullImg,
                   price: p.price,
                   inStock: (p.stock ?? 1) > 0,
                   isLearningKit: !isPart && Boolean(p.projectId),
+                  videoUrl: p.videoUrl,
                   reviewStats,
                   faqs: p.faqs,
                 }),
@@ -3633,10 +3800,19 @@ export function createApp(deps: AppDependencies = {}) {
                   summary: rawDesc,
                   priceText: p.price ? `₹${p.price.toLocaleString("en-IN")}` : undefined,
                   availabilityText: (p.stock ?? 1) > 0 ? "In Stock" : "Out of Stock",
+                  boxContents: p.boxContents,
+                  specs: p.specs,
+                  idealFor: p.idealFor,
                   links: [
                     { label: isPart ? "All Spare Parts" : "All Project Kits", href: isPart ? "/parts" : "/kits" },
-                    { label: "Public Build Guides", href: "/guides" },
+                    { label: "All Hardware Catalog", href: "/shop" },
                   ],
+                  itemsHeading: isPart ? "Related Spare Parts" : "Related Project Kits",
+                  items: relatedItems.map((r) => ({
+                    title: r.name,
+                    href: `/product/${encodeURIComponent(r.slug)}`,
+                    subtitle: r.price ? `₹${r.price}` : undefined,
+                  })),
                   faqs: p.faqs,
                 }),
               })
@@ -3650,6 +3826,7 @@ export function createApp(deps: AppDependencies = {}) {
               description: "The requested hardware kit or spare part was not found.",
               canonicalUrl,
               noindex: true,
+              robotsContent: "noindex, nofollow",
             })
           );
           return;
@@ -3704,6 +3881,45 @@ export function createApp(deps: AppDependencies = {}) {
                   .filter((f: any) => f?.question && f?.answer)
                   .map((f: any) => ({ question: String(f.question), answer: String(f.answer) }))
               : undefined;
+            const rawBox = Array.isArray(d.boxContents)
+              ? d.boxContents
+              : Array.isArray(d.whatsInTheBox)
+                ? d.whatsInTheBox
+                : Array.isArray(d.kitContents)
+                  ? d.kitContents
+                  : [];
+            const boxContents = rawBox
+              .map((entry: any) =>
+                typeof entry === "string"
+                  ? entry.trim()
+                  : entry?.name
+                    ? `${entry.name}${entry.quantity ? ` (${entry.quantity})` : ""}`.trim()
+                    : ""
+              )
+              .filter(Boolean);
+            const rawSpecs = Array.isArray(d.specs)
+              ? d.specs
+              : Array.isArray(d.specifications)
+                ? d.specifications
+                : d.specifications && typeof d.specifications === "object"
+                  ? Object.entries(d.specifications).map(([label, value]) => ({ label, value }))
+                  : [];
+            const specs = rawSpecs
+              .map((s: any) => {
+                if (!s) return null;
+                const label = String(s.label ?? s.key ?? s.name ?? "").trim();
+                const value = String(s.value ?? "").trim();
+                return label && value ? { label, value } : null;
+              })
+              .filter(Boolean) as Array<{ label: string; value: string }>;
+            const idealFor = String(d.idealFor || d.targetAudience || "").trim() || undefined;
+            const videoUrl = String(d.videoUrl || d.youtubeUrl || "").trim() || undefined;
+            const gtin = String(d.gtin || "").trim() || undefined;
+            const mpn = String(d.mpn || "").trim() || undefined;
+            const { products: allCatProds } = await fetchPublishedSeoCatalog();
+            const relatedItems = allCatProds
+              .filter((r) => r.slug && r.slug !== slug && (r.productType === "part") === isPart)
+              .slice(0, 4);
 
             res.setHeader("Content-Type", "text/html; charset=utf-8");
             res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
@@ -3723,10 +3939,13 @@ export function createApp(deps: AppDependencies = {}) {
                   categoryLabel: isPart ? "Spare Parts" : "Project Kits",
                   categoryPath: isPart ? "/parts" : "/kits",
                   sku: String(d.sku || (data as any).id || slug),
+                  mpn,
+                  gtin,
                   image: fullImg,
                   price,
                   inStock: stock > 0,
                   isLearningKit: !isPart && Boolean(d.projectId),
+                  videoUrl,
                   reviewStats,
                   faqs,
                 }),
@@ -3735,10 +3954,19 @@ export function createApp(deps: AppDependencies = {}) {
                   summary: rawDesc,
                   priceText: price ? `₹${price.toLocaleString("en-IN")}` : undefined,
                   availabilityText: stock > 0 ? "In Stock" : "Out of Stock",
+                  boxContents: boxContents.length > 0 ? boxContents : undefined,
+                  specs: specs.length > 0 ? specs : undefined,
+                  idealFor,
                   links: [
                     { label: isPart ? "All Spare Parts" : "All Project Kits", href: isPart ? "/parts" : "/kits" },
-                    { label: "Public Build Guides", href: "/guides" },
+                    { label: "All Hardware Catalog", href: "/shop" },
                   ],
+                  itemsHeading: isPart ? "Related Spare Parts" : "Related Project Kits",
+                  items: relatedItems.map((r) => ({
+                    title: r.name,
+                    href: `/product/${encodeURIComponent(r.slug)}`,
+                    subtitle: r.price ? `₹${r.price}` : undefined,
+                  })),
                   faqs,
                 }),
               })
@@ -3754,6 +3982,7 @@ export function createApp(deps: AppDependencies = {}) {
                 description: "The requested hardware kit or spare part was not found.",
                 canonicalUrl,
                 noindex: true,
+                robotsContent: "noindex, nofollow",
               })
             );
             return;
@@ -3765,6 +3994,57 @@ export function createApp(deps: AppDependencies = {}) {
       if (projMatch) {
         const slug = decodeURIComponent(projMatch[1]);
         const canonicalUrl = `${baseUrl}/projects/${encodeURIComponent(slug)}`;
+        if (typeof deps.seoCatalogFetcher === "function") {
+          const { projects } = await deps.seoCatalogFetcher();
+          const proj = projects.find((p) => p.slug === slug);
+          if (!proj) {
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            res.status(404).send(
+              injectRouteMetaIntoHtml(rawHtml, {
+                title: "Project Not Found | CraftoLearn",
+                description: "The requested STEM project guide was not found.",
+                canonicalUrl,
+                noindex: true,
+                robotsContent: "noindex, nofollow",
+              })
+            );
+            return;
+          }
+          const rawDesc = String(proj.shortDescription || proj.description || proj.title).replace(/\s+/g, " ").trim();
+          const desc = rawDesc.slice(0, 160);
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+          res.status(200).send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: `${proj.title} | CraftoLearn`,
+              description: desc,
+              canonicalUrl,
+              ogType: proj.price && proj.price > 0 ? "product" : "article",
+              priceAmount: proj.price,
+              priceCurrency: "INR",
+              structuredData: buildServerProductStructuredData({
+                name: proj.title,
+                description: rawDesc,
+                canonicalUrl,
+                categoryLabel: "Project Kits",
+                categoryPath: "/kits",
+                sku: proj.id || slug,
+                price: proj.price,
+                inStock: (proj.stock ?? 1) > 0,
+                isLearningKit: true,
+              }),
+              rootFallbackHtml: buildRootFallbackHtml({
+                h1: proj.title,
+                summary: rawDesc,
+                links: [
+                  { label: "Read Public Build Guide", href: `/guides/${encodeURIComponent(slug)}` },
+                  { label: "Complete Project Kits", href: "/kits" },
+                ],
+              }),
+            })
+          );
+          return;
+        }
         if (isSupabaseConfigured()) {
           const { data, error } = await getSupabaseAdmin()
             .from("projects")
