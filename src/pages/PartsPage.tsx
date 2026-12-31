@@ -14,6 +14,10 @@ import {
   matchesSeoCategory,
   PART_SEO_CATEGORIES,
 } from '../config/seoCategories';
+import {
+  getRelevantComparisonGuidesForCategory,
+  SEO_COMPARISON_GUIDES,
+} from '../config/seoComparisonGuides';
 
 interface PartsPageProps {
   navigate: (path: string) => void;
@@ -429,6 +433,75 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
             </div>
           </section>
         )}
+        {/* Cross-Link Strip: Starter Checklist & Matching Kits */}
+        <section className="mt-8 bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 space-y-4 shadow-studio">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+                Guides &amp; Complete Kits for These Parts
+              </h2>
+              <p className="text-xs sm:text-sm text-[#334155]">
+                Check the beginner components list or switch to ready-to-build kits with 5-Step Learn.
+              </p>
+            </div>
+            <a
+              href="/kits"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/kits');
+              }}
+              className="text-xs font-bold text-[#2563EB] hover:underline shrink-0"
+            >
+              Browse Complete Project Kits →
+            </a>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {(seoCategory
+              ? getRelevantComparisonGuidesForCategory(seoCategory.path)
+              : SEO_COMPARISON_GUIDES.filter((g) =>
+                  g.relatedCategoryPaths.some((p) => p.startsWith('/parts'))
+                )
+            )
+              .slice(0, 3)
+              .map((guide) => (
+                <a
+                  key={guide.slug}
+                  href={guide.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(guide.path);
+                  }}
+                  className="p-4 rounded-xl bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E5E7EB] hover:border-[#BFDBFE] space-y-1.5 transition-colors"
+                >
+                  <div className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">
+                    {guide.readTime}
+                  </div>
+                  <div className="text-sm font-bold text-[#0F172A] leading-snug">{guide.h1}</div>
+                  <div className="text-xs text-[#64748B] line-clamp-2">{guide.metaDescription}</div>
+                </a>
+              ))}
+          </div>
+          <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E5E7EB]">
+            {[
+              { label: 'Arduino Kits', href: '/kits/arduino' },
+              { label: 'ESP32 & IoT Kits', href: '/kits/esp32-iot' },
+              { label: 'Robotics Kits', href: '/kits/robotics' },
+              { label: 'Science Fair Kits', href: '/kits/school-science-fair' },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(item.href);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-xs font-semibold text-[#2563EB] transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

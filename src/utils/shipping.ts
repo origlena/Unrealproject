@@ -1,6 +1,27 @@
 export const FREE_SHIPPING_THRESHOLD = 999;
 export const STANDARD_SHIPPING_FEE = 79;
 
+export const STORE_SHIPPING_POLICY = {
+  currency: 'INR',
+  countryCode: 'IN',
+  freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+  standardShippingFee: STANDARD_SHIPPING_FEE,
+  handlingMinDays: 0,
+  handlingMaxDays: 1,
+  transitMinDays: 2,
+  transitMaxDays: 5,
+  policyUrl: 'https://www.craftolearn.in/shipping',
+} as const;
+
+export const STORE_RETURN_POLICY = {
+  countryCode: 'IN',
+  merchantReturnDays: 10,
+  policyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+  returnMethod: 'https://schema.org/ReturnByMail',
+  returnFees: 'https://schema.org/FreeReturn',
+  policyUrl: 'https://www.craftolearn.in/returns',
+} as const;
+
 /**
  * Validates whether a 6-digit Indian PIN code is serviceable in West Bengal.
  * West Bengal PIN codes span 700xxx–736xxx and 738xxx–743xxx (737xxx is Sikkim).

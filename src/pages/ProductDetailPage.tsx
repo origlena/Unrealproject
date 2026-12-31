@@ -15,6 +15,9 @@ import { buildAuthUrl } from '../utils/storefront';
 import { buildParentShareMessage, triggerShareWithParent } from '../utils/shareParent';
 import { applyProductStructuredData } from '../utils/seoManager';
 import { trackViewItem } from '../utils/analytics';
+import { LiteYouTubeEmbed, extractYouTubeVideoId } from '../components/LiteYouTubeEmbed';
+import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories';
+import { getRelevantComparisonGuidesForCategory } from '../config/seoComparisonGuides';
 import {
   ShoppingBag,
   CheckCircle2,
@@ -307,10 +310,18 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
       mpn: typeof rawProd.mpn === 'string' && rawProd.mpn.trim() ? rawProd.mpn.trim() : undefined,
       gtin: typeof rawProd.gtin === 'string' && rawProd.gtin.trim() ? rawProd.gtin.trim() : undefined,
       videoUrl:
-        typeof rawProd.videoUrl === 'string' && rawProd.videoUrl.trim()
-          ? rawProd.videoUrl.trim()
-          : typeof rawProd.youtubeUrl === 'string' && rawProd.youtubeUrl.trim()
-            ? rawProd.youtubeUrl.trim()
+        typeof rawProd.demoVideoUrl === 'string' && rawProd.demoVideoUrl.trim()
+          ? rawProd.demoVideoUrl.trim()
+          : typeof rawProd.videoUrl === 'string' && rawProd.videoUrl.trim()
+            ? rawProd.videoUrl.trim()
+            : typeof rawProd.youtubeUrl === 'string' && rawProd.youtubeUrl.trim()
+              ? rawProd.youtubeUrl.trim()
+              : undefined,
+      videoUploadDate:
+        typeof rawProd.videoUploadDate === 'string' && rawProd.videoUploadDate.trim()
+          ? rawProd.videoUploadDate.trim()
+          : typeof product.updatedAt === 'string'
+            ? product.updatedAt
             : undefined,
       image: product.thumbnail || product.images?.[0],
       images: product.images,
@@ -828,6 +839,71 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 ₹999.
               </p>
             </div>
+
+            {(() => {
+              const rawProd = product as unknown as Record<string, unknown>;
+              const videoCandidate =
+                typeof rawProd.demoVideoUrl === 'string' && rawProd.demoVideoUrl.trim()
+                  ? rawProd.demoVideoUrl.trim()
+                  : typeof rawProd.videoUrl === 'string' && rawProd.videoUrl.trim()
+                    ? rawProd.videoUrl.trim()
+                    : typeof rawProd.youtubeUrl === 'string' && rawProd.youtubeUrl.trim()
+                      ? rawProd.youtubeUrl.trim()
+                      : '';
+              if (!videoCandidate || !extractYouTubeVideoId(videoCandidate)) return null;
+              return (
+                <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-3">
+                  <h2 className="text-base font-bold text-[#0F172A]">Demo &amp; Build Walkthrough</h2>
+                  <LiteYouTubeEmbed
+                    url={videoCandidate}
+                    title={`${product.name} Demo & Build Walkthrough`}
+                    thumbnailFallback={product.thumbnail || product.images?.[0]}
+                  />
+                </div>
+              );
+            })()}
+
+            {(() => {
+              const isPart = product.productType === 'part' || product.product_type === 'part';
+              const pType = isPart ? 'part' : 'kit';
+              const blob = `${product.name} ${product.categoryName || product.category || ''} ${product.shortDescription || ''} ${product.description || ''}`;
+              const matchedCat = ALL_SEO_CATEGORIES.find(
+                (c) => c.type === pType && matchesSeoCategory(blob, c)
+              );
+              const catHref = matchedCat ? matchedCat.path : isPart ? '/parts' : '/kits';
+              const catLabel = matchedCat ? matchedCat.label : isPart ? 'All Spare Parts' : 'All Project Kits';
+              const relevantGuides = getRelevantComparisonGuidesForCategory(catHref);
+              return (
+                <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-3">
+                  <h2 className="text-base font-bold text-[#0F172A]">Related Guide &amp; Category</h2>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={catHref}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate(catHref);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-xs font-semibold text-[#2563EB] transition-colors"
+                    >
+                      Browse {catLabel} →
+                    </a>
+                    {relevantGuides.slice(0, 2).map((g) => (
+                      <a
+                        key={g.slug}
+                        href={g.path}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(g.path);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E5E7EB] hover:border-[#BFDBFE] text-xs font-semibold text-[#0F172A] hover:text-[#2563EB] transition-colors"
+                      >
+                        {g.h1}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             <UsedInProjects product={product} navigate={navigate} />
           </div>

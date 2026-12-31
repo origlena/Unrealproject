@@ -9,7 +9,17 @@ import {
   SeoCategoryConfig,
 } from '../../src/config/seoCategories.js';
 import { CANONICAL_SITE_URL, getCanonicalSiteUrl, isNoIndexPath } from './siteUrl.js';
-import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING_FEE } from '../../src/utils/shipping.js';
+import {
+  ComparisonGuideConfig,
+  extractYouTubeVideoId,
+  SEO_COMPARISON_GUIDES,
+} from '../../src/config/seoComparisonGuides.js';
+import {
+  FREE_SHIPPING_THRESHOLD,
+  STANDARD_SHIPPING_FEE,
+  STORE_RETURN_POLICY,
+  STORE_SHIPPING_POLICY,
+} from '../../src/utils/shipping.js';
 
 export { CANONICAL_SITE_URL };
 
@@ -68,6 +78,7 @@ export interface SeoCatalogProduct {
   specs?: Array<{ label: string; value: string }>;
   idealFor?: string;
   videoUrl?: string;
+  videoUploadDate?: string;
   gtin?: string;
   mpn?: string;
   relatedItems?: Array<{ title: string; slug: string; price?: number }>;
@@ -169,8 +180,15 @@ export function buildSitemapXml(params: {
         ? new Set(params.activeCategoryPaths)
         : null;
   const guideSource = params.guides ?? params.projects ?? [];
+  const latestComparisonGuideDate =
+    SEO_COMPARISON_GUIDES.map((g) => g.updatedDate)
+      .filter(Boolean)
+      .sort()
+      .slice(-1)[0] || null;
   const includeGuidesHub =
-    typeof params.hasGuides === 'boolean' ? params.hasGuides : guideSource.length > 0;
+    typeof params.hasGuides === 'boolean'
+      ? params.hasGuides || SEO_COMPARISON_GUIDES.length > 0
+      : true;
 
   const pushUrl = (
     loc: string,
@@ -202,8 +220,10 @@ export function buildSitemapXml(params: {
     if (allSeoCategoryPaths.has(cleanPath) && activeCatSet && !activeCatSet.has(cleanPath)) {
       continue;
     }
-    // Gate empty /guides hub out of sitemap when there are no published guides
-    if (cleanPath === '/guides' && !includeGuidesHub) {
+    if (cleanPath === '/guides') {
+      if (!includeGuidesHub) continue;
+      // Use real static updatedDate from published comparison guides — never new Date()
+      pushUrl(`${baseUrl}${cleanPath}`, latestComparisonGuideDate, entry.changefreq, entry.priority);
       continue;
     }
     // Omit <lastmod> on static pages to avoid fabricating freshness timestamps
@@ -241,6 +261,17 @@ export function buildSitemapXml(params: {
   }
 
   const seenGuideSlugs = new Set<string>();
+  for (const guide of SEO_COMPARISON_GUIDES) {
+    const slug = guide.slug.trim();
+    if (!slug || seenGuideSlugs.has(slug)) continue;
+    seenGuideSlugs.add(slug);
+    pushUrl(
+      `${baseUrl}/guides/${encodeURIComponent(slug)}`,
+      toIsoDate(guide.updatedDate),
+      'monthly',
+      '0.9'
+    );
+  }
   for (const guide of guideSource) {
     const slug = String(guide.slug || '').trim().replace(/^\/+|\/+$/g, '');
     if (!slug || seenGuideSlugs.has(slug)) continue;
@@ -420,6 +451,12 @@ export function buildDynamicLlmsTxt(params: {
     '- Returns: Eligible 10-day defective/DOA replacement policy for hardware issues.',
     `- [Shipping Policy](${baseUrl}/shipping) | [Returns Policy](${baseUrl}/returns) | [FAQ](${baseUrl}/faq) | [About](${baseUrl}/about) | [Contact](${baseUrl}/contact)`,
     '',
+    // Note: Google Search ignores llms.txt; maintained solely for optional AI/LLM answer engines.
+    '## Buying & Comparison Guides',
+    ...SEO_COMPARISON_GUIDES.map(
+      (g) => `- [${g.h1}](${baseUrl}${g.path}): ${g.metaDescription}`
+    ),
+    '',
   ];
 
   if (kits.length > 0) {
@@ -578,6 +615,7 @@ export function buildServerProductStructuredData(params: {
   inStock?: boolean;
   isLearningKit?: boolean;
   videoUrl?: string;
+  videoUploadDate?: string;
   reviewStats?: { averageRating: number; reviewCount: number };
   faqs?: Array<{ question: string; answer: string }>;
 }): Record<string, unknown> {
@@ -586,6 +624,10 @@ export function buildServerProductStructuredData(params: {
   const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
     .toISOString()
     .split('T')[0];
+  const schemaCategory =
+    params.categoryPath === '/parts'
+      ? 'Electronics > Circuit Boards & Components'
+      : 'Electronics > DIY STEM Project Kits';
 
   const productSchema: Record<string, unknown> = {
     '@type': 'Product',
@@ -594,7 +636,7 @@ export function buildServerProductStructuredData(params: {
     description: params.description,
     image: [imgUrl],
     sku: params.sku || params.canonicalUrl.split('/').pop() || 'craftolearn-item',
-    category: params.categoryLabel,
+    category: schemaCategory,
     brand: {
       '@type': 'Brand',
       name: 'CraftoLearn',
@@ -632,31 +674,31 @@ export function buildServerProductStructuredData(params: {
         },
         shippingDestination: {
           '@type': 'DefinedRegion',
-          addressCountry: 'IN',
+          addressCountry: STORE_SHIPPING_POLICY.countryCode,
         },
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',
           handlingTime: {
             '@type': 'QuantitativeValue',
-            minValue: 0,
-            maxValue: 1,
+            minValue: STORE_SHIPPING_POLICY.handlingMinDays,
+            maxValue: STORE_SHIPPING_POLICY.handlingMaxDays,
             unitCode: 'DAY',
           },
           transitTime: {
             '@type': 'QuantitativeValue',
-            minValue: 2,
-            maxValue: 5,
+            minValue: STORE_SHIPPING_POLICY.transitMinDays,
+            maxValue: STORE_SHIPPING_POLICY.transitMaxDays,
             unitCode: 'DAY',
           },
         },
       },
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'IN',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 10,
-        returnMethod: 'https://schema.org/ReturnByMail',
-        returnFees: 'https://schema.org/FreeReturn',
+        applicableCountry: STORE_RETURN_POLICY.countryCode,
+        returnPolicyCategory: STORE_RETURN_POLICY.policyCategory,
+        merchantReturnDays: STORE_RETURN_POLICY.merchantReturnDays,
+        returnMethod: STORE_RETURN_POLICY.returnMethod,
+        returnFees: STORE_RETURN_POLICY.returnFees,
       },
     };
   }
@@ -710,14 +752,27 @@ export function buildServerProductStructuredData(params: {
 
   const safeVideoUrl = normalizeSafeVideoUrl(params.videoUrl);
   if (safeVideoUrl) {
-    graph.push({
+    const ytId = extractYouTubeVideoId(safeVideoUrl);
+    const uploadDate = toIsoDate(params.videoUploadDate);
+    const videoNode: Record<string, unknown> = {
       '@type': 'VideoObject',
       name: `${params.name} Demo & Build Walkthrough`,
       description: params.description,
-      thumbnailUrl: [imgUrl],
+      thumbnailUrl: ytId
+        ? [`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`, imgUrl]
+        : [imgUrl],
       contentUrl: safeVideoUrl,
-      embedUrl: safeVideoUrl,
-    });
+      embedUrl: ytId ? `https://www.youtube-nocookie.com/embed/${ytId}` : safeVideoUrl,
+      creator: {
+        '@type': 'Organization',
+        name: 'CraftoLearn',
+        url: CANONICAL_SITE_URL,
+      },
+    };
+    if (uploadDate) {
+      videoNode.uploadDate = uploadDate;
+    }
+    graph.push(videoNode);
   }
 
   if (params.faqs && params.faqs.length > 0) {
@@ -901,6 +956,176 @@ export function buildServerGuideStructuredData(guide: SeoCatalogProject): Record
   };
 }
 
+export function buildServerComparisonGuideStructuredData(
+  guide: ComparisonGuideConfig
+): Record<string, unknown> {
+  const canonicalUrl = `${CANONICAL_SITE_URL}${guide.path}`;
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': guide.schemaType,
+      '@id': `${canonicalUrl}#article`,
+      headline: guide.h1,
+      description: guide.metaDescription,
+      url: canonicalUrl,
+      mainEntityOfPage: canonicalUrl,
+      datePublished: guide.publishedDate,
+      dateModified: guide.updatedDate,
+      author: {
+        '@id': `${CANONICAL_SITE_URL}/#organization`,
+      },
+      publisher: {
+        '@id': `${CANONICAL_SITE_URL}/#organization`,
+      },
+      inLanguage: 'en-IN',
+      image: `${CANONICAL_SITE_URL}/brand/og-cover.png`,
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${canonicalUrl}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${CANONICAL_SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: `${CANONICAL_SITE_URL}/guides` },
+        { '@type': 'ListItem', position: 3, name: guide.h1, item: canonicalUrl },
+      ],
+    },
+  ];
+
+  if (guide.faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${canonicalUrl}#faq`,
+      mainEntity: guide.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    });
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  };
+}
+
+export function buildComparisonGuideFallbackHtml(
+  guide: ComparisonGuideConfig,
+  liveProducts: Array<{ name: string; slug: string; price?: number; category?: string }>,
+  activeCategoryLinks: Array<{ label: string; href: string }>
+): string {
+  const parts: string[] = [
+    '<div class="cl-seo-fallback" style="max-width:960px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;color:#0F172A;">',
+    '  <header><a href="/">CraftoLearn by Origlena</a></header>',
+    '  <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/guides">Guides</a></nav>',
+    '  <main><article>',
+    `    <h1>${escapeHtmlText(guide.h1)}</h1>`,
+    `    <p><small>Updated ${escapeHtmlText(guide.updatedDate)} · ${escapeHtmlText(guide.readTime)}</small></p>`,
+    `    <p>${escapeHtmlText(guide.intro)}</p>`,
+  ];
+
+  for (const table of guide.tables) {
+    parts.push(`    <section><h2>${escapeHtmlText(table.heading)}</h2>`);
+    if (table.caption) {
+      parts.push(`      <p>${escapeHtmlText(table.caption)}</p>`);
+    }
+    parts.push('      <table><thead><tr>');
+    for (const col of table.columns) {
+      parts.push(`        <th scope="col">${escapeHtmlText(col)}</th>`);
+    }
+    parts.push('      </tr></thead><tbody>');
+    for (const row of table.rows) {
+      parts.push('        <tr>');
+      row.forEach((cell, idx) => {
+        if (idx === 0) {
+          parts.push(`          <th scope="row">${escapeHtmlText(cell)}</th>`);
+        } else {
+          parts.push(`          <td>${escapeHtmlText(cell)}</td>`);
+        }
+      });
+      parts.push('        </tr>');
+    }
+    parts.push('      </tbody></table></section>');
+  }
+
+  for (const sec of guide.sections) {
+    parts.push(`    <section><h2>${escapeHtmlText(sec.heading)}</h2>`);
+    for (const para of sec.paragraphs) {
+      parts.push(`      <p>${escapeHtmlText(para)}</p>`);
+    }
+    if (sec.bullets && sec.bullets.length > 0) {
+      parts.push('      <ul>');
+      for (const bullet of sec.bullets) {
+        parts.push(`        <li>${escapeHtmlText(bullet)}</li>`);
+      }
+      parts.push('      </ul>');
+    }
+    parts.push('    </section>');
+  }
+
+  if (guide.decisionCards && guide.decisionCards.length > 0) {
+    parts.push('    <section><h2>Quick Recommendation</h2>');
+    for (const card of guide.decisionCards) {
+      parts.push(`      <h3>${escapeHtmlText(card.title)}</h3><ul>`);
+      for (const pt of card.points) {
+        parts.push(`        <li>${escapeHtmlText(pt)}</li>`);
+      }
+      parts.push(
+        `      </ul><p><a href="${escapeHtmlAttr(card.ctaHref)}">${escapeHtmlText(card.ctaLabel)}</a></p>`
+      );
+    }
+    parts.push('    </section>');
+  }
+
+  if (guide.checklist && guide.checklist.length > 0) {
+    parts.push(`    <section><h2>${escapeHtmlText(guide.checklistTitle || 'Checklist')}</h2><ul>`);
+    for (const item of guide.checklist) {
+      parts.push(`      <li>${escapeHtmlText(item)}</li>`);
+    }
+    parts.push('    </ul></section>');
+  }
+
+  if (liveProducts.length > 0) {
+    parts.push('    <section><h2>Available Matching Hardware</h2><ul>');
+    for (const item of liveProducts.slice(0, 12)) {
+      parts.push(
+        `      <li><a href="/product/${escapeHtmlAttr(encodeURIComponent(item.slug))}">${escapeHtmlText(item.name)}</a>${
+          typeof item.price === 'number' && item.price > 0 ? ` — ₹${item.price}` : ''
+        }</li>`
+      );
+    }
+    parts.push('    </ul></section>');
+  }
+
+  if (activeCategoryLinks.length > 0) {
+    parts.push('    <section><h2>Related Categories</h2><ul>');
+    for (const link of activeCategoryLinks) {
+      parts.push(`      <li><a href="${escapeHtmlAttr(link.href)}">${escapeHtmlText(link.label)}</a></li>`);
+    }
+    parts.push('    </ul></section>');
+  }
+
+  if (guide.faqs.length > 0) {
+    parts.push('    <section><h2>Frequently Asked Questions</h2>');
+    for (const faq of guide.faqs) {
+      parts.push(`      <h3>${escapeHtmlText(faq.question)}</h3><p>${escapeHtmlText(faq.answer)}</p>`);
+    }
+    parts.push('    </section>');
+  }
+
+  parts.push(
+    `    <section><h2>${escapeHtmlText(guide.cta.heading)}</h2><p>${escapeHtmlText(guide.cta.description)}</p>` +
+      `<p><a href="${escapeHtmlAttr(guide.cta.primaryHref)}">${escapeHtmlText(guide.cta.primaryLabel)}</a> · ` +
+      `<a href="${escapeHtmlAttr(guide.cta.secondaryHref)}">${escapeHtmlText(guide.cta.secondaryLabel)}</a></p></section>`,
+    '  </article></main>',
+    `  <footer><p>CraftoLearn by Origlena — ${escapeHtmlText(BRAND_REGIONAL_DISPATCH)}</p></footer>`,
+    '</div>'
+  );
+  return parts.join('\n');
+}
+
 export const STATIC_PAGE_META_MAP: Record<
   string,
   {
@@ -952,7 +1177,7 @@ export const STATIC_PAGE_META_MAP: Record<
     title: 'All Kits & Electronic Parts Catalog India | CraftoLearn',
     description:
       'Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free Pan-India delivery above ₹999.',
-    h1: 'Full CraftoLearn Hardware Catalog — Kits & Spare Parts',
+    h1: 'Full Hardware Catalog & Search',
     collectionName: 'CraftoLearn Hardware Catalog',
   },
   '/projects': {
@@ -1119,7 +1344,9 @@ export function injectRouteMetaIntoHtml(html: string, meta: DynamicPageMeta): st
     // Strip duplicate base graph script on pages where server emits a complete structuredData graph
     if (
       Array.isArray((meta.structuredData as any)['@graph']) &&
-      (meta.structuredData as any)['@graph'].some((n: any) => n?.['@type'] === 'Organization')
+      (meta.structuredData as any)['@graph'].some(
+        (n: any) => n?.['@type'] === 'Organization' || n?.['@type'] === 'OnlineStore'
+      )
     ) {
       out = out.replace(/<script\s+id="craftolearn-structured-data"[^>]*>[\s\S]*?<\/script>\s*/gi, '');
     }
@@ -1144,27 +1371,94 @@ export function injectRouteMetaIntoHtml(html: string, meta: DynamicPageMeta): st
   return out;
 }
 
+export function buildOnlineStoreEntity(): Record<string, unknown> {
+  return {
+    '@type': 'OnlineStore',
+    '@id': `${CANONICAL_SITE_URL}/#organization`,
+    name: 'CraftoLearn',
+    alternateName: [...BRAND_ALTERNATE_NAMES],
+    url: CANONICAL_SITE_URL,
+    logo: `${CANONICAL_SITE_URL}/brand/logo-mark.png`,
+    email: 'craftolearn@gmail.com',
+    parentOrganization: {
+      '@type': 'Organization',
+      name: 'Origlena',
+    },
+    address: {
+      '@type': 'PostalAddress',
+      addressCountry: STORE_SHIPPING_POLICY.countryCode,
+    },
+    areaServed: STORE_SHIPPING_POLICY.countryCode,
+    hasShippingService: {
+      '@type': 'ShippingService',
+      name: 'Standard Pan-India Delivery',
+      url: STORE_SHIPPING_POLICY.policyUrl,
+      shippingConditions: [
+        {
+          '@type': 'ShippingConditions',
+          shippingDestination: {
+            '@type': 'DefinedRegion',
+            addressCountry: STORE_SHIPPING_POLICY.countryCode,
+          },
+          orderValue: {
+            '@type': 'MonetaryAmount',
+            minValue: 0,
+            maxValue: STORE_SHIPPING_POLICY.freeShippingThreshold - 1,
+            currency: STORE_SHIPPING_POLICY.currency,
+          },
+          shippingRate: {
+            '@type': 'MonetaryAmount',
+            value: STORE_SHIPPING_POLICY.standardShippingFee,
+            currency: STORE_SHIPPING_POLICY.currency,
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: STORE_SHIPPING_POLICY.transitMinDays,
+            maxValue: STORE_SHIPPING_POLICY.transitMaxDays,
+            unitCode: 'DAY',
+          },
+        },
+        {
+          '@type': 'ShippingConditions',
+          shippingDestination: {
+            '@type': 'DefinedRegion',
+            addressCountry: STORE_SHIPPING_POLICY.countryCode,
+          },
+          orderValue: {
+            '@type': 'MonetaryAmount',
+            minValue: STORE_SHIPPING_POLICY.freeShippingThreshold,
+            currency: STORE_SHIPPING_POLICY.currency,
+          },
+          shippingRate: {
+            '@type': 'MonetaryAmount',
+            value: 0,
+            currency: STORE_SHIPPING_POLICY.currency,
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: STORE_SHIPPING_POLICY.transitMinDays,
+            maxValue: STORE_SHIPPING_POLICY.transitMaxDays,
+            unitCode: 'DAY',
+          },
+        },
+      ],
+    },
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: STORE_RETURN_POLICY.countryCode,
+      returnPolicyCategory: STORE_RETURN_POLICY.policyCategory,
+      merchantReturnDays: STORE_RETURN_POLICY.merchantReturnDays,
+      returnMethod: STORE_RETURN_POLICY.returnMethod,
+      returnFees: STORE_RETURN_POLICY.returnFees,
+      url: STORE_RETURN_POLICY.policyUrl,
+    },
+  };
+}
+
 const BASE_GRAPH_JSON = JSON.stringify({
   '@context': 'https://schema.org',
   '@graph': [
-    {
-      '@type': 'Organization',
-      '@id': `${CANONICAL_SITE_URL}/#organization`,
-      name: 'CraftoLearn',
-      alternateName: [...BRAND_ALTERNATE_NAMES],
-      url: CANONICAL_SITE_URL,
-      logo: `${CANONICAL_SITE_URL}/brand/logo-mark.png`,
-      email: 'craftolearn@gmail.com',
-      parentOrganization: {
-        '@type': 'Organization',
-        name: 'Origlena',
-      },
-      address: {
-        '@type': 'PostalAddress',
-        addressCountry: 'IN',
-      },
-      areaServed: 'IN',
-    },
+    buildOnlineStoreEntity(),
     {
       '@type': 'WebSite',
       '@id': `${CANONICAL_SITE_URL}/#website`,
@@ -1267,24 +1561,7 @@ export function buildStaticPageStructuredData(
 
   if (cleanPath === '/') {
     const graph: Record<string, unknown>[] = [
-      {
-        '@type': 'Organization',
-        '@id': `${CANONICAL_SITE_URL}/#organization`,
-        name: 'CraftoLearn',
-        alternateName: [...BRAND_ALTERNATE_NAMES],
-        url: CANONICAL_SITE_URL,
-        logo: `${CANONICAL_SITE_URL}/brand/logo-mark.png`,
-        email: 'craftolearn@gmail.com',
-        parentOrganization: {
-          '@type': 'Organization',
-          name: 'Origlena',
-        },
-        address: {
-          '@type': 'PostalAddress',
-          addressCountry: 'IN',
-        },
-        areaServed: 'IN',
-      },
+      buildOnlineStoreEntity(),
       {
         '@type': 'WebSite',
         '@id': `${CANONICAL_SITE_URL}/#website`,
@@ -1434,10 +1711,19 @@ export function buildStaticPageStructuredData(
   if (cleanPath === '/about') {
     return {
       '@context': 'https://schema.org',
-      '@type': 'AboutPage',
-      name: preset.title,
-      description: preset.description,
-      url: canonicalUrl,
+      '@graph': [
+        buildOnlineStoreEntity(),
+        {
+          '@type': 'AboutPage',
+          '@id': `${canonicalUrl}#about`,
+          name: preset.title,
+          description: preset.description,
+          url: canonicalUrl,
+          about: {
+            '@id': `${CANONICAL_SITE_URL}/#organization`,
+          },
+        },
+      ],
     };
   }
 

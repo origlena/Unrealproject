@@ -182,11 +182,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
             <div className="flex items-center gap-2.5">
               <span className="w-1.5 h-6 rounded-full bg-[#2563EB] shrink-0" aria-hidden="true" />
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-[-0.025em]">
-                Hardware Store
+                Full Hardware Catalog &amp; Search
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-[#64748B] pl-4">
-              Switch between complete Project Kits and individual electronic parts.
+              Search and filter every ready-to-build STEM kit and individual spare part in one place.
             </p>
           </div>
 

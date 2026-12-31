@@ -10,8 +10,16 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
-import { applyGuideStructuredData } from '../utils/seoManager';
-import { BRAND_REGIONAL_DISPATCH } from '../config/seoCategories';
+import {
+  applyComparisonGuideStructuredData,
+  applyGuideStructuredData,
+} from '../utils/seoManager';
+import { ALL_SEO_CATEGORIES, BRAND_REGIONAL_DISPATCH } from '../config/seoCategories';
+import {
+  ComparisonGuideConfig,
+  getComparisonGuideBySlug,
+  SEO_COMPARISON_GUIDES,
+} from '../config/seoComparisonGuides';
 
 interface GuideDetailPageProps {
   slug: string;
@@ -19,9 +27,6 @@ interface GuideDetailPageProps {
 }
 
 export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate }) => {
-  const { projects, products, kits, loading } = useCatalog();
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-
   const decodedSlug = useMemo(() => {
     try {
       return decodeURIComponent(slug || '');
@@ -29,6 +34,25 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
       return slug || '';
     }
   }, [slug]);
+
+  const comparisonGuide = useMemo(
+    () => getComparisonGuideBySlug(decodedSlug),
+    [decodedSlug]
+  );
+
+  if (comparisonGuide) {
+    return <ComparisonGuideView guide={comparisonGuide} navigate={navigate} />;
+  }
+
+  return <KitGuideDetailView decodedSlug={decodedSlug} navigate={navigate} />;
+};
+
+const KitGuideDetailView: React.FC<{
+  decodedSlug: string;
+  navigate: (path: string) => void;
+}> = ({ decodedSlug, navigate }) => {
+  const { projects, products, kits, loading } = useCatalog();
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const project = useMemo(
     () => (Array.isArray(projects) ? projects.find((p) => p.slug === decodedSlug) : undefined),
@@ -505,6 +529,343 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ slug, navigate
             CraftoLearn (Crafto Learn / Crafto) by Origlena — {BRAND_REGIONAL_DISPATCH}
           </p>
         </section>
+      </div>
+    </div>
+  );
+};
+
+const ComparisonGuideView: React.FC<{
+  guide: ComparisonGuideConfig;
+  navigate: (path: string) => void;
+}> = ({ guide, navigate }) => {
+  const { products } = useCatalog();
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  useEffect(() => {
+    applyComparisonGuideStructuredData(guide);
+  }, [guide]);
+
+  const liveMatches = useMemo(() => {
+    const list = Array.isArray(products) ? products : [];
+    const kws = guide.relatedProductKeywords.map((k) => k.toLowerCase());
+    return list
+      .filter((p) => {
+        if (!p?.slug || p.status !== 'published') return false;
+        const blob = `${p.name || ''} ${p.categoryName || ''} ${p.shortDescription || ''} ${p.description || ''}`.toLowerCase();
+        return kws.some((kw) => blob.includes(kw));
+      })
+      .slice(0, 6);
+  }, [products, guide]);
+
+  const relatedCategories = useMemo(
+    () =>
+      guide.relatedCategoryPaths
+        .map((p) => ALL_SEO_CATEGORIES.find((c) => c.path === p))
+        .filter((c): c is NonNullable<typeof c> => Boolean(c)),
+    [guide]
+  );
+
+  const otherGuides = useMemo(
+    () => SEO_COMPARISON_GUIDES.filter((g) => g.slug !== guide.slug),
+    [guide]
+  );
+
+  return (
+    <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10 space-y-8">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#334155] flex flex-wrap items-center gap-1.5">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/');
+            }}
+            className="hover:text-[#2563EB]"
+          >
+            Home
+          </a>
+          <span>/</span>
+          <a
+            href="/guides"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/guides');
+            }}
+            className="hover:text-[#2563EB]"
+          >
+            Guides
+          </a>
+          <span>/</span>
+          <span className="font-semibold text-[#0F172A]">{guide.categoryLabel}</span>
+        </nav>
+
+        <article className="space-y-8">
+          <header className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-8 shadow-botanical space-y-4">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+              <span className="text-[#2563EB] uppercase tracking-wider">{guide.categoryLabel}</span>
+              <span className="text-[#64748B]">Updated {guide.updatedDate}</span>
+              <span className="text-[#64748B]">{guide.readTime}</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-[-0.025em] leading-tight">
+              {guide.h1}
+            </h1>
+            <p className="text-sm sm:text-base text-[#334155] leading-relaxed">{guide.intro}</p>
+          </header>
+
+          {guide.tables.map((table, tIdx) => (
+            <section
+              key={tIdx}
+              className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-7 shadow-botanical space-y-4"
+            >
+              <div className="space-y-1">
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#0F172A]">{table.heading}</h2>
+                {table.caption && (
+                  <p className="text-xs sm:text-sm text-[#64748B]">{table.caption}</p>
+                )}
+              </div>
+              <div className="overflow-x-auto -mx-2 px-2">
+                <table className="w-full min-w-[540px] border-collapse text-left text-xs sm:text-sm">
+                  <thead>
+                    <tr className="border-b-2 border-[#E5E7EB] bg-[#F8FAFC]">
+                      {table.columns.map((col, cIdx) => (
+                        <th
+                          key={cIdx}
+                          scope="col"
+                          className="py-3 px-3 font-extrabold text-[#0F172A] whitespace-nowrap"
+                        >
+                          {col}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7EB]">
+                    {table.rows.map((row, rIdx) => (
+                      <tr key={rIdx} className="hover:bg-[#F8FAFC]/80">
+                        {row.map((cell, cIdx) =>
+                          cIdx === 0 ? (
+                            <th
+                              key={cIdx}
+                              scope="row"
+                              className="py-3 px-3 font-bold text-[#0F172A] align-top whitespace-nowrap"
+                            >
+                              {cell}
+                            </th>
+                          ) : (
+                            <td key={cIdx} className="py-3 px-3 text-[#334155] align-top leading-relaxed">
+                              {cell}
+                            </td>
+                          )
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ))}
+
+          {guide.sections.map((sec, sIdx) => (
+            <section
+              key={sIdx}
+              className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-7 shadow-botanical space-y-3"
+            >
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#0F172A]">{sec.heading}</h2>
+              {sec.paragraphs.map((para, pIdx) => (
+                <p key={pIdx} className="text-sm text-[#334155] leading-relaxed">
+                  {para}
+                </p>
+              ))}
+              {sec.bullets && sec.bullets.length > 0 && (
+                <ul className="space-y-2 pt-1">
+                  {sec.bullets.map((bullet, bIdx) => (
+                    <li key={bIdx} className="flex items-start gap-2.5 text-sm text-[#334155]">
+                      <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+
+          {guide.decisionCards && guide.decisionCards.length > 0 && (
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {guide.decisionCards.map((card, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 shadow-botanical flex flex-col gap-4"
+                >
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+                    {card.title}
+                  </h2>
+                  <ul className="space-y-2 flex-1">
+                    {card.points.map((pt, pIdx) => (
+                      <li key={pIdx} className="flex items-start gap-2 text-xs sm:text-sm text-[#334155]">
+                        <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <a
+                    href={card.ctaHref}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(card.ctaHref);
+                    }}
+                    className="h-10 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    {card.ctaLabel} <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {guide.checklist && guide.checklist.length > 0 && (
+            <section className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-7 shadow-botanical space-y-3">
+              <h2 className="text-lg font-extrabold text-[#0F172A]">
+                {guide.checklistTitle || 'Checklist'}
+              </h2>
+              <ul className="space-y-2.5">
+                {guide.checklist.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5 text-sm text-[#334155]">
+                    <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {liveMatches.length > 0 && (
+            <section className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-7 shadow-botanical space-y-4">
+              <h2 className="text-lg font-extrabold text-[#0F172A]">
+                Matching Hardware In Stock Now
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {liveMatches.map((item) => (
+                  <a
+                    key={item.id}
+                    href={`/product/${encodeURIComponent(item.slug)}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(`/product/${encodeURIComponent(item.slug)}`);
+                    }}
+                    className="p-3.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E5E7EB] hover:border-[#BFDBFE] space-y-1.5 transition-colors"
+                  >
+                    <div className="text-sm font-bold text-[#0F172A] line-clamp-2">{item.name}</div>
+                    {typeof item.price === 'number' && item.price > 0 && (
+                      <div className="text-xs font-extrabold text-[#2563EB]">
+                        ₹{item.price.toLocaleString('en-IN')}
+                      </div>
+                    )}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="space-y-1.5 max-w-xl">
+              <h2 className="text-lg sm:text-xl font-extrabold">{guide.cta.heading}</h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                {guide.cta.description}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <a
+                href={guide.cta.primaryHref}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(guide.cta.primaryHref);
+                }}
+                className="h-10 px-4 rounded-xl bg-[#C4F82A] hover:bg-[#B2E61E] text-[#0F172A] text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
+              >
+                {guide.cta.primaryLabel} <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={guide.cta.secondaryHref}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(guide.cta.secondaryHref);
+                }}
+                className="h-10 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center transition-colors"
+              >
+                {guide.cta.secondaryLabel}
+              </a>
+            </div>
+          </section>
+
+          {guide.faqs.length > 0 && (
+            <section className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-7 shadow-botanical space-y-3">
+              <h2 className="text-lg font-extrabold text-[#0F172A]">Frequently Asked Questions</h2>
+              <div className="divide-y divide-[#E5E7EB]">
+                {guide.faqs.map((faq, idx) => {
+                  const isOpen = openFaq === idx;
+                  return (
+                    <div key={idx} className="py-3">
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaq(isOpen ? null : idx)}
+                        className="w-full flex items-center justify-between gap-3 text-left text-sm font-bold text-[#0F172A] cursor-pointer"
+                      >
+                        <span>{faq.question}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#2563EB] shrink-0 transition-transform ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <p className="mt-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
+                          {faq.answer}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="pt-3 border-t border-[#E5E7EB] text-xs text-[#334155]">
+                CraftoLearn by Origlena — {BRAND_REGIONAL_DISPATCH}
+              </p>
+            </section>
+          )}
+
+          <section className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 shadow-botanical space-y-4">
+            <h2 className="text-base font-extrabold text-[#0F172A]">Related Categories &amp; Guides</h2>
+            <div className="flex flex-wrap gap-2">
+              {relatedCategories.map((cat) => (
+                <a
+                  key={cat.path}
+                  href={cat.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(cat.path);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-xs font-semibold text-[#2563EB] transition-colors"
+                >
+                  {cat.label}
+                </a>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              {otherGuides.map((g) => (
+                <a
+                  key={g.slug}
+                  href={g.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(g.path);
+                  }}
+                  className="p-3.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E5E7EB] hover:border-[#BFDBFE] space-y-1 transition-colors"
+                >
+                  <div className="text-[11px] font-bold text-[#2563EB]">{g.readTime}</div>
+                  <div className="text-xs sm:text-sm font-bold text-[#0F172A] leading-snug">{g.h1}</div>
+                </a>
+              ))}
+            </div>
+          </section>
+        </article>
       </div>
     </div>
   );

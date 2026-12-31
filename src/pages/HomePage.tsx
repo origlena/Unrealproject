@@ -498,6 +498,10 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               { label: 'Displays & Modules', href: '/parts/displays-modules' },
               { label: 'Breadboards & Wires', href: '/parts/breadboards-wires' },
               { label: 'Public Build Guides', href: '/guides' },
+              { label: 'Arduino vs ESP32 Guide', href: '/guides/arduino-uno-vs-esp32-which-kit-to-buy' },
+              { label: 'Science Exhibition Kits Guide', href: '/guides/science-exhibition-working-model-kits-india' },
+              { label: 'ESP32 IoT Mini-Project Guide', href: '/guides/esp32-iot-mini-project-kits-guide' },
+              { label: 'Beginner Parts Checklist', href: '/guides/beginner-electronics-components-checklist-india' },
             ].map((item) => (
               <a
                 key={item.href}

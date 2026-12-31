@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Clock, Layers, Search, Wrench } from 'lucide-reac
 import { useCatalog } from '../context/CatalogContext';
 import { EmptyState } from '../components/common/EmptyState';
 import { KIT_SEO_CATEGORIES, PART_SEO_CATEGORIES } from '../config/seoCategories';
+import { SEO_COMPARISON_GUIDES } from '../config/seoComparisonGuides';
 import { applyCollectionStructuredData, applySeoSettings } from '../utils/seoManager';
 import { matchesFuzzyQuery } from '../utils/search';
 import { safeString } from '../utils/catalog';
@@ -92,36 +93,32 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
   }, [guideEntries, searchQuery, difficultyFilter]);
 
   useEffect(() => {
-    if (!loading && guideEntries.length === 0) {
-      applySeoSettings(
-        undefined,
-        'DIY Electronics Build Guides, Wiring & Viva Previews | CraftoLearn',
-        'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for CraftoLearn kits in India.',
-        undefined,
-        { canonicalPath: '/guides', robotsDirective: 'noindex, follow' }
-      );
-      return;
-    }
-    if (guideEntries.length === 0) return;
+    // Always indexable because the 4 original comparison & buying guides always exist
     applySeoSettings(
       undefined,
       'DIY Electronics Build Guides, Wiring & Viva Previews | CraftoLearn',
-      'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for CraftoLearn kits in India.',
+      'Compare Arduino vs ESP32 kits, plan science exhibition projects, review BOMs, and explore wiring & viva guides from CraftoLearn in India.',
       undefined,
       { canonicalPath: '/guides', noindex: false }
     );
     applyCollectionStructuredData({
       path: '/guides',
-      collectionName: 'Public DIY Electronics Build Guides Hub',
+      collectionName: 'Buying, Comparison & Build Guides Hub',
       description:
-        'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for CraftoLearn kits in India.',
-      items: guideEntries.slice(0, 20).map((g) => ({
-        name: g.title,
-        urlPath: `/guides/${g.slug}`,
-        image: g.image,
-      })),
+        'Original buying guides, Arduino vs ESP32 comparisons, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for CraftoLearn kits in India.',
+      items: [
+        ...SEO_COMPARISON_GUIDES.map((g) => ({
+          name: g.h1,
+          urlPath: g.path,
+        })),
+        ...guideEntries.slice(0, 16).map((g) => ({
+          name: g.title,
+          urlPath: `/guides/${g.slug}`,
+          image: g.image,
+        })),
+      ],
     });
-  }, [loading, guideEntries]);
+  }, [guideEntries]);
 
   return (
     <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">
@@ -180,6 +177,76 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
               Spare Parts
             </a>
           </div>
+        </div>
+
+        {/* Buying & Comparison Guides */}
+        <section aria-labelledby="comparison-guides-heading" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2
+                id="comparison-guides-heading"
+                className="text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-[-0.02em]"
+              >
+                Buying &amp; Comparison Guides
+              </h2>
+              <p className="text-xs sm:text-sm text-[#334155]">
+                Practical engineering guides to pick the right board, kit, or spare parts in India.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {SEO_COMPARISON_GUIDES.map((guide) => (
+              <article
+                key={guide.slug}
+                className="bg-white border border-[#E5E7EB] hover:border-[#2563EB]/40 rounded-2xl p-5 shadow-botanical flex flex-col gap-3 transition-colors"
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                  <span className="text-[#2563EB] uppercase tracking-wider">
+                    {guide.categoryLabel}
+                  </span>
+                  <span className="text-[#64748B]">{guide.readTime}</span>
+                </div>
+                <h3 className="text-base sm:text-lg font-extrabold text-[#0F172A] leading-snug">
+                  <a
+                    href={guide.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(guide.path);
+                    }}
+                    className="hover:text-[#2563EB] transition-colors"
+                  >
+                    {guide.h1}
+                  </a>
+                </h3>
+                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed flex-1">
+                  {guide.metaDescription}
+                </p>
+                <div className="flex items-center justify-between pt-3 border-t border-[#E5E7EB] text-xs">
+                  <span className="text-[#64748B]">Updated {guide.updatedDate}</span>
+                  <a
+                    href={guide.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(guide.path);
+                    }}
+                    className="font-bold text-[#2563EB] inline-flex items-center gap-1 hover:underline"
+                  >
+                    Read Comparison <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Kit-Specific Build Guides Heading */}
+        <div className="pt-2 space-y-1">
+          <h2 className="text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-[-0.02em]">
+            Kit-Specific Build Guides &amp; BOMs
+          </h2>
+          <p className="text-xs sm:text-sm text-[#334155]">
+            Search individual kit overviews, required parts lists, and viva preparation notes.
+          </p>
         </div>
 
         {/* Search & Filter */}

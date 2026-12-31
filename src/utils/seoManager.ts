@@ -4,7 +4,16 @@ import {
   BRAND_ALTERNATE_NAMES,
   getSeoCategoryByPath,
 } from '../config/seoCategories';
-import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING_FEE } from './shipping';
+import {
+  ComparisonGuideConfig,
+  extractYouTubeVideoId,
+} from '../config/seoComparisonGuides';
+import {
+  FREE_SHIPPING_THRESHOLD,
+  STANDARD_SHIPPING_FEE,
+  STORE_RETURN_POLICY,
+  STORE_SHIPPING_POLICY,
+} from './shipping';
 
 export { CANONICAL_SITE_URL };
 
@@ -134,7 +143,7 @@ function setJsonLdScript(id: string, payload: Record<string, unknown> | null) {
 function buildBaseGraph(): Record<string, unknown> {
   const baseUrl = getCanonicalBaseUrl();
   const org: Record<string, unknown> = {
-    '@type': 'Organization',
+    '@type': 'OnlineStore',
     '@id': `${baseUrl}/#organization`,
     name: BRAND.name || 'CraftoLearn',
     alternateName: [...BRAND_ALTERNATE_NAMES],
@@ -147,9 +156,72 @@ function buildBaseGraph(): Record<string, unknown> {
     },
     address: {
       '@type': 'PostalAddress',
-      addressCountry: 'IN',
+      addressCountry: STORE_SHIPPING_POLICY.countryCode,
     },
-    areaServed: 'IN',
+    areaServed: STORE_SHIPPING_POLICY.countryCode,
+    hasShippingService: {
+      '@type': 'ShippingService',
+      name: 'Standard Pan-India Delivery',
+      url: STORE_SHIPPING_POLICY.policyUrl,
+      shippingConditions: [
+        {
+          '@type': 'ShippingConditions',
+          shippingDestination: {
+            '@type': 'DefinedRegion',
+            addressCountry: STORE_SHIPPING_POLICY.countryCode,
+          },
+          orderValue: {
+            '@type': 'MonetaryAmount',
+            minValue: 0,
+            maxValue: STORE_SHIPPING_POLICY.freeShippingThreshold - 1,
+            currency: STORE_SHIPPING_POLICY.currency,
+          },
+          shippingRate: {
+            '@type': 'MonetaryAmount',
+            value: STORE_SHIPPING_POLICY.standardShippingFee,
+            currency: STORE_SHIPPING_POLICY.currency,
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: STORE_SHIPPING_POLICY.transitMinDays,
+            maxValue: STORE_SHIPPING_POLICY.transitMaxDays,
+            unitCode: 'DAY',
+          },
+        },
+        {
+          '@type': 'ShippingConditions',
+          shippingDestination: {
+            '@type': 'DefinedRegion',
+            addressCountry: STORE_SHIPPING_POLICY.countryCode,
+          },
+          orderValue: {
+            '@type': 'MonetaryAmount',
+            minValue: STORE_SHIPPING_POLICY.freeShippingThreshold,
+            currency: STORE_SHIPPING_POLICY.currency,
+          },
+          shippingRate: {
+            '@type': 'MonetaryAmount',
+            value: 0,
+            currency: STORE_SHIPPING_POLICY.currency,
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: STORE_SHIPPING_POLICY.transitMinDays,
+            maxValue: STORE_SHIPPING_POLICY.transitMaxDays,
+            unitCode: 'DAY',
+          },
+        },
+      ],
+    },
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: STORE_RETURN_POLICY.countryCode,
+      returnPolicyCategory: STORE_RETURN_POLICY.policyCategory,
+      merchantReturnDays: STORE_RETURN_POLICY.merchantReturnDays,
+      returnMethod: STORE_RETURN_POLICY.returnMethod,
+      returnFees: STORE_RETURN_POLICY.returnFees,
+      url: STORE_RETURN_POLICY.policyUrl,
+    },
   };
   if (BRAND.legalName && !BRAND.isPlaceholderContact(BRAND.legalName)) {
     org.legalName = BRAND.legalName;
@@ -659,6 +731,7 @@ export function applyProductStructuredData(params: {
   mpn?: string;
   gtin?: string;
   videoUrl?: string;
+  videoUploadDate?: string;
   image?: string;
   images?: string[];
   price?: number;
@@ -707,6 +780,11 @@ export function applyProductStructuredData(params: {
     .toISOString()
     .split('T')[0];
 
+  const schemaCategory =
+    params.categoryPath === '/parts'
+      ? 'Electronics > Circuit Boards & Components'
+      : 'Electronics > DIY STEM Project Kits';
+
   const productSchema: Record<string, unknown> = {
     '@type': 'Product',
     '@id': `${baseUrl}/#product-${encodeURIComponent(params.slug)}`,
@@ -714,7 +792,7 @@ export function applyProductStructuredData(params: {
     description: params.description || desc,
     image: imageList,
     sku: params.sku || params.slug,
-    category: params.categoryLabel,
+    category: schemaCategory,
     brand: {
       '@type': 'Brand',
       name: 'CraftoLearn',
@@ -752,31 +830,31 @@ export function applyProductStructuredData(params: {
         },
         shippingDestination: {
           '@type': 'DefinedRegion',
-          addressCountry: 'IN',
+          addressCountry: STORE_SHIPPING_POLICY.countryCode,
         },
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',
           handlingTime: {
             '@type': 'QuantitativeValue',
-            minValue: 0,
-            maxValue: 1,
+            minValue: STORE_SHIPPING_POLICY.handlingMinDays,
+            maxValue: STORE_SHIPPING_POLICY.handlingMaxDays,
             unitCode: 'DAY',
           },
           transitTime: {
             '@type': 'QuantitativeValue',
-            minValue: 2,
-            maxValue: 5,
+            minValue: STORE_SHIPPING_POLICY.transitMinDays,
+            maxValue: STORE_SHIPPING_POLICY.transitMaxDays,
             unitCode: 'DAY',
           },
         },
       },
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'IN',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 10,
-        returnMethod: 'https://schema.org/ReturnByMail',
-        returnFees: 'https://schema.org/FreeReturn',
+        applicableCountry: STORE_RETURN_POLICY.countryCode,
+        returnPolicyCategory: STORE_RETURN_POLICY.policyCategory,
+        merchantReturnDays: STORE_RETURN_POLICY.merchantReturnDays,
+        returnMethod: STORE_RETURN_POLICY.returnMethod,
+        returnFees: STORE_RETURN_POLICY.returnFees,
       },
     };
   }
@@ -829,14 +907,31 @@ export function applyProductStructuredData(params: {
 
   if (params.videoUrl && /^https:\/\//i.test(params.videoUrl.trim())) {
     const cleanVideoUrl = params.videoUrl.trim();
-    graph.push({
+    const ytId = extractYouTubeVideoId(cleanVideoUrl);
+    const parsedUpload = params.videoUploadDate ? new Date(params.videoUploadDate) : null;
+    const uploadDate =
+      parsedUpload && !Number.isNaN(parsedUpload.getTime())
+        ? parsedUpload.toISOString().split('T')[0]
+        : undefined;
+    const videoNode: Record<string, unknown> = {
       '@type': 'VideoObject',
       name: `${params.name} Demo & Build Walkthrough`,
       description: desc,
-      thumbnailUrl: [imgUrl],
+      thumbnailUrl: ytId
+        ? [`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`, imgUrl]
+        : [imgUrl],
       contentUrl: cleanVideoUrl,
-      embedUrl: cleanVideoUrl,
-    });
+      embedUrl: ytId ? `https://www.youtube-nocookie.com/embed/${ytId}` : cleanVideoUrl,
+      creator: {
+        '@type': 'Organization',
+        name: 'CraftoLearn',
+        url: baseUrl,
+      },
+    };
+    if (uploadDate) {
+      videoNode.uploadDate = uploadDate;
+    }
+    graph.push(videoNode);
   }
 
   setJsonLdScript('craftolearn-page-schema', {
@@ -965,6 +1060,70 @@ export function applyFaqStructuredData(faqs: Array<{ question: string; answer: s
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity,
+  });
+}
+
+export function applyComparisonGuideStructuredData(guide: ComparisonGuideConfig): void {
+  if (typeof document === 'undefined') return;
+  const baseUrl = getCanonicalBaseUrl();
+  const canonicalUrl = `${baseUrl}${guide.path}`;
+  applySeoSettings(
+    undefined,
+    guide.title,
+    guide.metaDescription,
+    guide.keywords.split(',').map((k) => k.trim()).filter(Boolean),
+    {
+      canonicalPath: guide.path,
+      ogType: 'article',
+      noindex: false,
+    }
+  );
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': guide.schemaType,
+      '@id': `${canonicalUrl}#article`,
+      headline: guide.h1,
+      description: guide.metaDescription,
+      url: canonicalUrl,
+      mainEntityOfPage: canonicalUrl,
+      datePublished: guide.publishedDate,
+      dateModified: guide.updatedDate,
+      author: {
+        '@id': `${baseUrl}/#organization`,
+      },
+      publisher: {
+        '@id': `${baseUrl}/#organization`,
+      },
+      inLanguage: 'en-IN',
+      image: `${baseUrl}/brand/og-cover.png`,
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${canonicalUrl}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: `${baseUrl}/guides` },
+        { '@type': 'ListItem', position: 3, name: guide.h1, item: canonicalUrl },
+      ],
+    },
+  ];
+  if (guide.faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${canonicalUrl}#faq`,
+      mainEntity: guide.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    });
+  }
+  setJsonLdScript('craftolearn-page-schema', {
+    '@context': 'https://schema.org',
+    '@graph': graph,
   });
 }
 

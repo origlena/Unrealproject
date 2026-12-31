@@ -14,6 +14,10 @@ import {
   KIT_SEO_CATEGORIES,
   matchesSeoCategory,
 } from '../config/seoCategories';
+import {
+  getRelevantComparisonGuidesForCategory,
+  SEO_COMPARISON_GUIDES,
+} from '../config/seoComparisonGuides';
 
 interface KitsPageProps {
   navigate: (path: string) => void;
@@ -443,6 +447,51 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
             </div>
           </section>
         )}
+        {/* Choose the Right Kit Cross-Link Strip */}
+        <section className="mt-8 bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 space-y-4 shadow-studio">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+                Choose the Right Kit
+              </h2>
+              <p className="text-xs sm:text-sm text-[#334155]">
+                Compare boards, voltage safety, and student fit before ordering.
+              </p>
+            </div>
+            <a
+              href="/parts"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/parts');
+              }}
+              className="text-xs font-bold text-[#2563EB] hover:underline shrink-0"
+            >
+              Need individual spare parts? →
+            </a>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {(seoCategory
+              ? getRelevantComparisonGuidesForCategory(seoCategory.path)
+              : SEO_COMPARISON_GUIDES.slice(0, 3)
+            ).map((guide) => (
+              <a
+                key={guide.slug}
+                href={guide.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(guide.path);
+                }}
+                className="p-4 rounded-xl bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E5E7EB] hover:border-[#BFDBFE] space-y-1.5 transition-colors"
+              >
+                <div className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">
+                  {guide.readTime}
+                </div>
+                <div className="text-sm font-bold text-[#0F172A] leading-snug">{guide.h1}</div>
+                <div className="text-xs text-[#64748B] line-clamp-2">{guide.metaDescription}</div>
+              </a>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

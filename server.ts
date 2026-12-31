@@ -4,11 +4,13 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import {
+  buildComparisonGuideFallbackHtml,
   buildDynamicLlmsTxt,
   buildGoogleMerchantXml,
   buildRobotsTxt,
   buildRootFallbackHtml,
   buildServerCategoryStructuredData,
+  buildServerComparisonGuideStructuredData,
   buildServerGuideStructuredData,
   buildServerProductStructuredData,
   buildSitemapXml,
@@ -29,6 +31,10 @@ import {
   matchesSeoCategory,
   PART_SEO_CATEGORIES,
 } from "./src/config/seoCategories.js";
+import {
+  getComparisonGuideBySlug,
+  SEO_COMPARISON_GUIDES,
+} from "./src/config/seoComparisonGuides.js";
 import { getIndexNowKey } from "./server/lib/indexNow.js";
 import {
   getCanonicalSiteUrl,
@@ -3265,7 +3271,10 @@ export function createApp(deps: AppDependencies = {}) {
               })
               .filter(Boolean) as Array<{ label: string; value: string }>;
             const idealFor = String(d.idealFor || d.targetAudience || "").trim() || undefined;
-            const videoUrl = String(d.videoUrl || d.youtubeUrl || "").trim() || undefined;
+            const videoUrl =
+              String(d.demoVideoUrl || d.videoUrl || d.youtubeUrl || "").trim() || undefined;
+            const videoUploadDate =
+              String(d.videoUploadDate || (row as any)?.updated_at || "").trim() || undefined;
             const gtin = String(d.gtin || "").trim() || undefined;
             const mpn = String(d.mpn || "").trim() || undefined;
 
@@ -3291,6 +3300,7 @@ export function createApp(deps: AppDependencies = {}) {
               specs: specs.length > 0 ? specs : undefined,
               idealFor,
               videoUrl,
+              videoUploadDate,
               gtin,
               mpn,
             });
@@ -3403,7 +3413,7 @@ export function createApp(deps: AppDependencies = {}) {
       projects,
       guides: projects,
       activeCategoryPaths,
-      hasGuides: rawProjects.length > 0,
+      hasGuides: true,
     });
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
@@ -3539,6 +3549,46 @@ export function createApp(deps: AppDependencies = {}) {
       if (guideDetailMatch) {
         const slug = decodeURIComponent(guideDetailMatch[1]);
         const canonicalUrl = `${baseUrl}/guides/${encodeURIComponent(slug)}`;
+        const comparisonGuide = getComparisonGuideBySlug(slug);
+        if (comparisonGuide) {
+          const { products } = await fetchPublishedSeoCatalog();
+          const activeCats = computeActiveSeoCategoryPaths(products);
+          const kwList = comparisonGuide.relatedProductKeywords.map((k) => k.toLowerCase());
+          const liveMatches = products.filter((p) => {
+            const blob = `${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`.toLowerCase();
+            return kwList.some((kw) => blob.includes(kw));
+          });
+          const activeCategoryLinks = comparisonGuide.relatedCategoryPaths
+            .filter((p) => activeCats.has(p))
+            .map((p) => ALL_SEO_CATEGORIES.find((c) => c.path === p))
+            .filter((c): c is NonNullable<typeof c> => Boolean(c))
+            .map((c) => ({ label: c.label, href: c.path }));
+          if (activeCategoryLinks.length === 0) {
+            activeCategoryLinks.push(
+              { label: "Complete Project Kits", href: "/kits" },
+              { label: "Spare Parts & Sensors", href: "/parts" }
+            );
+          }
+
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+          res.status(200).send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: comparisonGuide.title,
+              description: comparisonGuide.metaDescription,
+              keywords: comparisonGuide.keywords,
+              canonicalUrl: `${baseUrl}${comparisonGuide.path}`,
+              ogType: "article",
+              structuredData: buildServerComparisonGuideStructuredData(comparisonGuide),
+              rootFallbackHtml: buildComparisonGuideFallbackHtml(
+                comparisonGuide,
+                liveMatches,
+                activeCategoryLinks
+              ),
+            })
+          );
+          return;
+        }
         const { projects } = await fetchPublishedSeoCatalog();
         const found = projects.find((p) => p.slug === slug);
         if (!found) {
@@ -3620,7 +3670,8 @@ export function createApp(deps: AppDependencies = {}) {
             { label: "Complete Project Kits", href: "/kits" },
             { label: "Spare Parts & Sensors", href: "/parts" },
             { label: "All Hardware Catalog", href: "/shop" },
-            ...(projects.length > 0 ? [{ label: "Public Build Guides", href: "/guides" }] : []),
+            { label: "Buying & Build Guides", href: "/guides" },
+            ...SEO_COMPARISON_GUIDES.map((g) => ({ label: g.h1, href: g.path })),
             ...ALL_SEO_CATEGORIES.filter((c) => activeCats.has(c.path)).map((c) => ({
               label: c.label,
               href: c.path,
@@ -3655,18 +3706,23 @@ export function createApp(deps: AppDependencies = {}) {
           const { products, projects } = await fetchPublishedSeoCatalog();
           const activeCats = computeActiveSeoCategoryPaths(products);
           if (cleanPath === "/guides") {
-            if (projects.length === 0) {
-              robotsContent = "noindex, follow";
-            }
-            itemList = projects.slice(0, 60).map((g) => ({
-              name: g.title,
-              slug: g.slug,
-              image: g.image,
-            }));
-            itemsHeading = "Public Build Guides";
+            // Always indexable because the 4 original comparison & buying guides always exist
+            itemList = [
+              ...SEO_COMPARISON_GUIDES.map((g) => ({
+                name: g.h1,
+                slug: g.slug,
+              })),
+              ...projects.slice(0, 60).map((g) => ({
+                name: g.title,
+                slug: g.slug,
+                image: g.image,
+              })),
+            ];
+            itemsHeading = "Buying, Comparison & Build Guides";
             fallbackLinks = [
               { label: "Complete Project Kits", href: "/kits" },
               { label: "Spare Parts & Sensors", href: "/parts" },
+              ...SEO_COMPARISON_GUIDES.map((g) => ({ label: g.h1, href: g.path })),
             ];
           } else {
             const filtered =
@@ -3792,6 +3848,7 @@ export function createApp(deps: AppDependencies = {}) {
                   inStock: (p.stock ?? 1) > 0,
                   isLearningKit: !isPart && Boolean(p.projectId),
                   videoUrl: p.videoUrl,
+                  videoUploadDate: p.videoUploadDate || p.updatedAt || undefined,
                   reviewStats,
                   faqs: p.faqs,
                 }),
@@ -3836,7 +3893,7 @@ export function createApp(deps: AppDependencies = {}) {
           const supabase = getSupabaseAdmin();
           let { data, error } = await supabase
             .from("products")
-            .select("id, name, slug, data")
+            .select("id, name, slug, updated_at, data")
             .eq("slug", slug)
             .eq("status", "published")
             .maybeSingle();
@@ -3844,7 +3901,7 @@ export function createApp(deps: AppDependencies = {}) {
           if (!error && !data && isUuidString(slug)) {
             const byId = await supabase
               .from("products")
-              .select("id, name, slug, data")
+              .select("id, name, slug, updated_at, data")
               .eq("id", slug)
               .eq("status", "published")
               .maybeSingle();
@@ -3913,7 +3970,10 @@ export function createApp(deps: AppDependencies = {}) {
               })
               .filter(Boolean) as Array<{ label: string; value: string }>;
             const idealFor = String(d.idealFor || d.targetAudience || "").trim() || undefined;
-            const videoUrl = String(d.videoUrl || d.youtubeUrl || "").trim() || undefined;
+            const videoUrl =
+              String(d.demoVideoUrl || d.videoUrl || d.youtubeUrl || "").trim() || undefined;
+            const videoUploadDate =
+              String(d.videoUploadDate || (data as any).updated_at || "").trim() || undefined;
             const gtin = String(d.gtin || "").trim() || undefined;
             const mpn = String(d.mpn || "").trim() || undefined;
             const { products: allCatProds } = await fetchPublishedSeoCatalog();
@@ -3946,6 +4006,7 @@ export function createApp(deps: AppDependencies = {}) {
                   inStock: stock > 0,
                   isLearningKit: !isPart && Boolean(d.projectId),
                   videoUrl,
+                  videoUploadDate,
                   reviewStats,
                   faqs,
                 }),

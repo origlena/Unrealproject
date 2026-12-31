@@ -8300,7 +8300,7 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
       const homeRes = await fetch(`${baseUrl}/`);
       assert.equal(homeRes.status, 200);
       const homeHtml = await homeRes.text();
-      assert.ok(homeHtml.includes('"@type":"Organization"'));
+      assert.ok(homeHtml.includes('"@type":"OnlineStore"'));
       assert.ok(homeHtml.includes('craftolearn@gmail.com'));
       assert.ok(homeHtml.includes('Origlena'));
       assert.ok(homeHtml.includes('"@type":"SearchAction"'));
@@ -8461,11 +8461,12 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
       assert.ok(activeCatHtml.includes('ESP32 Smart Farm Kit'));
       assert.ok(activeCatHtml.includes('data-seo-jsonld="server"'));
 
-      // 6. Empty /guides hub returns noindex, follow
-      const emptyGuidesRes = await fetch(`${baseUrl}/guides`);
-      assert.equal(emptyGuidesRes.status, 200);
-      const emptyGuidesHtml = await emptyGuidesRes.text();
-      assert.ok(emptyGuidesHtml.includes('content="noindex, follow"'));
+      // 6. V7.4: /guides hub is always indexable because the 4 original comparison guides always exist
+      const guidesRes = await fetch(`${baseUrl}/guides`);
+      assert.equal(guidesRes.status, 200);
+      const guidesHtml = await guidesRes.text();
+      assert.ok(guidesHtml.includes('index, follow'));
+      assert.ok(guidesHtml.includes('arduino-uno-vs-esp32-which-kit-to-buy'));
 
       // 7. Rich product SSR fallback HTML includes boxContents, specs table, idealFor, and data-seo-jsonld="server"
       const prodRes = await fetch(`${baseUrl}/product/esp32-smart-farm-kit`);
@@ -8476,13 +8477,14 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
       assert.ok(prodHtml.includes('<td>5V DC</td>'));
       assert.ok(prodHtml.includes('Engineering mini-projects and school science fairs'));
 
-      // 8. Sitemap excludes empty categories & empty /guides, includes active /kits/esp32-iot, omits fake static <lastmod>
+      // 8. Sitemap excludes empty categories, includes active /kits/esp32-iot & /guides + comparison guides with static <lastmod>, omits fake static <lastmod>
       const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
       assert.equal(sitemapRes.status, 200);
       const sitemapXml = await sitemapRes.text();
       assert.ok(sitemapXml.includes('https://www.craftolearn.in/kits/esp32-iot'));
       assert.ok(!sitemapXml.includes('https://www.craftolearn.in/parts/sensors'));
-      assert.ok(!sitemapXml.includes('<loc>https://www.craftolearn.in/guides</loc>'));
+      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/guides</loc>'));
+      assert.ok(sitemapXml.includes('<lastmod>2026-12-30</lastmod>'));
       assert.ok(sitemapXml.includes('<lastmod>2026-12-20</lastmod>'));
       const homeBlockMatch = sitemapXml.match(/<url>\s*<loc>https:\/\/www\.craftolearn\.in\/<\/loc>[\s\S]*?<\/url>/);
       assert.ok(homeBlockMatch && !homeBlockMatch[0].includes('<lastmod>'), 'Static homepage entry must not fabricate <lastmod>');
@@ -8513,6 +8515,170 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       if (prevKey === undefined) delete process.env.INDEXNOW_KEY;
       else process.env.INDEXNOW_KEY = prevKey;
+    }
+  });
+
+  it('enforces V7.4 Authority SEO: 4 comparison guides SSR tables & JSON-LD, OnlineStore policy schema, VideoObject rules, llms.txt, auditProductSeo, and LiteYouTubeEmbed facade', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { createApp } = await import('../server');
+    const { SEO_COMPARISON_GUIDES } = await import('../src/config/seoComparisonGuides');
+    const { STORE_RETURN_POLICY, STORE_SHIPPING_POLICY } = await import('../src/utils/shipping');
+    const { auditProductSeo } = await import('../server/lib/seoAudit');
+
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({
+        products: [
+          {
+            id: 'kit-esp32-video',
+            slug: 'esp32-iot-weather-kit',
+            name: 'ESP32 IoT Weather Station Kit',
+            description: 'Complete ESP32 weather monitoring kit with OLED display and DHT22 sensor.',
+            category: 'ESP32 IoT',
+            productType: 'kit',
+            price: 1299,
+            stock: 4,
+            image: 'https://www.craftolearn.in/brand/og-cover.png',
+            updatedAt: '2026-12-25T00:00:00.000Z',
+            videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            videoUploadDate: '2026-12-25T00:00:00.000Z',
+          },
+          {
+            id: 'kit-no-video',
+            slug: 'arduino-uno-starter-kit',
+            name: 'Arduino Uno Starter Kit',
+            description: 'Beginner Arduino Uno starter kit with breadboard, LEDs, ultrasonic sensor, and jumper wires.',
+            category: 'Arduino',
+            productType: 'kit',
+            price: 899,
+            stock: 6,
+            image: 'https://www.craftolearn.in/brand/og-cover.png',
+            updatedAt: '2026-12-22T00:00:00.000Z',
+          },
+        ],
+        projects: [],
+      }),
+    });
+
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    try {
+      // 1. All 4 comparison guide URLs return HTTP 200, canonical, Article/TechArticle JSON-LD, <h1> and <table> in #root
+      assert.equal(SEO_COMPARISON_GUIDES.length, 4);
+      for (const guide of SEO_COMPARISON_GUIDES) {
+        const res = await fetch(`${baseUrl}${guide.path}`);
+        assert.equal(res.status, 200, `Expected 200 for ${guide.path}`);
+        const html = await res.text();
+        assert.ok(
+          html.includes(`<link rel="canonical" href="https://www.craftolearn.in${guide.path}" />`),
+          `Missing canonical on ${guide.path}`
+        );
+        assert.ok(
+          html.includes(`"@type":"${guide.schemaType}"`),
+          `Missing ${guide.schemaType} JSON-LD on ${guide.path}`
+        );
+        assert.ok(html.includes('<h1>'), `Missing SSR <h1> on ${guide.path}`);
+        assert.ok(html.includes('<table>'), `Missing SSR <table> on ${guide.path}`);
+        assert.ok(html.includes('<thead>'), `Missing SSR <thead> on ${guide.path}`);
+        assert.ok(html.includes('<tbody>'), `Missing SSR <tbody> on ${guide.path}`);
+      }
+
+      // Dynamic live-product link appears inside Arduino vs ESP32 guide SSR HTML
+      const compHtml = await (await fetch(`${baseUrl}/guides/arduino-uno-vs-esp32-which-kit-to-buy`)).text();
+      assert.ok(compHtml.includes('/product/esp32-iot-weather-kit'));
+      assert.ok(compHtml.includes('/product/arduino-uno-starter-kit'));
+
+      // 2. Sitemap contains all 4 guides with static updatedDate <lastmod>, excludes 0-product /parts/sensors, zero staging domains
+      const sitemapXml = await (await fetch(`${baseUrl}/sitemap.xml`)).text();
+      for (const guide of SEO_COMPARISON_GUIDES) {
+        assert.ok(sitemapXml.includes(`https://www.craftolearn.in${guide.path}`));
+        assert.ok(sitemapXml.includes(`<lastmod>${guide.updatedDate}</lastmod>`));
+      }
+      assert.ok(!sitemapXml.includes('https://www.craftolearn.in/parts/sensors'));
+      assert.ok(!sitemapXml.includes('unrealproject.vercel.app'));
+
+      // 3. llms.txt lists all 4 comparison guide URLs
+      const llmsTxt = await (await fetch(`${baseUrl}/llms.txt`)).text();
+      for (const guide of SEO_COMPARISON_GUIDES) {
+        assert.ok(llmsTxt.includes(`https://www.craftolearn.in${guide.path}`), `llms.txt missing ${guide.path}`);
+      }
+
+      // 4. / and /about emit OnlineStore entity with ShippingService & MerchantReturnPolicy matching shared constants
+      for (const route of ['/', '/about']) {
+        const html = await (await fetch(`${baseUrl}${route}`)).text();
+        assert.ok(html.includes('"@type":"OnlineStore"'), `Missing OnlineStore on ${route}`);
+        assert.ok(html.includes('"@type":"ShippingService"'), `Missing ShippingService on ${route}`);
+        assert.ok(html.includes('"@type":"MerchantReturnPolicy"'), `Missing MerchantReturnPolicy on ${route}`);
+        assert.ok(html.includes(`"value":${STORE_SHIPPING_POLICY.standardShippingFee}`), `Missing shipping fee constant on ${route}`);
+        assert.ok(html.includes(`"merchantReturnDays":${STORE_RETURN_POLICY.merchantReturnDays}`), `Missing return days constant on ${route}`);
+      }
+
+      // 5. Product with valid demoVideoUrl emits Product.category, VideoObject with creator & zero interactionStatistic, no fake aggregateRating
+      const videoProdHtml = await (await fetch(`${baseUrl}/product/esp32-iot-weather-kit`)).text();
+      assert.ok(videoProdHtml.includes('"category":"Electronics > DIY STEM Project Kits"'));
+      assert.ok(videoProdHtml.includes('"@type":"VideoObject"'));
+      assert.ok(videoProdHtml.includes('"embedUrl":"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"'));
+      assert.ok(videoProdHtml.includes('"uploadDate":"2026-12-25"'));
+      assert.ok(videoProdHtml.includes('"creator":{"@type":"Organization","name":"CraftoLearn","url":"https://www.craftolearn.in"}'));
+      assert.ok(!videoProdHtml.includes('interactionStatistic'));
+      assert.ok(!videoProdHtml.includes('aggregateRating'));
+
+      // Product without video URL omits VideoObject completely
+      const noVideoProdHtml = await (await fetch(`${baseUrl}/product/arduino-uno-starter-kit`)).text();
+      assert.ok(!noVideoProdHtml.includes('"@type":"VideoObject"'));
+
+      // 6. Pure auditProductSeo flags issues and passes complete product
+      const badAudit = auditProductSeo({
+        slug: '550e8400-e29b-41d4-a716-446655440000',
+        name: 'Mystery Box',
+        description: 'Short description.',
+        thumbnail: '',
+        demoVideoUrl: 'https://example.com/not-youtube',
+        productType: 'kit',
+      });
+      assert.equal(badAudit.passed, false);
+      const badCodes = new Set(badAudit.findings.map((f) => f.code));
+      assert.ok(badCodes.has('INVALID_OR_UUID_SLUG'));
+      assert.ok(badCodes.has('THIN_DESCRIPTION'));
+      assert.ok(badCodes.has('MISSING_IMAGE'));
+      assert.ok(badCodes.has('INVALID_VIDEO_URL'));
+
+      const longDesc = new Array(270).fill('arduino').join(' ');
+      const goodAudit = auditProductSeo({
+        slug: 'arduino-uno-starter-kit',
+        name: 'Arduino Uno Starter Kit',
+        shortDescription: 'Complete Arduino Uno kit for beginners in India.',
+        description: longDesc,
+        category: 'Arduino',
+        productType: 'kit',
+        thumbnail: 'https://www.craftolearn.in/brand/og-cover.png',
+        boxContents: ['Arduino Uno', 'Breadboard'],
+        specs: [{ label: 'Voltage', value: '5V' }],
+        faqs: [{ question: 'Is code included?', answer: 'Yes.' }],
+        demoVideoUrl: 'https://youtu.be/dQw4w9WgXcQ',
+      });
+      assert.equal(goodAudit.passed, true);
+      assert.equal(goodAudit.score, 100);
+      assert.equal(goodAudit.hasValidVideoUrl, true);
+
+      // 7. Static check confirming LiteYouTubeEmbed gates <iframe> strictly behind activated click state
+      const facadeSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src', 'components', 'LiteYouTubeEmbed.tsx'),
+        'utf-8'
+      );
+      assert.ok(facadeSrc.includes('useState(false)'));
+      assert.ok(facadeSrc.includes('activated ?'));
+      assert.ok(facadeSrc.includes('youtube-nocookie.com/embed/'));
+      assert.ok(facadeSrc.includes('<button'));
+      assert.ok(facadeSrc.includes('<img'));
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
 });

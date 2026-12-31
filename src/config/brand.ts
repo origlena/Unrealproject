@@ -3,6 +3,7 @@
  * Override values in production using VITE_* environment variables.
  */
 export type ShippingScope = 'WB_ONLY' | 'PAN_INDIA';
+export { STORE_SHIPPING_POLICY, STORE_RETURN_POLICY } from '../utils/shipping';
 
 const rawShippingScope = (import.meta.env.VITE_SHIPPING_SCOPE || 'WB_ONLY').toUpperCase();
 const shippingScope: ShippingScope = rawShippingScope === 'PAN_INDIA' ? 'PAN_INDIA' : 'WB_ONLY';

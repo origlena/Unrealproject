@@ -19,6 +19,7 @@ import {
   resolveProjectCurriculumSteps,
 } from './curriculum.js';
 import { normalizeGuideSteps } from './guideSteps.js';
+import { auditProductSeo } from './seoAudit.js';
 import { diagnoseUserLearnUnlock, grantKitEntitlementsForOrder } from './entitlements.js';
 import { listAdminSubmissions, reviewSubmission } from './submissions.js';
 import {
@@ -1665,6 +1666,15 @@ export async function executeAdminAgentTool(
       const lowOrZeroStock: any[] = [];
       const drafts: any[] = [];
       const issues: CatalogIssueItem[] = [];
+      const seoAuditResults: Array<{
+        id: string;
+        slug: string;
+        score: number;
+        passed: boolean;
+        descriptionWordCount: number;
+        findingCodes: string[];
+      }> = [];
+      let seoScoreSum = 0;
 
       let totalKits = 0;
       let totalParts = 0;
@@ -1875,6 +1885,37 @@ export async function executeAdminAgentTool(
             fixPrompt: `Check readiness of draft "${name}" (ID: ${row.id}) and suggest what is needed before publishing.`,
           });
         }
+
+        const seoAudit = auditProductSeo({
+          id: String(row.id),
+          slug,
+          name,
+          description: doc.description,
+          shortDescription: doc.shortDescription,
+          category: doc.category,
+          categoryName: doc.categoryName,
+          productType: type,
+          thumbnail: doc.thumbnail,
+          images: doc.images,
+          includedItems: doc.includedItems,
+          boxContents: doc.boxContents,
+          whatsInTheBox: doc.whatsInTheBox,
+          specs: doc.specs,
+          specifications: doc.specifications,
+          faqs: doc.faqs,
+          demoVideoUrl: doc.demoVideoUrl,
+          videoUrl: doc.videoUrl,
+          youtubeUrl: doc.youtubeUrl,
+        });
+        seoScoreSum += seoAudit.score;
+        seoAuditResults.push({
+          id: String(row.id),
+          slug,
+          score: seoAudit.score,
+          passed: seoAudit.passed,
+          descriptionWordCount: seoAudit.descriptionWordCount,
+          findingCodes: seoAudit.findings.map((f) => f.code),
+        });
       }
 
       const catalogSummaryItems = products.slice(0, 50).map((row) => {
@@ -1922,6 +1963,13 @@ export async function executeAdminAgentTool(
           missingContent,
           lowOrZeroStock,
           drafts,
+          seoAuditSummary: {
+            averageScore:
+              products.length > 0 ? Math.round(seoScoreSum / products.length) : 100,
+            passedCount: seoAuditResults.filter((r) => r.passed).length,
+            warningCount: seoAuditResults.filter((r) => !r.passed).length,
+            items: seoAuditResults.slice(0, 100),
+          },
         },
       };
     }
