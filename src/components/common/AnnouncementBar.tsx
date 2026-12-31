@@ -80,43 +80,60 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ navigate }) =>
     }
   };
 
+  const isInteractive = Boolean(currentItem.linkUrl || currentItem.couponCode);
+
   return (
     <div
       id="top-announcement-bar"
+      role="region"
+      aria-label="Store announcements"
       className="bg-[#0F172A] text-[#F1F5F9] border-b border-[#1E293B] select-none z-40"
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-8 flex items-center justify-center">
-        <div
-          onClick={handleItemClick}
-          className={`inline-flex items-center justify-center gap-2 text-[11px] font-medium truncate max-w-full ${
-            currentItem.linkUrl || currentItem.couponCode ? 'cursor-pointer hover:text-white transition-colors' : ''
-          }`}
-        >
-          {showTitle && (
-            <span className="font-mono font-bold uppercase tracking-wider text-[10px] text-[#C4F82A] shrink-0">
-              {title}
+        <div className="inline-flex items-center justify-center gap-2 text-[11px] font-medium max-w-full min-w-0">
+          {isInteractive ? (
+            <button
+              type="button"
+              onClick={handleItemClick}
+              className="inline-flex items-center justify-center gap-2 text-[11px] font-medium truncate max-w-full cursor-pointer hover:text-white transition-colors min-w-0"
+            >
+              {showTitle && (
+                <span className="font-mono font-bold uppercase tracking-wider text-[10px] text-[#C4F82A] shrink-0">
+                  {title}
+                </span>
+              )}
+              {showTitle && message && <span className="text-white/30 shrink-0" aria-hidden="true">|</span>}
+              {message && <span className="truncate font-medium">{message}</span>}
+              {currentItem.linkUrl && !currentItem.couponCode && (
+                <ArrowRight className="w-3 h-3 text-[#C4F82A] shrink-0" strokeWidth={2.5} aria-hidden="true" />
+              )}
+            </button>
+          ) : (
+            <span className="inline-flex items-center justify-center gap-2 text-[11px] font-medium truncate max-w-full min-w-0">
+              {showTitle && (
+                <span className="font-mono font-bold uppercase tracking-wider text-[10px] text-[#C4F82A] shrink-0">
+                  {title}
+                </span>
+              )}
+              {showTitle && message && <span className="text-white/30 shrink-0" aria-hidden="true">|</span>}
+              {message && <span className="truncate font-medium">{message}</span>}
             </span>
           )}
-          {showTitle && message && <span className="text-white/30 shrink-0">|</span>}
-          {message && <span className="truncate font-medium">{message}</span>}
 
           {currentItem.couponCode && (
             <button
               type="button"
               onClick={(e) => handleCopyCoupon(currentItem.couponCode!, e)}
+              aria-label={`Copy coupon code ${currentItem.couponCode}`}
               className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#C4F82A] text-[#0F172A] text-[10px] font-mono font-extrabold rounded-md hover:bg-[#B5E81E] transition-colors cursor-pointer shrink-0"
             >
               <span>{currentItem.couponCode}</span>
               {copiedCoupon === currentItem.couponCode ? (
-                <Check className="w-2.5 h-2.5 text-[#0F172A]" strokeWidth={2.5} />
+                <Check className="w-2.5 h-2.5 text-[#0F172A]" strokeWidth={2.5} aria-hidden="true" />
               ) : (
-                <Copy className="w-2.5 h-2.5 text-[#0F172A]/80" strokeWidth={2} />
+                <Copy className="w-2.5 h-2.5 text-[#0F172A]/80" strokeWidth={2} aria-hidden="true" />
               )}
             </button>
-          )}
-
-          {currentItem.linkUrl && !currentItem.couponCode && (
-            <ArrowRight className="w-3 h-3 text-[#C4F82A] shrink-0" strokeWidth={2.5} />
           )}
         </div>
       </div>

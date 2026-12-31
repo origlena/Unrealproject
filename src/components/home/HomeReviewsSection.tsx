@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { Star, CheckCircle2, Plus, ArrowRight } from 'lucide-react';
 import { FeedbackItem, SiteStats } from '../../types';
 import { feedbackService } from '../../services/feedbackService';
-import { FeedbackModal } from '../feedback/FeedbackModal';
 import { FEATURES } from '../../config/features';
+
+const FeedbackModal = lazy(() =>
+  import('../feedback/FeedbackModal').then((m) => ({ default: m.FeedbackModal }))
+);
 
 interface HomeReviewsSectionProps {
   navigate?: (path: string) => void;
@@ -42,7 +45,7 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = () => {
   }, []);
 
   return (
-    <section className="space-y-3.5">
+    <section aria-label="Builder reviews" className="space-y-3.5 content-auto">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-1.5 h-5 rounded-full bg-[#2563EB] shrink-0" aria-hidden="true" />
@@ -85,10 +88,15 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = () => {
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-0.5">
+                  <div
+                    className="flex items-center gap-0.5"
+                    role="img"
+                    aria-label={`Rated ${rev.rating || 5} out of 5 stars`}
+                  >
                     {[1, 2, 3, 4, 5].map((s) => (
                       <Star
                         key={s}
+                        aria-hidden="true"
                         className={`w-3 h-3 ${
                           (rev.rating || 5) >= s ? 'text-[#D97706] fill-[#D97706]' : 'text-[#E5E7EB]'
                         }`}
@@ -146,11 +154,15 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = () => {
         </div>
       )}
 
-      <FeedbackModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={loadReviewsData}
-      />
+      {isModalOpen && (
+        <Suspense fallback={null}>
+          <FeedbackModal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            onSuccess={loadReviewsData}
+          />
+        </Suspense>
+      )}
     </section>
   );
 };

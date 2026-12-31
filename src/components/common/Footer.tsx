@@ -67,79 +67,79 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
 
           {/* 3 Compact Columns */}
           <div className="lg:col-span-5 grid grid-cols-3 gap-4 text-xs">
-            <div>
-              <h4 className="font-mono font-bold text-white uppercase tracking-wider mb-3 text-[10px]">
+            <nav aria-label="Store links">
+              <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-3 text-[10px]">
                 Store
-              </h4>
+              </h2>
               <ul className="space-y-2">
                 <li>
-                  <button type="button" onClick={() => navigate('/kits')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/kits" onClick={(e) => { e.preventDefault(); navigate('/kits'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     Project Kits
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigate('/parts')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/parts" onClick={(e) => { e.preventDefault(); navigate('/parts'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     Spare Parts
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigate('/learn')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/learn" onClick={(e) => { e.preventDefault(); navigate('/learn'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     5-Step Learn
-                  </button>
+                  </a>
                 </li>
               </ul>
-            </div>
+            </nav>
 
-            <div>
-              <h4 className="font-mono font-bold text-white uppercase tracking-wider mb-3 text-[10px]">
+            <nav aria-label="Support links">
+              <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-3 text-[10px]">
                 Support
-              </h4>
+              </h2>
               <ul className="space-y-2">
                 <li>
-                  <button type="button" onClick={() => navigate('/track-order')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/track-order" onClick={(e) => { e.preventDefault(); navigate('/track-order'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     Track Order
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigate('/verify-certificate')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/verify-certificate" onClick={(e) => { e.preventDefault(); navigate('/verify-certificate'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     Certificates
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigate('/faq')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/faq" onClick={(e) => { e.preventDefault(); navigate('/faq'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     FAQ &amp; Shipping
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigate('/contact')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     Contact
-                  </button>
+                  </a>
                 </li>
               </ul>
-            </div>
+            </nav>
 
-            <div>
-              <h4 className="font-mono font-bold text-white uppercase tracking-wider mb-3 text-[10px]">
+            <nav aria-label="Account links">
+              <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-3 text-[10px]">
                 Account
-              </h4>
+              </h2>
               <ul className="space-y-2">
                 <li>
-                  <button type="button" onClick={() => navigate('/login')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/login" onClick={(e) => { e.preventDefault(); navigate('/login'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     Login
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigate('/account')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/account" onClick={(e) => { e.preventDefault(); navigate('/account'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     My Account
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigate('/account?tab=orders')} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors cursor-pointer">
+                  <a href="/account?tab=orders" onClick={(e) => { e.preventDefault(); navigate('/account?tab=orders'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
                     Orders
-                  </button>
+                  </a>
                 </li>
               </ul>
-            </div>
+            </nav>
           </div>
 
           {/* Slim Request a Kit or Part */}
@@ -147,7 +147,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
             <label htmlFor="footer-kit-request" className="block text-[11px] font-bold text-white">
               Request a Kit or Part
             </label>
-            <form onSubmit={handleSendFeedback} className="flex items-center gap-1.5">
+            <form onSubmit={handleSendFeedback} aria-label="Request a kit or electronic part" className="flex items-center gap-1.5">
               <input
                 id="footer-kit-request"
                 type="text"
@@ -189,11 +189,11 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
             <p>&copy; {new Date().getFullYear()} {BRAND.name} · by Origlena</p>
             <div className="flex items-center gap-4">
-              <button type="button" onClick={() => navigate('/returns')} className="hover:text-[#C4F82A] transition-colors cursor-pointer">Returns</button>
-              <span className="text-white/25">|</span>
-              <button type="button" onClick={() => navigate('/privacy')} className="hover:text-[#C4F82A] transition-colors cursor-pointer">Privacy</button>
-              <span className="text-white/25">|</span>
-              <button type="button" onClick={() => navigate('/terms')} className="hover:text-[#C4F82A] transition-colors cursor-pointer">Terms</button>
+              <a href="/returns" onClick={(e) => { e.preventDefault(); navigate('/returns'); }} className="hover:text-[#C4F82A] transition-colors">Returns</a>
+              <span className="text-white/25" aria-hidden="true">|</span>
+              <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }} className="hover:text-[#C4F82A] transition-colors">Privacy</a>
+              <span className="text-white/25" aria-hidden="true">|</span>
+              <a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }} className="hover:text-[#C4F82A] transition-colors">Terms</a>
             </div>
           </div>
         </div>

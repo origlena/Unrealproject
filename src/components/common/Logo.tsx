@@ -64,8 +64,8 @@ export const Logo: React.FC<LogoProps> = ({
   const [fullStep, setFullStep] = useState<number>(0);
 
   const iconSizes = {
-    sm: 'h-7 w-7',
-    md: 'h-8 w-8',
+    sm: 'h-6 w-6 sm:h-7 sm:w-7',
+    md: 'h-7 w-7 sm:h-8 sm:w-8',
     lg: 'h-10 w-10',
     xl: 'h-12 w-12',
   };
@@ -78,8 +78,8 @@ export const Logo: React.FC<LogoProps> = ({
   };
 
   const wordmarkSizes = {
-    sm: 'text-[17px]',
-    md: 'text-[19px]',
+    sm: 'text-[15px] sm:text-[17px]',
+    md: 'text-[15.5px] sm:text-[19px]',
     lg: 'text-[22px]',
     xl: 'text-[26px]',
   };
@@ -92,10 +92,11 @@ export const Logo: React.FC<LogoProps> = ({
     : ['/brand/logo-mark.svg', '/brand/logo-mark.png'];
 
   if (variant === 'full') {
+    const Wrapper: React.ElementType = onClick ? 'button' : 'div';
     return (
-      <div
-        onClick={onClick}
-        className={`inline-flex flex-col items-center justify-center select-none shrink-0 ${
+      <Wrapper
+        {...(onClick ? { type: 'button', onClick, 'aria-label': 'CraftoLearn home' } : {})}
+        className={`inline-flex flex-col items-center justify-center select-none shrink-0 bg-transparent border-0 p-0 ${
           onClick ? 'cursor-pointer' : ''
         } ${inverted ? 'bg-white px-3.5 py-2.5 rounded-xl' : ''} ${className}`}
       >
@@ -103,6 +104,8 @@ export const Logo: React.FC<LogoProps> = ({
           <img
             src={fullSrcs[fullStep]}
             alt="CraftoLearn — DIY Electronics Kits | Learn · Build · Innovate"
+            width={220}
+            height={88}
             onError={() => setFullStep((s) => s + 1)}
             className={`${fullHeights[size]} w-auto object-contain`}
             decoding="async"
@@ -121,21 +124,20 @@ export const Logo: React.FC<LogoProps> = ({
         )}
         {subtitle && (
           <span
-            className={`mt-1 text-[10px] font-semibold tracking-[0.04em] ${
-              inverted ? 'text-[#334155]' : 'text-[#334155]'
-            }`}
+            className="mt-1 text-[10px] font-semibold tracking-[0.04em] text-[#334155]"
           >
             {subtitle}
           </span>
         )}
-      </div>
+      </Wrapper>
     );
   }
 
+  const Wrapper: React.ElementType = onClick ? 'button' : 'div';
   return (
-    <div
-      onClick={onClick}
-      className={`inline-flex items-center gap-2 group select-none whitespace-nowrap shrink-0 ${
+    <Wrapper
+      {...(onClick ? { type: 'button', onClick, 'aria-label': subtitle ? `CraftoLearn ${subtitle} — Home` : 'CraftoLearn home' } : {})}
+      className={`inline-flex items-center gap-1.5 sm:gap-2 group select-none whitespace-nowrap min-w-0 text-left bg-transparent border-0 p-0 ${
         onClick ? 'cursor-pointer' : ''
       } ${className}`}
     >
@@ -147,7 +149,9 @@ export const Logo: React.FC<LogoProps> = ({
         {markStep < markSrcs.length ? (
           <img
             src={markSrcs[markStep]}
-            alt="CraftoLearn"
+            alt={variant === 'horizontal' ? '' : 'CraftoLearn'}
+            width={32}
+            height={32}
             onError={() => setMarkStep((s) => s + 1)}
             className={`${iconSizes[size]} object-contain`}
             decoding="async"
@@ -158,14 +162,14 @@ export const Logo: React.FC<LogoProps> = ({
       </div>
 
       {variant === 'horizontal' && (
-        <span className="inline-flex flex-col leading-none">
-          <span className={`${wordmarkSizes[size]} font-display font-extrabold tracking-tight leading-none`}>
+        <span className="inline-flex flex-col leading-none min-w-0">
+          <span className={`${wordmarkSizes[size]} font-display font-extrabold tracking-tight leading-none truncate`}>
             <span className={inverted ? 'text-white' : 'text-[#2563EB]'}>Crafto</span>
             <span className={inverted ? 'text-[#C4F82A]' : 'text-[#10B981]'}>Learn</span>
           </span>
           {subtitle && (
             <span
-              className={`mt-0.5 text-[9px] font-semibold tracking-[0.04em] leading-none ${
+              className={`mt-0.5 text-[8.5px] sm:text-[9px] font-semibold tracking-[0.04em] leading-none truncate ${
                 inverted ? 'text-[#CBD5E1]' : 'text-[#334155]'
               }`}
             >
@@ -174,6 +178,6 @@ export const Logo: React.FC<LogoProps> = ({
           )}
         </span>
       )}
-    </div>
+    </Wrapper>
   );
 };

@@ -3948,7 +3948,21 @@ async function startServer() {
     app.use(vite.middlewares);
   } else if (!process.env.VERCEL) {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        maxAge: "1h",
+        setHeaders(res, filePath) {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          } else if (filePath.endsWith(".html")) {
+            res.setHeader("Cache-Control", "no-cache");
+          } else {
+            res.setHeader("Cache-Control", "public, max-age=86400");
+          }
+          res.setHeader("X-Content-Type-Options", "nosniff");
+        },
+      })
+    );
     app.get(/.*/, (req, res) => {
       const handler = (app as any).locals?.handleCrawlerHtmlRequest;
       if (typeof handler === "function") {

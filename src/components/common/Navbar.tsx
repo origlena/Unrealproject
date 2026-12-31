@@ -438,18 +438,20 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
     <>
       <AnnouncementBar navigate={handleNav} />
 
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 lg:h-16 gap-2 sm:gap-4">
+      <header className="sticky top-0 z-40 w-full max-w-full bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]">
+        <div className="max-w-7xl mx-auto w-full px-2.5 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 lg:h-16 gap-1.5 sm:gap-4 min-w-0">
             {/* Left: Menu (mobile) + Logo + Single-line Desktop Nav */}
-            <div className="flex items-center gap-2 lg:gap-5 shrink-0 min-w-0">
+            <div className="flex items-center gap-1 sm:gap-2 lg:gap-5 min-w-0 lg:shrink-0">
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
-                className="lg:hidden p-2 -ml-1.5 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                className="lg:hidden p-1.5 sm:p-2 -ml-1 sm:-ml-1.5 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer shrink-0"
                 aria-label="Open Navigation Menu"
+                aria-expanded={mobileDrawerOpen}
+                aria-controls="mobile-navigation-drawer"
               >
-                <Menu className="w-5 h-5" strokeWidth={2} />
+                <Menu className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
               </button>
 
               <Logo variant="horizontal" size="md" subtitle="by Origlena" onClick={() => handleNav('/')} />
@@ -511,6 +513,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                   <input
                     ref={searchInputRef}
                     type="search"
+                    role="combobox"
+                    aria-expanded={searchFocused}
+                    aria-autocomplete="list"
                     value={searchQuery}
                     onFocus={() => setSearchFocused(true)}
                     onChange={(e) => {
@@ -544,8 +549,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               </div>
             )}
 
-            {/* Right: Mobile Search Toggle + Notifications + Wishlist + Cart (Volt Lime Badge) + Midnight Login Pill */}
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {/* Right: Mobile Search Toggle + Notifications + Wishlist (sm+) + Cart (Volt Lime Badge) + Avatar/Login */}
+            <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0 pr-0.5 sm:pr-0">
               {showSearchTrigger && (
                 <button
                   type="button"
@@ -553,13 +558,14 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                     setMobileSearchOpen((o) => !o);
                     setTimeout(() => mobileSearchInputRef.current?.focus(), 40);
                   }}
-                  className="lg:hidden p-2 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                  className="lg:hidden p-1.5 sm:p-2 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
                   aria-label={mobileSearchOpen ? 'Close search' : 'Open search'}
+                  aria-expanded={mobileSearchOpen}
                 >
                   {mobileSearchOpen ? (
-                    <X className="w-[19px] h-[19px]" strokeWidth={2} />
+                    <X className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" strokeWidth={2} aria-hidden="true" />
                   ) : (
-                    <Search className="w-[19px] h-[19px]" strokeWidth={2} />
+                    <Search className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" strokeWidth={2} aria-hidden="true" />
                   )}
                 </button>
               )}
@@ -576,11 +582,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                       setNotifDropdownOpen((o) => !o);
                       setUserDropdownOpen(false);
                     }}
-                    className="relative p-2 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
-                    aria-label="Notifications"
+                    className="relative p-1.5 sm:p-2 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                    aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+                    aria-expanded={notifDropdownOpen}
+                    aria-haspopup="menu"
                     title="Notifications"
                   >
-                    <Bell className="w-[19px] h-[19px]" strokeWidth={2} />
+                    <Bell className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" strokeWidth={2} />
                     {unreadCount > 0 && (
                       <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#2563EB] text-white text-[9px] font-mono font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
                         {unreadCount > 9 ? '9+' : unreadCount}
@@ -657,7 +665,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               <button
                 type="button"
                 onClick={() => handleNav(currentUser ? '/account/wishlist' : '/login')}
-                className="relative p-2 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                className="hidden sm:inline-flex relative p-2 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
                 aria-label="Wishlist"
                 title="Saved Items"
               >
@@ -677,11 +685,11 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               <button
                 type="button"
                 onClick={() => handleNav('/cart')}
-                className="relative p-2 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] active:scale-[0.96] transition-[background-color,transform] duration-150 cursor-pointer"
+                className="relative p-1.5 sm:p-2 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] active:scale-[0.96] transition-[background-color,transform] duration-150 cursor-pointer"
                 aria-label="Shopping Cart"
                 title="Cart"
               >
-                <ShoppingCart className="w-[19px] h-[19px]" strokeWidth={2} />
+                <ShoppingCart className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" strokeWidth={2} />
                 {itemCount > 0 && (
                   <span
                     key={lastAddedAt}
@@ -705,14 +713,16 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                 </button>
               )}
 
-              <div className="relative pl-0.5 sm:pl-1">
+              <div className="relative pl-0.5 sm:pl-1 shrink-0">
                 {currentUser ? (
                   <div>
                     <button
                       type="button"
                       onClick={() => setUserDropdownOpen((o) => !o)}
-                      className="flex items-center gap-1.5 h-9 px-1.5 rounded-xl hover:bg-[#F1F5F9] border border-[#E5E7EB] transition-colors cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 h-8 w-8 sm:h-9 sm:w-auto sm:px-1.5 rounded-full sm:rounded-xl hover:bg-[#F1F5F9] border border-[#E5E7EB] transition-colors cursor-pointer"
                       aria-label="Account menu"
+                      aria-expanded={userDropdownOpen}
+                      aria-haspopup="menu"
                     >
                       {currentUser.photoURL ? (
                         <img
@@ -815,7 +825,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                   <button
                     type="button"
                     onClick={() => handleNav('/login')}
-                    className="btn-tactile-midnight h-9 px-3.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0"
+                    className="btn-tactile-midnight h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-xl text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Login
                   </button>
@@ -868,7 +878,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
 
       {/* Mobile Slide-Out Drawer */}
       {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div
+          id="mobile-navigation-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          className="fixed inset-0 z-50 lg:hidden"
+        >
           <div
             className="fixed inset-0 bg-[#0F172A]/60 backdrop-blur-xs"
             onClick={() => setMobileDrawerOpen(false)}

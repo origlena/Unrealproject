@@ -123,7 +123,17 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
       {/* Clean Card Body */}
       <div className="flex flex-col flex-1 p-3 sm:p-3.5 gap-1.5">
         <h3 className="text-[13px] sm:text-sm font-bold text-[#0F172A] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#2563EB] transition-colors">
-          {kit.title}
+          <a
+            href={detailPath}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              navigate(detailPath);
+            }}
+            className="hover:underline focus:outline-none focus-visible:underline"
+          >
+            {kit.title}
+          </a>
         </h3>
 
         <p className="text-[11px] font-medium text-[#64748B] line-clamp-1">

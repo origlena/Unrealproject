@@ -525,11 +525,19 @@ export function AppContent() {
   const miniCartVisible = itemCount > 0 && shouldShowMiniCart(currentPath);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#0F172A] font-sans antialiased selection:bg-[#2563EB]/12 selection:text-[#0F172A]">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-white text-[#0F172A] font-sans antialiased selection:bg-[#2563EB]/12 selection:text-[#0F172A]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#2563EB] focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <Header currentPath={currentPath} currentSearch={currentSearch} navigate={navigate} />
       <NetworkStatusPill />
       <main
-        className={`flex-1 md:pb-0 ${
+        id="main-content"
+        tabIndex={-1}
+        className={`flex-1 w-full min-w-0 focus:outline-none md:pb-0 ${
           hideBottomNav ? 'pb-0' : miniCartVisible ? 'pb-[136px]' : 'pb-[68px]'
         }`}
       >

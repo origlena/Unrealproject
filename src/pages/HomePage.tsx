@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -119,42 +119,48 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   }, [kitCategories, partCategories]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F2F5FA] text-[#0F172A] font-sans animate-fade-slide-in">
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 space-y-6 sm:space-y-9">
-        {/* 1. ELECTRIC MAKER STUDIO SPLIT HERO */}
-        <section className="relative rounded-3xl hero-studio-grid clay-card overflow-hidden">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:p-8 lg:p-10">
+    <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip bg-[#F2F5FA] text-[#0F172A] font-sans animate-fade-slide-in">
+      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-12 space-y-5 sm:space-y-9 min-w-0">
+        {/* 1. DESKTOP SPLIT HERO (Strictly PC-only: titles, subtitle & PCB image hidden on mobile to save bandwidth and space) */}
+        <section
+          aria-label="CraftoLearn hero"
+          className="hidden lg:block relative rounded-3xl hero-studio-grid clay-card overflow-hidden"
+        >
+          <div className="grid grid-cols-12 gap-8 items-center p-10">
             {/* Left Copy & CTAs */}
-            <div className="lg:col-span-7 space-y-4 text-left min-w-0">
+            <div className="col-span-7 space-y-4 text-left min-w-0">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-[#E5E7EB] shadow-2xs">
-                <Cpu className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={2.25} />
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-[#0F172A]">
+                <Cpu className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={2.25} aria-hidden="true" />
+                <span className="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-[#0F172A]">
                   DIY STEM &amp; Hardware Kits
                 </span>
               </div>
 
-              <h1 className="text-[1.85rem] sm:text-[2.65rem] lg:text-[3rem] font-extrabold text-[#0F172A] tracking-[-0.03em] leading-[1.08] text-balance">
+              <h1 className="text-[3rem] font-extrabold text-[#0F172A] tracking-[-0.03em] leading-[1.08] text-balance">
                 Build Real Electronics.{' '}
                 <span className="text-[#2563EB]">Play. Learn. Innovate.</span>
               </h1>
 
-              <p className="text-sm sm:text-base text-[#334155] leading-relaxed max-w-xl">
+              <p className="text-base text-[#334155] leading-relaxed max-w-xl">
                 Pre-tested Arduino, ESP32 &amp; robotics hardware kits paired with step-by-step wiring diagrams, working code, and QR-verified STEM certificates.
               </p>
 
               {/* Two Tactile CTAs */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <div className="relative inline-flex">
+                <div className="relative inline-flex max-w-full">
                   <button
                     type="button"
                     onClick={() => navigate('/kits')}
                     {...getPrefetchHandlers('/kits')}
-                    className="clay-btn-primary h-11 sm:h-12 px-5 sm:px-6 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="clay-btn-primary h-12 px-6 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <span>Explore Project Kits</span>
-                    <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
+                    <ArrowRight className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
                   </button>
-                  <span className="pointer-events-none absolute -top-2.5 -right-2 px-2 py-0.5 rounded-md bg-[#C4F82A] border border-[#9BCC14] text-[#0F172A] text-[9px] font-mono font-extrabold tracking-tight shadow-2xs">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-2.5 -right-2 px-2 py-0.5 rounded-md bg-[#C4F82A] border border-[#9BCC14] text-[#0F172A] text-[9px] font-mono font-extrabold tracking-tight shadow-2xs"
+                  >
                     Free Ship 999+
                   </span>
                 </div>
@@ -163,42 +169,47 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                   type="button"
                   onClick={() => navigate('/learn')}
                   {...getPrefetchHandlers('/learn')}
-                  className="btn-tactile-midnight h-11 sm:h-12 px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                  className="btn-tactile-midnight h-12 px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                 >
-                  <Play className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={2.5} />
+                  <Play className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={2.5} aria-hidden="true" />
                   <span>Explore 5-Step Learn</span>
                 </button>
               </div>
 
               {/* Compact 5-Step Visual Strip */}
               <div className="pt-2">
-                <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-2 p-2 sm:p-2.5 rounded-2xl bg-white border border-[#E5E7EB] shadow-2xs max-w-full">
+                <ol
+                  aria-label="5-step learning workflow"
+                  className="inline-flex flex-wrap items-center gap-2 p-2.5 rounded-2xl bg-white border border-[#E5E7EB] shadow-2xs max-w-full list-none"
+                >
                   {FIVE_STEPS.map((step, idx) => (
-                    <React.Fragment key={step.num}>
+                    <li key={step.num} className="inline-flex items-center gap-2">
                       <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#F1F5F9]">
-                        <step.icon className="w-3.5 h-3.5 text-[#2563EB] shrink-0" strokeWidth={2.25} />
+                        <step.icon className="w-3.5 h-3.5 text-[#2563EB] shrink-0" strokeWidth={2.25} aria-hidden="true" />
                         <span className="text-[11px] font-bold text-[#0F172A] whitespace-nowrap">
                           {step.num}. {step.label}
                         </span>
                       </div>
                       {idx < FIVE_STEPS.length - 1 && (
-                        <ArrowRight className="w-3 h-3 text-[#94A3B8] shrink-0 hidden sm:block" strokeWidth={2} />
+                        <ArrowRight className="w-3 h-3 text-[#94A3B8] shrink-0" strokeWidth={2} aria-hidden="true" />
                       )}
-                    </React.Fragment>
+                    </li>
                   ))}
-                </div>
+                </ol>
               </div>
             </div>
 
-            {/* Right Clean Cropped Hardware Photo */}
-            <div className="lg:col-span-5">
+            {/* Hardware Photo (Desktop only; lazy so mobile never downloads it or competes with LCP banner) */}
+            <div className="col-span-5 min-w-0">
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] w-full bg-[#0F172A] border-[1.5px] border-[#0F172A] shadow-[0_6px_0_0_#0F172A]">
                 <img
                   src={heroForestKit}
                   alt="CraftoLearn pre-tested DIY electronics PCB and ESP32 project kit"
+                  width={800}
+                  height={600}
                   referrerPolicy="no-referrer"
-                  fetchPriority="high"
-                  decoding="sync"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -206,8 +217,63 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </div>
         </section>
 
-        {/* 1B. LIVE SLIDING BANNER CAROUSEL (Synced from Admin Storefront Banners) */}
+        {/* 1B. LIVE SLIDING BANNER CAROUSEL (Top Hero on Mobile; below split hero on PC) */}
         <HomeBannerCarousel navigate={navigate} />
+
+        {/* 1C. MOBILE CTAs & COMPACT 5-STEP STRIP (Directly under the hero banner on mobile) */}
+        <section
+          aria-label="Quick storefront actions"
+          className="lg:hidden space-y-2.5 pt-0.5"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative inline-flex max-w-full flex-1 min-w-[155px]">
+              <button
+                type="button"
+                onClick={() => navigate('/kits')}
+                {...getPrefetchHandlers('/kits')}
+                className="clay-btn-primary w-full h-11 px-4 rounded-2xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <span>Explore Project Kits</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+              </button>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-2.5 right-1.5 px-2 py-0.5 rounded-md bg-[#C4F82A] border border-[#9BCC14] text-[#0F172A] text-[9px] font-mono font-extrabold tracking-tight shadow-2xs"
+              >
+                Free Ship 999+
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('/learn')}
+              {...getPrefetchHandlers('/learn')}
+              className="btn-tactile-midnight flex-1 min-w-[145px] h-11 px-4 rounded-2xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Play className="w-3.5 h-3.5 text-[#2563EB] shrink-0" strokeWidth={2.5} aria-hidden="true" />
+              <span>Explore 5-Step Learn</span>
+            </button>
+          </div>
+
+          <ol
+            aria-label="5-step learning workflow"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-white border border-[#E5E7EB] shadow-2xs list-none"
+          >
+            {FIVE_STEPS.map((step, idx) => (
+              <li key={step.num} className="inline-flex items-center gap-1.5 shrink-0">
+                <div className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#F1F5F9]">
+                  <step.icon className="w-3 h-3 text-[#2563EB] shrink-0" strokeWidth={2.25} aria-hidden="true" />
+                  <span className="text-[10.5px] font-bold text-[#0F172A] whitespace-nowrap">
+                    {step.num}. {step.label}
+                  </span>
+                </div>
+                {idx < FIVE_STEPS.length - 1 && (
+                  <ArrowRight className="w-2.5 h-2.5 text-[#94A3B8] shrink-0" strokeWidth={2} aria-hidden="true" />
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
 
         {/* 2. COMPACT SIDE-BY-SIDE STOREFRONT SWITCHER */}
         <section aria-label="Storefront tracks" className="grid grid-cols-2 gap-3 sm:gap-4">
@@ -407,7 +473,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         {/* 9. SEO BRAND & CATEGORY DISCOVERY BLOCK */}
         <section
           aria-label="About CraftoLearn"
-          className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 shadow-studio space-y-3"
+          className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 shadow-studio space-y-3 content-auto"
         >
           <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
             CraftoLearn by Origlena — Pre-Tested DIY Electronics Kits &amp; Components in India
@@ -473,6 +539,15 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
   const [budget, setBudget] = useState<KitPickerBudget>('under-1000');
   const [goal, setGoal] = useState<KitPickerGoal>('science-fair');
   const [addedSlug, setAddedSlug] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
