@@ -46,6 +46,7 @@ import {
   normalizeSlugValue,
   resolveCanonicalSlug,
 } from "./src/config/slugAliases.js";
+import { getProductDepth } from "./src/config/productDepth.js";
 import { getIndexNowKey } from "./server/lib/indexNow.js";
 import { computeApprovedProductReviewStats } from "./src/utils/v76Guardrails.js";
 import {
@@ -4125,6 +4126,28 @@ export function createApp(deps: AppDependencies = {}) {
               .map((r) => ({ ...r, slug: resolveCanonicalSlug("product", r.slug) }))
               .filter((r) => r.slug && r.slug !== resolvedSlug && (r.productType === "part") === isPart)
               .slice(0, 4);
+            const depthFallback = getProductDepth({
+              slug: resolvedSlug,
+              name: p.name,
+              categoryName: p.category,
+              shortDescription: p.shortDescription,
+              description: p.description,
+              productType: isPart ? "part" : "kit",
+            });
+            const ssrSpecs =
+              Array.isArray(p.specs) && p.specs.length > 0
+                ? p.specs
+                : depthFallback.specs;
+            const ssrBoxContents =
+              Array.isArray(p.boxContents) && p.boxContents.length > 0
+                ? p.boxContents
+                : depthFallback.boxContents;
+            const ssrFaqs =
+              Array.isArray(p.faqs) && p.faqs.length > 0
+                ? p.faqs
+                : depthFallback.faqs.length > 0
+                  ? [...depthFallback.faqs]
+                  : undefined;
 
             res.setHeader("Content-Type", "text/html; charset=utf-8");
             res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
@@ -4164,8 +4187,8 @@ export function createApp(deps: AppDependencies = {}) {
                   imageAlt: p.name,
                   priceText: p.price && p.price > 0 ? `₹${p.price.toLocaleString("en-IN")}` : undefined,
                   availabilityText: (p.stock ?? 1) > 0 ? "In Stock" : "Out of Stock",
-                  boxContents: p.boxContents,
-                  specs: p.specs,
+                  boxContents: ssrBoxContents,
+                  specs: ssrSpecs,
                   idealFor: p.idealFor,
                   links: [
                     { label: isPart ? "All Spare Parts" : "All Project Kits", href: isPart ? "/parts" : "/kits" },
@@ -4188,7 +4211,7 @@ export function createApp(deps: AppDependencies = {}) {
                     href: `/product/${encodeURIComponent(r.slug)}`,
                     subtitle: r.price ? `₹${Number(r.price).toLocaleString("en-IN")}` : undefined,
                   })),
-                  faqs: p.faqs,
+                  faqs: ssrFaqs,
                 }),
                 ssrEntityPayload: {
                   kind: "product",

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Play } from 'lucide-react';
-import { extractYouTubeVideoId } from '../config/seoComparisonGuides';
+import { extractYouTubeVideoId } from '../config/seoGuideLinks';
 
 export { extractYouTubeVideoId };
 

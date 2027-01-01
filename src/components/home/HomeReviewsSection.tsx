@@ -146,10 +146,10 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({ navigate
                       ))}
                     </div>
                   ) : (
-                    <span className="text-[10px] font-medium text-[#64748B]">Builder note</span>
+                    <span className="text-[10px] font-medium text-[#475569]">Builder note</span>
                   )}
                   {rev.projectName && (
-                    <span className="text-[10px] font-medium text-[#64748B] truncate max-w-[140px]">
+                    <span className="text-[10px] font-medium text-[#475569] truncate max-w-[140px]">
                       {rev.projectName}
                     </span>
                   )}
@@ -172,7 +172,7 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({ navigate
                     )}
                   </span>
                 </div>
-                <span className="text-[10px] font-mono text-[#64748B] shrink-0">
+                <span className="text-[10px] font-mono text-[#475569] shrink-0">
                   {new Date(rev.createdAt || rev.timestamp).toLocaleDateString('en-IN', {
                     month: 'short',
                     year: '2-digit',
@@ -198,7 +198,7 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({ navigate
             <p className="text-sm font-bold text-[#0F172A] truncate">
               Built a CraftoLearn kit?
             </p>
-            <p className="text-xs text-[#64748B] truncate">
+            <p className="text-xs text-[#475569] truncate">
               Share your rating &amp; feedback in 30 seconds
             </p>
           </div>

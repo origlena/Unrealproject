@@ -45,7 +45,7 @@ export const WishlistButton: React.FC<WishlistButtonProps> = ({
         type="button"
         onClick={handleClick}
         aria-label={isSaved ? `Remove ${itemTitle} from Wishlist` : `Save ${itemTitle} to Wishlist`}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shadow-botanical ${
+        className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shadow-botanical ${
           isSaved
             ? 'bg-[#FEF2F2] text-[#DC2626] border border-[#F8C9C9] hover:bg-[#fbd5d5]'
             : 'bg-white/95 hover:bg-white text-[#0F172A] border border-[#E5E7EB] hover:text-[#DC2626]'
@@ -67,7 +67,7 @@ export const WishlistButton: React.FC<WishlistButtonProps> = ({
         type="button"
         onClick={handleClick}
         aria-label={isSaved ? `Remove ${itemTitle} from Wishlist` : `Save ${itemTitle} to Wishlist`}
-        className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+        className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
           isSaved
             ? 'bg-[#FEF2F2] text-[#DC2626] border border-[#F8C9C9] hover:bg-[#fbd5d5] shadow-botanical'
             : 'bg-white border border-[#E5E7EB] text-[#0F172A] hover:border-[#F8C9C9] hover:text-[#DC2626] hover:bg-[#FEF2F2] shadow-botanical'

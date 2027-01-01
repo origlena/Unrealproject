@@ -8,7 +8,7 @@ import {
   ALL_SEO_CATEGORIES,
   matchesSeoCategory,
 } from '../../config/seoCategories';
-import { SEO_COMPARISON_GUIDES } from '../../config/seoComparisonGuides';
+import { SEO_GUIDE_LINKS } from '../../config/seoGuideLinks';
 
 interface FooterProps {
   navigate: (path: string) => void;
@@ -87,7 +87,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               subtitle="by Origlena"
               onClick={() => navigate('/')}
             />
-            <p className="text-xs text-[#94A3B8] leading-relaxed max-w-xs">
+            <p className="text-xs text-[#CBD5E1] leading-relaxed max-w-xs">
               Pre-tested STEM hardware kits, genuine components, 5-Step Learn guides, and QR-verified certificates by Origlena.
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -96,7 +96,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3.5 py-2 bg-[#C4F82A] hover:bg-[#B5E81E] text-[#0F172A] border border-[#9BCC14] font-extrabold text-xs rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 bg-[#C4F82A] hover:bg-[#B5E81E] text-[#0F172A] border border-[#9BCC14] font-extrabold text-xs rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <MessageCircle className="w-3.5 h-3.5" strokeWidth={2.25} />
                   WhatsApp
@@ -104,7 +104,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               )}
               <a
                 href={`mailto:${BRAND.supportEmail}`}
-                className="px-3.5 py-2 bg-white/10 hover:bg-white/15 text-white border border-white/15 font-semibold text-xs rounded-xl inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] px-4 py-2 bg-white/10 hover:bg-white/15 text-white border border-white/20 font-semibold text-xs rounded-xl inline-flex items-center gap-1.5 transition-colors"
               >
                 <Mail className="w-3.5 h-3.5" strokeWidth={2} />
                 {BRAND.supportEmail}
@@ -118,19 +118,19 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-3 text-[10px]">
                 Store
               </h2>
-              <ul className="space-y-2">
+              <ul className="space-y-0.5 sm:space-y-1.5">
                 <li>
-                  <a href="/kits" onClick={(e) => { e.preventDefault(); navigate('/kits'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/kits" onClick={(e) => { e.preventDefault(); navigate('/kits'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     Project Kits
                   </a>
                 </li>
                 <li>
-                  <a href="/parts" onClick={(e) => { e.preventDefault(); navigate('/parts'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/parts" onClick={(e) => { e.preventDefault(); navigate('/parts'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     Spare Parts
                   </a>
                 </li>
                 <li>
-                  <a href="/learn" onClick={(e) => { e.preventDefault(); navigate('/learn'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/learn" onClick={(e) => { e.preventDefault(); navigate('/learn'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     5-Step Learn
                   </a>
                 </li>
@@ -138,27 +138,27 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
             </nav>
 
             <nav aria-label="Support links">
-              <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-3 text-[10px]">
+              <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2 text-[10px]">
                 Support
               </h2>
-              <ul className="space-y-2">
+              <ul className="space-y-0.5 sm:space-y-1.5">
                 <li>
-                  <a href="/track-order" onClick={(e) => { e.preventDefault(); navigate('/track-order'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/track-order" onClick={(e) => { e.preventDefault(); navigate('/track-order'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     Track Order
                   </a>
                 </li>
                 <li>
-                  <a href="/verify-certificate" onClick={(e) => { e.preventDefault(); navigate('/verify-certificate'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/verify-certificate" onClick={(e) => { e.preventDefault(); navigate('/verify-certificate'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     Certificates
                   </a>
                 </li>
                 <li>
-                  <a href="/faq" onClick={(e) => { e.preventDefault(); navigate('/faq'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/faq" onClick={(e) => { e.preventDefault(); navigate('/faq'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     FAQ &amp; Shipping
                   </a>
                 </li>
                 <li>
-                  <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     Contact
                   </a>
                 </li>
@@ -166,22 +166,22 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
             </nav>
 
             <nav aria-label="Account links">
-              <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-3 text-[10px]">
+              <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2 text-[10px]">
                 Account
               </h2>
-              <ul className="space-y-2">
+              <ul className="space-y-0.5 sm:space-y-1.5">
                 <li>
-                  <a href="/login" onClick={(e) => { e.preventDefault(); navigate('/login'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/login" onClick={(e) => { e.preventDefault(); navigate('/login'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     Login
                   </a>
                 </li>
                 <li>
-                  <a href="/account" onClick={(e) => { e.preventDefault(); navigate('/account'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/account" onClick={(e) => { e.preventDefault(); navigate('/account'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     My Account
                   </a>
                 </li>
                 <li>
-                  <a href="/account?tab=orders" onClick={(e) => { e.preventDefault(); navigate('/account?tab=orders'); }} className="text-[#CBD5E1] hover:text-[#C4F82A] transition-colors">
+                  <a href="/account?tab=orders" onClick={(e) => { e.preventDefault(); navigate('/account?tab=orders'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[#E2E8F0] hover:text-[#C4F82A] transition-colors">
                     Orders
                   </a>
                 </li>
@@ -201,11 +201,11 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                 placeholder="Arduino, ESP32, sensor, or kit..."
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
-                className="flex-1 min-w-0 h-9 px-3 bg-[#1E293B] border border-white/15 rounded-xl text-xs text-white placeholder:text-[#94A3B8] focus:outline-hidden focus:border-[#C4F82A]"
+                className="flex-1 min-w-0 min-h-[44px] px-3 bg-[#1E293B] border border-white/20 rounded-xl text-xs text-white placeholder:text-[#CBD5E1] focus:outline-hidden focus:border-[#C4F82A]"
               />
               <button
                 type="submit"
-                className="h-9 px-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white border border-[#1E40AF] rounded-xl cursor-pointer transition-colors shrink-0 inline-flex items-center justify-center font-bold"
+                className="min-h-[44px] min-w-[44px] px-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white border border-[#1E40AF] rounded-xl cursor-pointer transition-colors shrink-0 inline-flex items-center justify-center font-bold"
                 aria-label="Send Request"
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={2.25} />
@@ -224,7 +224,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2.5 text-[10px]">
                 Shop Categories
               </h2>
-              <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[#94A3B8]">
+              <ul className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[#CBD5E1]">
                 {activeCategories.map((cat) => (
                   <li key={cat.path}>
                     <a
@@ -233,7 +233,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                         e.preventDefault();
                         navigate(cat.path);
                       }}
-                      className="hover:text-[#C4F82A] transition-colors"
+                      className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors"
                     >
                       {cat.label}
                     </a>
@@ -246,7 +246,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                       e.preventDefault();
                       navigate('/shop');
                     }}
-                    className="hover:text-[#C4F82A] transition-colors font-semibold text-[#CBD5E1]"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors font-semibold text-white"
                   >
                     All Catalog
                   </a>
@@ -256,11 +256,11 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
           )}
 
           <nav aria-label="Buying Guides and Resources">
-            <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2.5 text-[10px]">
+            <h2 className="font-mono font-bold text-white uppercase tracking-wider mb-2 text-[10px]">
               Buying Guides &amp; Info
             </h2>
-            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[#94A3B8]">
-              {SEO_COMPARISON_GUIDES.map((guide) => (
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[#CBD5E1]">
+              {SEO_GUIDE_LINKS.map((guide) => (
                 <li key={guide.path}>
                   <a
                     href={guide.path}
@@ -268,34 +268,34 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                       e.preventDefault();
                       navigate(guide.path);
                     }}
-                    className="hover:text-[#C4F82A] transition-colors"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors"
                   >
                     {guide.categoryLabel}
                   </a>
                 </li>
               ))}
               <li>
-                <a href="/guides" onClick={(e) => { e.preventDefault(); navigate('/guides'); }} className="hover:text-[#C4F82A] transition-colors font-semibold text-[#CBD5E1]">
+                <a href="/guides" onClick={(e) => { e.preventDefault(); navigate('/guides'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors font-semibold text-white">
                   All Guides
                 </a>
               </li>
               <li>
-                <a href="/about" onClick={(e) => { e.preventDefault(); navigate('/about'); }} className="hover:text-[#C4F82A] transition-colors">
+                <a href="/about" onClick={(e) => { e.preventDefault(); navigate('/about'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors">
                   About
                 </a>
               </li>
               <li>
-                <a href="/feedback" onClick={(e) => { e.preventDefault(); navigate('/feedback'); }} className="hover:text-[#C4F82A] transition-colors">
+                <a href="/feedback" onClick={(e) => { e.preventDefault(); navigate('/feedback'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors">
                   Feedback
                 </a>
               </li>
               <li>
-                <a href="/shipping" onClick={(e) => { e.preventDefault(); navigate('/shipping'); }} className="hover:text-[#C4F82A] transition-colors">
+                <a href="/shipping" onClick={(e) => { e.preventDefault(); navigate('/shipping'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors">
                   Shipping
                 </a>
               </li>
               <li>
-                <a href="/returns" onClick={(e) => { e.preventDefault(); navigate('/returns'); }} className="hover:text-[#C4F82A] transition-colors">
+                <a href="/returns" onClick={(e) => { e.preventDefault(); navigate('/returns'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors">
                   Returns
                 </a>
               </li>
@@ -305,14 +305,14 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
 
         <div className="pt-4 border-t border-white/10 space-y-2.5">
           {getPublicSocialLinks().length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#CBD5E1]">
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#E2E8F0]">
               {getPublicSocialLinks().map((social) => (
                 <a
                   key={social.id}
                   href={social.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-[#C4F82A] transition-colors font-semibold"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors font-semibold"
                 >
                   {social.label}
                 </a>
@@ -320,18 +320,18 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
             </div>
           )}
 
-          <p className="text-[11px] text-[#94A3B8]">
+          <p className="text-[11px] text-[#CBD5E1]">
             {BRAND.displayBrand} — {shippingPolicy.dispatchNote} · Free Delivery on orders of ₹{BRAND.freeShippingThreshold} and above.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#CBD5E1]">
             <p>&copy; {new Date().getFullYear()} {BRAND.name} · by Origlena</p>
             <div className="flex items-center gap-4">
-              <a href="/returns" onClick={(e) => { e.preventDefault(); navigate('/returns'); }} className="hover:text-[#C4F82A] transition-colors">Returns</a>
+              <a href="/returns" onClick={(e) => { e.preventDefault(); navigate('/returns'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors">Returns</a>
               <span className="text-white/25" aria-hidden="true">|</span>
-              <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }} className="hover:text-[#C4F82A] transition-colors">Privacy</a>
+              <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors">Privacy</a>
               <span className="text-white/25" aria-hidden="true">|</span>
-              <a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }} className="hover:text-[#C4F82A] transition-colors">Terms</a>
+              <a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }} className="inline-flex items-center min-h-[44px] sm:min-h-[28px] hover:text-[#C4F82A] transition-colors">Terms</a>
             </div>
           </div>
         </div>

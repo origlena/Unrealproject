@@ -32,7 +32,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
             {title}
           </h2>
           {subtitle && (
-            <p className="text-xs text-[#64748B] leading-relaxed max-w-2xl">
+            <p className="text-xs text-[#475569] leading-relaxed max-w-2xl">
               {subtitle}
             </p>
           )}
@@ -43,7 +43,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         <button
           type="button"
           onClick={onAction}
-          className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:text-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center min-h-[44px] px-2 -mr-2 gap-1 text-xs font-bold text-[#2563EB] hover:text-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-lg"
         >
           <span>{actionLabel}</span>
           <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />

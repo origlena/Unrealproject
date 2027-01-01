@@ -118,13 +118,13 @@ export const NavigationTilesSection: React.FC<NavigationTilesSectionProps> = ({
               <h3 className="text-[15px] font-bold text-[#0F172A] leading-tight truncate">
                 {title}
               </h3>
-              <p className="text-xs text-[#64748B] truncate">{subtitle}</p>
+              <p className="text-xs text-[#475569] truncate">{subtitle}</p>
             </div>
           </a>
         ))}
       </nav>
 
-      <p className="text-[11px] sm:text-xs text-[#64748B] leading-relaxed">
+      <p className="text-[11px] sm:text-xs text-[#475569] leading-relaxed">
         {BRAND.displayBrand} delivers pre-tested DIY electronics kits, spare parts, and
         guided 5-Step Learn projects ({getShippingPolicyConfig(BRAND.shippingScope).shortRegionLabel}) — Free Delivery on orders of ₹{BRAND.freeShippingThreshold} and above.
       </p>

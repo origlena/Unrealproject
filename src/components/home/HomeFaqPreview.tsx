@@ -63,7 +63,7 @@ export const HomeFaqPreview: React.FC<HomeFaqPreviewProps> = ({ navigate }) => {
             e.preventDefault();
             navigate('/faq');
           }}
-          className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0"
+          className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 text-xs font-bold text-[#2563EB] hover:text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0"
         >
           <span>View all FAQs</span>
           <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
@@ -81,7 +81,7 @@ export const HomeFaqPreview: React.FC<HomeFaqPreviewProps> = ({ navigate }) => {
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => setOpenId(isOpen ? null : faq.id)}
-                className="w-full min-h-[40px] flex items-center justify-between gap-3 text-left text-sm font-bold text-[#0F172A] hover:text-[#2563EB] transition-colors cursor-pointer rounded-lg"
+                className="w-full min-h-[44px] flex items-center justify-between gap-3 text-left text-sm font-bold text-[#0F172A] hover:text-[#2563EB] transition-colors cursor-pointer rounded-lg"
               >
                 <span>{faq.question}</span>
                 <ChevronDown
@@ -106,14 +106,14 @@ export const HomeFaqPreview: React.FC<HomeFaqPreviewProps> = ({ navigate }) => {
         })}
       </div>
 
-      <div className="pt-3 border-t border-[#E5E7EB] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#475569]">
+      <div className="pt-2 border-t border-[#E5E7EB] flex flex-wrap items-center gap-x-5 gap-y-0.5 text-xs font-semibold text-[#475569]">
         <a
           href="/shipping"
           onClick={(e) => {
             e.preventDefault();
             navigate('/shipping');
           }}
-          className="text-[#2563EB] hover:underline"
+          className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-[#2563EB] hover:underline"
         >
           Shipping Policy
         </a>
@@ -123,7 +123,7 @@ export const HomeFaqPreview: React.FC<HomeFaqPreviewProps> = ({ navigate }) => {
             e.preventDefault();
             navigate('/returns');
           }}
-          className="text-[#2563EB] hover:underline"
+          className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-[#2563EB] hover:underline"
         >
           {BRAND.returnWindowDays}-Day DOA Returns
         </a>
@@ -133,7 +133,7 @@ export const HomeFaqPreview: React.FC<HomeFaqPreviewProps> = ({ navigate }) => {
             e.preventDefault();
             navigate('/contact');
           }}
-          className="text-[#2563EB] hover:underline"
+          className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-[#2563EB] hover:underline"
         >
           Contact Support
         </a>

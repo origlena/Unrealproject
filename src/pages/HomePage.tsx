@@ -336,7 +336,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                   Hardware + Code
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#64748B] group-hover:text-[#2563EB] group-hover:translate-x-0.5 transition-all shrink-0" strokeWidth={2.5} />
+              <ArrowRight className="w-4 h-4 text-[#475569] group-hover:text-[#2563EB] group-hover:translate-x-0.5 transition-all shrink-0" strokeWidth={2.5} />
             </div>
           </button>
 
@@ -402,7 +402,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               <button
                 type="button"
                 onClick={() => navigate('/kits')}
-                className="h-9 px-4 rounded-xl bg-[#2563EB] text-white border-[1.5px] border-[#1E40AF] shadow-[0_2px_0_0_#1E40AF] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
+                className="min-h-[44px] sm:min-h-[36px] px-4 rounded-xl bg-[#2563EB] text-white border-[1.5px] border-[#1E40AF] shadow-[0_2px_0_0_#1E40AF] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
               >
                 <span>All Kits</span>
                 <span className="text-[10px] font-mono text-[#C4F82A]">{kits.length}</span>
@@ -413,10 +413,10 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                   type="button"
                   onClick={() => navigate(pill.href)}
                   {...getPrefetchHandlers(pill.href)}
-                  className="clay-pill h-9 px-3.5 rounded-xl text-xs font-bold text-[#0F172A] hover:text-[#2563EB] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
+                  className="clay-pill min-h-[44px] sm:min-h-[36px] px-3.5 rounded-xl text-xs font-bold text-[#0F172A] hover:text-[#2563EB] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
                 >
                   <span>{pill.label}</span>
-                  <span className="text-[10px] font-mono text-[#64748B]">{pill.count}</span>
+                  <span className="text-[10px] font-mono text-[#475569]">{pill.count}</span>
                 </button>
               ))}
             </div>
@@ -636,7 +636,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
               <h2 id="find-my-kit-title" className="text-sm font-extrabold text-[#0F172A] leading-none">
                 Find My Kit in 3 Taps
               </h2>
-              <p className="text-[11px] text-[#64748B] mt-0.5 leading-none">
+              <p className="text-[11px] text-[#475569] mt-0.5 leading-none">
                 {step <= 3 ? `Step ${step} of 3` : 'Your Recommended Kits'}
               </p>
             </div>
@@ -646,7 +646,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 rounded-xl text-[#64748B] hover:text-[#0F172A] hover:bg-white cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#475569] hover:text-[#0F172A] hover:bg-white cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={2} />
           </button>
@@ -657,7 +657,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
           <div className="p-5 space-y-4">
             <div>
               <h3 className="text-base font-extrabold text-[#0F172A]">Who is this kit for?</h3>
-              <p className="text-xs text-[#64748B] mt-0.5">Select the builder&apos;s experience level.</p>
+              <p className="text-xs text-[#475569] mt-0.5">Select the builder&apos;s experience level.</p>
             </div>
 
             <div className="space-y-2">
@@ -697,7 +697,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                   <opt.icon className="w-5 h-5 mt-0.5 text-[#2563EB] shrink-0" strokeWidth={2} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold">{opt.title}</p>
-                    <p className="text-[11px] text-[#64748B] mt-0.5 leading-snug">{opt.desc}</p>
+                    <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">{opt.desc}</p>
                   </div>
                   <ArrowRight className="w-4 h-4 text-[#94A3B8] mt-1 shrink-0" strokeWidth={2} />
                 </button>
@@ -711,7 +711,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
           <div className="p-5 space-y-4">
             <div>
               <h3 className="text-base font-extrabold text-[#0F172A]">What is your budget?</h3>
-              <p className="text-xs text-[#64748B] mt-0.5">All kits include pre-tested parts and free code.</p>
+              <p className="text-xs text-[#475569] mt-0.5">All kits include pre-tested parts and free code.</p>
             </div>
 
             <div className="space-y-2">
@@ -747,7 +747,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold">{opt.title}</p>
-                    <p className="text-[11px] text-[#64748B] mt-0.5">{opt.desc}</p>
+                    <p className="text-[11px] text-[#475569] mt-0.5">{opt.desc}</p>
                   </div>
                   <ArrowRight className="w-4 h-4 text-[#94A3B8] shrink-0" strokeWidth={2} />
                 </button>
@@ -758,7 +758,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="text-xs font-semibold text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                className="text-xs font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer"
               >
                 &larr; Back to Level
               </button>
@@ -771,7 +771,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
           <div className="p-5 space-y-4">
             <div>
               <h3 className="text-base font-extrabold text-[#0F172A]">What do you want to build?</h3>
-              <p className="text-xs text-[#64748B] mt-0.5">Pick the project theme or school topic.</p>
+              <p className="text-xs text-[#475569] mt-0.5">Pick the project theme or school topic.</p>
             </div>
 
             <div className="space-y-2">
@@ -807,7 +807,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold">{opt.title}</p>
-                    <p className="text-[11px] text-[#64748B] mt-0.5">{opt.desc}</p>
+                    <p className="text-[11px] text-[#475569] mt-0.5">{opt.desc}</p>
                   </div>
                   <ArrowRight className="w-4 h-4 text-[#94A3B8] shrink-0" strokeWidth={2} />
                 </button>
@@ -818,7 +818,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="text-xs font-semibold text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                className="text-xs font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer"
               >
                 &larr; Back to Budget
               </button>
@@ -835,7 +835,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                   <Sparkles className="w-4 h-4 text-[#2563EB]" strokeWidth={2} />
                   Best Match for You
                 </h3>
-                <p className="text-[11px] text-[#64748B] mt-0.5 font-mono">
+                <p className="text-[11px] text-[#475569] mt-0.5 font-mono">
                   {level.toUpperCase()} · {budget === 'any' ? 'ALL BUDGETS' : budget.toUpperCase()} · {goal.toUpperCase()}
                 </p>
               </div>
@@ -883,7 +883,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                           <p className="text-xs font-bold text-[#0F172A] leading-snug line-clamp-1">
                             {kit.title}
                           </p>
-                          <p className="text-[11px] text-[#64748B] mt-0.5 line-clamp-1">
+                          <p className="text-[11px] text-[#475569] mt-0.5 line-clamp-1">
                             {kit.shortDescription || kit.category || 'Hardware + Code + Lab'}
                           </p>
                           {safePrice !== undefined && (
@@ -901,7 +901,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                             onClose();
                             navigate(detailPath);
                           }}
-                          className="btn-tactile-midnight flex-1 sm:flex-none h-8 px-3 rounded-xl text-xs font-bold cursor-pointer"
+                          className="btn-tactile-midnight flex-1 sm:flex-none min-h-[44px] sm:min-h-[34px] px-3 rounded-xl text-xs font-bold cursor-pointer"
                         >
                           View Kit
                         </button>
@@ -909,7 +909,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                           <button
                             type="button"
                             onClick={() => handleAdd(kit)}
-                            className="btn-tactile-cobalt flex-1 sm:flex-none h-8 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                            className="btn-tactile-cobalt flex-1 sm:flex-none min-h-[44px] sm:min-h-[34px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                           >
                             {isAdded ? (
                               <>
@@ -932,7 +932,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
             ) : (
               <div className="p-6 text-center space-y-2 bg-[#F7F8FA] rounded-xl border border-[#E5E7EB]">
                 <p className="text-xs font-bold text-[#0F172A]">No exact match found.</p>
-                <p className="text-[11px] text-[#64748B]">
+                <p className="text-[11px] text-[#475569]">
                   Browse our full list of Project Kits or try another combination.
                 </p>
                 <button

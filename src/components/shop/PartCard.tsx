@@ -105,7 +105,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
                 <Package className="w-4.5 h-4.5" strokeWidth={2} />
               )}
             </div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#64748B]">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#475569]">
               {safeCategory || 'Part'}
             </span>
           </div>
@@ -119,12 +119,13 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
           </span>
         )}
 
-        <div className="absolute top-2 right-2 z-10">
+        <div className="absolute top-1 right-1 z-10">
           <WishlistButton
             type="product"
             id={product.id}
             itemTitle={safeName}
             size="sm"
+            className="min-w-[44px] min-h-[44px] sm:min-w-[34px] sm:min-h-[34px]"
           />
         </div>
       </div>

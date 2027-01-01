@@ -28,7 +28,7 @@
 
   --color-pcb-text: #0F172A;
   --color-pcb-secondary: #334155;
-  --color-pcb-muted: #64748B;
+  --color-pcb-muted: #475569;
 
   --color-pcb-rating: #D97706;
   --color-pcb-discount-bg: #ECFDF5;
@@ -56,7 +56,7 @@
   --color-studio-lime-lip: #9BCC14;
   --color-studio-midnight: #0F172A;
   --color-studio-body: #334155;
-  --color-studio-muted: #64748B;
+  --color-studio-muted: #475569;
   --color-studio-emerald: #10B981;
   --color-studio-emerald-tint: #ECFDF5;
   --color-studio-emerald-ink: #065F46;
@@ -76,7 +76,7 @@
   --color-cl-slate: #0F172A;
   --color-cl-slate-hover: #1E293B;
   --color-cl-body: #334155;
-  --color-cl-muted: #64748B;
+  --color-cl-muted: #475569;
   --color-cl-cobalt: #2563EB;
   --color-cl-cobalt-soft: #EFF6FF;
   --color-cl-orange: #2563EB;
@@ -95,7 +95,7 @@
   --color-ori-accent-dark: #1E40AF;
   --color-ori-accent-light: #EFF6FF;
   --color-ori-text: #0F172A;
-  --color-ori-muted: #64748B;
+  --color-ori-muted: #475569;
   --color-ori-border: #E5E7EB;
   --color-ori-border-hover: #CBD5E1;
   --color-ori-pill: #EFF6FF;
@@ -120,7 +120,7 @@
   --pcb-border: #E5E7EB;
   --pcb-text: #0F172A;
   --pcb-secondary: #334155;
-  --pcb-muted: #64748B;
+  --pcb-muted: #475569;
   --pcb-rating: #D97706;
   --pcb-discount-bg: #ECFDF5;
   --pcb-discount-text: #065F46;
@@ -135,7 +135,7 @@
   --color-ori-accent-dark: #1E40AF;
   --color-ori-accent-light: #EFF6FF;
   --color-ori-text: #0F172A;
-  --color-ori-muted: #64748B;
+  --color-ori-muted: #475569;
   --color-ori-border: #E5E7EB;
   --color-ori-border-hover: #CBD5E1;
   --color-ori-pill: #EFF6FF;

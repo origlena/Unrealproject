@@ -98,7 +98,7 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
             <div className="w-9 h-9 rounded-xl bg-white border border-[#E5E7EB] flex items-center justify-center text-[#2563EB] shadow-2xs">
               <Cpu className="w-4.5 h-4.5" strokeWidth={2} />
             </div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#64748B]">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#475569]">
               {kit.category || 'Project Kit'}
             </span>
           </div>
@@ -112,12 +112,13 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
           </span>
         )}
 
-        <div className="absolute top-2 right-2 z-10">
+        <div className="absolute top-1 right-1 z-10">
           <WishlistButton
             type={kit.source === 'project' ? 'project' : 'product'}
             id={kit.id}
             itemTitle={kit.title}
             size="sm"
+            className="min-w-[44px] min-h-[44px] sm:min-w-[34px] sm:min-h-[34px]"
           />
         </div>
       </div>
@@ -185,7 +186,7 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
                   e.stopPropagation();
                   navigate(detailPath);
                 }}
-                className="w-full h-9 px-3 rounded-xl btn-tactile-midnight text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 rounded-xl btn-tactile-midnight text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <span>View Kit</span>
                 <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />

@@ -4,10 +4,8 @@ import {
   BRAND_ALTERNATE_NAMES,
   getSeoCategoryByPath,
 } from '../config/seoCategories';
-import {
-  ComparisonGuideConfig,
-  extractYouTubeVideoId,
-} from '../config/seoComparisonGuides';
+import type { ComparisonGuideConfig } from '../config/seoComparisonGuides';
+import { extractYouTubeVideoId } from '../config/seoGuideLinks';
 import {
   FREE_SHIPPING_THRESHOLD,
   getShippingPolicyConfig,

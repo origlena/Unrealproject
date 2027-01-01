@@ -389,7 +389,7 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
                         type="button"
                         tabIndex={idx === currentIndex ? 0 : -1}
                         onClick={() => handleSlideAction(slide.ctaLink)}
-                        className="clay-btn-primary h-8 sm:h-10 px-3.5 sm:px-5 rounded-xl text-[11px] sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="clay-btn-primary min-h-[44px] sm:min-h-[40px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <span>{slide.ctaText}</span>
                         <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
@@ -410,18 +410,18 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
             type="button"
             onClick={handlePrev}
             aria-label="Previous banner"
-            className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#0F172A] border border-[#E2E8F0] items-center justify-center transition-transform hover:scale-105 active:scale-95 z-20 cursor-pointer shadow-md"
+            className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#0F172A] border border-[#E2E8F0] items-center justify-center transition-transform hover:scale-105 active:scale-95 z-20 cursor-pointer shadow-md"
           >
-            <ChevronLeft className="w-4.5 h-4.5" strokeWidth={2.5} />
+            <ChevronLeft className="w-5 h-5" strokeWidth={2.5} />
           </button>
 
           <button
             type="button"
             onClick={handleNext}
             aria-label="Next banner"
-            className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#0F172A] border border-[#E2E8F0] items-center justify-center transition-transform hover:scale-105 active:scale-95 z-20 cursor-pointer shadow-md"
+            className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#0F172A] border border-[#E2E8F0] items-center justify-center transition-transform hover:scale-105 active:scale-95 z-20 cursor-pointer shadow-md"
           >
-            <ChevronRight className="w-4.5 h-4.5" strokeWidth={2.5} />
+            <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
           </button>
 
           {/* Stretchy Electric Cobalt Pill Indicators */}
@@ -438,7 +438,7 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
                   }}
                   aria-label={`Go to banner ${dotIdx + 1} of ${totalSlides}`}
                   aria-current={isActive ? 'true' : undefined}
-                  className="inline-flex items-center justify-center min-w-[24px] min-h-[24px] p-1 cursor-pointer"
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] p-1 cursor-pointer"
                 >
                   <span
                     className={`block h-2 rounded-full transition-all duration-300 ${
