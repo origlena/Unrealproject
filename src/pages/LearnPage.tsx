@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { Project, Certificate } from '../types';
 import { projectService } from '../services/projectService';
 import { learningService } from '../services/learningService';
@@ -6,7 +6,11 @@ import { orderService } from '../services/orderService';
 import { certificateService } from '../services/certificateService';
 import { useAuth } from '../context/AuthContext';
 import { GuideStepPlayer } from '../components/learning/GuideStepPlayer';
-import { CertificateModal } from '../components/certificate/CertificateModal';
+const CertificateModal = lazy(() =>
+  import('../components/certificate/CertificateModal').then((m) => ({
+    default: m.CertificateModal,
+  }))
+);
 import { EmptyState } from '../components/common/EmptyState';
 import { GuideStep, normalizeGuideSteps } from '../utils/guideSteps';
 import { isOrderItemPureSparePart } from '../utils/orderLab';
@@ -858,12 +862,14 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
       )}
 
       {activeCertForModal && (
-        <CertificateModal
-          isOpen={!!activeCertForModal}
-          onClose={() => setActiveCertForModal(null)}
-          certificate={activeCertForModal}
-          navigate={navigate}
-        />
+        <Suspense fallback={null}>
+          <CertificateModal
+            isOpen={!!activeCertForModal}
+            onClose={() => setActiveCertForModal(null)}
+            certificate={activeCertForModal}
+            navigate={navigate}
+          />
+        </Suspense>
       )}
     </div>
   );

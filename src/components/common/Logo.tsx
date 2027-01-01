@@ -54,7 +54,7 @@ export const Logo: React.FC<LogoProps> = ({
   variant = 'horizontal',
   size = 'md',
   inverted = false,
-  preferPng = true,
+  preferPng = false,
   subtitle,
   className = '',
   onClick,

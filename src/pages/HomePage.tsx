@@ -48,6 +48,7 @@ import {
 } from '../utils/search';
 
 import heroForestKit from '../assets/images/hero_pcb_forest_kit_1798305333142.jpg';
+import heroForestKitWebp from '../assets/images/hero_pcb_forest_kit_1798305333142.webp';
 
 interface HomePageProps {
   navigate: (path: string) => void;
@@ -203,16 +204,19 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             {/* Hardware Photo (Desktop only; lazy so mobile never downloads it or competes with LCP banner) */}
             <div className="col-span-5 min-w-0">
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] w-full bg-[#0F172A] border-[1.5px] border-[#0F172A] shadow-[0_6px_0_0_#0F172A]">
-                <img
-                  src={heroForestKit}
-                  alt="CraftoLearn pre-tested DIY electronics PCB and ESP32 project kit"
-                  width={800}
-                  height={600}
-                  referrerPolicy="no-referrer"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
+                <picture className="w-full h-full block">
+                  <source srcSet={heroForestKitWebp} type="image/webp" />
+                  <img
+                    src={heroForestKit}
+                    alt="CraftoLearn pre-tested DIY electronics PCB and ESP32 project kit"
+                    width={800}
+                    height={600}
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                </picture>
               </div>
             </div>
           </div>
@@ -787,6 +791,10 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                           <img
                             src={kit.image}
                             alt={kit.title}
+                            width={56}
+                            height={56}
+                            loading="lazy"
+                            decoding="async"
                             className="w-14 h-14 rounded-xl object-cover bg-white border border-[#E5E7EB] shrink-0"
                             referrerPolicy="no-referrer"
                           />

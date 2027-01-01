@@ -45,18 +45,59 @@ function normalizeBanner(b: HeroBanner & { subtitle?: string; badge?: string; ct
   };
 }
 
+const HERO_BANNER_CACHE_KEY = 'cl_v6_hero_banners_swr_v1';
+const HERO_BANNER_TTL_MS = 3 * 60 * 1000;
+
+function readCachedBanners(): { slides: NormalizedSlide[]; isFresh: boolean } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage?.getItem(HERO_BANNER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; slides?: NormalizedSlide[] };
+    if (!parsed || !Array.isArray(parsed.slides)) return null;
+    const age = Date.now() - Number(parsed.savedAt || 0);
+    return {
+      slides: parsed.slides,
+      isFresh: age >= 0 && age < HERO_BANNER_TTL_MS,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedBanners(slides: NormalizedSlide[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage?.setItem(
+      HERO_BANNER_CACHE_KEY,
+      JSON.stringify({ savedAt: Date.now(), slides })
+    );
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
 export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
   navigate,
   customBannerUrl,
 }) => {
-  const [slides, setSlides] = useState<NormalizedSlide[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialCacheRef = useRef<{ slides: NormalizedSlide[]; isFresh: boolean } | null>(null);
+  if (initialCacheRef.current === null) {
+    initialCacheRef.current = readCachedBanners();
+  }
+  const initialSlides = initialCacheRef.current?.slides || [];
+
+  const [slides, setSlides] = useState<NormalizedSlide[]>(() => initialSlides);
+  const [loading, setLoading] = useState(() => !initialCacheRef.current);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
 
   useEffect(() => {
+    if (initialCacheRef.current?.isFresh && !customBannerUrl) {
+      return;
+    }
     let isMounted = true;
     const fetchBanners = async () => {
       try {
@@ -71,22 +112,25 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
 
         if (normalized.length > 0) {
           setSlides(normalized);
+          writeCachedBanners(normalized);
           setCurrentIndex(0);
         } else if (customBannerUrl && !customBannerUrl.toLowerCase().startsWith('javascript:')) {
-          setSlides([
+          const fallbackSlides = [
             {
               id: 'custom-banner',
               title: 'CraftoLearn Showcase',
               imageUrl: customBannerUrl,
             },
-          ]);
+          ];
+          setSlides(fallbackSlides);
           setCurrentIndex(0);
         } else {
           setSlides([]);
+          writeCachedBanners([]);
           setCurrentIndex(0);
         }
       } catch {
-        if (isMounted) {
+        if (isMounted && initialSlides.length === 0) {
           setSlides([]);
         }
       } finally {

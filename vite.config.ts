@@ -16,6 +16,10 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            // Keep Vite's preload helper and Rollup CJS helpers out of heavy lazy vendor chunks
+            if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) {
+              return 'vendor-react';
+            }
             if (!id.includes('node_modules')) return;
             if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
               return 'vendor-react';
@@ -29,8 +33,14 @@ export default defineConfig(() => {
             if (id.includes('leaflet')) {
               return 'vendor-leaflet';
             }
-            if (id.includes('html2canvas') || id.includes('html-to-image') || id.includes('jspdf')) {
-              return 'vendor-pdf';
+            if (id.includes('/jspdf/')) {
+              return 'vendor-jspdf';
+            }
+            if (id.includes('/html2canvas/')) {
+              return 'vendor-html2canvas';
+            }
+            if (id.includes('/html-to-image/')) {
+              return 'vendor-html-to-image';
             }
           },
         },

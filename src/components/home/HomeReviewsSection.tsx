@@ -22,6 +22,9 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({ navigate
 
   useEffect(() => {
     let active = true;
+    let timerId: number | undefined;
+    let idleId: number | undefined;
+
     const load = async () => {
       try {
         setLoading(true);
@@ -39,9 +42,32 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({ navigate
         if (active) setLoading(false);
       }
     };
-    void load();
+
+    const win = typeof window !== 'undefined'
+      ? (window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+          cancelIdleCallback?: (id: number) => void;
+        })
+      : null;
+
+    if (win && typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(() => {
+        if (active) void load();
+      }, { timeout: 2000 });
+    } else if (win) {
+      timerId = win.setTimeout(() => {
+        if (active) void load();
+      }, 900);
+    }
+
     return () => {
       active = false;
+      if (win && idleId !== undefined && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (win && timerId !== undefined) {
+        win.clearTimeout(timerId);
+      }
     };
   }, []);
 

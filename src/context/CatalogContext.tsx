@@ -223,7 +223,10 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (snap?.persisted) {
       setLoading(false);
     }
-    void refresh(true);
+    if (snap?.persisted?.isFresh) {
+      return;
+    }
+    void refresh(false);
   }, [refresh]);
 
   useEffect(() => {

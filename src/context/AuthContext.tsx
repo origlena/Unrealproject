@@ -172,24 +172,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         typeof user.user_metadata?.phone === 'string' ? user.user_metadata.phone.trim() : '';
 
       let profileRow: SupabaseProfileRow | null = null;
-
-      if (supabase) {
-        try {
-          const { data } = await supabase
-            .from('profiles')
-            .select('id, email, full_name, phone, avatar_url, role, created_at, updated_at')
-            .eq('id', user.id)
-            .maybeSingle();
-          if (data) {
-            profileRow = data as SupabaseProfileRow;
-          }
-        } catch {
-          // Non-fatal: continue with metadata / server sync fallback
-        }
-      }
-
-      let derivedRole: ProfileRole = normalizeProfileRole(profileRow?.role);
-
       let serverNeedsCompletion = false;
       let serverProfileMeta: {
         fullName?: string;
@@ -203,51 +185,70 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         phone?: string;
         phoneVerified?: boolean;
       } = {};
+      let syncIsAdmin = false;
+      let suspendedError: any = null;
 
-      // Sync unified public.users record (last_login_at, provider, role) and enforce blocked status
-      if (activeSession?.access_token) {
-        try {
-          const syncRes = await apiRequest<{
+      // Parallelize profile read & role sync to save 1 full RTT on mobile 4G
+      const profilePromise = supabase
+        ? Promise.resolve(
+            supabase
+              .from('profiles')
+              .select('id, email, full_name, phone, avatar_url, role, created_at, updated_at')
+              .eq('id', user.id)
+              .maybeSingle()
+          )
+            .then(({ data }) => (data ? (data as SupabaseProfileRow) : null))
+            .catch(() => null)
+        : Promise.resolve(null);
+
+      const syncPromise = activeSession?.access_token
+        ? apiRequest<{
             isAdmin?: boolean;
             role?: string;
             needsProfileCompletion?: boolean;
             profileCompleted?: boolean;
             profile?: typeof serverProfileMeta;
-          }>(
-            '/api/auth/sync-role',
-            {
-              method: 'POST',
-              authRequired: true,
-              body: authProviderHint
-                ? JSON.stringify({ authProvider: authProviderHint })
-                : undefined,
+          }>('/api/auth/sync-role', {
+            method: 'POST',
+            authRequired: true,
+            body: authProviderHint
+              ? JSON.stringify({ authProvider: authProviderHint })
+              : undefined,
+          }).catch((syncErr: any) => {
+            if (syncErr?.status === 403) {
+              suspendedError = syncErr;
             }
-          );
-          if (syncRes?.isAdmin === true) {
-            derivedRole = 'admin';
-          }
-          if (typeof syncRes?.needsProfileCompletion === 'boolean') {
-            serverNeedsCompletion = syncRes.needsProfileCompletion;
-          }
-          if (syncRes?.profile && typeof syncRes.profile === 'object') {
-            serverProfileMeta = syncRes.profile;
-          }
-        } catch (syncErr: any) {
-          if (syncErr?.status === 403 && supabase) {
-            sessionVersionRef.current += 1;
-            await supabase.auth.signOut().catch(() => {});
-            setSession(null);
-            setCurrentUser(null);
-            setUserProfile(null);
-            setRole('student');
-            setNeedsProfileCompletion(false);
-            setAuthNotice(syncErr?.message || SUSPENDED_MSG);
-            setLoading(false);
             return null;
-          }
-          // Server remains authority; ignore transient sync errors
-        }
+          })
+        : Promise.resolve(null);
+
+      const [loadedProfileRow, syncRes] = await Promise.all([profilePromise, syncPromise]);
+
+      if (suspendedError && supabase) {
+        sessionVersionRef.current += 1;
+        await supabase.auth.signOut().catch(() => {});
+        setSession(null);
+        setCurrentUser(null);
+        setUserProfile(null);
+        setRole('student');
+        setNeedsProfileCompletion(false);
+        setAuthNotice(suspendedError?.message || SUSPENDED_MSG);
+        setLoading(false);
+        return null;
       }
+
+      profileRow = loadedProfileRow;
+      if (syncRes?.isAdmin === true) {
+        syncIsAdmin = true;
+      }
+      if (typeof syncRes?.needsProfileCompletion === 'boolean') {
+        serverNeedsCompletion = syncRes.needsProfileCompletion;
+      }
+      if (syncRes?.profile && typeof syncRes.profile === 'object') {
+        serverProfileMeta = syncRes.profile;
+      }
+
+      let derivedRole: ProfileRole = syncIsAdmin ? 'admin' : normalizeProfileRole(profileRow?.role);
 
       // Merge optional extended profile fields from the app's users store
       let extended: UserProfile | null = null;

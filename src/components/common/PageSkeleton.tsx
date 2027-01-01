@@ -8,8 +8,10 @@ const BrandedLoaderPill: React.FC = () => (
   <div className="flex items-center justify-center pb-5">
     <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#F7F8FA] border border-[#E5E7EB]">
       <img
-        src="/brand/logo-mark.png"
+        src="/brand/logo-mark.svg"
         alt="CraftoLearn"
+        width={20}
+        height={20}
         className="w-5 h-5 object-contain"
         decoding="async"
       />

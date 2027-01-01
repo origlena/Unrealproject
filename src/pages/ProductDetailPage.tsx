@@ -496,6 +496,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                       ? `${product.name} — Buy Electronic Components Online India | CraftoLearn`
                       : `${product.name} — CraftoLearn DIY Electronics Kit India`
                   }
+                  width={800}
+                  height={600}
                   fetchPriority="high"
                   decoding="sync"
                   className="w-full h-full object-cover"
@@ -543,6 +545,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     <img
                       src={img}
                       alt={`${product.name} — CraftoLearn view ${idx + 1}`}
+                      width={80}
+                      height={80}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover"
