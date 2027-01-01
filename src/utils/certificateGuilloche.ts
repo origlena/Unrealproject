@@ -395,9 +395,9 @@ export function resolveCertificateDisplayFields(
               : [
                   {
                     id: 'signatory_1',
-                    name: String(certificate.approvedBy || `${DEFAULT_BRAND_NAME} Evaluation Board`).trim(),
-                    designation: 'Head of STEM Engineering',
-                    title: 'Head of STEM Engineering',
+                    name: String(certificate.approvedBy || 'Jarjish Alam').trim(),
+                    designation: 'Founder',
+                    title: 'Founder',
                     organization: DEFAULT_BRAND_NAME,
                     signatureUrl: '',
                     enabled: true,
@@ -414,9 +414,9 @@ export function resolveCertificateDisplayFields(
       : [
           {
             id: 'signatory_1',
-            name: String(certificate.approvedBy || `${DEFAULT_BRAND_NAME} Evaluation Board`).trim(),
-            designation: 'Authorized Signatory',
-            title: 'Authorized Signatory',
+            name: String(certificate.approvedBy || 'Jarjish Alam').trim(),
+            designation: 'Founder',
+            title: 'Founder',
             organization: DEFAULT_BRAND_NAME,
             signatureUrl: '',
             enabled: true,

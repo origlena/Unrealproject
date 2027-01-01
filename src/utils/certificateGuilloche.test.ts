@@ -54,19 +54,19 @@ test('auto-scales recipient name font size, registry label, and resolves 1-or-2 
     skills: ['Circuit Design', 'ESP32 Firmware', 'Soil Sensor Calibration'],
     signatory1: {
       id: 'signatory_1',
-      name: 'P. Sengupta',
-      title: 'Founder & Lead Engineer',
-      designation: 'Founder & Lead Engineer',
-      organization: 'CraftoLearn',
+      name: 'Jarjish Alam',
+      title: 'Founder',
+      designation: 'Founder',
+      organization: 'CraftoLearn by Origlena',
       signatureUrl: '',
       enabled: true,
     },
     signatory2: {
       id: 'signatory_2',
-      name: 'Dr. A. Sharma',
-      title: 'ATL Mentor',
-      designation: 'ATL Mentor',
-      organization: 'CraftoLearn',
+      name: 'Co-Evaluator Test',
+      title: 'Mentor',
+      designation: 'Mentor',
+      organization: 'CraftoLearn by Origlena',
       signatureUrl: '',
       enabled: true,
     },
@@ -79,7 +79,7 @@ test('auto-scales recipient name font size, registry label, and resolves 1-or-2 
   assert.equal(twoSig.issueYear, 2026);
   assert.equal(twoSig.skills.length, 3);
 
-  // Single signatory record (when signatory2 disabled or omitted)
+  // Single signatory record (when signatory2 blank/disabled)
   const oneSig = resolveCertificateDisplayFields({
     certificateId: 'ORI-CERT-2025-XYZ999',
     recipientName: 'Diya Sen',
@@ -87,7 +87,7 @@ test('auto-scales recipient name font size, registry label, and resolves 1-or-2 
     issuedAt: '2025-11-18T12:00:00.000Z',
     signatory1: {
       id: 'signatory_1',
-      name: 'P. Sengupta',
+      name: 'Jarjish Alam',
       title: 'Founder',
       designation: 'Founder',
       signatureUrl: '',
@@ -95,16 +95,16 @@ test('auto-scales recipient name font size, registry label, and resolves 1-or-2 
     },
     signatory2: {
       id: 'signatory_2',
-      name: 'Dr. A. Sharma',
-      title: 'ATL Mentor',
-      designation: 'ATL Mentor',
+      name: '',
+      title: '',
+      designation: '',
       signatureUrl: '',
       enabled: false,
     },
   });
 
   assert.equal(oneSig.signatories.length, 1);
-  assert.equal(oneSig.signatories[0].name, 'P. Sengupta');
+  assert.equal(oneSig.signatories[0].name, 'Jarjish Alam');
   assert.equal(oneSig.recipientName, 'Diya Sen');
   assert.equal(oneSig.projectTitle, 'Arduino Ultrasonic Radar');
   assert.equal(oneSig.issuerName, 'CraftoLearn (by Origlena)');

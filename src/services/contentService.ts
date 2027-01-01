@@ -16,35 +16,7 @@ const SITE_CONTENT = 'site_content';
 const SETTINGS_DOC_ID = 'site_settings';
 const HERO_META_DOC_ID = 'hero_banners_meta';
 
-export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
-  {
-    id: 'banner-studio-showcase',
-    title: 'STEM Hardware Engineering Kits',
-    imageUrl: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1400&q=80',
-    linkUrl: '/projects',
-    isActive: true,
-    order: 1,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'banner-arduino-robotics',
-    title: '12-in-1 Robotics, Sensors & IoT Project Matrix',
-    imageUrl: 'https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?auto=format&fit=crop&w=1400&q=80',
-    linkUrl: '/projects',
-    isActive: true,
-    order: 2,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'banner-iot-automation',
-    title: 'Connected IoT & Smart Hardware Kits',
-    imageUrl: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1400&q=80',
-    linkUrl: '/shop',
-    isActive: true,
-    order: 3,
-    createdAt: new Date().toISOString(),
-  },
-];
+export const DEFAULT_HERO_BANNERS: HeroBanner[] = [];
 
 export const defaultSettings: SiteSettings = {
   storeName: BRAND.name,
@@ -219,10 +191,20 @@ export const contentService = {
   },
 
   async seedDefaultHeroBanners(): Promise<void> {
-    for (const banner of DEFAULT_HERO_BANNERS) {
-      await storeSet(HERO_BANNERS, banner.id, banner, true);
+    if (import.meta.env?.PROD) {
+      throw new Error('Default hero banner seeding is disabled in production.');
     }
-    await storeSet(SITE_CONTENT, HERO_META_DOC_ID, { initialized: true, resetAt: new Date().toISOString() }, true);
+    if (DEFAULT_HERO_BANNERS.length === 0) {
+      return;
+    }
+    const existing = await this.getAllHeroBanners();
+    if (existing.length > 0) {
+      throw new Error('Refusing to seed hero banners: table is not empty.');
+    }
+    for (const banner of DEFAULT_HERO_BANNERS) {
+      await storeSet(HERO_BANNERS, banner.id, banner, false);
+    }
+    await storeSet(SITE_CONTENT, HERO_META_DOC_ID, { initialized: true, seededAt: new Date().toISOString() }, true);
   },
 
   async getSiteSettings(): Promise<SiteSettings> {

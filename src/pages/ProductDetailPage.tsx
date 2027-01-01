@@ -92,7 +92,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
             ? {
                 success: true,
                 locationName: `${po.Name}, ${po.District}, ${po.State}`,
-                message: `Delivery available to ${po.Name}, ${po.District}, ${po.State} (${trimmed}). Estimated 3–5 business days.`,
+                message: `Delivery available to ${po.Name}, ${po.District}, ${po.State} (${trimmed}). Estimated ${BRAND.deliveryTimeLabel}.`,
               }
             : {
                 success: false,
@@ -112,7 +112,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
         serviceability.serviceable
           ? {
               success: true,
-              message: `Delivery available for PIN code ${trimmed}. Estimated 3–5 business days.`,
+              message: `Delivery available for PIN code ${trimmed}. Estimated ${BRAND.deliveryTimeLabel}.`,
             }
           : {
               success: false,
@@ -179,7 +179,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
             setPincodeResult({
               success: true,
               locationName: city,
-              message: `Detected near ${city}. Express delivery available within 3–5 days.`,
+              message: `Detected near ${city}. Estimated delivery within ${BRAND.deliveryTimeLabel}.`,
             });
           } else {
             setPincodeResult({
@@ -394,12 +394,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     }
   };
 
-  const FEATURE_TILES = [
-    { icon: GraduationCap, label: 'Beginner Friendly' },
-    { icon: FileText, label: 'Detailed Guide' },
-    { icon: Code2, label: 'Code Included' },
-    { icon: PackageCheck, label: 'All Parts Included' },
-  ];
+  const isPartProduct = product.productType === 'part' || product.product_type === 'part';
+  const FEATURE_TILES = isPartProduct
+    ? [
+        { icon: ShieldCheck, label: 'Bench-Tested' },
+        { icon: PackageCheck, label: `${BRAND.returnWindowDays}-Day DOA` },
+        { icon: Truck, label: 'Pan-India Ship' },
+        { icon: QrCode, label: 'Instant UPI Only' },
+      ]
+    : [
+        { icon: GraduationCap, label: 'Beginner Friendly' },
+        { icon: FileText, label: '5-Step Learn' },
+        { icon: Code2, label: 'Code Included' },
+        { icon: PackageCheck, label: 'All Parts Included' },
+      ];
 
   return (
     <div className="bg-white min-h-screen">
@@ -567,8 +575,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#334155]">
-                    Inclusive of all parts. <span className="text-[#2563EB] font-semibold">Instant UPI Discount</span> applied at checkout.
+                  <p className="text-[11px] text-[#334155] leading-relaxed">
+                    ₹{BRAND.flatShippingFee} flat Pan-India shipping · Free on orders of ₹{BRAND.freeShippingThreshold} and above · Dispatch in {BRAND.dispatchTimeLabel} · Delivery in {BRAND.deliveryTimeLabel} · {BRAND.paymentMethodsLabel} (no COD) · {BRAND.returnWindowDays}-day DOA replacement.
                   </p>
                 </div>
 
@@ -721,6 +729,29 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 )}
               </div>
 
+              {/* Compact Policy Links Strip */}
+              <div className="px-4 py-3 bg-white rounded-xl border border-[#E5E7EB] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-[#64748B]">
+                {[
+                  { label: 'Shipping Policy', path: '/shipping' },
+                  { label: `${BRAND.returnWindowDays}-Day DOA Returns`, path: '/returns' },
+                  { label: 'Privacy', path: '/privacy' },
+                  { label: 'Terms', path: '/terms' },
+                  { label: 'FAQ', path: '/faq' },
+                ].map((link) => (
+                  <a
+                    key={link.path}
+                    href={link.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(link.path);
+                    }}
+                    className="hover:text-[#2563EB] transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+
               {/* Linked Digital Lab Card (kits only) */}
               {!(product.productType === 'part' || product.product_type === 'part') && relatedProject && (
                 <div className="p-4 sm:p-5 rounded-xl border border-[#DCE9E1] bg-[#EFF6FF] relative overflow-hidden">
@@ -803,9 +834,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     </li>
                   ))}
                 </ul>
+              ) : isPartProduct ? (
+                <ul className="divide-y divide-[#F2F4F3]">
+                  <li className="flex items-center gap-3 text-xs sm:text-sm text-[#0F172A] font-medium py-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0" />
+                    <span>1 × {product.name}</span>
+                  </li>
+                  <li className="flex items-center gap-3 text-xs sm:text-sm text-[#64748B] font-normal py-2">
+                    <span>Standalone spare part — does not include a project kit guide or extra accessories unless listed.</span>
+                  </li>
+                </ul>
               ) : (
                 <p className="text-sm text-[#334155] leading-relaxed">
-                  Package includes lab-tested hardware components ready for immediate assembly.
+                  Package includes the lab-tested hardware components listed for this item.
                 </p>
               )}
             </div>
@@ -834,9 +875,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 {product.recommendedClass
                   ? `Recommended for ${product.recommendedClass}. `
                   : 'Designed for school students (Class 8–12), Atal Tinkering Labs (ATL), polytechnic diploma labs, and engineering hobbyists across India. '}
-                Bench-tested by CraftoLearn (by Origlena) with fast dispatch across West Bengal
-                (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India — free delivery above
-                ₹999.
+                Bench-tested by {BRAND.displayBrand} with Pan-India delivery in {BRAND.deliveryTimeLabel} —
+                free shipping on orders of ₹{BRAND.freeShippingThreshold} and above (₹{BRAND.flatShippingFee} flat below ₹{BRAND.freeShippingThreshold}). {BRAND.paymentMethodsLabel} (no COD) · {BRAND.returnWindowDays}-day DOA replacement.
               </p>
             </div>
 

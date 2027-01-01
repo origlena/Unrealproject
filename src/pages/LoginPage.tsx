@@ -730,7 +730,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ navigate }) => {
 
       <div className="pt-3 border-t border-[#F1F5F9] flex items-center justify-center gap-1.5 text-[11px] text-[#334155]">
         <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-        <span>Protected by encrypted Supabase Auth sessions</span>
+        <span>Protected by encrypted authentication sessions</span>
       </div>
     </AuthShell>
   );

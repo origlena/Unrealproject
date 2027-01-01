@@ -31,6 +31,7 @@ import {
   resolveEntitySlug,
   syncProductKitToProject,
 } from './catalogSync.js';
+import { hasPaidOrderForFeedback } from './feedbackApi.js';
 
 const DEFAULT_VERIFY: TokenVerifier = defaultVerifyToken;
 
@@ -318,9 +319,17 @@ export function createStoreRouter(
           docData.projectId = null;
         }
       }
-      const cols = policy.toColumns ? policy.toColumns(id, docData) : { data: docData };
-
       const supabase = getDb();
+      if (collection === 'feedback' && !admin) {
+        docData.isApproved = false;
+        docData.isFeatured = false;
+        docData.verifiedBuyer = await hasPaidOrderForFeedback(
+          supabase,
+          user.uid,
+          docData.productId || docData.projectSlug || docData.projectName || null
+        );
+      }
+      const cols = policy.toColumns ? policy.toColumns(id, docData) : { data: docData };
       let { data: row, error } = await supabase
         .from(policy.table)
         .insert({ id, ...cols })

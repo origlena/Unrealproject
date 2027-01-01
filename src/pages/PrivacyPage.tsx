@@ -1,6 +1,6 @@
 import React from 'react';
 import { ShieldCheck, Lock, Eye, FileText } from 'lucide-react';
-import { BRAND, getPublicAddressLabel, getSupportEmailHref } from '../config/brand';
+import { BRAND, getPublicAddressLabel, getSupportEmailHref, hasPublicAddress } from '../config/brand';
 
 interface PrivacyPageProps {
   navigate: (path: string) => void;
@@ -20,7 +20,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
           Privacy Policy
         </h1>
         <p className="text-stone-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-          At {BRAND.name} (operated by {BRAND.legalName}), we protect your personal information and student privacy with strict access controls and encrypted transport.
+          At {BRAND.displayBrand}, we protect your personal information and student privacy with strict access controls and encrypted transport.
         </p>
       </div>
 
@@ -35,7 +35,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
           </p>
           <ul className="list-disc pl-5 space-y-1 text-stone-600 text-xs">
             <li>
-              <strong>Account Information (Email &amp; Password):</strong> Your full name, email address, and optional mobile phone number used to create your account. Authentication is managed via <strong>Supabase Auth</strong> with industry-standard salted password hashing—{BRAND.name} never stores plaintext passwords.
+              <strong>Account Information (Email &amp; Password / WhatsApp OTP):</strong> Your full name, email address, and optional mobile phone number used to create your account. Authentication is handled through securely managed sessions with industry-standard salted password hashing—{BRAND.name} never stores plaintext passwords.
             </li>
             <li>
               <strong>Order &amp; Fulfillment Data:</strong> Shipping address, phone number for courier delivery updates, and order history.
@@ -62,7 +62,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
             3. No Data Selling
           </h2>
           <p className="text-stone-600">
-            We respect maker and student privacy. We <strong>never sell, rent, or trade your personal data</strong> to third-party advertisers. Information is shared strictly with essential service providers (Supabase for authentication and database, payment confirmation workflows, and courier partners for physical delivery).
+            We respect maker and student privacy. We <strong>never sell, rent, or trade your personal data</strong> to third-party advertisers. Information is shared strictly with essential service providers (our authentication and database hosting providers, payment confirmation workflows, and courier partners for physical delivery).
           </p>
         </section>
 
@@ -82,9 +82,15 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
             )}
             .
           </p>
-          <p className="text-xs text-stone-500">
-            Business Location: {BRAND.legalName}, {getPublicAddressLabel()}.
-          </p>
+          {hasPublicAddress() ? (
+            <p className="text-xs text-stone-500">
+              Business Location: {BRAND.displayBrand}, {getPublicAddressLabel()}.
+            </p>
+          ) : (
+            <p className="text-xs text-stone-500">
+              Dispatch Region: {BRAND.dispatchRegion}.
+            </p>
+          )}
         </section>
       </div>
 

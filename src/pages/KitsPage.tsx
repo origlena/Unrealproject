@@ -123,6 +123,26 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
     return [...list].sort((a, b) => safeNumber(b.price, 0) - safeNumber(a.price, 0));
   }, [kits, searchQuery, selectedCategory, selectedDifficulty, sortBy, seoCategory]);
 
+  const activeKitSeoCategories = useMemo(() => {
+    const safeKits = Array.isArray(kits) ? kits : [];
+    return KIT_SEO_CATEGORIES.filter((cat) =>
+      safeKits.some((kit) => {
+        if (!kit || typeof kit !== 'object') return false;
+        const blob = [
+          kit.title,
+          kit.shortDescription,
+          kit.description,
+          kit.category,
+          kit.difficulty,
+          ...(Array.isArray(kit.tags) ? kit.tags : []),
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return matchesSeoCategory(blob, cat);
+      })
+    );
+  }, [kits]);
+
   const hasFilters = Boolean(
     searchQuery.trim() || selectedCategory !== 'all' || selectedDifficulty !== 'all'
   );
@@ -173,7 +193,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
       path: '/kits',
       collectionName: 'Complete Project Kits',
       description:
-        'All-in-one pre-tested Arduino, ESP32 IoT & robotics project kits with 5-Step Learn wiring guides, working code & QR-verified STEM certificates across India.',
+        'All-in-one pre-tested Arduino & ESP32 IoT project kits with 5-Step Learn wiring guides, working code & QR-verified STEM certificates across India.',
       items: filteredKits.slice(0, 20).map((kit) => ({
         name: kit.title,
         urlPath: kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`,
@@ -232,7 +252,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
           >
             All Kits
           </a>
-          {KIT_SEO_CATEGORIES.map((cat) => {
+          {activeKitSeoCategories.map((cat) => {
             const active = seoCategory?.slug === cat.slug;
             return (
               <a
@@ -272,7 +292,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search kits by project name, Arduino, ESP32, robotics..."
+              placeholder="Search kits by project name, Arduino, ESP32..."
               aria-label="Search project kits"
               className="w-full h-10 pl-10 pr-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 rounded-xl text-sm text-[#0F172A] placeholder:text-[#64748B] outline-hidden transition-colors"
             />

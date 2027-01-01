@@ -14,7 +14,7 @@ export const BRAND_ALTERNATE_NAMES: readonly string[] = [
 ];
 
 export const BRAND_REGIONAL_DISPATCH =
-  'Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India — Free Delivery on orders of ₹999 or more.';
+  'Pan-India delivery to serviceable PIN codes across India — Free Delivery on orders of ₹999 or more (₹49 flat shipping below ₹999).';
 
 export type SeoCategoryType = 'kit' | 'part';
 
@@ -55,7 +55,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'CraftoLearn (also searched as Crafto Learn or Crafto), built by Origlena, pre-tests every microcontroller board, sensor, and jumper pack before dispatch so students never lose project week to a faulty clone or missing library.',
       'Each Arduino project kit pairs physical hardware with a 5-Step Learn guide containing clear pin-by-pin wiring tables, verified Arduino IDE sketches, troubleshooting checkpoints, and viva preparation notes tailored for Class 8–12, Atal Tinkering Labs (ATL), diploma, and B.Tech learners.',
-      'Orders ship across West Bengal — including Kolkata, Siliguri, Balurghat, Durgapur, and Howrah — and Pan-India with free delivery on orders of ₹999 or more and a 7-day DOA replacement policy.',
+      'Orders ship across India (Pan-India) with dispatch in 1–2 business days, delivery in 3–7 business days, free shipping on orders of ₹999 or more (₹49 flat below ₹999), and a 7-day DOA replacement policy.',
     ],
     faqs: [
       {
@@ -69,9 +69,9 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
           'Yes. Our starter and beginner kits require zero prior soldering — you assemble circuits on a solderless breadboard using labeled jumper wires.',
       },
       {
-        question: 'How fast is delivery across India and West Bengal?',
+        question: 'How fast is Pan-India delivery?',
         answer:
-          'Orders are dispatched quickly across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India, typically arriving within 3–7 business days after dispatch. Free delivery applies on orders of ₹999 or more.',
+          'Orders are dispatched in 1–2 business days and delivered across serviceable PIN codes in India within 3–7 business days. Free delivery applies on orders of ₹999 or more (₹49 flat shipping below ₹999).',
       },
     ],
   },
@@ -91,7 +91,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Internet of Things projects are among the most popular submissions for engineering mini-projects, college hackathons, and senior school exhibitions. CraftoLearn by Origlena bundles ESP32 and ESP8266 boards with matched relays, power protection, and calibrated sensors so Wi-Fi brownouts and logic-level mismatches are solved up front.',
       'Inside the 5-Step Learn guide unlocked by each kit, makers follow step-by-step flashing instructions, board-manager setup, sensor calibration, and live testing checklists.',
-      'Whether you are prototyping a smart irrigation rig, home automation dashboard, or air-quality monitor anywhere in West Bengal or across India, our pre-tested IoT kits help you go from unboxing to working demo faster.',
+      'Whether you are prototyping a smart irrigation rig, home automation dashboard, or air-quality monitor anywhere across India, our pre-tested IoT kits help you go from unboxing to working demo faster.',
     ],
     faqs: [
       {
@@ -122,12 +122,12 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     keywords:
       'robotics kit for students India, obstacle avoiding robot kit, line follower robot kit, DIY Arduino car kit, CraftoLearn robotics',
     h1: 'DIY Robotics & Autonomous Rover Kits',
-    filterMatch: ['robot', 'robotics', 'car', 'rover', 'autonomous', 'line follower', 'obstacle', 'servo', 'motor', 'chassis', 'wheel', 'l298n'],
+    filterMatch: ['robot', 'robotics', 'robotic', 'rover', 'autonomous car', 'line follower', 'line-follower', 'obstacle avoiding', 'obstacle-avoiding', 'chassis', '2wd', '4wd', 'sumo bot', 'mecanum'],
     bottomGuideTitle: 'Hands-On Robotics Learning from Mechanics to Motion Control',
     bottomGuideParagraphs: [
-      'A working robot brings together three core engineering disciplines: mechanical chassis assembly, motor-driver power electronics, and closed-loop sensor programming. CraftoLearn robotics kits by Origlena combine matched DC gear motors, L298N/L293D drivers, servos, and ultrasonic or IR arrays so wheels spin reliably under real battery loads.',
-      'Each complete kit ships with pre-checked hardware and links to a structured 5-Step Learn guide covering polarity checks, PWM speed tuning, obstacle-threshold debugging, and exhibition demo tips.',
-      'We dispatch robotics kits across Kolkata, Siliguri, Balurghat, Durgapur, Howrah, and every serviceable PIN code in India — with free shipping on orders ₹999 and above.',
+      'A working robot brings together mechanical chassis assembly, motor-driver power electronics, and closed-loop sensor programming. When stocked, CraftoLearn robotics kits by Origlena pair matched motors, drivers, and sensors with step-by-step wiring guides.',
+      'Each complete kit ships with pre-checked hardware and links to a structured 5-Step Learn guide covering polarity checks, sensor calibration, code uploads, and verification.',
+      'We ship Pan-India to serviceable PIN codes across India — with free shipping on orders of ₹999 or more (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -163,7 +163,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Students preparing for school science exhibitions, NCSC, INSPIRE Awards, or Atal Tinkering Lab showcases need working hardware they genuinely understand and can explain to judges. CraftoLearn (Crafto Learn) builds every student kit with clean wiring layouts and plain-language concept guides.',
       'Beyond the components in the box, our 5-Step Learn guide provides working principle explanations, circuit diagrams, common judge viva questions with answers, and quick fault-recovery steps if a wire loosens during exhibition day.',
-      'Parents and teachers across West Bengal and India trust Origlena and CraftoLearn for timely dispatch, pre-tested reliability, and free delivery on orders of ₹999 or more.',
+      'Parents and teachers across India rely on Origlena and CraftoLearn for timely dispatch, pre-tested hardware, and free delivery on orders of ₹999 or more.',
     ],
     faqs: [
       {
@@ -229,16 +229,16 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     path: '/parts/microcontrollers',
     title: 'Buy Arduino, ESP32 & NodeMCU Boards Online India | CraftoLearn',
     metaDescription:
-      'Shop genuine bench-tested Arduino Uno, Nano, Mega, ESP32 & ESP8266 NodeMCU development boards in West Bengal & Pan-India with fast shipping.',
+      'Shop genuine bench-tested Arduino Uno, Nano, Mega, ESP32 & ESP8266 NodeMCU development boards Pan-India with fast shipping.',
     keywords:
-      'buy Arduino Uno India, ESP32 board price India, NodeMCU ESP8266 online, microcontroller boards West Bengal, CraftoLearn parts',
+      'buy Arduino Uno India, ESP32 board price India, NodeMCU ESP8266 online, microcontroller boards India, CraftoLearn parts',
     h1: 'Microcontroller Boards — Arduino, ESP32 & NodeMCU',
     filterMatch: ['arduino', 'uno', 'nano', 'mega', 'esp32', 'esp8266', 'nodemcu', 'microcontroller', 'board', 'atmega', 'rp2040', 'pico', 'usb cable'],
     bottomGuideTitle: 'Bench-Tested Development Boards Without Bootloader Surprises',
     bottomGuideParagraphs: [
       'A single defective USB-to-serial chip can stall an entire robotics or IoT build. CraftoLearn (Crafto Learn) by Origlena visually inspects and bench-tests microcontroller batches so your Arduino Uno, Nano, ESP32, or NodeMCU flashes cleanly on the first plug-in.',
       'Not sure which board fits your project? Choose Arduino Uno or Nano for 5V sensor compatibility and classroom robotics; step up to ESP32 when you need Wi-Fi, Bluetooth, faster clocks, and extra ADC channels for smart IoT dashboards.',
-      'Available across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and all of India with free delivery on orders of ₹999 or more.',
+      'Shipped Pan-India to serviceable PIN codes across India with free delivery on orders of ₹999 or more (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -274,7 +274,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Sensors let your microcontroller measure the physical world — distance, motion, temperature, humidity, soil moisture, gas concentration, and light. CraftoLearn by Origlena stocks the exact sensor modules used across school science fairs, Atal Tinkering Labs, and B.Tech prototypes.',
       'Pair ultrasonic HC-SR04 and IR obstacle sensors with our motor drivers for autonomous rovers, or combine DHT11/DHT22 and soil moisture probes with an ESP32 for smart agriculture and indoor monitoring.',
-      'Fast dispatch across West Bengal and Pan-India, carefully packed in anti-static sleeves with free shipping on orders of ₹999 or more.',
+      'Fast Pan-India dispatch, carefully packed in anti-static sleeves with free shipping on orders of ₹999 or more (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -310,7 +310,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Driving DC motors directly from microcontroller pins will damage your board. CraftoLearn (Crafto Learn) supplies dependable L298N/L293D H-bridge driver modules, SG90 micro servos, and high-torque BO gear motors engineered to work together safely.',
       'Whether you are upgrading a line-follower bot, building a radar scanner sweep with an SG90 servo, or automating a water pump through a relay module, you will find dependable student-ready actuators ready to ship from Origlena.',
-      'Enjoy fast West Bengal and Pan-India shipping, transparent INR pricing, and free delivery on orders of ₹999 or more.',
+      'Enjoy fast Pan-India shipping, transparent INR pricing, and free delivery on orders of ₹999 or more (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -341,12 +341,12 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     keywords:
       '16x2 I2C LCD India, OLED display Arduino, relay module online India, HC-05 Bluetooth module, CraftoLearn displays',
     h1: 'LCD Displays, OLED Screens & Support Modules',
-    filterMatch: ['display', 'lcd', 'oled', 'i2c', '16x2', 'screen', 'matrix', '7-segment', 'segment', 'module', 'bluetooth', 'hc-05', 'hc-06', 'rtc', 'sd card', 'led', 'rgb', 'buzzer'],
+    filterMatch: ['display', 'lcd', 'oled', '16x2', '20x4', 'ssd1306', 'tft', 'screen', 'matrix', '7-segment', 'seven segment', 'hc-05', 'hc-06', 'rtc', 'ds3231', 'sd card', 'i2c backpack', 'max7219', 'tm1637'],
     bottomGuideTitle: 'Bring Sensor Data to Life with Clear Readouts',
     bottomGuideParagraphs: [
-      'Local visual feedback transforms a hidden circuit into an impressive exhibition or lab instrument. CraftoLearn by Origlena carries crisp I2C 16x2 LCD displays, compact OLED screens, indicator LEDs, and wireless/relay support modules ready for clean breadboard prototyping.',
-      'I2C backpacks cut LCD wiring from six data pins down to just SDA and SCL, leaving plenty of GPIO pins free for additional sensors and buttons.',
-      'All display and support modules ship across Kolkata, Siliguri, Balurghat, Durgapur, Howrah, and Pan-India with free delivery on carts of ₹999 or more.',
+      'Local visual feedback turns a hidden circuit into a clear exhibition or lab instrument. This category lists LCD/OLED screens and dedicated readout or expansion modules when in stock at CraftoLearn by Origlena.',
+      'I2C backpacks cut LCD wiring from six data pins down to just SDA and SCL, leaving extra GPIO pins free for sensors and actuators.',
+      'All available display and support modules ship Pan-India to serviceable PIN codes across India with free delivery on orders of ₹999 or more (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -382,7 +382,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Loose jumpers and flimsy breadboards cause more failed demos than bad code. CraftoLearn (Crafto Learn) by Origlena stocks snug-grip solderless breadboards, color-coded Male-to-Male, Male-to-Female, and Female-to-Female jumper packs, resistors, battery holders, and switches built for repeated classroom reuse.',
       'Bundle prototyping essentials alongside your next Arduino, ESP32, or sensor order to cross ₹999 and unlock free Pan-India delivery.',
-      'Shipped carefully from our hardware desk to makers across West Bengal and India.',
+      'Shipped carefully from our hardware desk to makers across India.',
     ],
     faqs: [
       {
@@ -427,5 +427,14 @@ export function getSeoCategoryByPath(pathname: string): SeoCategoryConfig | unde
 export function matchesSeoCategory(itemBlob: string, category: SeoCategoryConfig): boolean {
   const lower = String(itemBlob || '').toLowerCase();
   if (!lower) return false;
-  return category.filterMatch.some((kw) => lower.includes(kw.toLowerCase()));
+  return category.filterMatch.some((kw) => {
+    const clean = kw.trim().toLowerCase();
+    if (!clean) return false;
+    // Short tokens (<= 4 chars) require word boundaries to avoid false substring hits (e.g. "led" in "detailed", "rtc" in "shortcut").
+    if (clean.length <= 4 && /^[a-z0-9]+$/.test(clean)) {
+      const re = new RegExp(`\\b${clean}\\b`, 'i');
+      return re.test(lower);
+    }
+    return lower.includes(clean);
+  });
 }

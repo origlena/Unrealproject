@@ -32,21 +32,21 @@ export const DEFAULT_CERTIFICATE_CONFIG: CertificateConfig = {
   certificatePrefix: DEFAULT_CERTIFICATE_PREFIX,
   signatory1: {
     id: 'signatory_1',
-    name: 'P. Sengupta',
-    title: 'Founder & Lead Engineer',
-    designation: 'Founder & Lead Engineer',
+    name: 'Jarjish Alam',
+    title: 'Founder',
+    designation: 'Founder',
     organization: 'CraftoLearn by Origlena',
     signatureUrl: '',
     enabled: true,
   },
   signatory2: {
     id: 'signatory_2',
-    name: 'Dr. A. Sharma',
-    title: 'ATL Mentor & Academic Director',
-    designation: 'ATL Mentor & Academic Director',
-    organization: 'Technical Evaluation Board',
+    name: '',
+    title: '',
+    designation: '',
+    organization: '',
     signatureUrl: '',
-    enabled: true,
+    enabled: false,
   },
 };
 
@@ -74,15 +74,22 @@ function normalizeSignatory(
   fallback: CertificateSignatorySnapshot,
   id: 'signatory_1' | 'signatory_2'
 ): CertificateSignatorySnapshot {
-  const title = String(raw?.title || raw?.designation || fallback.title).trim();
+  const title = raw?.title !== undefined || raw?.designation !== undefined
+    ? String(raw?.title ?? raw?.designation ?? '').trim()
+    : fallback.title;
+  const name = raw?.name !== undefined ? String(raw.name).trim() : fallback.name;
+  const organization = raw?.organization !== undefined
+    ? String(raw.organization).trim()
+    : String(fallback.organization || '').trim();
+  const hasName = name.length > 0;
   return {
     id,
-    name: String(raw?.name || fallback.name).trim(),
+    name,
     title,
     designation: title,
-    organization: String(raw?.organization || fallback.organization || '').trim(),
+    organization,
     signatureUrl: sanitizeSafeUrl(raw?.signatureUrl),
-    enabled: raw?.enabled === undefined ? true : Boolean(raw.enabled),
+    enabled: raw?.enabled === undefined ? (fallback.enabled && hasName) : Boolean(raw.enabled) && hasName,
   };
 }
 

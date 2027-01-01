@@ -124,10 +124,15 @@ test('route visibility predicates hide bottom nav on checkout, pay, auth, and ad
   assert.equal(shouldShowWhatsAppFab('/admin'), false);
 });
 
-test('shouldShowFooter renders footer only on homepage and static informational/legal pages', () => {
+test('shouldShowFooter renders footer on homepage, catalog/product pages, and static informational/legal pages', () => {
   const allowed = [
     '/',
     '/?ref=nav',
+    '/kits',
+    '/parts',
+    '/product/uno-r3',
+    '/products/esp32-kit',
+    '/projects/radar-kit',
     '/about',
     '/contact',
     '/privacy',
@@ -143,13 +148,8 @@ test('shouldShowFooter renders footer only on homepage and static informational/
   }
 
   const hidden = [
-    '/kits',
-    '/parts',
     '/shop',
     '/projects',
-    '/projects/radar-kit',
-    '/product/uno-r3',
-    '/products/esp32-kit',
     '/learn',
     '/learn/esp32-kit',
     '/lab/esp32-kit',

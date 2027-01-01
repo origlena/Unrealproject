@@ -90,9 +90,9 @@ export const BRAND = {
   paymentMethodsLabel: 'Instant UPI only',
   codAvailable: false,
   refundTimelineLabel: '5–7 business days after approval',
-  // TODO (DECISION BLOCK): add verified public social URLs via env vars
+  // Owner-confirmed Instagram handle; other socials remain blank until confirmed via env vars
   socialLinks: {
-    instagram: (import.meta.env.VITE_SOCIAL_INSTAGRAM || '').trim(),
+    instagram: (import.meta.env.VITE_SOCIAL_INSTAGRAM || 'https://www.instagram.com/craftolearn').trim(),
     youtube: (import.meta.env.VITE_SOCIAL_YOUTUBE || '').trim(),
     github: (import.meta.env.VITE_SOCIAL_GITHUB || '').trim(),
     linkedin: (import.meta.env.VITE_SOCIAL_LINKEDIN || '').trim(),

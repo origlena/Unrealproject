@@ -160,7 +160,22 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-white/15">
+          <div className="pt-4 border-t border-white/15 space-y-2.5">
+            {getPublicSocialLinks().length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                {getPublicSocialLinks().map((social) => (
+                  <a
+                    key={social.id}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 bg-white/10 hover:bg-white/15 border border-white/20 text-[#86EFAC] hover:text-white text-xs font-semibold rounded-lg transition-colors"
+                  >
+                    {social.label}
+                  </a>
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => navigate('/faq')}

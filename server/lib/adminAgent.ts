@@ -208,7 +208,7 @@ CRITICAL ANTI-FABRICATION RULE (NON-NEGOTIABLE):
 
 BUSINESS & DOMAIN CONTEXT:
 - Currency: Indian Rupee (**₹ / INR**). Use Indian number formatting (e.g., ₹1,499).
-- Shipping: West Bengal & Pan-India coverage; **FREE shipping on orders ₹999+**, ₹49 shipping fee below ₹999.
+- Shipping: Pan-India coverage; **FREE shipping on orders ₹999+**, ₹49 shipping fee below ₹999 (dispatch 1–2 business days, delivery 3–7 business days).
 - Payments: Zero-fee Unique-Paise Lock UPI Gateway + 12-digit manual UTR review queue.
 - **Unified Catalog Rule (Single Source of Truth)**:
   - \`public.products\` holds BOTH Project Kits (\`product_type='kit'\`) and Spare Parts (\`product_type='part'\`).

@@ -1302,33 +1302,33 @@ export const STATIC_PAGE_META_MAP: Record<
   '/': {
     title: 'CraftoLearn — DIY Electronics Kits, Arduino & ESP32 India',
     description:
-      'Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors & spare parts in India with step-by-step wiring, code & verified STEM certificates.',
+      'Buy pre-tested DIY electronics project kits, Arduino, ESP32 & spare parts in India with step-by-step wiring, code & verified STEM certificates.',
     keywords:
-      'CraftoLearn, Crafto Learn, Crafto, Origlena, DIY electronics kits India, Arduino starter kit, ESP32 IoT project kit, robotics kit for students, science fair project kit with code, electronic components online West Bengal',
+      'CraftoLearn, Crafto Learn, Crafto, Origlena, DIY electronics kits India, Arduino starter kit, ESP32 IoT project kit, science fair project kit with code',
     h1: 'CraftoLearn — Pre-Tested DIY Electronics Kits, Arduino & ESP32 in India',
   },
   '/kits': {
-    title: 'Complete Project Kits — Arduino, ESP32 & Robotics | CraftoLearn',
+    title: 'Complete Project Kits — Arduino & ESP32 | CraftoLearn',
     description:
-      'All-in-one pre-tested Arduino, ESP32 IoT & robotics project kits with step-by-step 5-Step Learn wiring, working code & QR-verified STEM certificates across India.',
+      'All-in-one pre-tested Arduino & ESP32 IoT project kits with step-by-step 5-Step Learn wiring, working code & QR-verified STEM certificates across India.',
     keywords:
-      'DIY electronics project kits India, Arduino kit, ESP32 kit, robotics kit, science fair kit, CraftoLearn kits',
+      'DIY electronics project kits India, Arduino kit, ESP32 kit, science fair kit, CraftoLearn kits',
     h1: 'All-in-One DIY Electronics Project Kits',
     collectionName: 'Complete Project Kits',
   },
   '/parts': {
-    title: 'Spare Parts, Sensors & Boards Online India | CraftoLearn',
+    title: 'Spare Parts & Microcontroller Boards Online India | CraftoLearn',
     description:
-      'Individual bench-tested Arduino & ESP32 boards, ultrasonic & IR sensors, L298N motor drivers, breadboards & jumper wires for makers and school labs across India.',
+      'Individual bench-tested Arduino & ESP32 boards and electronic spare parts for makers and student labs across India.',
     keywords:
-      'electronic components online India, Arduino ESP32 boards, ultrasonic IR sensors, L298N motor driver, breadboard jumper wires West Bengal',
+      'electronic components online India, Arduino ESP32 boards, spare parts India',
     h1: 'Individual Electronic Components & Spare Parts',
     collectionName: 'Spare Parts & Electronic Components',
   },
   '/guides': {
     title: 'DIY Electronics Build Guides, Wiring & Viva Previews | CraftoLearn',
     description:
-      'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for Arduino, ESP32 & robotics kits in India.',
+      'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for Arduino & ESP32 kits in India.',
     keywords:
       'DIY electronics guides India, Arduino wiring tutorial, ESP32 project BOM, science fair viva questions, CraftoLearn guides',
     h1: 'Public DIY Electronics Build Guides & BOM Hub',
@@ -1338,7 +1338,7 @@ export const STATIC_PAGE_META_MAP: Record<
   '/shop': {
     title: 'All Kits & Electronic Parts Catalog India | CraftoLearn',
     description:
-      `Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} or more.`,
+      `Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} and above.`,
     h1: 'Full Hardware Catalog & Search',
     collectionName: 'CraftoLearn Hardware Catalog',
   },

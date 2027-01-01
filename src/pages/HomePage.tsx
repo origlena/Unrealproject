@@ -143,7 +143,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               </h1>
 
               <p className="text-base text-[#334155] leading-relaxed max-w-xl">
-                Pre-tested Arduino, ESP32 &amp; robotics hardware kits paired with step-by-step wiring diagrams, working code, and QR-verified STEM certificates.
+                Pre-tested Arduino &amp; ESP32 hardware kits paired with step-by-step wiring diagrams, working code, and QR-verified STEM certificates.
               </p>
 
               {/* Two Tactile CTAs */}
@@ -597,7 +597,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                 {
                   id: 'advanced' as const,
                   title: 'Advanced / ESP32 & IoT',
-                  desc: 'WiFi telemetry, cloud dash, robotics motor drivers & automation.',
+                  desc: 'WiFi telemetry, web dashboards, sensors & smart automation.',
                   icon: Wifi,
                 },
               ].map((opt) => (
@@ -644,7 +644,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                 {
                   id: '1000-2000' as const,
                   title: '₹1,000 – ₹2,000',
-                  desc: 'Complete Arduino rovers, smart IoT boxes, and obstacle avoiders.',
+                  desc: 'Complete Arduino & ESP32 automation kits with guided builds.',
                 },
                 {
                   id: 'any' as const,
@@ -703,8 +703,8 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
                 },
                 {
                   id: 'robotics' as const,
-                  title: 'Robotics & Motorized Vehicles',
-                  desc: '2WD autonomous obstacle-avoiding cars and chassis rovers.',
+                  title: 'Automation & Sensor Builds',
+                  desc: 'Smart parking, distance alerts, and sensor-driven projects.',
                 },
                 {
                   id: 'smart-iot' as const,

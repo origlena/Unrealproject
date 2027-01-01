@@ -1,6 +1,6 @@
 import React from 'react';
 import { BookOpen, Scale, Cpu, UserCheck } from 'lucide-react';
-import { BRAND, getPublicAddressLabel, getShippingPolicyConfig } from '../config/brand';
+import { BRAND, getPublicAddressLabel, getShippingPolicyConfig, hasPublicAddress } from '../config/brand';
 
 interface TermsPageProps {
   navigate: (path: string) => void;
@@ -19,7 +19,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
           Terms of Service
         </h1>
         <p className="text-stone-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-          Please read these terms governing your use of {BRAND.name} hardware kits, digital lab guides, software code snippets, and platform services operated by {BRAND.legalName}.
+          Please read these terms governing your use of {BRAND.displayBrand} hardware kits, digital lab guides, software code snippets, and platform services.
         </p>
       </div>
 
@@ -55,7 +55,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
             3. Pricing, Orders &amp; Delivery Scope
           </h2>
           <p className="text-stone-600">
-            All order totals, coupon discounts, and shipping fees are calculated and verified on our server before {BRAND.paymentMethodsLabel.toLowerCase()} verification.{' '}
+            All order totals, coupon discounts, and shipping fees are calculated and verified on our server before Instant UPI payment verification (no COD).{' '}
             {shippingPolicy.summaryText}
           </p>
         </section>
@@ -66,8 +66,9 @@ export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
             4. User Accounts &amp; Support
           </h2>
           <p className="text-stone-600">
-            Accounts use Email &amp; Password authentication via Supabase Auth. You are responsible for keeping your account password secure. For questions regarding these terms, contact{' '}
-            <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span> ({BRAND.legalName}, {BRAND.address}).
+            Accounts use Email &amp; Password or WhatsApp OTP sign-in. You are responsible for keeping your account credentials secure. For questions regarding these terms, contact{' '}
+            <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span>
+            {hasPublicAddress() ? ` (${getPublicAddressLabel()})` : ''}.
           </p>
         </section>
       </div>

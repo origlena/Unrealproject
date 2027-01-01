@@ -590,8 +590,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const isAdmin = role === 'admin';
-  const isEducator = isAdmin || role === 'educator';
+  const isAdmin = Boolean(currentUser) && role === 'admin';
+  const isEducator = isAdmin || (Boolean(currentUser) && role === 'educator');
 
   return (
     <AuthContext.Provider

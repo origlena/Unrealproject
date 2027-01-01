@@ -11,12 +11,44 @@ function normalizeName(str: string): string {
     .trim();
 }
 
+const BOARD_VARIANT_PATTERNS: ReadonlyArray<{ id: string; pattern: RegExp }> = [
+  { id: 'mega', pattern: /\b(?:arduino\s*)?mega(?:\s*2560)?\b/i },
+  { id: 'uno', pattern: /\b(?:arduino\s*)?uno(?:\s*r[34])?\b/i },
+  { id: 'nano', pattern: /\b(?:arduino\s*)?nano\b/i },
+  { id: 'leonardo', pattern: /\b(?:arduino\s*)?leonardo\b/i },
+  { id: 'esp32', pattern: /\besp\s*-?\s*32\b/i },
+  { id: 'esp8266', pattern: /\b(?:esp\s*-?\s*8266|nodemcu)\b/i },
+];
+
+function detectBoardVariants(text: string): Set<string> {
+  const found = new Set<string>();
+  for (const v of BOARD_VARIANT_PATTERNS) {
+    if (v.pattern.test(text)) found.add(v.id);
+  }
+  return found;
+}
+
+function hasConflictingBoardVariant(itemName: string, productName: string): boolean {
+  const itemVariants = detectBoardVariants(itemName);
+  if (itemVariants.size === 0) return false;
+  const prodVariants = detectBoardVariants(productName);
+  if (prodVariants.size === 0) return false;
+  // Require at least one shared board variant when both name specific microcontroller boards
+  for (const v of itemVariants) {
+    if (prodVariants.has(v)) return false;
+  }
+  return true;
+}
+
 /**
  * Keywords for key hardware categories to detect compatibility without hallucination.
  */
 const HARDWARE_MATCH_PATTERNS: Array<{ pattern: RegExp; tags: string[] }> = [
-  { pattern: /arduino\s*(uno|r3|nano|mega)/i, tags: ['arduino', 'microcontroller', 'uno'] },
-  { pattern: /esp32|esp8266|nodemcu/i, tags: ['esp32', 'wifi', 'iot', 'microcontroller'] },
+  { pattern: /\b(?:arduino\s*)?uno(?:\s*r[34])?\b/i, tags: ['arduino', 'uno'] },
+  { pattern: /\b(?:arduino\s*)?nano\b/i, tags: ['arduino', 'nano'] },
+  { pattern: /\b(?:arduino\s*)?mega(?:\s*2560)?\b/i, tags: ['arduino', 'mega'] },
+  { pattern: /\besp\s*-?\s*32\b/i, tags: ['esp32', 'wifi', 'iot', 'microcontroller'] },
+  { pattern: /\b(?:esp\s*-?\s*8266|nodemcu)\b/i, tags: ['esp8266', 'nodemcu', 'wifi', 'iot'] },
   { pattern: /hc\s*-?\s*sr04|ultrasonic/i, tags: ['ultrasonic', 'sensor', 'distance'] },
   { pattern: /sg90|micro\s*servo|mg995|mg996/i, tags: ['servo', 'motor', 'sg90'] },
   { pattern: /l298n|l293d|motor\s*driver/i, tags: ['motor driver', 'l298n', 'driver'] },
@@ -101,19 +133,28 @@ export function resolveProjectMappedComponents(
   unifiedList.forEach((item) => {
     const normItem = normalizeName(item.name);
 
-    // Strategy 1: Direct ID or SKU match within spare parts only
+    // Strategy 1: Direct ID or SKU match within spare parts only (still guard against board-variant mismatch)
     let matched = candidateParts.find((p) => {
+      if (hasConflictingBoardVariant(item.name, p.name)) return false;
       if (item.componentId && p.id === item.componentId) return true;
       if (p.sku && item.name.toLowerCase().includes(p.sku.toLowerCase())) return true;
       return false;
     });
 
-    // Strategy 2: High confidence pattern & token overlap within spare parts only
+    // Strategy 2: Exact normalized match first, then substring, then strict board-variant pattern match
     if (!matched && normItem.length > 1) {
       matched = candidateParts.find((p) => {
+        if (hasConflictingBoardVariant(item.name, p.name)) return false;
+        const normProd = normalizeName(p.name);
+        return Boolean(normProd) && normProd === normItem;
+      });
+    }
+
+    if (!matched && normItem.length > 1) {
+      matched = candidateParts.find((p) => {
+        if (hasConflictingBoardVariant(item.name, p.name)) return false;
         const normProd = normalizeName(p.name);
         if (!normProd) return false;
-        if (normProd === normItem) return true;
         if (normProd.includes(normItem) || normItem.includes(normProd)) return true;
 
         for (const patternObj of HARDWARE_MATCH_PATTERNS) {

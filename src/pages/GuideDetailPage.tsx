@@ -172,7 +172,7 @@ const KitGuideDetailView: React.FC<{
       },
       {
         question: 'Can I buy individual spare parts listed in the BOM?',
-        answer: `Yes. Click any component in the Bill of Materials above to search matching microcontrollers, sensors, drivers, or wires in /parts. Orders above ₹${BRAND.freeShippingThreshold} qualify for free delivery (${getShippingPolicyConfig(BRAND.shippingScope).shortRegionLabel}).`,
+        answer: `Yes. Click any component in the Bill of Materials above to search matching microcontrollers, sensors, or parts in /parts. Orders of ₹${BRAND.freeShippingThreshold} and above qualify for free delivery (${getShippingPolicyConfig(BRAND.shippingScope).shortRegionLabel}).`,
       },
       {
         question: 'Is soldering required to complete this build?',

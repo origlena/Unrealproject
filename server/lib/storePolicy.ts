@@ -267,10 +267,14 @@ export const STORE_POLICIES: Record<StoreCollection, CollectionPolicy> = {
     toColumns: (_id, d) => ({
       user_id: d.userId ? str(d.userId) : null,
       user_email: d.userEmail || d.email ? str(d.userEmail || d.email).toLowerCase() : null,
-      is_approved: d.isApproved !== undefined ? bool(d.isApproved, true) : true,
-      is_featured: d.isFeatured !== undefined ? bool(d.isFeatured, true) : true,
+      is_approved: d.isApproved === true,
+      is_featured: d.isFeatured === true,
       rating: d.rating != null ? Math.min(5, Math.max(1, Math.round(num(d.rating, 5)))) : null,
-      data: d,
+      data: {
+        ...d,
+        isApproved: d.isApproved === true,
+        isFeatured: d.isFeatured === true,
+      },
     }),
   },
   faqs: {
@@ -379,7 +383,7 @@ export function isPublicRowVisible(collection: StoreCollection, row: any): boole
     case 'hero_banners':
       return row.is_active === true;
     case 'feedback':
-      return row.is_approved !== false;
+      return row.is_approved === true;
     case 'site_content':
       return row.id === 'site_settings' || row.id === 'certificate_config';
     case 'categories':
@@ -461,6 +465,16 @@ export function sanitizeSelfWritePayload(
     next.userId = user.uid;
     if (user.email && !next.userEmail) next.userEmail = user.email;
     delete next.adminReply;
+    // Non-admins can never self-approve, self-feature, or forge verifiedBuyer.
+    if (!existingRow) {
+      next.isApproved = false;
+      next.isFeatured = false;
+      next.verifiedBuyer = false;
+    } else {
+      next.isApproved = existingRow.is_approved === true && existingRow.data?.isApproved !== false;
+      next.isFeatured = existingRow.is_featured === true && existingRow.data?.isFeatured !== false;
+      next.verifiedBuyer = existingRow.data?.verifiedBuyer === true;
+    }
   }
 
   if (collection === 'user_progress' && !adminUser) {

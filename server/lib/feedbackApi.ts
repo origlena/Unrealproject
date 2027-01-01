@@ -28,11 +28,76 @@ export function normalizeFeedbackRecord(row: any): MobileFeedbackItem {
     name: String(doc.name || 'Maker').trim(),
     projectName: String(doc.projectName || doc.kitBuilt || '').trim(),
     subject: String(doc.subject || '').trim(),
-    isApproved: doc.isApproved !== false && row?.is_approved !== false,
-    isFeatured: doc.isFeatured !== false && row?.is_featured !== false,
+    isApproved: row?.is_approved === true && doc.isApproved !== false,
+    isFeatured: row?.is_featured === true && doc.isFeatured !== false,
     createdAt,
     ...(doc.updatedAt ? { updatedAt: String(doc.updatedAt) } : {}),
   };
+}
+
+/**
+ * Checks whether the given user has at least one real paid (non-refunded, non-test) order.
+ * If targetNameOrId is provided, verifies at least one order line item matches that product/kit.
+ * Fails closed (returns false) on any DB error or missing table.
+ */
+export async function hasPaidOrderForFeedback(
+  supabase: any,
+  userId: string,
+  targetNameOrId?: string | null
+): Promise<boolean> {
+  const cleanUid = String(userId || '').trim();
+  if (!cleanUid || !supabase || typeof supabase.from !== 'function') return false;
+  try {
+    const query = supabase.from('orders');
+    if (!query || typeof query.select !== 'function') return false;
+    const res = await query
+      .select('id, user_id, payment_status, order_status, items, data')
+      .eq('user_id', cleanUid)
+      .limit(100);
+    if (res?.error || !Array.isArray(res?.data)) return false;
+
+    const target = String(targetNameOrId || '').trim().toLowerCase();
+
+    for (const row of res.data) {
+      const d = row?.data && typeof row.data === 'object' ? row.data : {};
+      const payStatus = String(row?.payment_status ?? d.paymentStatus ?? '').trim().toLowerCase();
+      const ordStatus = String(row?.order_status ?? d.orderStatus ?? '').trim().toLowerCase();
+      if (payStatus !== 'paid' && payStatus !== 'verified') continue;
+      if (ordStatus === 'cancelled' || ordStatus === 'refunded') continue;
+      if (d.isTestOrder === true || d.is_test_order === true) continue;
+
+      if (!target) return true;
+
+      const rawItems = Array.isArray(row?.items) && row.items.length > 0
+        ? row.items
+        : Array.isArray(d.items)
+          ? d.items
+          : [];
+      for (const item of rawItems) {
+        const candidates = [
+          item?.title,
+          item?.name,
+          item?.productName,
+          item?.slug,
+          item?.productSlug,
+          item?.linkedProjectSlug,
+          item?.productId,
+          item?.product_id,
+          item?.projectId,
+          item?.project_id,
+          item?.itemId,
+        ]
+          .filter(Boolean)
+          .map((v) => String(v).trim().toLowerCase());
+        if (candidates.some((c) => c === target || (c.length >= 4 && (c.includes(target) || target.includes(c))))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 export async function findExistingUserFeedback(
@@ -253,6 +318,12 @@ export async function submitMobileFeedback(
     };
   }
 
+  const verifiedBuyer = await hasPaidOrderForFeedback(
+    params.supabase,
+    userId,
+    projectName || null
+  );
+
   const nowIso = new Date().toISOString();
   const id = `fb-${crypto.randomUUID()}`;
   const docData = {
@@ -265,9 +336,9 @@ export async function submitMobileFeedback(
     projectName: projectName || undefined,
     subject,
     inquiryType: 'review',
-    verifiedBuyer: Boolean(rawEmail),
-    isApproved: true,
-    isFeatured: true,
+    verifiedBuyer,
+    isApproved: false,
+    isFeatured: false,
     timestamp: nowIso,
     createdAt: nowIso,
   };
@@ -278,8 +349,8 @@ export async function submitMobileFeedback(
       id,
       user_id: userId,
       user_email: rawEmail || null,
-      is_approved: true,
-      is_featured: true,
+      is_approved: false,
+      is_featured: false,
       rating,
       data: docData,
       created_at: nowIso,

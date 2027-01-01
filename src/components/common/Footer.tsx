@@ -29,11 +29,26 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
     const allItems = [
       ...(Array.isArray(kits) ? kits : []).map((k) => ({
         type: 'kit' as const,
-        blob: `${k.title || ''} ${k.category || ''} ${k.shortDescription || ''} ${k.description || ''}`,
+        blob: [
+          k.title || '',
+          k.category || '',
+          k.shortDescription || '',
+          k.description || '',
+          k.difficulty || '',
+          ...(Array.isArray(k.tags) ? k.tags : []),
+        ].join(' '),
       })),
       ...(Array.isArray(parts) ? parts : []).map((p) => ({
         type: 'part' as const,
-        blob: `${p.name || ''} ${p.categoryName || ''} ${p.shortDescription || ''} ${p.description || ''}`,
+        blob: [
+          p.name || '',
+          p.categoryName || '',
+          p.shortDescription || '',
+          p.description || '',
+          p.sku || '',
+          ...(Array.isArray(p.tags) ? p.tags : []),
+          ...(Array.isArray(p.specs) ? p.specs : []),
+        ].join(' '),
       })),
     ];
     if (allItems.length === 0) {
@@ -183,7 +198,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               <input
                 id="footer-kit-request"
                 type="text"
-                placeholder="ESP32-S3, motor driver..."
+                placeholder="Arduino, ESP32, sensor, or kit..."
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
                 className="flex-1 min-w-0 h-9 px-3 bg-[#1E293B] border border-white/15 rounded-xl text-xs text-white placeholder:text-[#94A3B8] focus:outline-hidden focus:border-[#C4F82A]"
@@ -306,7 +321,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
           )}
 
           <p className="text-[11px] text-[#94A3B8]">
-            {BRAND.displayBrand} — {shippingPolicy.dispatchNote} · Free Delivery on orders of ₹{BRAND.freeShippingThreshold} or more.
+            {BRAND.displayBrand} — {shippingPolicy.dispatchNote} · Free Delivery on orders of ₹{BRAND.freeShippingThreshold} and above.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#94A3B8]">

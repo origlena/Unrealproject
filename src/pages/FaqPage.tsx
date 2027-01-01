@@ -51,7 +51,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
           Frequently Asked Questions
         </h1>
         <p className="text-sm text-ori-muted max-w-xl mx-auto">
-          Answers about {BRAND.displayBrand} DIY electronics kits, 5-Step Learn guides, shipping ({shippingPolicy.shortRegionLabel}, free above ₹{BRAND.freeShippingThreshold}), and {BRAND.returnWindowDays}-day DOA replacements.
+          Answers about {BRAND.displayBrand} DIY electronics kits, 5-Step Learn guides, shipping ({shippingPolicy.shortRegionLabel}, free on orders of ₹{BRAND.freeShippingThreshold} and above), and {BRAND.returnWindowDays}-day DOA replacements.
         </p>
       </div>
 
@@ -113,7 +113,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
             >
               <p className="font-bold text-ori-primary">Shipping Policy</p>
               <p className="text-ori-muted">
-                {shippingPolicy.shortRegionLabel} · ₹{BRAND.flatShippingFee} flat (free at ₹{BRAND.freeShippingThreshold}+)
+                {shippingPolicy.shortRegionLabel} · ₹{BRAND.flatShippingFee} flat (free on orders of ₹{BRAND.freeShippingThreshold} and above)
               </p>
             </button>
             <button

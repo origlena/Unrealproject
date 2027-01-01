@@ -445,7 +445,7 @@ export async function syncProductKitToProject(
   } else {
     const { data, error } = await supabase
       .from('projects')
-      .upsert(built.columns)
+      .insert(built.columns)
       .select('*')
       .single();
     if (error) throw error;

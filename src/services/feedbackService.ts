@@ -29,8 +29,8 @@ const normalizeFeedback = (f: any): FeedbackItem => {
     subject: f.subject || undefined,
     inquiryType: f.inquiryType || (parsedRating ? 'review' : 'feedback'),
     projectName: f.projectName || undefined,
-    isFeatured: f.isFeatured !== undefined ? Boolean(f.isFeatured) : false,
-    isApproved: f.isApproved !== undefined ? Boolean(f.isApproved) : true,
+    isFeatured: f.isFeatured === true,
+    isApproved: f.isApproved === true,
     verifiedBuyer: f.verifiedBuyer === true,
     adminReply: f.adminReply || undefined,
     timestamp: time,
@@ -90,7 +90,7 @@ export const feedbackService = {
   async getApprovedReviews(): Promise<FeedbackItem[]> {
     const all = await this.getFeedbacksAsync();
     const approved = all.filter(
-      (f) => f.isApproved !== false && (f.rating || f.inquiryType === 'review')
+      (f) => f.isApproved === true && (f.rating || f.inquiryType === 'review')
     );
     const seen = new Set<string>();
     const deduplicated: FeedbackItem[] = [];
@@ -135,13 +135,11 @@ export const feedbackService = {
         subject: data.subject?.trim() || existing.subject,
         projectName: data.projectName?.trim() || existing.projectName,
         inquiryType: data.inquiryType || existing.inquiryType || 'review',
-        verifiedBuyer: data.verifiedBuyer === true ? true : Boolean(existing.verifiedBuyer),
         updatedAt: now,
       });
       return { item: normalizeFeedback(updated), isUpdate: true };
     }
 
-    const isVerified = data.verifiedBuyer === true;
     const created = await storeCreate(FEEDBACK, {
       message: data.message.trim(),
       rating: data.rating !== undefined ? Number(data.rating) : undefined,
@@ -151,8 +149,8 @@ export const feedbackService = {
       subject: data.subject?.trim(),
       projectName: data.projectName?.trim(),
       inquiryType: data.inquiryType || (data.rating ? 'review' : 'feedback'),
-      verifiedBuyer: isVerified,
-      isApproved: isVerified,
+      verifiedBuyer: false,
+      isApproved: false,
       isFeatured: false,
       timestamp: now,
     });
@@ -196,8 +194,18 @@ export const feedbackService = {
   },
 
   async seedDefaultFeedbacks(): Promise<void> {
+    if (import.meta.env?.PROD) {
+      throw new Error('Sample feedback seeding is disabled in production.');
+    }
+    if (DEFAULT_FEEDBACK_ITEMS.length === 0) {
+      return;
+    }
+    const existing = await this.getFeedbacksAsync();
+    if (existing.length > 0) {
+      throw new Error('Refusing to seed feedback: table is not empty.');
+    }
     for (const item of DEFAULT_FEEDBACK_ITEMS) {
-      await storeSet(FEEDBACK, item.id, item, true);
+      await storeSet(FEEDBACK, item.id, item, false);
     }
   },
 
@@ -208,7 +216,7 @@ export const feedbackService = {
         storeList('projects').catch(() => []),
         storeList('categories').catch(() => []),
       ]);
-      const approvedFeedbacks = feedbacks.filter((f) => f.isApproved !== false);
+      const approvedFeedbacks = feedbacks.filter((f) => f.isApproved === true);
       const ratings = approvedFeedbacks.filter(
         (f) => typeof f.rating === 'number' && f.rating >= 1 && f.rating <= 5
       );

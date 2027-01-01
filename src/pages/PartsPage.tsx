@@ -11,6 +11,7 @@ import { matchesFuzzyQuery } from '../utils/search';
 import { applyCollectionStructuredData, applySeoSettings } from '../utils/seoManager';
 import {
   getSeoCategoryBySlug,
+  KIT_SEO_CATEGORIES,
   matchesSeoCategory,
   PART_SEO_CATEGORIES,
 } from '../config/seoCategories';
@@ -31,7 +32,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
     [categorySlug]
   );
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const { parts, partCategories, loading, refreshing, refresh } = useCatalog();
+  const { kits, parts, partCategories, loading, refreshing, refresh } = useCatalog();
   const activeSearch =
     currentSearch !== undefined
       ? currentSearch
@@ -120,6 +121,47 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
     return [...list].sort((a, b) => safeNumber(b.price, 0) - safeNumber(a.price, 0));
   }, [parts, searchQuery, selectedCategory, inStockOnly, sortBy, seoCategory]);
 
+  const activePartSeoCategories = useMemo(() => {
+    const safeParts = Array.isArray(parts) ? parts : [];
+    return PART_SEO_CATEGORIES.filter((cat) =>
+      safeParts.some((part) => {
+        if (!part || typeof part !== 'object') return false;
+        const blob = [
+          part.name,
+          part.shortDescription,
+          part.description,
+          part.categoryName,
+          part.sku,
+          ...(Array.isArray(part.tags) ? part.tags : []),
+          ...(Array.isArray(part.specs) ? part.specs : []),
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return matchesSeoCategory(blob, cat);
+      })
+    );
+  }, [parts]);
+
+  const activeKitCrossLinks = useMemo(() => {
+    const safeKits = Array.isArray(kits) ? kits : [];
+    return KIT_SEO_CATEGORIES.filter((cat) =>
+      safeKits.some((kit) => {
+        if (!kit || typeof kit !== 'object') return false;
+        const blob = [
+          kit.title,
+          kit.shortDescription,
+          kit.description,
+          kit.category,
+          kit.difficulty,
+          ...(Array.isArray(kit.tags) ? kit.tags : []),
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return matchesSeoCategory(blob, cat);
+      })
+    );
+  }, [kits]);
+
   const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all' || inStockOnly);
 
   useEffect(() => {
@@ -154,7 +196,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
       path: '/parts',
       collectionName: 'Spare Parts & Electronic Components',
       description:
-        'Individual bench-tested Arduino & ESP32 boards, ultrasonic & IR sensors, L298N motor drivers, breadboards & jumper wires across India.',
+        'Individual bench-tested Arduino & ESP32 boards and electronic spare parts across India.',
       items: filteredParts.slice(0, 20).map((part) => ({
         name: part.name,
         urlPath: `/product/${part.slug || part.id}`,
@@ -213,7 +255,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
           >
             All Parts
           </a>
-          {PART_SEO_CATEGORIES.map((cat) => {
+          {activePartSeoCategories.map((cat) => {
             const active = seoCategory?.slug === cat.slug;
             return (
               <a
@@ -253,7 +295,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search ESP32, ultrasonic sensor, L298N, jumper wires..."
+              placeholder="Search Arduino, ESP32, Uno, Mega..."
               aria-label="Search spare parts and components"
               className="w-full h-10 pl-10 pr-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 rounded-xl text-sm text-[#0F172A] placeholder:text-[#64748B] outline-hidden transition-colors"
             />
@@ -481,26 +523,23 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
                 </a>
               ))}
           </div>
-          <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E5E7EB]">
-            {[
-              { label: 'Arduino Kits', href: '/kits/arduino' },
-              { label: 'ESP32 & IoT Kits', href: '/kits/esp32-iot' },
-              { label: 'Robotics Kits', href: '/kits/robotics' },
-              { label: 'Science Fair Kits', href: '/kits/school-science-fair' },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(item.href);
-                }}
-                className="px-3 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-xs font-semibold text-[#2563EB] transition-colors"
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
+          {activeKitCrossLinks.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E5E7EB]">
+              {activeKitCrossLinks.map((item) => (
+                <a
+                  key={item.path}
+                  href={item.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(item.path);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-xs font-semibold text-[#2563EB] transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

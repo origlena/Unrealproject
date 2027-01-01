@@ -45,7 +45,8 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navigate }) => {
-  const { currentUser, userProfile, isAdmin, logout } = useAuth();
+  const { currentUser, userProfile, isAdmin, loading: authLoading, logout } = useAuth();
+  const showAdminUi = !authLoading && Boolean(currentUser) && isAdmin;
   const { itemCount, lastAddedAt, cartToast, dismissCartToast } = useCart();
   const { totalCount: wishlistCount } = useWishlist();
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
@@ -248,7 +249,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
     currentPath.startsWith('/product/') ||
     (currentPath === '/shop' && activeSearch.includes('tab=parts'));
 
-  const quickTags = ['Arduino', 'ESP32', 'Sensors', 'Robotics', 'Modules'];
+  const quickTags = ['Arduino', 'ESP32', 'Uno', 'Mega', 'Plant Kit'];
 
   const renderSearchDropdown = () => (
     <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl border border-[#E5E7EB] shadow-studio-hover overflow-hidden z-50">
@@ -522,7 +523,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                       setSearchQuery(e.target.value);
                       if (!searchFocused) setSearchFocused(true);
                     }}
-                    placeholder="Search kits, ESP32, sensors..."
+                    placeholder="Search kits, Arduino, ESP32..."
                     aria-label="Search for kits, components, projects"
                     className="w-full h-10 pl-10 pr-16 rounded-xl bg-[#F1F5F9] border border-[#E5E7EB] focus:border-[#2563EB] focus:bg-white text-[13px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none transition-colors [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                   />
@@ -702,7 +703,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                 )}
               </button>
 
-              {isAdmin && (
+              {showAdminUi && (
                 <button
                   type="button"
                   onClick={() => handleNav('/admin')}
@@ -714,7 +715,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
               )}
 
               <div className="relative pl-0.5 sm:pl-1 shrink-0">
-                {currentUser ? (
+                {authLoading ? (
+                  <div
+                    aria-hidden="true"
+                    className="h-8 w-8 sm:h-9 sm:w-16 rounded-full sm:rounded-xl bg-[#F1F5F9] border border-[#E5E7EB] skeleton-shimmer"
+                  />
+                ) : currentUser ? (
                   <div>
                     <button
                       type="button"
@@ -792,7 +798,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                             Verify Certificate
                           </button>
 
-                          {isAdmin && (
+                          {showAdminUi && (
                             <button
                               type="button"
                               onClick={() => handleNav('/admin')}
@@ -851,7 +857,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                       setSearchQuery(e.target.value);
                       if (!searchFocused) setSearchFocused(true);
                     }}
-                    placeholder="Search kits, ESP32, sensors, modules..."
+                    placeholder="Search kits, Arduino, ESP32..."
                     aria-label="Search for kits, components, projects"
                     className="w-full h-10 pl-10 pr-10 rounded-xl bg-[#F1F5F9] border border-[#E5E7EB] focus:border-[#2563EB] focus:bg-white text-[13px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none transition-colors [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                   />
@@ -956,7 +962,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                 </button>
               ))}
 
-              {isAdmin && (
+              {showAdminUi && (
                 <button
                   type="button"
                   onClick={() => handleNav('/admin')}

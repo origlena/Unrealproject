@@ -44,7 +44,6 @@ export const AdminContentFaqView: React.FC = () => {
   const [uploadingMobileImage, setUploadingMobileImage] = useState(false);
   const [savingBanner, setSavingBanner] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
-  const [seedingBanners, setSeedingBanners] = useState(false);
 
   // FAQ Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -230,25 +229,6 @@ export const AdminContentFaqView: React.FC = () => {
       console.error('Error deleting banner:', err);
       alert('Failed to delete banner. Please check your connection and try again.');
       await loadData();
-    }
-  };
-
-  const handleSeedDefaultBanners = async () => {
-    if (
-      !window.confirm(
-        'Initialize or reset hero banners with default high-resolution showcase graphics?'
-      )
-    )
-      return;
-    try {
-      setSeedingBanners(true);
-      await contentService.seedDefaultHeroBanners();
-      await loadData();
-    } catch (err) {
-      console.error('Error resetting default banners:', err);
-      alert('Failed to reset default banners.');
-    } finally {
-      setSeedingBanners(false);
     }
   };
 
@@ -443,15 +423,6 @@ export const AdminContentFaqView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={handleSeedDefaultBanners}
-              disabled={seedingBanners}
-              className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-xs font-bold text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer shadow-2xs"
-            >
-              {seedingBanners ? 'Resetting...' : 'Load Defaults'}
-            </button>
-
             <button
               type="button"
               onClick={openNewBanner}

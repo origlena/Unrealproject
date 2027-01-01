@@ -2715,7 +2715,7 @@ describe('Unified Catalog Sync & Slug Overwrite Protection', () => {
 
     const makeQuery = (table: string) => {
       let rows = tables[table] || [];
-      let op: 'select' | 'update' | 'upsert' = 'select';
+      let op: 'select' | 'update' | 'upsert' | 'insert' = 'select';
       let patchPayload: any = null;
       const filters: Array<(r: any) => boolean> = [];
 
@@ -2729,6 +2729,15 @@ describe('Unified Catalog Sync & Slug Overwrite Protection', () => {
             return { ...r, data: { ...(r.data || {}) } };
           });
           return { data: updated, error: null };
+        }
+        if (op === 'insert') {
+          const payload = patchPayload;
+          if (rows.some((r) => r.id === payload.id)) {
+            return { data: [], error: { message: 'duplicate key value violates unique constraint' } };
+          }
+          const next = { ...payload, data: { ...(payload.data || {}) } };
+          rows.push(next);
+          return { data: [next], error: null };
         }
         if (op === 'upsert') {
           const payload = patchPayload;
@@ -2754,6 +2763,11 @@ describe('Unified Catalog Sync & Slug Overwrite Protection', () => {
         },
         update: (payload: any) => {
           op = 'update';
+          patchPayload = payload;
+          return builder;
+        },
+        insert: (payload: any) => {
+          op = 'insert';
           patchPayload = payload;
           return builder;
         },
@@ -4304,19 +4318,19 @@ describe('V9 Digital Lab Multi-Step Curriculum, Expiring Photo Submissions & Dua
             certificatePrefix: 'CL-CERT',
             signatory1: {
               id: 'signatory_1',
-              name: 'P. Sengupta',
-              title: 'Founder & Lead Engineer',
-              designation: 'Founder & Lead Engineer',
+              name: 'Jarjish Alam',
+              title: 'Founder',
+              designation: 'Founder',
               organization: 'CraftoLearn by Origlena',
               signatureUrl: 'https://www.craftolearn.in/sig1.png',
               enabled: true,
             },
             signatory2: {
               id: 'signatory_2',
-              name: 'Dr. A. Sharma',
-              title: 'ATL Mentor & Academic Director',
-              designation: 'ATL Mentor & Academic Director',
-              organization: 'Technical Evaluation Board',
+              name: 'Co-Evaluator Test',
+              title: 'Mentor',
+              designation: 'Mentor',
+              organization: 'CraftoLearn by Origlena',
               signatureUrl: 'https://www.craftolearn.in/sig2.png',
               enabled: true,
             },
@@ -5115,7 +5129,7 @@ describe('Admin AI Agent V3 — Live Supabase Read, V9 5-Step Labs & End-to-End 
     assert.ok(vivaStep.vivaQuestions.length >= 5);
   });
 
-  it('gates submission review behind HMAC confirm, rejects wrong admin UID (403), and issues dual-signature CL-CERT-* on confirm', async () => {
+  it('gates submission review behind HMAC confirm, rejects wrong admin UID (403), and issues CL-CERT-* with Jarjish Alam default signatory on confirm', async () => {
     const { executeAdminAgentTool, executeConfirmedAction } = await import('../server/lib/adminAgentTools');
 
     const mockDb = createV3MockSupabase({
@@ -5169,7 +5183,7 @@ describe('Admin AI Agent V3 — Live Supabase Read, V9 5-Step Labs & End-to-End 
     }
     assert.equal(mockDb.tables.submissions[0].status, 'pending');
 
-    // 3. Valid admin confirm approves submission & issues CL-CERT-* dual-signature cert
+    // 3. Valid admin confirm approves submission & issues CL-CERT-* cert with real default signatory only
     const okConfirm = await executeConfirmedAction({
       supabase: mockDb,
       adminUser: { uid: 'admin-v3-owner', email: 'admin@craftolearn.in' },
@@ -5180,7 +5194,8 @@ describe('Admin AI Agent V3 — Live Supabase Read, V9 5-Step Labs & End-to-End 
     assert.equal(mockDb.tables.submissions[0].status, 'approved');
     assert.equal(mockDb.tables.certificates.length, 1);
     assert.match(mockDb.tables.certificates[0].id, /^CL-CERT-\d{4}-[A-Z0-9]{6}$/);
-    assert.equal(mockDb.tables.certificates[0].data.signatoriesSnapshot.length, 2);
+    assert.equal(mockDb.tables.certificates[0].data.signatoriesSnapshot.length, 1);
+    assert.equal(mockDb.tables.certificates[0].data.signatoriesSnapshot[0].name, 'Jarjish Alam');
   });
 
   it('blocks Spare Part lab entitlement grants, blocks secret keys in site_content, and detects V3 intents/playbooks', async () => {
@@ -5741,8 +5756,8 @@ describe('Clean 5-Step Learn Overhaul & Admin Verification Fix', () => {
           data: {
             issuerName: 'CraftoLearn by Origlena',
             certificatePrefix: 'CL-CERT',
-            signatory1: { name: 'P. Sengupta', signatureUrl: '', enabled: true },
-            signatory2: { name: 'Dr. A. Sharma', signatureUrl: '', enabled: true },
+            signatory1: { name: 'Jarjish Alam', signatureUrl: '', enabled: true },
+            signatory2: { name: '', signatureUrl: '', enabled: false },
           },
         },
       ],
@@ -9050,6 +9065,11 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
       const createJson = (await createRes.json()) as any;
       assert.equal(createJson.ok, true);
       assert.equal(createJson.data.review.rating, 5);
+      assert.equal(createJson.data.review.isApproved, false);
+      assert.equal(createJson.data.review.isFeatured, false);
+      assert.equal(feedbackRows[0].is_approved, false);
+      assert.equal(feedbackRows[0].is_featured, false);
+      assert.equal(feedbackRows[0].data.verifiedBuyer, false);
 
       // Duplicate POST /feedback returns 409
       const dupRes = await fetch(`${base}/feedback`, {
@@ -9682,7 +9702,248 @@ describe('V7.6 Trust Fix guardrails, policy consistency, BOM matching & Learn pr
     assert.equal(resolveShippingScope('WB_ONLY'), 'WB_ONLY');
     assert.equal(getServerShippingScope(), 'PAN_INDIA');
   });
+
+  it('locks feedback trust defaults, server-side verifiedBuyer, certificate signatories, and Pan-India footer copy', async () => {
+    const { STORE_POLICIES, isPublicRowVisible, sanitizeSelfWritePayload } = await import(
+      '../server/lib/storePolicy'
+    );
+    const { hasPaidOrderForFeedback } = await import('../server/lib/feedbackApi');
+    const { DEFAULT_CERTIFICATE_CONFIG } = await import('../server/lib/certificates');
+    const { DEFAULT_CERTIFICATE_SETTINGS } = await import('../src/services/certificateService');
+    const { getShippingPolicyConfig } = await import('../src/utils/shipping');
+
+    // Public visibility requires explicit is_approved === true
+    assert.equal(isPublicRowVisible('feedback', { is_approved: undefined }), false);
+    assert.equal(isPublicRowVisible('feedback', { is_approved: false }), false);
+    assert.equal(isPublicRowVisible('feedback', { is_approved: true }), true);
+
+    // toColumns strictly defaults to false
+    const cols = STORE_POLICIES.feedback.toColumns('fb-1', { userId: 'u1', rating: 5, message: 'Great' });
+    assert.equal(cols.is_approved, false);
+    assert.equal(cols.is_featured, false);
+    assert.equal(cols.data.isApproved, false);
+    assert.equal(cols.data.isFeatured, false);
+
+    // Non-admin clients cannot self-approve, self-feature, or forge verifiedBuyer
+    const sanitized = sanitizeSelfWritePayload(
+      'feedback',
+      'fb-1',
+      { isApproved: true, isFeatured: true, verifiedBuyer: true, message: 'Nice kit' },
+      null,
+      { uid: 'u1', email: 'u1@example.com', role: 'customer' } as any,
+      false
+    );
+    assert.equal(sanitized.isApproved, false);
+    assert.equal(sanitized.isFeatured, false);
+    assert.equal(sanitized.verifiedBuyer, false);
+
+    // Existing row flags are preserved on non-admin update
+    const updated = sanitizeSelfWritePayload(
+      'feedback',
+      'fb-1',
+      { isApproved: true, isFeatured: true, verifiedBuyer: true, message: 'Edited' },
+      { is_approved: false, is_featured: false, data: { isApproved: false, isFeatured: false, verifiedBuyer: false } },
+      { uid: 'u1', email: 'u1@example.com', role: 'customer' } as any,
+      false
+    );
+    assert.equal(updated.isApproved, false);
+    assert.equal(updated.isFeatured, false);
+    assert.equal(updated.verifiedBuyer, false);
+
+    // hasPaidOrderForFeedback verifies only real paid, non-test, non-cancelled orders matching target item
+    const orderRows = [
+      {
+        id: 'o-unpaid',
+        user_id: 'u-1',
+        payment_status: 'pending',
+        order_status: 'pending',
+        items: [{ title: 'Arduino Starter Kit' }],
+        data: {},
+      },
+      {
+        id: 'o-test',
+        user_id: 'u-1',
+        payment_status: 'paid',
+        order_status: 'delivered',
+        items: [{ title: 'Arduino Starter Kit' }],
+        data: { isTestOrder: true },
+      },
+      {
+        id: 'o-paid',
+        user_id: 'u-2',
+        payment_status: 'paid',
+        order_status: 'delivered',
+        items: [{ title: 'ESP32 Smart Plant Kit', slug: 'esp32-smart-plant-kit' }],
+        data: {},
+      },
+    ];
+    const mockOrdersDb = {
+      from: (table: string) => ({
+        select: () => ({
+          eq: (_col: string, val: string) => ({
+            limit: async () => ({
+              data: table === 'orders' ? orderRows.filter((r) => r.user_id === val) : [],
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    };
+    assert.equal(await hasPaidOrderForFeedback(mockOrdersDb, 'u-1', 'Arduino Starter Kit'), false);
+    assert.equal(await hasPaidOrderForFeedback(mockOrdersDb, 'u-2', 'Arduino Starter Kit'), false);
+    assert.equal(await hasPaidOrderForFeedback(mockOrdersDb, 'u-2', 'ESP32 Smart Plant Kit'), true);
+
+    // Certificate defaults contain no placeholder signatory names
+    const certJson = JSON.stringify({ DEFAULT_CERTIFICATE_CONFIG, DEFAULT_CERTIFICATE_SETTINGS });
+    assert.ok(!certJson.includes('P. Sengupta'));
+    assert.ok(!certJson.includes('Dr. A. Sharma'));
+    assert.equal(DEFAULT_CERTIFICATE_CONFIG.signatory1.name, 'Jarjish Alam');
+    assert.equal(DEFAULT_CERTIFICATE_CONFIG.signatory1.enabled, true);
+    assert.equal(DEFAULT_CERTIFICATE_CONFIG.signatory2.name, '');
+    assert.equal(DEFAULT_CERTIFICATE_CONFIG.signatory2.enabled, false);
+    assert.equal(DEFAULT_CERTIFICATE_SETTINGS.signatory1.name, 'Jarjish Alam');
+    assert.equal(DEFAULT_CERTIFICATE_SETTINGS.signatory2.name, '');
+    assert.equal(DEFAULT_CERTIFICATE_SETTINGS.signatory2.enabled, false);
+
+    // Pan-India dispatch copy must not claim West Bengal-only dispatch
+    const panIndia = getShippingPolicyConfig('PAN_INDIA');
+    assert.ok(!panIndia.dispatchNote.includes('West Bengal'));
+    assert.ok(!panIndia.dispatchNote.includes('Kolkata'));
+    assert.ok(panIndia.dispatchNote.includes('Pan-India'));
+  });
 });
+
+describe('V7.6 Round 2 P0 fixes — Category Isolation, BOM Board Variants, Social & Copy Guardrails', () => {
+  it('prevents unrelated products from leaking into displays-modules and robotics categories', async () => {
+    const {
+      getSeoCategoryBySlug,
+      matchesSeoCategory,
+    } = await import('../src/config/seoCategories');
+
+    const displaysCat = getSeoCategoryBySlug('part', 'displays-modules');
+    const roboticsCat = getSeoCategoryBySlug('kit', 'robotics');
+    assert.ok(displaysCat);
+    assert.ok(roboticsCat);
+
+    // Unrelated items must NOT leak
+    assert.equal(
+      matchesSeoCategory('Arduino Uno R3 Board ATmega328P Microcontroller Module with USB Cable', displaysCat),
+      false
+    );
+    assert.equal(
+      matchesSeoCategory('ESP32 WiFi Bluetooth Dev Module Board', displaysCat),
+      false
+    );
+    assert.equal(
+      matchesSeoCategory(
+        'Smart Auto Plant Watering Kit with ESP32 web dashboard, soil moisture sensor, mini water pump motor, buzzer, LED',
+        roboticsCat
+      ),
+      false
+    );
+
+    // Genuine matching items MUST match
+    assert.equal(matchesSeoCategory('0.96 inch I2C OLED Display SSD1306 128x64', displaysCat), true);
+    assert.equal(matchesSeoCategory('16x2 LCD Display with I2C Backpack', displaysCat), true);
+    assert.equal(matchesSeoCategory('4WD Autonomous Robot Car Chassis Kit', roboticsCat), true);
+    assert.equal(matchesSeoCategory('Line Follower Robotics Kit', roboticsCat), true);
+  });
+
+  it('prevents Arduino Uno R3 BOM entries from matching Arduino Mega 2560 spare parts', async () => {
+    const { resolveProjectMappedComponents } = await import(
+      '../src/services/projectShopIntegrationService'
+    );
+
+    const project = {
+      id: 'proj-parking',
+      slug: 'smart-ultrasonic-parking-assistant',
+      title: 'Smart Ultrasonic Parking Assistant',
+      status: 'published',
+      requiredComponents: [{ name: 'Arduino Uno R3 Board', quantity: 1, isRequired: true }],
+    } as any;
+
+    const megaOnly = [
+      {
+        id: 'part-mega',
+        name: 'Arduino Mega 2560 R3 Board',
+        slug: 'arduino-mega-2560',
+        productType: 'part',
+        status: 'published',
+        price: 1299,
+        stock: 10,
+      } as any,
+    ];
+    const megaResult = resolveProjectMappedComponents(project, megaOnly);
+    assert.equal(megaResult[0]?.matchedProduct, undefined);
+
+    const megaAndUno = [
+      ...megaOnly,
+      {
+        id: 'part-uno',
+        name: 'Arduino Uno R3 Board',
+        slug: 'arduino-uno-r3',
+        productType: 'part',
+        status: 'published',
+        price: 499,
+        stock: 10,
+      } as any,
+    ];
+    const unoResult = resolveProjectMappedComponents(project, megaAndUno);
+    assert.equal(unoResult[0]?.matchedProduct?.id, 'part-uno');
+    assert.equal(unoResult[0]?.matchedProduct?.price, 499);
+  });
+
+  it('verifies Round 2 storefront copy, Instagram social default, empty-review gate, and 5-Step Learn outline', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+
+    const brandSrc = read('src/config/brand.ts');
+    assert.ok(brandSrc.includes('https://www.instagram.com/craftolearn'));
+    assert.match(brandSrc, /youtube:\s*\(import\.meta\.env\.VITE_SOCIAL_YOUTUBE\s*\|\|\s*''\)/);
+    assert.match(brandSrc, /github:\s*\(import\.meta\.env\.VITE_SOCIAL_GITHUB\s*\|\|\s*''\)/);
+    assert.match(brandSrc, /linkedin:\s*\(import\.meta\.env\.VITE_SOCIAL_LINKEDIN\s*\|\|\s*''\)/);
+
+    const termsSrc = read('src/pages/TermsPage.tsx');
+    assert.ok(!termsSrc.includes('via Supabase Auth'));
+    assert.ok(!termsSrc.includes('paymentMethodsLabel.toLowerCase()'));
+    assert.ok(!termsSrc.includes('({BRAND.legalName}, {BRAND.address})'));
+
+    const privacySrc = read('src/pages/PrivacyPage.tsx');
+    assert.ok(!privacySrc.includes('Supabase'));
+
+    const loginSrc = read('src/pages/LoginPage.tsx');
+    assert.ok(!loginSrc.includes('Supabase Auth'));
+
+    const productSrc = read('src/pages/ProductDetailPage.tsx');
+    assert.ok(!productSrc.includes('Instant UPI Discount'));
+    assert.ok(!productSrc.includes('3–5 business days'));
+    assert.ok(!productSrc.includes('3–5 days'));
+    assert.ok(productSrc.includes('Shipping Policy'));
+
+    const projectSrc = read('src/pages/ProjectDetailPage.tsx');
+    assert.ok(projectSrc.includes('Step 05'));
+    assert.ok(!projectSrc.includes('Module 04'));
+    assert.ok(projectSrc.includes('authLoading'));
+
+    const faqSrc = read('src/pages/FaqPage.tsx');
+    assert.ok(!faqSrc.includes('free above ₹'));
+    assert.ok(!faqSrc.includes('free at ₹'));
+
+    const guideDetailSrc = read('src/pages/GuideDetailPage.tsx');
+    assert.ok(!guideDetailSrc.includes('Orders above ₹'));
+
+    const cartSrc = read('src/pages/CartPage.tsx');
+    assert.ok(!cartSrc.includes('3–5 business days'));
+
+    const reviewsSrc = read('src/components/home/HomeReviewsSection.tsx');
+    assert.ok(reviewsSrc.includes('if (loading || reviews.length === 0)'));
+
+    const authSrc = read('src/context/AuthContext.tsx');
+    assert.ok(authSrc.includes('const isAdmin = Boolean(currentUser) && role === \'admin\''));
+  });
+});
+
 
 
 

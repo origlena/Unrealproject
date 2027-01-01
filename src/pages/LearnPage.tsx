@@ -88,7 +88,7 @@ function getLocalCompletedStepCount(slug: string): number {
 }
 
 export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, loading: authLoading } = useAuth();
 
   useEffect(() => {
     loadMonoFont();
@@ -297,10 +297,11 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
   }, [slug, currentUser]);
 
   useEffect(() => {
+    if (authLoading) return;
     void loadLearnData();
-  }, [loadLearnData]);
+  }, [authLoading, loadLearnData]);
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6 skeleton-shimmer">
         <div className="h-9 w-40 bg-[#EAECEB] rounded-lg" />

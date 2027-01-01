@@ -13,6 +13,7 @@ import { WishlistButton } from '../components/common/WishlistButton';
 import { ProjectShopParts } from '../components/projects/ProjectShopParts';
 import { applyProductStructuredData } from '../utils/seoManager';
 import { trackViewItem } from '../utils/analytics';
+import { BRAND } from '../config/brand';
 import {
   ArrowLeft,
   Clock,
@@ -38,7 +39,7 @@ interface ProjectDetailPageProps {
 }
 
 export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navigate }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, loading: authLoading } = useAuth();
   const { addToCart } = useCart();
 
   const [project, setProject] = useState<Project | null>(null);
@@ -139,6 +140,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
   // Check purchase and verification status whenever user or project/connectedProduct changes
   useEffect(() => {
     const checkPurchase = async () => {
+      if (authLoading) return;
       if (!currentUser || !project) {
         setHasPurchased(false);
         setProjectOrderStatus(null);
@@ -234,7 +236,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
       }
     };
     checkPurchase();
-  }, [currentUser, project, connectedProduct]);
+  }, [authLoading, currentUser, project, connectedProduct]);
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -684,6 +686,33 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
                 </button>
               </div>
             )}
+
+            <div className="pt-3 border-t border-stone-100 space-y-2 text-[11px] text-stone-600 leading-relaxed">
+              <p>
+                ₹{BRAND.flatShippingFee} flat Pan-India shipping · Free on orders of ₹{BRAND.freeShippingThreshold} and above · Dispatch in {BRAND.dispatchTimeLabel} · Delivery in {BRAND.deliveryTimeLabel} · {BRAND.paymentMethodsLabel} (no COD) · {BRAND.returnWindowDays}-day DOA replacement.
+              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-stone-500">
+                {[
+                  { label: 'Shipping Policy', path: '/shipping' },
+                  { label: 'Returns', path: '/returns' },
+                  { label: 'Privacy', path: '/privacy' },
+                  { label: 'Terms', path: '/terms' },
+                  { label: 'FAQ', path: '/faq' },
+                ].map((link) => (
+                  <a
+                    key={link.path}
+                    href={link.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(link.path);
+                    }}
+                    className="hover:text-[#2563EB] transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -801,27 +830,32 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
             )}
           </div>
 
-          {/* Syllabus Modules Outline */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* 5-Step Learn Syllabus Outline */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
             <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Module 01</span>
-              <h4 className="text-sm font-bold text-stone-900">Hardware & Bill of Materials</h4>
-              <p className="text-xs text-stone-500">Component inventory, safety checks, and mechanical layout.</p>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Step 01</span>
+              <h4 className="text-sm font-bold text-stone-900">Kit Intro &amp; Safety</h4>
+              <p className="text-xs text-stone-500">Build goals, overview, and handling safety checks.</p>
             </div>
             <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Module 02</span>
-              <h4 className="text-sm font-bold text-stone-900">Circuit Wiring & Pinouts</h4>
-              <p className="text-xs text-stone-500">Breadboard/PCB connections, power rails, and sensor wiring.</p>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Step 02</span>
+              <h4 className="text-sm font-bold text-stone-900">BOM &amp; Pin Checklist</h4>
+              <p className="text-xs text-stone-500">Verify included hardware parts and pin layout.</p>
             </div>
             <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Module 03</span>
-              <h4 className="text-sm font-bold text-stone-900">Firmware & Microcontroller</h4>
-              <p className="text-xs text-stone-500">Code architecture, logic calibration, and upload guides.</p>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Step 03</span>
+              <h4 className="text-sm font-bold text-stone-900">Tested Firmware Code</h4>
+              <p className="text-xs text-stone-500">Code walkthrough, libraries, and upload steps.</p>
             </div>
             <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Module 04</span>
-              <h4 className="text-sm font-bold text-stone-900">Viva & STEM Certification</h4>
-              <p className="text-xs text-stone-500">Interactive checkpoints, build verification, and certificate award.</p>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Step 04</span>
+              <h4 className="text-sm font-bold text-stone-900">Wiring &amp; Live Testing</h4>
+              <p className="text-xs text-stone-500">Connections, power rails, and troubleshooting.</p>
+            </div>
+            <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Step 05</span>
+              <h4 className="text-sm font-bold text-stone-900">Verify &amp; Certificate</h4>
+              <p className="text-xs text-stone-500">Submit your build to earn your verified certificate.</p>
             </div>
           </div>
 

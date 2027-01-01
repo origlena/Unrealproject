@@ -409,7 +409,7 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
   '/shop': {
     title: 'All Kits & Electronic Parts Catalog India | CraftoLearn',
     description:
-      `Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free delivery above ₹${FREE_SHIPPING_THRESHOLD}.`,
+      `Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free Pan-India delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} or more.`,
     collectionName: 'CraftoLearn Hardware Catalog',
   },
   '/projects': {

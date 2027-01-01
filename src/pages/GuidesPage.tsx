@@ -258,7 +258,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Arduino, ESP32, radar, robotics, science fair guides..."
+              placeholder="Search Arduino, ESP32, parking, plant guides..."
               aria-label="Search build guides"
               className="w-full h-10 pl-10 pr-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] rounded-xl text-sm text-[#0F172A] placeholder:text-[#64748B] outline-hidden"
             />

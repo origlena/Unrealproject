@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { FREE_SHIPPING_THRESHOLD, computeShippingFee } from '../utils/shipping';
+import { BRAND } from '../config/brand';
 import { EmptyState } from '../components/common/EmptyState';
 import { CouponBox } from '../components/common/CouponBox';
 import { SmartFreeShippingGauge } from '../components/cart/SmartFreeShippingGauge';
@@ -416,7 +417,9 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                 </div>
                 <div className="flex items-center gap-2">
                   <Truck className="w-4 h-4 text-[#2563EB] shrink-0" />
-                  <span>Fast dispatch across India (3–5 business days)</span>
+                  <span>
+                    Pan-India shipping · Dispatch {BRAND.dispatchTimeLabel} · Delivery {BRAND.deliveryTimeLabel}
+                  </span>
                 </div>
               </div>
             </div>

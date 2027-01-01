@@ -63,8 +63,8 @@ export function getShippingPolicyConfig(rawScope?: string | null): ShippingPolic
       isPanIndia: true,
       serviceName: 'Standard Pan-India Delivery',
       shortRegionLabel: 'Pan-India',
-      summaryText: `Free Pan-India delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} or more (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}), dispatched across West Bengal and serviceable Indian PIN codes.`,
-      dispatchNote: 'Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah) and Pan-India',
+      summaryText: `Free Pan-India delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} or more (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}) to serviceable PIN codes across India.`,
+      dispatchNote: 'Pan-India delivery to serviceable PIN codes across India',
       areaServed: 'IN',
       definedRegion: {
         '@type': 'DefinedRegion',

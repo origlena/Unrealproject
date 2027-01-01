@@ -161,11 +161,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
         subject: `${rating} Star Review`,
         projectName: projectName.trim() || undefined,
         inquiryType: 'review',
-        verifiedBuyer: Boolean(currentUser?.uid),
       });
 
       setSuccessMessage(
-        res.isUpdate ? 'Your review has been updated.' : 'Thank you! Your review has been saved.'
+        res.isUpdate
+          ? 'Your review has been updated.'
+          : 'Thank you! Your review has been submitted for moderation.'
       );
       setSuccess(true);
       if (onSuccess) onSuccess();

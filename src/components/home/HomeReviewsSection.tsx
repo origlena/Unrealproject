@@ -54,6 +54,10 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({ navigate
     }
   };
 
+  if (loading || reviews.length === 0) {
+    return null;
+  }
+
   return (
     <section aria-label="Builder reviews" className="space-y-3.5">
       <div className="flex items-center justify-between gap-3">
