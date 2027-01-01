@@ -507,7 +507,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
                   {guide.readTime}
                 </div>
                 <div className="text-sm font-bold text-[#0F172A] leading-snug">{guide.h1}</div>
-                <div className="text-xs text-[#64748B] line-clamp-2">{guide.metaDescription}</div>
+                <div className="text-xs text-[#475569] line-clamp-2">{guide.metaDescription}</div>
               </a>
             ))}
           </div>

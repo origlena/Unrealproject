@@ -1300,6 +1300,25 @@ export function buildComparisonGuideFallbackHtml(
     parts.push('    </section>');
   }
 
+  if (guide.limitations && guide.limitations.length > 0) {
+    parts.push('    <section><h2>Honest Limitations &amp; Prototype Boundaries</h2><ul>');
+    for (const lim of guide.limitations) {
+      parts.push(`      <li>${escapeHtmlText(lim)}</li>`);
+    }
+    parts.push('    </ul></section>');
+  }
+
+  if (guide.vivaQuestions && guide.vivaQuestions.length > 0) {
+    parts.push('    <section><h2>Viva Questions &amp; Answers (Exhibition Prep)</h2>');
+    for (const item of guide.vivaQuestions) {
+      parts.push(
+        `      <article><p><strong>${escapeHtmlText(item.concept)}</strong></p>` +
+          `<h3>${escapeHtmlText(item.question)}</h3><p>${escapeHtmlText(item.answer)}</p></article>`
+      );
+    }
+    parts.push('    </section>');
+  }
+
   if (guide.checklist && guide.checklist.length > 0) {
     parts.push(`    <section><h2>${escapeHtmlText(guide.checklistTitle || 'Checklist')}</h2><ul>`);
     for (const item of guide.checklist) {
@@ -1309,11 +1328,11 @@ export function buildComparisonGuideFallbackHtml(
   }
 
   if (liveProducts.length > 0) {
-    parts.push('    <section><h2>Available Matching Hardware</h2><ul>');
+    parts.push('    <section><h2>Available Matching Hardware In Stock</h2><ul>');
     for (const item of liveProducts.slice(0, 12)) {
       parts.push(
         `      <li><a href="/product/${escapeHtmlAttr(encodeURIComponent(item.slug))}">${escapeHtmlText(item.name)}</a>${
-          typeof item.price === 'number' && item.price > 0 ? ` — ₹${item.price}` : ''
+          typeof item.price === 'number' && item.price > 0 ? ` — ₹${item.price.toLocaleString('en-IN')}` : ''
         }</li>`
       );
     }
@@ -1324,6 +1343,15 @@ export function buildComparisonGuideFallbackHtml(
     parts.push('    <section><h2>Related Categories</h2><ul>');
     for (const link of activeCategoryLinks) {
       parts.push(`      <li><a href="${escapeHtmlAttr(link.href)}">${escapeHtmlText(link.label)}</a></li>`);
+    }
+    parts.push('    </ul></section>');
+  }
+
+  const otherGuides = SEO_COMPARISON_GUIDES.filter((g) => g.slug !== guide.slug);
+  if (otherGuides.length > 0) {
+    parts.push('    <section><h2>More CraftoLearn Guides</h2><ul>');
+    for (const g of otherGuides) {
+      parts.push(`      <li><a href="${escapeHtmlAttr(g.path)}">${escapeHtmlText(g.h1)}</a></li>`);
     }
     parts.push('    </ul></section>');
   }

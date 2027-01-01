@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   CheckCircle2,
@@ -18,6 +19,7 @@ import { ALL_SEO_CATEGORIES, BRAND_REGIONAL_DISPATCH, matchesSeoCategory } from 
 import {
   ComparisonGuideConfig,
   getComparisonGuideBySlug,
+  matchInStockGuideProducts,
   SEO_COMPARISON_GUIDES,
 } from '../config/seoComparisonGuides';
 import { loadMonoFont } from '../utils/lazyFonts';
@@ -108,6 +110,9 @@ const KitGuideDetailView: React.FC<{
       const lower = name.toLowerCase();
       const hit = (Array.isArray(products) ? products : []).find(
         (prod) =>
+          prod.status === 'published' &&
+          typeof prod.stock === 'number' &&
+          prod.stock > 0 &&
           (prod.productType === 'part' || prod.product_type === 'part') &&
           (prod.name.toLowerCase().includes(lower) || lower.includes(prod.name.toLowerCase()))
       );
@@ -432,7 +437,7 @@ const KitGuideDetailView: React.FC<{
                         }}
                         className="text-xs font-semibold text-[#2563EB] hover:underline whitespace-nowrap"
                       >
-                        Find Part →
+                        {item.partSlug ? 'View Part →' : 'Search Parts →'}
                       </a>
                     </div>
                   </div>
@@ -514,11 +519,14 @@ const KitGuideDetailView: React.FC<{
           <div className="divide-y divide-[#E5E7EB]">
             {faqs.map((faq, idx) => {
               const isOpen = openFaq === idx;
+              const panelId = `kit-guide-faq-${decodedSlug}-${idx}`;
               return (
                 <div key={idx} className="py-3">
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
                     className="w-full flex items-center justify-between gap-3 text-left text-sm font-semibold text-[#0F172A] cursor-pointer"
                   >
                     <span>{faq.question}</span>
@@ -526,10 +534,11 @@ const KitGuideDetailView: React.FC<{
                       className={`w-4 h-4 text-[#2563EB] shrink-0 transition-transform ${
                         isOpen ? 'rotate-180' : ''
                       }`}
+                      aria-hidden="true"
                     />
                   </button>
                   {isOpen && (
-                    <p className="mt-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
+                    <p id={panelId} role="region" className="mt-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
                       {faq.answer}
                     </p>
                   )}
@@ -559,15 +568,7 @@ const ComparisonGuideView: React.FC<{
 
   const liveMatches = useMemo(() => {
     const list = Array.isArray(products) ? products : [];
-    const kws = guide.relatedProductKeywords.map((k) => k.toLowerCase());
-    return list
-      .filter((p) => {
-        if (!p?.slug || p.status !== 'published') return false;
-        if (typeof p.stock === 'number' && p.stock <= 0) return false;
-        const blob = `${p.name || ''} ${p.categoryName || ''} ${p.shortDescription || ''} ${p.description || ''}`.toLowerCase();
-        return kws.some((kw) => blob.includes(kw));
-      })
-      .slice(0, 6);
+    return matchInStockGuideProducts(list, guide, 6);
   }, [products, guide]);
 
   const relatedCategories = useMemo(() => {
@@ -625,8 +626,8 @@ const ComparisonGuideView: React.FC<{
           <header className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-8 shadow-botanical space-y-4">
             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
               <span className="text-[#2563EB] uppercase tracking-wider">{guide.categoryLabel}</span>
-              <span className="text-[#64748B]">Updated {guide.updatedDate}</span>
-              <span className="text-[#64748B]">{guide.readTime}</span>
+              <span className="text-[#475569]">Updated {guide.updatedDate}</span>
+              <span className="text-[#475569]">{guide.readTime}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-[-0.025em] leading-tight">
               {guide.h1}
@@ -642,7 +643,7 @@ const ComparisonGuideView: React.FC<{
               <div className="space-y-1">
                 <h2 className="text-lg sm:text-xl font-extrabold text-[#0F172A]">{table.heading}</h2>
                 {table.caption && (
-                  <p className="text-xs sm:text-sm text-[#64748B]">{table.caption}</p>
+                  <p className="text-xs sm:text-sm text-[#475569]">{table.caption}</p>
                 )}
               </div>
               <div className="overflow-x-auto -mx-2 px-2">
@@ -743,6 +744,52 @@ const ComparisonGuideView: React.FC<{
             </section>
           )}
 
+          {guide.limitations && guide.limitations.length > 0 && (
+            <section
+              role="note"
+              aria-label="Honest limitations and prototype boundaries"
+              className="bg-[#FFFBEB] border border-[#FDE68A] rounded-2xl p-5 sm:p-7 space-y-3"
+            >
+              <h2 className="text-lg font-extrabold text-[#92400E] flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-[#B45309] shrink-0" aria-hidden="true" />
+                Honest Limitations &amp; Prototype Boundaries
+              </h2>
+              <ul className="space-y-2">
+                {guide.limitations.map((lim, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5 text-sm text-[#78350F] leading-relaxed">
+                    <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#B45309] shrink-0" aria-hidden="true" />
+                    <span>{lim}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {guide.vivaQuestions && guide.vivaQuestions.length > 0 && (
+            <section
+              aria-labelledby="guide-viva-heading"
+              className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-7 shadow-botanical space-y-4"
+            >
+              <h2 id="guide-viva-heading" className="text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                Viva Questions &amp; Answers (Exhibition Prep)
+              </h2>
+              <div className="space-y-3">
+                {guide.vivaQuestions.map((item, idx) => (
+                  <article
+                    key={idx}
+                    className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] space-y-1.5"
+                  >
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                      {item.concept}
+                    </div>
+                    <h3 className="text-sm font-bold text-[#0F172A]">{item.question}</h3>
+                    <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">{item.answer}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
           {guide.checklist && guide.checklist.length > 0 && (
             <section className="bg-white border border-[#E5E7EB] rounded-2xl p-5 sm:p-7 shadow-botanical space-y-3">
               <h2 className="text-lg font-extrabold text-[#0F172A]">
@@ -751,7 +798,7 @@ const ComparisonGuideView: React.FC<{
               <ul className="space-y-2.5">
                 {guide.checklist.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2.5 text-sm text-[#334155]">
-                    <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -824,11 +871,14 @@ const ComparisonGuideView: React.FC<{
               <div className="divide-y divide-[#E5E7EB]">
                 {guide.faqs.map((faq, idx) => {
                   const isOpen = openFaq === idx;
+                  const panelId = `comp-guide-faq-${guide.slug}-${idx}`;
                   return (
                     <div key={idx} className="py-3">
                       <button
                         type="button"
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
                         className="w-full flex items-center justify-between gap-3 text-left text-sm font-bold text-[#0F172A] cursor-pointer"
                       >
                         <span>{faq.question}</span>
@@ -836,10 +886,11 @@ const ComparisonGuideView: React.FC<{
                           className={`w-4 h-4 text-[#2563EB] shrink-0 transition-transform ${
                             isOpen ? 'rotate-180' : ''
                           }`}
+                          aria-hidden="true"
                         />
                       </button>
                       {isOpen && (
-                        <p className="mt-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
+                        <p id={panelId} role="region" className="mt-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
                           {faq.answer}
                         </p>
                       )}

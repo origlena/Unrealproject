@@ -94,7 +94,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
   }, [guideEntries, searchQuery, difficultyFilter]);
 
   useEffect(() => {
-    // Always indexable because the 4 original comparison & buying guides always exist
+    // Always indexable because the published comparison & build guides always exist
     applySeoSettings(
       undefined,
       'DIY Electronics Build Guides, Wiring & Viva Previews | CraftoLearn',
@@ -205,7 +205,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
                   <span className="text-[#2563EB] uppercase tracking-wider">
                     {guide.categoryLabel}
                   </span>
-                  <span className="text-[#64748B]">{guide.readTime}</span>
+                  <span className="text-[#475569]">{guide.readTime}</span>
                 </div>
                 <h3 className="text-base sm:text-lg font-extrabold text-[#0F172A] leading-snug">
                   <a
@@ -223,7 +223,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
                   {guide.metaDescription}
                 </p>
                 <div className="flex items-center justify-between pt-3 border-t border-[#E5E7EB] text-xs">
-                  <span className="text-[#64748B]">Updated {guide.updatedDate}</span>
+                  <span className="text-[#475569]">Updated {guide.updatedDate}</span>
                   <a
                     href={guide.path}
                     onClick={(e) => {

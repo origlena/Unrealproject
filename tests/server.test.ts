@@ -8584,8 +8584,8 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
     const baseUrl = `http://127.0.0.1:${port}`;
 
     try {
-      // 1. All 4 comparison guide URLs return HTTP 200, canonical, Article/TechArticle JSON-LD, <h1> and <table> in #root
-      assert.equal(SEO_COMPARISON_GUIDES.length, 4);
+      // 1. All 6 comparison/build guide URLs return HTTP 200, canonical, Article/TechArticle + FAQPage JSON-LD, <h1> and <table> in #root
+      assert.equal(SEO_COMPARISON_GUIDES.length, 6);
       for (const guide of SEO_COMPARISON_GUIDES) {
         const res = await fetch(`${baseUrl}${guide.path}`);
         assert.equal(res.status, 200, `Expected 200 for ${guide.path}`);
@@ -8598,6 +8598,7 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
           html.includes(`"@type":"${guide.schemaType}"`),
           `Missing ${guide.schemaType} JSON-LD on ${guide.path}`
         );
+        assert.ok(html.includes('"@type":"FAQPage"'), `Missing FAQPage JSON-LD on ${guide.path}`);
         assert.ok(html.includes('<h1>'), `Missing SSR <h1> on ${guide.path}`);
         assert.ok(html.includes('<table>'), `Missing SSR <table> on ${guide.path}`);
         assert.ok(html.includes('<thead>'), `Missing SSR <thead> on ${guide.path}`);
@@ -8608,6 +8609,24 @@ describe('Mobile Bootstrap App-Update/Banners & Production SEO Engine', () => {
       const compHtml = await (await fetch(`${baseUrl}/guides/arduino-uno-vs-esp32-which-kit-to-buy`)).text();
       assert.ok(compHtml.includes('/product/esp32-iot-weather-kit'));
       assert.ok(compHtml.includes('/product/arduino-uno-starter-kit'));
+      assert.ok(compHtml.includes('Honest Limitations'));
+
+      // Plant watering guide includes Viva Q&A and honest limitations
+      const plantGuideHtml = await (await fetch(`${baseUrl}/guides/smart-auto-plant-watering-science-exhibition-guide`)).text();
+      assert.ok(plantGuideHtml.includes('Viva Questions'));
+      assert.ok(plantGuideHtml.includes('Honest Limitations'));
+      assert.ok(plantGuideHtml.includes('closed-loop feedback system'));
+
+      // Parking guide includes formula and honest limitations
+      const parkingGuideHtml = await (await fetch(`${baseUrl}/guides/ultrasonic-parking-assistant-guide-arduino-uno`)).text();
+      assert.ok(parkingGuideHtml.includes('0.0343'));
+      assert.ok(parkingGuideHtml.includes('Honest Limitations'));
+
+      // Product SSR HTML includes product → guide links; category SSR HTML includes category → guide links
+      const prodHtml = await (await fetch(`${baseUrl}/product/arduino-uno-starter-kit`)).text();
+      assert.ok(prodHtml.includes('/guides/arduino-uno-vs-esp32-which-kit-to-buy'));
+      const catHtml = await (await fetch(`${baseUrl}/kits/arduino`)).text();
+      assert.ok(catHtml.includes('/guides/arduino-uno-vs-esp32-which-kit-to-buy'));
 
       // 2. Sitemap contains all 4 guides with static updatedDate <lastmod>, excludes 0-product /parts/sensors, zero staging domains
       const sitemapXml = await (await fetch(`${baseUrl}/sitemap.xml`)).text();

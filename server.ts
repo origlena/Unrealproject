@@ -35,6 +35,9 @@ import {
 } from "./src/config/seoCategories.js";
 import {
   getComparisonGuideBySlug,
+  getRelevantComparisonGuidesForCategory,
+  getRelevantComparisonGuidesForProduct,
+  matchInStockGuideProducts,
   SEO_COMPARISON_GUIDES,
 } from "./src/config/seoComparisonGuides.js";
 import {
@@ -3752,11 +3755,13 @@ export function createApp(deps: AppDependencies = {}) {
             matchesSeoCategory(`${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`, category)
           );
         const isEmptyCategory = matching.length === 0;
+        const catGuides = getRelevantComparisonGuidesForCategory(category.path);
         const siblingLinks = [
           { label: type === "kit" ? "All Project Kits" : "All Spare Parts", href: type === "kit" ? "/kits" : "/parts" },
           ...(type === "kit" ? KIT_SEO_CATEGORIES : PART_SEO_CATEGORIES)
             .filter((c) => activeCats.has(c.path))
             .map((c) => ({ label: c.label, href: c.path })),
+          ...catGuides.slice(0, 2).map((g) => ({ label: g.h1, href: g.path })),
         ];
 
         res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -3796,12 +3801,7 @@ export function createApp(deps: AppDependencies = {}) {
         if (comparisonGuide) {
           const { products } = await fetchPublishedSeoCatalog();
           const activeCats = computeActiveSeoCategoryPaths(products);
-          const kwList = comparisonGuide.relatedProductKeywords.map((k) => k.toLowerCase());
-          const liveMatches = products.filter((p) => {
-            if (typeof p.stock === "number" && p.stock <= 0) return false;
-            const blob = `${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`.toLowerCase();
-            return kwList.some((kw) => blob.includes(kw));
-          });
+          const liveMatches = matchInStockGuideProducts(products, comparisonGuide, 8);
           const activeCategoryLinks = comparisonGuide.relatedCategoryPaths
             .filter((p) => activeCats.has(p))
             .map((p) => ALL_SEO_CATEGORIES.find((c) => c.path === p))
@@ -3834,7 +3834,9 @@ export function createApp(deps: AppDependencies = {}) {
           return;
         }
         const { projects } = await fetchPublishedSeoCatalog();
-        const found = projects.find((p) => p.slug === slug);
+        const found = projects.find(
+          (p) => p.slug === slug || doesRowMatchSlug("project", p as any, slug)
+        );
         if (!found) {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.status(404).send(
@@ -3848,6 +3850,12 @@ export function createApp(deps: AppDependencies = {}) {
           );
           return;
         }
+        const canonicalGuideSlug = resolveCanonicalSlug("project", found.slug || slug);
+        if (canonicalGuideSlug && canonicalGuideSlug !== slug) {
+          res.redirect(301, `/guides/${encodeURIComponent(canonicalGuideSlug)}`);
+          return;
+        }
+        const canonicalGuideUrl = `${baseUrl}/guides/${encodeURIComponent(canonicalGuideSlug || slug)}`;
         const rawDesc = String(found.shortDescription || found.description || found.title)
           .replace(/\s+/g, " ")
           .trim();
@@ -3864,7 +3872,7 @@ export function createApp(deps: AppDependencies = {}) {
             title: `${found.title} — Wiring & Build Guide | CraftoLearn`,
             description: desc,
             keywords: `CraftoLearn, ${found.title}, Arduino project guide India, DIY electronics wiring, BOM`,
-            canonicalUrl,
+            canonicalUrl: canonicalGuideUrl,
             ogImage: fullImg,
             ogType: "article",
             structuredData: buildServerGuideStructuredData(found),
@@ -4162,6 +4170,17 @@ export function createApp(deps: AppDependencies = {}) {
                   links: [
                     { label: isPart ? "All Spare Parts" : "All Project Kits", href: isPart ? "/parts" : "/kits" },
                     { label: "All Hardware Catalog", href: "/shop" },
+                    ...getRelevantComparisonGuidesForProduct(
+                      {
+                        slug: resolvedSlug,
+                        name: p.name,
+                        category: p.category,
+                        shortDescription: p.shortDescription,
+                        description: p.description,
+                      },
+                      isPart ? "/parts" : "/kits",
+                      2
+                    ).map((g) => ({ label: g.h1, href: g.path })),
                   ],
                   itemsHeading: isPart ? "Related Spare Parts" : "Related Project Kits",
                   items: relatedItems.map((r) => ({
@@ -4491,6 +4510,17 @@ export function createApp(deps: AppDependencies = {}) {
                   links: [
                     { label: isPart ? "All Spare Parts" : "All Project Kits", href: isPart ? "/parts" : "/kits" },
                     { label: "All Hardware Catalog", href: "/shop" },
+                    ...getRelevantComparisonGuidesForProduct(
+                      {
+                        slug: resolvedSlug,
+                        name,
+                        category: String((data as any).category || d.category || ""),
+                        shortDescription: String(d.shortDescription || rawDesc),
+                        description: String(d.description || rawDesc),
+                      },
+                      isPart ? "/parts" : "/kits",
+                      2
+                    ).map((g) => ({ label: g.h1, href: g.path })),
                   ],
                   itemsHeading: isPart ? "Related Spare Parts" : "Related Project Kits",
                   items: relatedItems.map((r) => ({

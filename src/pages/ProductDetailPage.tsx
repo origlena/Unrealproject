@@ -17,7 +17,7 @@ import { applyProductStructuredData, applySeoSettings } from '../utils/seoManage
 import { trackViewItem } from '../utils/analytics';
 import { LiteYouTubeEmbed, extractYouTubeVideoId } from '../components/LiteYouTubeEmbed';
 import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories';
-import { getRelevantComparisonGuidesForCategory } from '../config/seoComparisonGuides';
+import { getRelevantComparisonGuidesForProduct } from '../config/seoComparisonGuides';
 import { doesRowMatchSlug, isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import { CONCEPT_IMAGE_LABEL, isConceptImageProduct } from '../config/conceptPartsManifest';
 import {
@@ -1118,7 +1118,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               );
               const catHref = matchedCat ? matchedCat.path : isPart ? '/parts' : '/kits';
               const catLabel = matchedCat ? matchedCat.label : isPart ? 'All Spare Parts' : 'All Project Kits';
-              const relevantGuides = getRelevantComparisonGuidesForCategory(catHref);
+              const relevantGuides = getRelevantComparisonGuidesForProduct(
+                {
+                  slug: product.slug,
+                  name: product.name,
+                  categoryName: safeCategoryLabel,
+                  shortDescription: product.shortDescription,
+                  description: product.description,
+                },
+                catHref,
+                2
+              );
               return (
                 <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-3">
                   <h2 className="text-base font-bold text-[#0F172A]">Related Guide &amp; Category</h2>
