@@ -3302,6 +3302,47 @@ export function createApp(deps: AppDependencies = {}) {
     data: { products: SeoCatalogProduct[]; projects: SeoCatalogProject[] };
   } | null = null;
 
+  const isMissingColumnError = (err: any): boolean => {
+    const code = String(err?.code || "");
+    const msg = String(err?.message || "");
+    return code === "42703" || code === "PGRST204" || /column .* does not exist|Could not find the .* column/i.test(msg);
+  };
+
+  const finiteNumberOrUndefined = (val: unknown): number | undefined => {
+    if (typeof val === "number") return Number.isFinite(val) ? val : undefined;
+    if (typeof val === "string" && val.trim() !== "") {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : undefined;
+    }
+    return undefined;
+  };
+
+  const resolveCatalogPrice = (colVal: unknown, dataVal: unknown): number | undefined => {
+    const col = finiteNumberOrUndefined(colVal);
+    if (col !== undefined && col > 0) return col;
+    const d = finiteNumberOrUndefined(dataVal);
+    if (d !== undefined && d > 0) return d;
+    return undefined;
+  };
+
+  const resolveCatalogStock = (colVal: unknown, dataVal: unknown): number => {
+    const col = finiteNumberOrUndefined(colVal);
+    if (col !== undefined) return col;
+    const d = finiteNumberOrUndefined(dataVal);
+    if (d !== undefined) return d;
+    return 1;
+  };
+
+  const safeDecodeParam = (raw: string): string => {
+    try {
+      return decodeURIComponent(raw).trim();
+    } catch {
+      return "";
+    }
+  };
+
+  const hasSqlWildcard = (val: string): boolean => /[%_\\]/.test(val);
+
   const fetchPublishedSeoCatalog = async (): Promise<{
     products: SeoCatalogProduct[];
     projects: SeoCatalogProject[];
@@ -3319,17 +3360,39 @@ export function createApp(deps: AppDependencies = {}) {
     if (isSupabaseConfigured()) {
       try {
         const supabase = getSupabaseAdmin();
-        const [prodRes, projRes, feedbackRes] = await Promise.all([
-          supabase
+        const runProductsQuery = async () => {
+          const full = await supabase
             .from("products")
-            .select("id, slug, updated_at, name, data")
+            .select("id, slug, updated_at, name, price, stock, product_type, data")
             .eq("status", "published")
-            .limit(1000),
-          supabase
+            .limit(1000);
+          if (full.error && isMissingColumnError(full.error)) {
+            return supabase
+              .from("products")
+              .select("id, slug, updated_at, name, data")
+              .eq("status", "published")
+              .limit(1000);
+          }
+          return full;
+        };
+        const runProjectsQuery = async () => {
+          const full = await supabase
             .from("projects")
-            .select("id, slug, updated_at, title, data")
+            .select("id, slug, updated_at, title, category, difficulty, price, stock, data")
             .eq("status", "published")
-            .limit(1000),
+            .limit(1000);
+          if (full.error && isMissingColumnError(full.error)) {
+            return supabase
+              .from("projects")
+              .select("id, slug, updated_at, title, data")
+              .eq("status", "published")
+              .limit(1000);
+          }
+          return full;
+        };
+        const [prodRes, projRes, feedbackRes] = await Promise.all([
+          runProductsQuery(),
+          runProjectsQuery(),
           supabase
             .from("feedback")
             .select("id, is_approved, rating, data")
@@ -3342,15 +3405,18 @@ export function createApp(deps: AppDependencies = {}) {
         if (!prodRes.error && Array.isArray(prodRes.data)) {
           for (const row of prodRes.data) {
             const d = (row as any)?.data || {};
+            const slug = String((row as any)?.slug || d.slug || "").trim().replace(/^\/+|\/+$/g, "");
+            if (!slug) continue;
             const image =
               d.thumbnail ||
               (Array.isArray(d.images) && d.images[0]) ||
               null;
-            const rawPrice = typeof d.price === "number" ? d.price : Number(d.price);
+            const rawPrice = resolveCatalogPrice((row as any)?.price, d.price);
             const rawCompare =
               typeof d.compareAtPrice === "number" ? d.compareAtPrice : Number(d.compareAtPrice);
-            const rawStock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
-            const isPart = d.productType === "part" || d.product_type === "part";
+            const rawStock = resolveCatalogStock((row as any)?.stock, d.stock);
+            const resolvedType = String((row as any)?.product_type || d.productType || d.product_type || "").trim().toLowerCase();
+            const isPart = resolvedType === "part";
             // Strictly compute review stats from real approved public.feedback rows — ignore stale product JSONB ratings
             const realReviewStats = computeApprovedProductReviewStats(approvedFeedbackRows, {
               id: String((row as any)?.id || ""),
@@ -3405,18 +3471,18 @@ export function createApp(deps: AppDependencies = {}) {
             const mpn = String(d.mpn || "").trim() || undefined;
 
             products.push({
-              id: String((row as any)?.id || (row as any)?.slug || ""),
-              slug: String((row as any)?.slug || ""),
-              name: String((row as any)?.name || d.name || (row as any)?.slug || ""),
+              id: String((row as any)?.id || slug),
+              slug,
+              name: String((row as any)?.name || d.name || slug),
               description: String(d.description || ""),
               shortDescription: String(d.shortDescription || ""),
               category: String(d.categoryName || d.category || ""),
               productType: isPart ? "part" : "kit",
-              price: Number.isFinite(rawPrice) ? rawPrice : undefined,
+              price: rawPrice,
               compareAtPrice: Number.isFinite(rawCompare) ? rawCompare : undefined,
-              stock: Number.isFinite(rawStock) ? rawStock : 1,
+              stock: rawStock,
               image,
-              sku: String(d.sku || (row as any)?.id || (row as any)?.slug || ""),
+              sku: String(d.sku || (row as any)?.id || slug),
               updatedAt: (row as any)?.updated_at || null,
               projectId: d.projectId || null,
               reviewCount,
@@ -3436,9 +3502,11 @@ export function createApp(deps: AppDependencies = {}) {
         if (!projRes.error && Array.isArray(projRes.data)) {
           for (const row of projRes.data) {
             const d = (row as any)?.data || {};
+            const slug = String((row as any)?.slug || d.slug || "").trim().replace(/^\/+|\/+$/g, "");
+            if (!slug) continue;
             const image = d.coverImage || d.thumbnail || null;
-            const rawPrice = typeof d.price === "number" ? d.price : Number(d.price);
-            const rawStock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
+            const rawPrice = resolveCatalogPrice((row as any)?.price, d.price);
+            const rawStock = resolveCatalogStock((row as any)?.stock, d.stock);
             const rawComponents = Array.isArray(d.components)
               ? d.components
               : Array.isArray(d.bom)
@@ -3462,17 +3530,21 @@ export function createApp(deps: AppDependencies = {}) {
               : undefined;
 
             projects.push({
-              id: String((row as any)?.id || (row as any)?.slug || ""),
-              slug: String((row as any)?.slug || ""),
-              title: String((row as any)?.title || d.title || (row as any)?.slug || ""),
+              id: String((row as any)?.id || slug),
+              slug,
+              title: String((row as any)?.title || d.title || slug),
               description: String(d.description || ""),
               shortDescription: String(d.shortDescription || ""),
-              category: String(d.category || ""),
-              difficulty: d.difficulty ? String(d.difficulty) : undefined,
+              category: String((row as any)?.category || d.category || ""),
+              difficulty: (row as any)?.difficulty
+                ? String((row as any).difficulty)
+                : d.difficulty
+                  ? String(d.difficulty)
+                  : undefined,
               estimatedTime: d.estimatedTime ? String(d.estimatedTime) : undefined,
               image,
-              price: Number.isFinite(rawPrice) ? rawPrice : undefined,
-              stock: Number.isFinite(rawStock) ? rawStock : 1,
+              price: rawPrice,
+              stock: rawStock,
               updatedAt: (row as any)?.updated_at || null,
               components,
               faqs,
@@ -3955,16 +4027,53 @@ export function createApp(deps: AppDependencies = {}) {
 
       const prodMatch = cleanPath.match(/^\/(?:product|products)\/([^/]+)$/);
       if (prodMatch) {
-        const slug = decodeURIComponent(prodMatch[1]);
-        const canonicalUrl = `${baseUrl}/product/${encodeURIComponent(slug)}`;
+        const slug = safeDecodeParam(prodMatch[1]);
+        const normalizedSlug = slug.toLowerCase();
+        const fallbackCanonicalUrl = `${baseUrl}/product/${encodeURIComponent(slug || prodMatch[1])}`;
+        const sendProductNotFound = () => {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.status(404).send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: "Product Not Found | CraftoLearn",
+              description: "The requested hardware kit or spare part was not found.",
+              canonicalUrl: fallbackCanonicalUrl,
+              noindex: true,
+              robotsContent: "noindex, nofollow",
+            })
+          );
+        };
+        const sendProductUnavailable = () => {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.status(503).send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: "Temporarily Unavailable | CraftoLearn",
+              description: "This product page is temporarily unavailable. Please try again shortly.",
+              canonicalUrl: fallbackCanonicalUrl,
+              noindex: true,
+              robotsContent: "noindex, nofollow",
+            })
+          );
+        };
+
+        if (!slug) {
+          sendProductNotFound();
+          return;
+        }
 
         if (typeof deps.seoCatalogFetcher === "function") {
           const { products } = await deps.seoCatalogFetcher();
-          const p = products.find((item) => item.slug === slug || item.id === slug);
+          const p =
+            products.find((item) => item.slug === slug || item.id === slug) ||
+            products.find((item) => String(item.slug || "").trim().toLowerCase() === normalizedSlug);
           if (p) {
-            if (p.slug && p.slug !== slug && !isUuidString(p.slug)) {
-              return res.redirect(301, `/product/${encodeURIComponent(p.slug)}`);
+            const canonicalSlug = String(p.slug || "").trim().replace(/^\/+|\/+$/g, "");
+            if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
+              return res.redirect(301, `/product/${encodeURIComponent(canonicalSlug)}`);
             }
+            const resolvedSlug = canonicalSlug || slug;
+            const canonicalUrl = `${baseUrl}/product/${encodeURIComponent(resolvedSlug)}`;
             const rawDesc = String(p.shortDescription || p.description || p.name).replace(/\s+/g, " ").trim();
             const desc = rawDesc.slice(0, 160);
             const isPart = p.productType === "part";
@@ -3979,7 +4088,7 @@ export function createApp(deps: AppDependencies = {}) {
                 ? { reviewCount: p.reviewCount, averageRating: p.averageRating }
                 : undefined;
             const relatedItems = products
-              .filter((r) => r.slug && r.slug !== p.slug && (r.productType === "part") === isPart)
+              .filter((r) => r.slug && r.slug !== resolvedSlug && (r.productType === "part") === isPart)
               .slice(0, 4);
 
             res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -3999,7 +4108,7 @@ export function createApp(deps: AppDependencies = {}) {
                   canonicalUrl,
                   categoryLabel: isPart ? "Spare Parts" : "Project Kits",
                   categoryPath: isPart ? "/parts" : "/kits",
-                  sku: p.sku || p.id || slug,
+                  sku: p.sku || p.id || resolvedSlug,
                   mpn: p.mpn,
                   gtin: p.gtin,
                   image: fullImg,
@@ -4014,7 +4123,9 @@ export function createApp(deps: AppDependencies = {}) {
                 rootFallbackHtml: buildRootFallbackHtml({
                   h1: p.name,
                   summary: rawDesc,
-                  priceText: p.price ? `₹${p.price.toLocaleString("en-IN")}` : undefined,
+                  imageUrl: fullImg,
+                  imageAlt: p.name,
+                  priceText: p.price && p.price > 0 ? `₹${p.price.toLocaleString("en-IN")}` : undefined,
                   availabilityText: (p.stock ?? 1) > 0 ? "In Stock" : "Out of Stock",
                   boxContents: p.boxContents,
                   specs: p.specs,
@@ -4035,47 +4146,73 @@ export function createApp(deps: AppDependencies = {}) {
             );
             return;
           }
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.status(404).send(
-            injectRouteMetaIntoHtml(rawHtml, {
-              title: "Product Not Found | CraftoLearn",
-              description: "The requested hardware kit or spare part was not found.",
-              canonicalUrl,
-              noindex: true,
-              robotsContent: "noindex, nofollow",
-            })
-          );
+          sendProductNotFound();
           return;
         }
 
         if (isSupabaseConfigured()) {
           const supabase = getSupabaseAdmin();
-          let { data, error } = await supabase
-            .from("products")
-            .select("id, name, slug, updated_at, data")
-            .eq("slug", slug)
-            .eq("status", "published")
-            .maybeSingle();
+          if (!supabase) {
+            sendProductUnavailable();
+            return;
+          }
+          const selectFull = "id, name, slug, price, stock, product_type, updated_at, data";
+          const selectMin = "id, name, slug, updated_at, data";
+          const queryProduct = async (
+            applyFilter: (q: any) => any
+          ): Promise<{ data: any; error: any }> => {
+            const full = await applyFilter(
+              supabase.from("products").select(selectFull).eq("status", "published")
+            ).maybeSingle();
+            if (full.error && isMissingColumnError(full.error)) {
+              return applyFilter(
+                supabase.from("products").select(selectMin).eq("status", "published")
+              ).maybeSingle();
+            }
+            return full;
+          };
 
-          if (!error && !data && isUuidString(slug)) {
-            const byId = await supabase
-              .from("products")
-              .select("id, name, slug, updated_at, data")
-              .eq("id", slug)
-              .eq("status", "published")
-              .maybeSingle();
-            if (!byId.error && byId.data) {
-              data = byId.data;
-              const resolvedSlug = String((byId.data as any).slug || (byId.data as any).data?.slug || "").trim();
-              if (resolvedSlug && resolvedSlug !== slug && !isUuidString(resolvedSlug)) {
-                return res.redirect(301, `/product/${encodeURIComponent(resolvedSlug)}`);
-              }
+          let { data, error } = await queryProduct((q) => q.eq("slug", slug));
+
+          // Case-insensitive slug match (no wildcard expansion)
+          if (!error && !data && !hasSqlWildcard(slug)) {
+            const byIlike = await queryProduct((q) => q.ilike("slug", slug));
+            if (!byIlike.error && byIlike.data) {
+              data = byIlike.data;
             }
           }
 
-          if (!error && data) {
+          // Exact ID match (supports both UUID and 24-char hex IDs generated by storeRouter)
+          if (!error && !data && /^[a-zA-Z0-9_-]{8,64}$/.test(slug)) {
+            const byId = await queryProduct((q) => q.eq("id", slug));
+            if (!byId.error && byId.data) {
+              data = byId.data;
+            }
+          }
+
+          // Fallback to JSONB data->>slug if DB column slug differs
+          if (!error && !data) {
+            const byDataSlug = await queryProduct((q) => q.eq("data->>slug", slug));
+            if (!byDataSlug.error && byDataSlug.data) {
+              data = byDataSlug.data;
+            }
+          }
+
+          if (error) {
+            console.error("[SSR /product lookup error]", slug, error?.message || error);
+            sendProductUnavailable();
+            return;
+          }
+
+          if (data) {
             const d = (data as any).data || {};
-            const name = String((data as any).name || d.name || slug);
+            const canonicalSlug = String((data as any).slug || d.slug || "").trim().replace(/^\/+|\/+$/g, "");
+            if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
+              return res.redirect(301, `/product/${encodeURIComponent(canonicalSlug)}`);
+            }
+            const resolvedSlug = canonicalSlug || slug;
+            const canonicalUrl = `${baseUrl}/product/${encodeURIComponent(resolvedSlug)}`;
+            const name = String((data as any).name || d.name || resolvedSlug);
             const rawDesc = String(d.shortDescription || d.description || name).replace(/\s+/g, " ").trim();
             const desc = rawDesc.slice(0, 160);
             const img = d.thumbnail || (Array.isArray(d.images) && d.images[0]) || undefined;
@@ -4084,26 +4221,38 @@ export function createApp(deps: AppDependencies = {}) {
                 ? img
                 : `${baseUrl}${img.startsWith("/") ? img : `/${img}`}`
               : undefined;
-            const price = typeof d.price === "number" ? d.price : Number(d.price) || undefined;
-            const stock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
-            const isPart = d.productType === "part" || d.product_type === "part";
+            const price = resolveCatalogPrice((data as any).price, d.price);
+            const stock = resolveCatalogStock((data as any).stock, d.stock);
+            const resolvedType = String(
+              (data as any).product_type || d.productType || d.product_type || ""
+            )
+              .trim()
+              .toLowerCase();
+            const isPart = resolvedType === "part";
             const priceLabel = price && price > 0 ? ` — ₹${price.toLocaleString("en-IN")}` : "";
-            const approvedFeedbackRes = await supabase
-              .from("feedback")
-              .select("id, is_approved, rating, data")
-              .eq("is_approved", true)
-              .limit(1000);
-            const reviewStats = computeApprovedProductReviewStats(
-              !approvedFeedbackRes.error && Array.isArray(approvedFeedbackRes.data)
-                ? approvedFeedbackRes.data
-                : [],
-              {
-                id: String((data as any).id || ""),
-                slug: String((data as any).slug || slug),
-                name,
-                projectId: d.projectId || null,
-              }
-            );
+
+            let reviewStats: { averageRating: number; reviewCount: number } | undefined;
+            try {
+              const approvedFeedbackRes = await supabase
+                .from("feedback")
+                .select("id, is_approved, rating, data")
+                .eq("is_approved", true)
+                .limit(1000);
+              reviewStats = computeApprovedProductReviewStats(
+                !approvedFeedbackRes.error && Array.isArray(approvedFeedbackRes.data)
+                  ? approvedFeedbackRes.data
+                  : [],
+                {
+                  id: String((data as any).id || ""),
+                  slug: resolvedSlug,
+                  name,
+                  projectId: d.projectId || null,
+                }
+              );
+            } catch (fbErr) {
+              console.warn("[SSR /product feedback lookup skipped]", (fbErr as Error)?.message || fbErr);
+            }
+
             const faqs = Array.isArray(d.faqs)
               ? d.faqs
                   .filter((f: any) => f?.question && f?.answer)
@@ -4147,10 +4296,16 @@ export function createApp(deps: AppDependencies = {}) {
               String(d.videoUploadDate || (data as any).updated_at || "").trim() || undefined;
             const gtin = String(d.gtin || "").trim() || undefined;
             const mpn = String(d.mpn || "").trim() || undefined;
-            const { products: allCatProds } = await fetchPublishedSeoCatalog();
-            const relatedItems = allCatProds
-              .filter((r) => r.slug && r.slug !== slug && (r.productType === "part") === isPart)
-              .slice(0, 4);
+
+            let relatedItems: SeoCatalogProduct[] = [];
+            try {
+              const { products: allCatProds } = await fetchPublishedSeoCatalog();
+              relatedItems = allCatProds
+                .filter((r) => r.slug && r.slug !== resolvedSlug && (r.productType === "part") === isPart)
+                .slice(0, 4);
+            } catch (catErr) {
+              console.warn("[SSR /product related catalog skipped]", (catErr as Error)?.message || catErr);
+            }
 
             res.setHeader("Content-Type", "text/html; charset=utf-8");
             res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
@@ -4169,7 +4324,7 @@ export function createApp(deps: AppDependencies = {}) {
                   canonicalUrl,
                   categoryLabel: isPart ? "Spare Parts" : "Project Kits",
                   categoryPath: isPart ? "/parts" : "/kits",
-                  sku: String(d.sku || (data as any).id || slug),
+                  sku: String(d.sku || (data as any).id || resolvedSlug),
                   mpn,
                   gtin,
                   image: fullImg,
@@ -4184,7 +4339,9 @@ export function createApp(deps: AppDependencies = {}) {
                 rootFallbackHtml: buildRootFallbackHtml({
                   h1: name,
                   summary: rawDesc,
-                  priceText: price ? `₹${price.toLocaleString("en-IN")}` : undefined,
+                  imageUrl: fullImg,
+                  imageAlt: name,
+                  priceText: price && price > 0 ? `₹${price.toLocaleString("en-IN")}` : undefined,
                   availabilityText: stock > 0 ? "In Stock" : "Out of Stock",
                   boxContents: boxContents.length > 0 ? boxContents : undefined,
                   specs: specs.length > 0 ? specs : undefined,
@@ -4206,53 +4363,87 @@ export function createApp(deps: AppDependencies = {}) {
             return;
           }
 
-          if (!error && !data) {
-            res.setHeader("Content-Type", "text/html; charset=utf-8");
-            res.status(404).send(
-              injectRouteMetaIntoHtml(rawHtml, {
-                title: "Product Not Found | CraftoLearn",
-                description: "The requested hardware kit or spare part was not found.",
-                canonicalUrl,
-                noindex: true,
-                robotsContent: "noindex, nofollow",
-              })
-            );
-            return;
-          }
+          sendProductNotFound();
+          return;
         }
+
+        // Neither test fetcher nor Supabase configured — never return HTTP 200 homepage Soft 404
+        sendProductUnavailable();
+        return;
       }
 
       const projMatch = cleanPath.match(/^\/projects\/([^/]+)$/);
       if (projMatch) {
-        const slug = decodeURIComponent(projMatch[1]);
-        const canonicalUrl = `${baseUrl}/projects/${encodeURIComponent(slug)}`;
+        const slug = safeDecodeParam(projMatch[1]);
+        const normalizedSlug = slug.toLowerCase();
+        const fallbackCanonicalUrl = `${baseUrl}/projects/${encodeURIComponent(slug || projMatch[1])}`;
+        const sendProjectNotFound = () => {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.status(404).send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: "Project Not Found | CraftoLearn",
+              description: "The requested STEM project guide was not found.",
+              canonicalUrl: fallbackCanonicalUrl,
+              noindex: true,
+              robotsContent: "noindex, nofollow",
+            })
+          );
+        };
+        const sendProjectUnavailable = () => {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.status(503).send(
+            injectRouteMetaIntoHtml(rawHtml, {
+              title: "Temporarily Unavailable | CraftoLearn",
+              description: "This project page is temporarily unavailable. Please try again shortly.",
+              canonicalUrl: fallbackCanonicalUrl,
+              noindex: true,
+              robotsContent: "noindex, nofollow",
+            })
+          );
+        };
+
+        if (!slug) {
+          sendProjectNotFound();
+          return;
+        }
+
         if (typeof deps.seoCatalogFetcher === "function") {
           const { projects } = await deps.seoCatalogFetcher();
-          const proj = projects.find((p) => p.slug === slug);
+          const proj =
+            projects.find((p) => p.slug === slug || p.id === slug) ||
+            projects.find((p) => String(p.slug || "").trim().toLowerCase() === normalizedSlug);
           if (!proj) {
-            res.setHeader("Content-Type", "text/html; charset=utf-8");
-            res.status(404).send(
-              injectRouteMetaIntoHtml(rawHtml, {
-                title: "Project Not Found | CraftoLearn",
-                description: "The requested STEM project guide was not found.",
-                canonicalUrl,
-                noindex: true,
-                robotsContent: "noindex, nofollow",
-              })
-            );
+            sendProjectNotFound();
             return;
           }
+          const canonicalSlug = String(proj.slug || "").trim().replace(/^\/+|\/+$/g, "");
+          if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
+            return res.redirect(301, `/projects/${encodeURIComponent(canonicalSlug)}`);
+          }
+          const resolvedSlug = canonicalSlug || slug;
+          const canonicalUrl = `${baseUrl}/projects/${encodeURIComponent(resolvedSlug)}`;
           const rawDesc = String(proj.shortDescription || proj.description || proj.title).replace(/\s+/g, " ").trim();
           const desc = rawDesc.slice(0, 160);
+          const fullImg = proj.image
+            ? /^https?:\/\//i.test(proj.image)
+              ? proj.image
+              : `${baseUrl}${proj.image.startsWith("/") ? proj.image : `/${proj.image}`}`
+            : undefined;
+          const price = proj.price && proj.price > 0 ? proj.price : undefined;
+          const stock = typeof proj.stock === "number" ? proj.stock : 1;
+          const priceLabel = price ? ` — ₹${price.toLocaleString("en-IN")}` : "";
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
           res.status(200).send(
             injectRouteMetaIntoHtml(rawHtml, {
-              title: `${proj.title} | CraftoLearn`,
+              title: `${proj.title}${priceLabel} | CraftoLearn`,
               description: desc,
               canonicalUrl,
-              ogType: proj.price && proj.price > 0 ? "product" : "article",
-              priceAmount: proj.price,
+              ogImage: fullImg,
+              ogType: price ? "product" : "article",
+              priceAmount: price,
               priceCurrency: "INR",
               structuredData: buildServerProductStructuredData({
                 name: proj.title,
@@ -4260,17 +4451,23 @@ export function createApp(deps: AppDependencies = {}) {
                 canonicalUrl,
                 categoryLabel: "Project Kits",
                 categoryPath: "/kits",
-                sku: proj.id || slug,
-                price: proj.price,
-                inStock: (proj.stock ?? 1) > 0,
+                sku: proj.id || resolvedSlug,
+                image: fullImg,
+                price,
+                inStock: stock > 0,
                 isLearningKit: true,
               }),
               rootFallbackHtml: buildRootFallbackHtml({
                 h1: proj.title,
                 summary: rawDesc,
+                imageUrl: fullImg,
+                imageAlt: proj.title,
+                priceText: price ? `₹${price.toLocaleString("en-IN")}` : undefined,
+                availabilityText: stock > 0 ? "In Stock" : "Out of Stock",
                 links: [
-                  { label: "Read Public Build Guide", href: `/guides/${encodeURIComponent(slug)}` },
+                  { label: "Read Public Build Guide", href: `/guides/${encodeURIComponent(resolvedSlug)}` },
                   { label: "Complete Project Kits", href: "/kits" },
+                  { label: "All Hardware Catalog", href: "/shop" },
                 ],
               }),
             })
@@ -4278,16 +4475,65 @@ export function createApp(deps: AppDependencies = {}) {
           return;
         }
         if (isSupabaseConfigured()) {
-          const { data, error } = await getSupabaseAdmin()
-            .from("projects")
-            .select("id, title, slug, data")
-            .eq("slug", slug)
-            .eq("status", "published")
-            .maybeSingle();
+          const supabase = getSupabaseAdmin();
+          if (!supabase) {
+            sendProjectUnavailable();
+            return;
+          }
+          const selectFull = "id, title, slug, category, difficulty, price, stock, updated_at, data";
+          const selectMin = "id, title, slug, updated_at, data";
+          const queryProject = async (
+            applyFilter: (q: any) => any
+          ): Promise<{ data: any; error: any }> => {
+            const full = await applyFilter(
+              supabase.from("projects").select(selectFull).eq("status", "published")
+            ).maybeSingle();
+            if (full.error && isMissingColumnError(full.error)) {
+              return applyFilter(
+                supabase.from("projects").select(selectMin).eq("status", "published")
+              ).maybeSingle();
+            }
+            return full;
+          };
 
-          if (!error && data) {
+          let { data, error } = await queryProject((q) => q.eq("slug", slug));
+
+          if (!error && !data && !hasSqlWildcard(slug)) {
+            const byIlike = await queryProject((q) => q.ilike("slug", slug));
+            if (!byIlike.error && byIlike.data) {
+              data = byIlike.data;
+            }
+          }
+
+          if (!error && !data && /^[a-zA-Z0-9_-]{8,64}$/.test(slug)) {
+            const byId = await queryProject((q) => q.eq("id", slug));
+            if (!byId.error && byId.data) {
+              data = byId.data;
+            }
+          }
+
+          if (!error && !data) {
+            const byDataSlug = await queryProject((q) => q.eq("data->>slug", slug));
+            if (!byDataSlug.error && byDataSlug.data) {
+              data = byDataSlug.data;
+            }
+          }
+
+          if (error) {
+            console.error("[SSR /projects lookup error]", slug, error?.message || error);
+            sendProjectUnavailable();
+            return;
+          }
+
+          if (data) {
             const d = (data as any).data || {};
-            const name = String(d.metaTitle || (data as any).title || slug);
+            const canonicalSlug = String((data as any).slug || d.slug || "").trim().replace(/^\/+|\/+$/g, "");
+            if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
+              return res.redirect(301, `/projects/${encodeURIComponent(canonicalSlug)}`);
+            }
+            const resolvedSlug = canonicalSlug || slug;
+            const canonicalUrl = `${baseUrl}/projects/${encodeURIComponent(resolvedSlug)}`;
+            const name = String(d.metaTitle || (data as any).title || resolvedSlug);
             const rawDesc = String(d.metaDescription || d.shortDescription || d.description || name)
               .replace(/\s+/g, " ")
               .trim();
@@ -4298,8 +4544,8 @@ export function createApp(deps: AppDependencies = {}) {
                 ? img
                 : `${baseUrl}${img.startsWith("/") ? img : `/${img}`}`
               : undefined;
-            const price = typeof d.price === "number" ? d.price : Number(d.price) || undefined;
-            const stock = typeof d.stock === "number" ? d.stock : Number(d.stock ?? 1);
+            const price = resolveCatalogPrice((data as any).price, d.price);
+            const stock = resolveCatalogStock((data as any).stock, d.stock);
             const priceLabel = price && price > 0 ? ` — ₹${price.toLocaleString("en-IN")}` : "";
 
             res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -4319,7 +4565,7 @@ export function createApp(deps: AppDependencies = {}) {
                   canonicalUrl,
                   categoryLabel: "Project Kits",
                   categoryPath: "/kits",
-                  sku: String(d.sku || (data as any).id || slug),
+                  sku: String(d.sku || (data as any).id || resolvedSlug),
                   image: fullImg,
                   price,
                   inStock: stock > 0,
@@ -4328,10 +4574,14 @@ export function createApp(deps: AppDependencies = {}) {
                 rootFallbackHtml: buildRootFallbackHtml({
                   h1: name,
                   summary: rawDesc,
-                  priceText: price ? `₹${price.toLocaleString("en-IN")}` : undefined,
+                  imageUrl: fullImg,
+                  imageAlt: name,
+                  priceText: price && price > 0 ? `₹${price.toLocaleString("en-IN")}` : undefined,
+                  availabilityText: stock > 0 ? "In Stock" : "Out of Stock",
                   links: [
-                    { label: "Read Public Build Guide", href: `/guides/${encodeURIComponent(slug)}` },
+                    { label: "Read Public Build Guide", href: `/guides/${encodeURIComponent(resolvedSlug)}` },
                     { label: "Complete Project Kits", href: "/kits" },
+                    { label: "All Hardware Catalog", href: "/shop" },
                   ],
                 }),
               })
@@ -4339,19 +4589,13 @@ export function createApp(deps: AppDependencies = {}) {
             return;
           }
 
-          if (!error && !data) {
-            res.setHeader("Content-Type", "text/html; charset=utf-8");
-            res.status(404).send(
-              injectRouteMetaIntoHtml(rawHtml, {
-                title: "Project Not Found | CraftoLearn",
-                description: "The requested STEM project guide was not found.",
-                canonicalUrl,
-                noindex: true,
-              })
-            );
-            return;
-          }
+          sendProjectNotFound();
+          return;
         }
+
+        // Neither test fetcher nor Supabase configured — never return HTTP 200 homepage Soft 404
+        sendProjectUnavailable();
+        return;
       }
 
       if (cleanPath.startsWith("/verify-certificate")) {
@@ -4372,7 +4616,7 @@ export function createApp(deps: AppDependencies = {}) {
       }
 
       if (cleanPath.startsWith("/learn/")) {
-        const slugRaw = decodeURIComponent(cleanPath.slice("/learn/".length));
+        const slugRaw = safeDecodeParam(cleanPath.slice("/learn/".length));
         const slugLabel = slugRaw
           .replace(/[-_]+/g, " ")
           .replace(/\b\w/g, (ch) => ch.toUpperCase())
@@ -4411,8 +4655,23 @@ export function createApp(deps: AppDependencies = {}) {
           }),
         })
       );
-    } catch {
+    } catch (err) {
+      const p = String(req.path || "/");
+      console.error("[SSR HTML error]", p, (err as Error)?.message || err);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
+      if (/^\/(?:product|products|projects)\//i.test(p)) {
+        res.setHeader("Cache-Control", "no-store");
+        res.status(503).send(
+          injectRouteMetaIntoHtml(rawHtml, {
+            title: "Temporarily Unavailable | CraftoLearn",
+            description: "This page is temporarily unavailable. Please try again shortly.",
+            canonicalUrl: `${CANONICAL_SITE_URL}${p}`,
+            noindex: true,
+            robotsContent: "noindex, nofollow",
+          })
+        );
+        return;
+      }
       res.status(200).send(rawHtml);
     }
   };

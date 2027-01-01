@@ -706,6 +706,8 @@ export interface DynamicPageMeta {
 export function buildRootFallbackHtml(params: {
   h1: string;
   summary: string;
+  imageUrl?: string;
+  imageAlt?: string;
   links?: Array<{ label: string; href: string }>;
   items?: Array<{ title: string; href: string; subtitle?: string }>;
   itemsHeading?: string;
@@ -729,6 +731,15 @@ export function buildRootFallbackHtml(params: {
   }
   parts.push('  <main><article>');
   parts.push(`    <h1>${escapeHtmlText(params.h1)}</h1>`);
+  const safeImg = params.imageUrl
+    ? normalizeSafeHttpsImageUrl(CANONICAL_SITE_URL, params.imageUrl) ||
+      (params.imageUrl.startsWith('/') ? params.imageUrl : null)
+    : null;
+  if (safeImg) {
+    parts.push(
+      `    <figure><img src="${escapeHtmlAttr(safeImg)}" alt="${escapeHtmlAttr(params.imageAlt || params.h1)}" loading="eager" style="max-width:100%;height:auto;border-radius:12px;" /></figure>`
+    );
+  }
   parts.push(`    <p>${escapeHtmlText(params.summary)}</p>`);
   if (params.priceText) {
     parts.push(

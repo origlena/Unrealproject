@@ -136,11 +136,19 @@ export const projectService = {
 
   async getProjectBySlug(slug: string): Promise<Project | null> {
     try {
+      const raw = String(slug || '').trim();
+      const norm = raw.toLowerCase();
       const published = await this.getPublishedProjects();
-      const hit = published.find((p) => p.slug === slug || p.id === slug);
+      const hit =
+        published.find((p) => p.slug === raw || p.id === raw) ||
+        published.find((p) => p.slug.trim().toLowerCase() === norm);
       if (hit) return hit;
       const all = (await storeList(PROJECTS)).map(mapProject);
-      return all.find((p) => p.slug === slug || p.id === slug) || null;
+      return (
+        all.find((p) => p.slug === raw || p.id === raw) ||
+        all.find((p) => p.slug.trim().toLowerCase() === norm) ||
+        null
+      );
     } catch (error) {
       console.error('Error getting project by slug:', error);
       return null;

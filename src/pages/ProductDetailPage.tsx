@@ -13,7 +13,7 @@ import { BRAND, getShippingPolicyConfig } from '../config/brand';
 import { checkShippingServiceability } from '../utils/shipping';
 import { buildAuthUrl } from '../utils/storefront';
 import { buildParentShareMessage, triggerShareWithParent } from '../utils/shareParent';
-import { applyProductStructuredData } from '../utils/seoManager';
+import { applyProductStructuredData, applySeoSettings } from '../utils/seoManager';
 import { trackViewItem } from '../utils/analytics';
 import { LiteYouTubeEmbed, extractYouTubeVideoId } from '../components/LiteYouTubeEmbed';
 import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories';
@@ -296,7 +296,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   }, [productStock, slug]);
 
   useEffect(() => {
-    if (!product) return;
+    if (loading) return;
+    if (!product) {
+      applySeoSettings(
+        undefined,
+        'Product Not Found | CraftoLearn',
+        'The requested hardware kit or spare part was not found.',
+        undefined,
+        {
+          canonicalPath: `/product/${encodeURIComponent(slug)}`,
+          noindex: true,
+          robotsDirective: 'noindex, nofollow',
+        }
+      );
+      return;
+    }
     const isPart = product.productType === 'part' || product.product_type === 'part';
     const rawProd = product as unknown as Record<string, unknown>;
     applyProductStructuredData({
@@ -329,7 +343,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
       inStock: (product.stock ?? 0) > 0,
       isLearningKit: !isPart && Boolean(product.projectId || relatedProject),
     });
-  }, [product, relatedProject, slug]);
+  }, [loading, product, relatedProject, slug]);
 
   useEffect(() => {
     if (!product?.id) return;

@@ -10153,3 +10153,163 @@ describe('SEO Optimization Round regression checks', () => {
     }
   });
 });
+
+describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexability & canonical parity', () => {
+  it('serves HTTP 200 with indexable SSR HTML, image, price, JSON-LD, and internal links for valid product & project slugs, 404 for invalid, and 301 for aliases', async () => {
+    const { createApp } = await import('../server');
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({
+        products: [
+          {
+            id: '675f1a2b3c4d5e6f7a8b9c01',
+            slug: 'esp32-nodemcu-development-board-2',
+            name: 'ESP32 NodeMCU Development Board',
+            shortDescription: 'Dual-core WiFi and Bluetooth microcontroller board tested in India.',
+            description: 'Pre-tested ESP32 NodeMCU dev board for IoT dashboards and DIY electronics projects.',
+            category: 'Microcontrollers',
+            productType: 'part',
+            price: 499,
+            stock: 12,
+            image: '/images/esp32-nodemcu.jpg',
+            status: 'published',
+          },
+          {
+            id: '675f1a2b3c4d5e6f7a8b9c02',
+            slug: 'arduino-uno-r3',
+            name: 'Arduino Uno R3',
+            shortDescription: 'Beginner-friendly ATmega328P board for school projects.',
+            category: 'Microcontrollers',
+            productType: 'part',
+            price: 399,
+            stock: 8,
+            image: 'https://www.craftolearn.in/images/uno-r3.jpg',
+            status: 'published',
+          },
+        ],
+        projects: [
+          {
+            id: 'proj-plant-01',
+            slug: 'smart-auto-plant-watering',
+            title: 'Smart Auto Plant Watering Kit',
+            shortDescription: 'ESP32-powered automatic plant watering project with live web dashboard.',
+            description: 'Build a real soil-moisture-controlled plant watering system with ESP32 and mini pump.',
+            category: 'IoT',
+            price: 999,
+            stock: 4,
+            image: '/images/plant-kit.jpg',
+            status: 'published',
+          },
+        ],
+      }),
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const base = `http://127.0.0.1:${port}`;
+
+      // 1. Valid product slug -> 200 indexable HTML with H1, price, desc, img, Product JSON-LD, internal links
+      const prodRes = await fetch(`${base}/product/esp32-nodemcu-development-board-2`);
+      assert.equal(prodRes.status, 200);
+      const prodHtml = await prodRes.text();
+      assert.ok(prodHtml.includes('<title>ESP32 NodeMCU Development Board — ₹499 | CraftoLearn</title>'));
+      assert.ok(prodHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/product/esp32-nodemcu-development-board-2" />'));
+      assert.ok(/<meta\s+name="robots"\s+content="index, follow/i.test(prodHtml));
+      assert.ok(!/content="noindex/i.test(prodHtml));
+      assert.ok(prodHtml.includes('<h1>ESP32 NodeMCU Development Board</h1>'));
+      assert.ok(prodHtml.includes('₹499'));
+      assert.ok(prodHtml.includes('Dual-core WiFi and Bluetooth microcontroller board tested in India.'));
+      assert.ok(/<img\s+src="https:\/\/www\.craftolearn\.in\/images\/esp32-nodemcu\.jpg"/i.test(prodHtml));
+      assert.ok(prodHtml.includes('"@type":"Product"'));
+      assert.ok(prodHtml.includes('"priceCurrency":"INR"'));
+      assert.ok(prodHtml.includes('"price":499'));
+      assert.ok(!prodHtml.includes('aggregateRating'));
+      assert.ok(!prodHtml.includes('"gtin"'));
+      assert.ok(prodHtml.includes('href="/parts"'));
+      assert.ok(prodHtml.includes('href="/product/arduino-uno-r3"'));
+
+      // 2. Valid project slug -> 200 indexable HTML with H1, price, desc, img, Product JSON-LD, internal links
+      const projRes = await fetch(`${base}/projects/smart-auto-plant-watering`);
+      assert.equal(projRes.status, 200);
+      const projHtml = await projRes.text();
+      assert.ok(projHtml.includes('<title>Smart Auto Plant Watering Kit — ₹999 | CraftoLearn</title>'));
+      assert.ok(projHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/projects/smart-auto-plant-watering" />'));
+      assert.ok(/<meta\s+name="robots"\s+content="index, follow/i.test(projHtml));
+      assert.ok(!/content="noindex/i.test(projHtml));
+      assert.ok(projHtml.includes('<h1>Smart Auto Plant Watering Kit</h1>'));
+      assert.ok(projHtml.includes('₹999'));
+      assert.ok(projHtml.includes('In Stock'));
+      assert.ok(/<img\s+src="https:\/\/www\.craftolearn\.in\/images\/plant-kit\.jpg"/i.test(projHtml));
+      assert.ok(projHtml.includes('"@type":"Product"'));
+      assert.ok(projHtml.includes('"price":999'));
+      assert.ok(!projHtml.includes('aggregateRating'));
+      assert.ok(projHtml.includes('href="/guides/smart-auto-plant-watering"'));
+      assert.ok(projHtml.includes('href="/kits"'));
+
+      // 3. Invalid product & project slugs -> real HTTP 404 with noindex, nofollow
+      const badProd = await fetch(`${base}/product/does-not-exist-xyz`);
+      assert.equal(badProd.status, 404);
+      const badProdHtml = await badProd.text();
+      assert.ok(badProdHtml.includes('content="noindex, nofollow"'));
+
+      const badProj = await fetch(`${base}/projects/does-not-exist-xyz`);
+      assert.equal(badProj.status, 404);
+      const badProjHtml = await badProj.text();
+      assert.ok(badProjHtml.includes('content="noindex, nofollow"'));
+
+      // 4. /products/:slug -> 301 /product/:slug stays intact
+      const legacyRedirect = await fetch(`${base}/products/esp32-nodemcu-development-board-2`, {
+        redirect: 'manual',
+      });
+      assert.equal(legacyRedirect.status, 301);
+      assert.equal(legacyRedirect.headers.get('location'), '/product/esp32-nodemcu-development-board-2');
+
+      // 5. 24-char hex ID and uppercase slug -> 301 to canonical slug
+      const idRedirect = await fetch(`${base}/product/675f1a2b3c4d5e6f7a8b9c01`, {
+        redirect: 'manual',
+      });
+      assert.equal(idRedirect.status, 301);
+      assert.equal(idRedirect.headers.get('location'), '/product/esp32-nodemcu-development-board-2');
+
+      const caseRedirect = await fetch(`${base}/projects/Smart-Auto-Plant-Watering`, {
+        redirect: 'manual',
+      });
+      assert.equal(caseRedirect.status, 301);
+      assert.equal(caseRedirect.headers.get('location'), '/projects/smart-auto-plant-watering');
+
+      // 6. Sitemap URLs match exact canonical URLs returning HTTP 200
+      const sitemapRes = await fetch(`${base}/sitemap.xml`);
+      assert.equal(sitemapRes.status, 200);
+      const sitemapXml = await sitemapRes.text();
+      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/product/esp32-nodemcu-development-board-2</loc>'));
+      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/product/arduino-uno-r3</loc>'));
+      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/projects/smart-auto-plant-watering</loc>'));
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('guards client applyRouteSeo from clobbering SSR meta on detail routes and marks missing items noindex', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+
+    const seoManagerSrc = read('src/utils/seoManager.ts');
+    assert.ok(seoManagerSrc.includes('isDynamicDetailRoute'));
+    assert.ok(seoManagerSrc.includes('/^\\/(?:product|products|projects|guides)\\/[^/]+$/'));
+
+    const prodPageSrc = read('src/pages/ProductDetailPage.tsx');
+    assert.ok(prodPageSrc.includes("title = 'Product Not Found'") || prodPageSrc.includes("'Product Not Found | CraftoLearn'"));
+    assert.ok(prodPageSrc.includes("robotsDirective: 'noindex, nofollow'"));
+
+    const projPageSrc = read('src/pages/ProjectDetailPage.tsx');
+    assert.ok(projPageSrc.includes("'Project Not Found | CraftoLearn'"));
+    assert.ok(projPageSrc.includes("robotsDirective: 'noindex, nofollow'"));
+  });
+});
+

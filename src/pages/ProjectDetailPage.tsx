@@ -11,7 +11,7 @@ import { SmartBomCustomizer } from '../components/smart/SmartBomCustomizer';
 import { SmartCompatibilityWidget } from '../components/smart/SmartCompatibilityWidget';
 import { WishlistButton } from '../components/common/WishlistButton';
 import { ProjectShopParts } from '../components/projects/ProjectShopParts';
-import { applyProductStructuredData } from '../utils/seoManager';
+import { applyProductStructuredData, applySeoSettings } from '../utils/seoManager';
 import { trackViewItem } from '../utils/analytics';
 import { BRAND } from '../config/brand';
 import {
@@ -100,7 +100,21 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
   }, [slug]);
 
   useEffect(() => {
-    if (!project) return;
+    if (loading) return;
+    if (!project) {
+      applySeoSettings(
+        undefined,
+        'Project Not Found | CraftoLearn',
+        'The requested STEM project guide was not found.',
+        undefined,
+        {
+          canonicalPath: `/projects/${encodeURIComponent(slug)}`,
+          noindex: true,
+          robotsDirective: 'noindex, nofollow',
+        }
+      );
+      return;
+    }
     const effectivePrice = connectedProduct?.price ?? project.price;
     const effectiveStock =
       connectedProduct !== null
@@ -123,7 +137,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
       inStock: effectiveStock,
       isLearningKit: true,
     });
-  }, [project, connectedProduct, slug]);
+  }, [loading, project, connectedProduct, slug]);
 
   useEffect(() => {
     if (loading || !project?.id) return;

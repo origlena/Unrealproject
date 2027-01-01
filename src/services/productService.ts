@@ -167,7 +167,13 @@ export const productService = {
   getCachedProductBySlug(slug: string): Product | null {
     const cached = publishedProductsCache.peek();
     if (!cached) return null;
-    return cached.find((p) => p.slug === slug || p.id === slug) || null;
+    const raw = String(slug || '').trim();
+    const norm = raw.toLowerCase();
+    return (
+      cached.find((p) => p.slug === raw || p.id === raw) ||
+      cached.find((p) => p.slug.trim().toLowerCase() === norm) ||
+      null
+    );
   },
 
   invalidateCache(): void {
@@ -220,11 +226,19 @@ export const productService = {
 
   async getProductBySlug(slug: string): Promise<Product | null> {
     try {
+      const raw = String(slug || '').trim();
+      const norm = raw.toLowerCase();
       const published = await this.getPublishedProducts();
-      const hit = published.find((p) => p.slug === slug || p.id === slug);
+      const hit =
+        published.find((p) => p.slug === raw || p.id === raw) ||
+        published.find((p) => p.slug.trim().toLowerCase() === norm);
       if (hit) return hit;
       const all = (await storeList(PRODUCTS)).map(mapProduct);
-      return all.find((p) => p.slug === slug || p.id === slug) || null;
+      return (
+        all.find((p) => p.slug === raw || p.id === raw) ||
+        all.find((p) => p.slug.trim().toLowerCase() === norm) ||
+        null
+      );
     } catch (error) {
       console.error('Error getting product by slug:', error);
       return null;

@@ -608,6 +608,22 @@ export function applyRouteSeo(pathname: string): void {
     ? `/product/${p.slice('/products/'.length)}`
     : p;
 
+  // Dynamic detail routes receive authoritative SSR meta + JSON-LD from the server.
+  // Do NOT clobber them with homepage defaults while the client bundle fetches data.
+  const isDynamicDetailRoute =
+    /^\/(?:product|products|projects|guides)\/[^/]+$/.test(p) && !noindex;
+  if (isDynamicDetailRoute) {
+    if (typeof document !== 'undefined') {
+      const existingRobots =
+        document.querySelector('meta[name="robots"]')?.getAttribute('content') || '';
+      const ssrIsNotFound = /\bnoindex\b/i.test(existingRobots);
+      if (!ssrIsNotFound) {
+        upsertLink('link[rel="canonical"]', { rel: 'canonical' }, `${baseUrl}${canonicalPath}`);
+      }
+    }
+    return;
+  }
+
   applySeoSettings(undefined, undefined, undefined, undefined, {
     canonicalPath,
     noindex,
