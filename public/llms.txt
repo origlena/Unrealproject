@@ -1,34 +1,46 @@
 # CraftoLearn
 
-> CraftoLearn (also known as Crafto Learn, Crafto, and Craftolearn — https://www.craftolearn.in) by Origlena is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, genuine Arduino/ESP32/sensor spare parts, public build guides, interactive 5-Step Learn guides, and verified STEM certificates.
+> CraftoLearn (also known as Crafto Learn, Crafto, and Craftolearn — https://www.craftolearn.in) by Origlena is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, Arduino and ESP32 development boards, public build guides, interactive 5-Step Learn guides, and verified STEM certificates.
+
+## Brand & Identity
+
+- Brand Name: CraftoLearn by Origlena
+- Founder: Jarjish Alam
+- Support Email: craftolearn@gmail.com
+- Instagram: https://www.instagram.com/craftolearn
+- Canonical Storefront: https://www.craftolearn.in
 
 ## Storefront Architecture
 
 - [Complete Project Kits](https://www.craftolearn.in/kits): Pre-tested STEM electronics boxes paired with wiring diagrams, firmware code, troubleshooting guides, interactive 5-Step Learn access, and student completion certificates.
   - [Arduino Kits](https://www.craftolearn.in/kits/arduino)
   - [ESP32 & IoT Kits](https://www.craftolearn.in/kits/esp32-iot)
-  - [Robotics Kits](https://www.craftolearn.in/kits/robotics)
   - [School & Science Fair Kits](https://www.craftolearn.in/kits/school-science-fair)
   - [Engineering Project Kits](https://www.craftolearn.in/kits/engineering-projects)
-- [Spare Parts & Components](https://www.craftolearn.in/parts): Individual microcontrollers, sensors, motor drivers, displays, breadboards, and jumper wires for makers and school labs.
+- [Spare Parts & Microcontroller Boards](https://www.craftolearn.in/parts): Individual bench-tested Arduino and ESP32 development boards for makers and school labs.
   - [Microcontrollers](https://www.craftolearn.in/parts/microcontrollers)
-  - [Sensors](https://www.craftolearn.in/parts/sensors)
-  - [Motors & Drivers](https://www.craftolearn.in/parts/motors-drivers)
-  - [Displays & Modules](https://www.craftolearn.in/parts/displays-modules)
-  - [Breadboards & Wires](https://www.craftolearn.in/parts/breadboards-wires)
 - [Public Build Guides Hub](https://www.craftolearn.in/guides): Freemium project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs, and viva previews for CraftoLearn kits.
 - [Unified Hardware Store](https://www.craftolearn.in/shop): Combined catalog with tabbed switching between Project Kits and Spare Parts plus fuzzy search.
-- [Project Showcase](https://www.craftolearn.in/projects): Curated electronics and robotics builds with difficulty ratings, build times, and component checklists.
+- [Project Showcase](https://www.craftolearn.in/projects): Curated Arduino and ESP32 student builds with difficulty levels, build times, and component checklists.
 - [5-Step Learn Hub](https://www.craftolearn.in/learn): Interactive pinouts, step-by-step assembly guides, tested code, wiring diagrams, and certification milestones (unlocked exclusively upon verified Project Kit purchases).
 - [Verify STEM Certificate](https://www.craftolearn.in/verify-certificate): Public credential lookup for verifying CraftoLearn student certificates by unique ID.
+
+## Live Catalog Snapshot (INR)
+
+- Smart Ultrasonic Parking Assistant Kit — ₹1,199
+- Smart Auto Plant Watering Kit (includes ESP32 board for web dashboard) — ₹999
+- Arduino Mega 2560 — ₹1,299
+- Arduino Uno R3 — ₹399
+- ESP32 NodeMCU — ₹499
 
 ## Shipping, Payments & Policies
 
 - Brand & Legal Entity: CraftoLearn by Origlena
 - Currency: Indian Rupee (INR, ₹)
-- Payment Methods: Instant UPI checkout with automated bridge verification and 12-digit manual UTR verification
-- Shipping: Dispatched from West Bengal, India; free delivery above ₹999 (₹79 flat shipping below ₹999). Refer to the live Shipping Policy for active serviceable PIN codes.
-- Returns & Support: Eligible 10-day defective/DOA replacement window for damaged or non-working hardware parts via our support channels
+- Payment Methods: Instant UPI only (no Cash on Delivery / COD)
+- Shipping: Pan-India delivery to serviceable PIN codes across India — ₹49 flat shipping below ₹999; free delivery on orders of ₹999 and above.
+- Dispatch & Delivery: Dispatched in 1–2 business days from West Bengal, India; delivered in 3–7 business days.
+- Returns & Support: Eligible 7-day defective/DOA replacement window for damaged or non-working hardware parts via craftolearn@gmail.com.
 - [Shipping Policy](https://www.craftolearn.in/shipping)
 - [Returns & Replacement Policy](https://www.craftolearn.in/returns)
 - [Frequently Asked Questions](https://www.craftolearn.in/faq)
@@ -37,7 +49,7 @@
 
 ## Machine-Readable Discovery
 
-- [XML Sitemap](https://www.craftolearn.in/sitemap.xml): Canonical catalog index of all published kits, spare parts, SEO category pages, public build guides, and information pages.
-- [Google Merchant Feed](https://www.craftolearn.in/api/feeds/google-merchant.xml): RSS 2.0 XML product catalog feed for INR shopping listings.
+- [XML Sitemap](https://www.craftolearn.in/sitemap.xml): Canonical catalog index of published kits, spare parts, non-empty category pages, public build guides, and information pages.
+- [Google Merchant Feed](https://www.craftolearn.in/api/feeds/google-merchant.xml): RSS 2.0 XML product catalog feed for INR shopping listings (`identifier_exists=no` when no manufacturer GTIN/MPN exists).
 - [OpenAI Product Feed](https://www.craftolearn.in/api/feeds/openai-products.json): JSON product feed for AI shopping discovery.
 - [Robots Policy](https://www.craftolearn.in/robots.txt): Crawler allow/disallow directives excluding private account, cart, checkout, payment, and admin routes.

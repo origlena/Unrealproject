@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { FaqItem } from '../types';
 import { contentService } from '../services/contentService';
-import { BRAND, getShippingPolicyConfig, getSupportEmailHref } from '../config/brand';
-import { EmptyState } from '../components/common/EmptyState';
+import { BRAND, getShippingPolicyConfig } from '../config/brand';
 import { applyFaqStructuredData } from '../utils/seoManager';
-import { HelpCircle, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 interface FaqPageProps {
   navigate: (path: string) => void;
@@ -15,7 +14,6 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
   const [loading, setLoading] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const shippingPolicy = getShippingPolicyConfig(BRAND.shippingScope);
-  const emailHref = getSupportEmailHref('FAQ Support Question');
 
   const loadFaqs = async () => {
     try {
@@ -34,10 +32,37 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
     void loadFaqs();
   }, []);
 
+  const defaultPolicyFaqs: Array<Pick<FaqItem, 'id' | 'question' | 'answer'>> = [
+    {
+      id: 'default-age-groups',
+      question: 'What age groups are CraftoLearn kits designed for?',
+      answer:
+        'Our beginner kits are crafted for students in Grades 6–8 (ages 10+), while intermediate and advanced IoT kits are tailored for high school (Grades 9–12) and introductory engineering college students.',
+    },
+    {
+      id: 'default-qr-guide',
+      question: 'How does the QR Code digital guide work?',
+      answer:
+        'Every physical kit box has a unique QR code printed on the inside lid. Scanning it on any smartphone or tablet directly opens the interactive 5-Step Learn guide with step-by-step assembly, circuit diagrams, and sample code.',
+    },
+    {
+      id: 'default-shipping-free',
+      question: 'Is shipping free?',
+      answer: `Yes, CraftoLearn offers ${shippingPolicy.summaryText}`,
+    },
+    {
+      id: 'default-doa',
+      question: 'What if a component is defective on arrival?',
+      answer: `CraftoLearn provides an eligible ${BRAND.returnWindowDays}-day defective/DOA replacement policy. Reach out to ${BRAND.supportEmail} with your order ID for troubleshooting or replacement support.`,
+    },
+  ];
+  const visibleFaqs: Array<Pick<FaqItem, 'id' | 'question' | 'answer'>> =
+    faqs.length > 0 ? faqs : defaultPolicyFaqs;
+
   useEffect(() => {
     if (loading) return;
-    if (faqs.length > 0) {
-      applyFaqStructuredData(faqs);
+    if (visibleFaqs.length > 0) {
+      applyFaqStructuredData(visibleFaqs);
     }
   }, [faqs, loading]);
 
@@ -61,80 +86,70 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
             <div key={i} className="h-16 border border-ori-border bg-ori-bg" />
           ))}
         </div>
-      ) : faqs.length > 0 ? (
-        <div className="space-y-3">
-          {faqs.map((faq, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div
-                key={faq.id || idx}
-                className="border border-ori-border bg-white overflow-hidden transition-colors"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="w-full flex items-center justify-between p-5 text-left text-sm font-bold text-ori-primary hover:text-ori-accent cursor-pointer"
-                >
-                  <span>{faq.question}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-ori-muted transition-transform ${
-                      isOpen ? 'rotate-180 text-ori-accent' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-5 text-xs text-ori-muted leading-relaxed border-t border-ori-border pt-3">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
       ) : (
         <div className="space-y-6">
-          <EmptyState
-            icon={HelpCircle}
-            title="FAQs are being updated"
-            description={
-              emailHref
-                ? `Have a question about orders, shipping (${shippingPolicy.shortRegionLabel}), or kit setup? Email ${BRAND.supportEmail} or visit our policy pages below.`
-                : `Have a question about orders, shipping (${shippingPolicy.shortRegionLabel}), or kit setup? Reach us via the Contact page or visit our policy pages below.`
-            }
-            actionText="Contact Support"
-            onAction={() => navigate('/contact')}
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <button
-              type="button"
-              onClick={() => navigate('/shipping')}
-              className="p-4 bg-white border border-ori-border hover:border-[#2563EB]/40 text-left space-y-1 transition-colors cursor-pointer"
-            >
-              <p className="font-bold text-ori-primary">Shipping Policy</p>
-              <p className="text-ori-muted">
-                {shippingPolicy.shortRegionLabel} · ₹{BRAND.flatShippingFee} flat (free on orders of ₹{BRAND.freeShippingThreshold} and above)
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/returns')}
-              className="p-4 bg-white border border-ori-border hover:border-[#2563EB]/40 text-left space-y-1 transition-colors cursor-pointer"
-            >
-              <p className="font-bold text-ori-primary">Returns &amp; DOA</p>
-              <p className="text-ori-muted">
-                {BRAND.returnWindowDays}-day DOA component replacement window
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/terms')}
-              className="p-4 bg-white border border-ori-border hover:border-[#2563EB]/40 text-left space-y-1 transition-colors cursor-pointer"
-            >
-              <p className="font-bold text-ori-primary">Terms &amp; Payments</p>
-              <p className="text-ori-muted">{BRAND.paymentMethodsLabel}</p>
-            </button>
+          <div className="space-y-3">
+            {visibleFaqs.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={faq.id || idx}
+                  className="border border-ori-border bg-white overflow-hidden transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="w-full flex items-center justify-between p-5 text-left text-sm font-bold text-ori-primary hover:text-ori-accent cursor-pointer"
+                  >
+                    <span>{faq.question}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-ori-muted transition-transform ${
+                        isOpen ? 'rotate-180 text-ori-accent' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 pb-5 text-xs text-ori-muted leading-relaxed border-t border-ori-border pt-3">
+                      {faq.answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
+
+          {faqs.length === 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <button
+                type="button"
+                onClick={() => navigate('/shipping')}
+                className="p-4 bg-white border border-ori-border hover:border-[#2563EB]/40 text-left space-y-1 transition-colors cursor-pointer"
+              >
+                <p className="font-bold text-ori-primary">Shipping Policy</p>
+                <p className="text-ori-muted">
+                  {shippingPolicy.shortRegionLabel} · ₹{BRAND.flatShippingFee} flat (free on orders of ₹{BRAND.freeShippingThreshold} and above)
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/returns')}
+                className="p-4 bg-white border border-ori-border hover:border-[#2563EB]/40 text-left space-y-1 transition-colors cursor-pointer"
+              >
+                <p className="font-bold text-ori-primary">Returns &amp; DOA</p>
+                <p className="text-ori-muted">
+                  {BRAND.returnWindowDays}-day DOA component replacement window
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/terms')}
+                className="p-4 bg-white border border-ori-border hover:border-[#2563EB]/40 text-left space-y-1 transition-colors cursor-pointer"
+              >
+                <p className="font-bold text-ori-primary">Terms &amp; Payments</p>
+                <p className="text-ori-muted">{BRAND.paymentMethodsLabel}</p>
+              </button>
+            </div>
+          )}
         </div>
       )}
 

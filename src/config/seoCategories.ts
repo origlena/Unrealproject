@@ -14,7 +14,7 @@ export const BRAND_ALTERNATE_NAMES: readonly string[] = [
 ];
 
 export const BRAND_REGIONAL_DISPATCH =
-  'Pan-India delivery to serviceable PIN codes across India — Free Delivery on orders of ₹999 or more (₹49 flat shipping below ₹999).';
+  'Pan-India delivery to serviceable PIN codes across India — Free Delivery on orders of ₹999 and above (₹49 flat shipping below ₹999).';
 
 export type SeoCategoryType = 'kit' | 'part';
 
@@ -55,7 +55,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'CraftoLearn (also searched as Crafto Learn or Crafto), built by Origlena, pre-tests every microcontroller board, sensor, and jumper pack before dispatch so students never lose project week to a faulty clone or missing library.',
       'Each Arduino project kit pairs physical hardware with a 5-Step Learn guide containing clear pin-by-pin wiring tables, verified Arduino IDE sketches, troubleshooting checkpoints, and viva preparation notes tailored for Class 8–12, Atal Tinkering Labs (ATL), diploma, and B.Tech learners.',
-      'Orders ship across India (Pan-India) with dispatch in 1–2 business days, delivery in 3–7 business days, free shipping on orders of ₹999 or more (₹49 flat below ₹999), and a 7-day DOA replacement policy.',
+      'Orders ship across India (Pan-India) with dispatch in 1–2 business days, delivery in 3–7 business days, free shipping on orders of ₹999 and above (₹49 flat below ₹999), and a 7-day DOA replacement policy.',
     ],
     faqs: [
       {
@@ -71,7 +71,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'How fast is Pan-India delivery?',
         answer:
-          'Orders are dispatched in 1–2 business days and delivered across serviceable PIN codes in India within 3–7 business days. Free delivery applies on orders of ₹999 or more (₹49 flat shipping below ₹999).',
+          'Orders are dispatched in 1–2 business days and delivered across serviceable PIN codes in India within 3–7 business days. Free delivery applies on orders of ₹999 and above (₹49 flat shipping below ₹999).',
       },
     ],
   },
@@ -127,7 +127,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'A working robot brings together mechanical chassis assembly, motor-driver power electronics, and closed-loop sensor programming. When stocked, CraftoLearn robotics kits by Origlena pair matched motors, drivers, and sensors with step-by-step wiring guides.',
       'Each complete kit ships with pre-checked hardware and links to a structured 5-Step Learn guide covering polarity checks, sensor calibration, code uploads, and verification.',
-      'We ship Pan-India to serviceable PIN codes across India — with free shipping on orders of ₹999 or more (₹49 flat below ₹999).',
+      'We ship Pan-India to serviceable PIN codes across India — with free shipping on orders of ₹999 and above (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -138,7 +138,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'Can I buy replacement motors or ultrasonic sensors separately?',
         answer:
-          'Yes. Visit our Spare Parts section (/parts/motors-drivers and /parts/sensors) to order individual L298N drivers, DC gear motors, servos, wheels, and HC-SR04 sensors.',
+          'Check our Spare Parts section (/parts) for currently stocked development boards and replacement modules as availability updates.',
       },
       {
         question: 'Are robotics kits suitable for school competitions and ATL labs?',
@@ -163,7 +163,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Students preparing for school science exhibitions, NCSC, INSPIRE Awards, or Atal Tinkering Lab showcases need working hardware they genuinely understand and can explain to judges. CraftoLearn (Crafto Learn) builds every student kit with clean wiring layouts and plain-language concept guides.',
       'Beyond the components in the box, our 5-Step Learn guide provides working principle explanations, circuit diagrams, common judge viva questions with answers, and quick fault-recovery steps if a wire loosens during exhibition day.',
-      'Parents and teachers across India rely on Origlena and CraftoLearn for timely dispatch, pre-tested hardware, and free delivery on orders of ₹999 or more.',
+      'Parents and teachers across India rely on Origlena and CraftoLearn for timely dispatch, pre-tested hardware, and free delivery on orders of ₹999 and above.',
     ],
     faqs: [
       {
@@ -179,7 +179,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'Do schools get bulk order support?',
         answer:
-          'Yes. Teachers and STEM coordinators can contact CraftoLearn via /contact for classroom packs, ATL lab refills, and GST-ready institutional quotations.',
+          'Yes. Teachers and STEM coordinators can contact CraftoLearn via /contact for classroom packs, ATL lab refills, and institutional quotations.',
       },
     ],
   },
@@ -199,7 +199,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'When lab evaluations and internal vivas approach, sourcing genuine boards, calibrating sensors, and debugging power supplies across multiple vendors wastes critical weeks. CraftoLearn by Origlena consolidates verified components into cohesive engineering mini-project boxes tested together as working systems.',
       'Every kit unlocks structured 5-Step Learn documentation covering block architecture, pinout tables, firmware source code, calibration methodology, and troubleshooting flows suitable for ECE, EEE, CSE, and Instrumentation coursework.',
-      'Order online with instant UPI checkout, Pan-India courier tracking, free shipping on orders of ₹999 or more, and 7-day DOA replacement protection.',
+      'Order online with instant UPI checkout, Pan-India courier tracking, free shipping on orders of ₹999 and above, and 7-day DOA replacement protection.',
     ],
     faqs: [
       {
@@ -238,7 +238,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'A single defective USB-to-serial chip can stall an entire robotics or IoT build. CraftoLearn (Crafto Learn) by Origlena visually inspects and bench-tests microcontroller batches so your Arduino Uno, Nano, ESP32, or NodeMCU flashes cleanly on the first plug-in.',
       'Not sure which board fits your project? Choose Arduino Uno or Nano for 5V sensor compatibility and classroom robotics; step up to ESP32 when you need Wi-Fi, Bluetooth, faster clocks, and extra ADC channels for smart IoT dashboards.',
-      'Shipped Pan-India to serviceable PIN codes across India with free delivery on orders of ₹999 or more (₹49 flat below ₹999).',
+      'Shipped Pan-India to serviceable PIN codes across India with free delivery on orders of ₹999 and above (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -274,7 +274,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Sensors let your microcontroller measure the physical world — distance, motion, temperature, humidity, soil moisture, gas concentration, and light. CraftoLearn by Origlena stocks the exact sensor modules used across school science fairs, Atal Tinkering Labs, and B.Tech prototypes.',
       'Pair ultrasonic HC-SR04 and IR obstacle sensors with our motor drivers for autonomous rovers, or combine DHT11/DHT22 and soil moisture probes with an ESP32 for smart agriculture and indoor monitoring.',
-      'Fast Pan-India dispatch, carefully packed in anti-static sleeves with free shipping on orders of ₹999 or more (₹49 flat below ₹999).',
+      'Fast Pan-India dispatch, carefully packed in anti-static sleeves with free shipping on orders of ₹999 and above (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -290,7 +290,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'Can I combine sensors with a kit in one order?',
         answer:
-          'Yes. Add any spare sensors from /parts alongside a Project Kit from /kits in the same cart — orders ₹999 or above ship free.',
+          'Yes. Add any spare sensors from /parts alongside a Project Kit from /kits in the same cart — orders of ₹999 and above ship free.',
       },
     ],
   },
@@ -310,7 +310,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Driving DC motors directly from microcontroller pins will damage your board. CraftoLearn (Crafto Learn) supplies dependable L298N/L293D H-bridge driver modules, SG90 micro servos, and high-torque BO gear motors engineered to work together safely.',
       'Whether you are upgrading a line-follower bot, building a radar scanner sweep with an SG90 servo, or automating a water pump through a relay module, you will find dependable student-ready actuators ready to ship from Origlena.',
-      'Enjoy fast Pan-India shipping, transparent INR pricing, and free delivery on orders of ₹999 or more (₹49 flat below ₹999).',
+      'Enjoy fast Pan-India shipping, transparent INR pricing, and free delivery on orders of ₹999 and above (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -346,7 +346,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Local visual feedback turns a hidden circuit into a clear exhibition or lab instrument. This category lists LCD/OLED screens and dedicated readout or expansion modules when in stock at CraftoLearn by Origlena.',
       'I2C backpacks cut LCD wiring from six data pins down to just SDA and SCL, leaving extra GPIO pins free for sensors and actuators.',
-      'All available display and support modules ship Pan-India to serviceable PIN codes across India with free delivery on orders of ₹999 or more (₹49 flat below ₹999).',
+      'All available display and support modules ship Pan-India to serviceable PIN codes across India with free delivery on orders of ₹999 and above (₹49 flat below ₹999).',
     ],
     faqs: [
       {
@@ -398,7 +398,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
       {
         question: 'What is the minimum order for free shipping?',
         answer:
-          'Orders of ₹999 or more qualify for free shipping anywhere in India. Smaller spare-part orders ship at a flat ₹49 rate.',
+          'Orders of ₹999 and above qualify for free shipping anywhere in India. Smaller spare-part orders ship at a flat ₹49 rate.',
       },
     ],
   },

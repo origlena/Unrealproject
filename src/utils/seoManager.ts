@@ -1,4 +1,4 @@
-import { BRAND, CANONICAL_SITE_URL, getCanonicalSiteUrl } from '../config/brand';
+import { BRAND, CANONICAL_SITE_URL, getCanonicalSiteUrl, getPublicSocialLinks } from '../config/brand';
 import {
   ALL_SEO_CATEGORIES,
   BRAND_ALTERNATE_NAMES,
@@ -33,18 +33,19 @@ export interface SeoSettings {
 export const DEFAULT_SEO_SETTINGS: SeoSettings = {
   siteTitle: 'CraftoLearn — DIY Electronics Kits, Arduino & ESP32 India',
   metaDescription:
-    'Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors & spare parts in India with step-by-step wiring, code & verified STEM certificates.',
+    'Buy pre-tested DIY electronics project kits, Arduino & ESP32 boards in India with 5-Step Learn wiring, working code & verified STEM certificates.',
   keywords: [
     'CraftoLearn',
     'Crafto Learn',
     'Crafto',
     'Origlena',
     'DIY electronics kits India',
-    'Arduino starter kit',
-    'ESP32 IoT project kit',
-    'robotics kit for students',
-    'science fair project kit with code',
-    'electronic components online West Bengal',
+    'Arduino kit India',
+    'ESP32 project kit',
+    'science fair project kit',
+    'ATL lab kit',
+    'Arduino Uno R3',
+    'Arduino Mega 2560',
     'verified STEM certificates',
   ],
   ogImage: `${CANONICAL_SITE_URL}/brand/og-cover.png`,
@@ -158,6 +159,9 @@ function buildBaseGraph(): Record<string, unknown> {
     url: baseUrl,
     logo: `${baseUrl}/brand/logo-mark.png`,
     email: BRAND.supportEmail || 'craftolearn@gmail.com',
+    ...(getPublicSocialLinks().length > 0
+      ? { sameAs: getPublicSocialLinks().map((s) => s.url) }
+      : {}),
     parentOrganization: {
       '@type': 'Organization',
       name: 'Origlena',
@@ -350,12 +354,14 @@ export function applySeoSettings(
     document.querySelector('link[rel="alternate"][hreflang="x-default"]')?.remove();
   }
 
+  upsertMeta('meta[property="og:site_name"]', { property: 'og:site_name' }, BRAND.name || 'CraftoLearn');
   upsertMeta('meta[property="og:locale"]', { property: 'og:locale' }, 'en_IN');
   upsertMeta('meta[property="og:type"]', { property: 'og:type' }, options?.ogType || 'website');
   upsertMeta('meta[property="og:title"]', { property: 'og:title' }, title);
   upsertMeta('meta[property="og:description"]', { property: 'og:description' }, description);
   upsertMeta('meta[property="og:url"]', { property: 'og:url' }, canonicalUrl);
   upsertMeta('meta[property="og:image"]', { property: 'og:image' }, ogImage);
+  upsertMeta('meta[property="og:image:alt"]', { property: 'og:image:alt' }, title);
 
   if (options?.ogType === 'product' && typeof options.priceAmount === 'number' && options.priceAmount > 0) {
     upsertMeta(
@@ -373,9 +379,11 @@ export function applySeoSettings(
     removeMeta('meta[property="product:price:currency"]');
   }
 
+  upsertMeta('meta[name="twitter:card"]', { name: 'twitter:card' }, 'summary_large_image');
   upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title' }, title);
   upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description' }, description);
   upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image' }, ogImage);
+  upsertMeta('meta[name="twitter:image:alt"]', { name: 'twitter:image:alt' }, title);
 
   if (seo.enableStructuredData) {
     setJsonLdScript('craftolearn-structured-data', buildBaseGraph());
@@ -395,40 +403,40 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
     description: DEFAULT_SEO_SETTINGS.metaDescription,
   },
   '/kits': {
-    title: 'Complete Project Kits — Arduino, ESP32 & Robotics | CraftoLearn',
+    title: 'Complete Project Kits — Arduino & ESP32 | CraftoLearn',
     description:
-      'All-in-one pre-tested Arduino, ESP32 IoT & robotics project kits with step-by-step 5-Step Learn wiring, working code & QR-verified STEM certificates across India.',
+      'All-in-one pre-tested Arduino & ESP32 IoT project kits with 5-Step Learn wiring, working code & QR-verified STEM certificates across India.',
     collectionName: 'Complete Project Kits',
   },
   '/parts': {
-    title: 'Spare Parts, Sensors & Boards Online India | CraftoLearn',
+    title: 'Arduino & ESP32 Boards Online India | CraftoLearn',
     description:
-      'Individual bench-tested Arduino & ESP32 boards, ultrasonic & IR sensors, L298N motor drivers, breadboards & jumper wires for makers and school labs across India.',
+      'Individual bench-tested Arduino Uno R3, Arduino Mega 2560 & ESP32 NodeMCU development boards for makers and student labs across India.',
     collectionName: 'Spare Parts & Electronic Components',
   },
   '/shop': {
     title: 'All Kits & Electronic Parts Catalog India | CraftoLearn',
     description:
-      `Search CraftoLearn’s full catalog combining ready-to-build STEM project kits and individual spare parts with free Pan-India delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} or more.`,
+      `Browse CraftoLearn’s full catalog of STEM project kits and boards with ₹${STANDARD_SHIPPING_FEE} flat shipping, free on orders of ₹${FREE_SHIPPING_THRESHOLD} and above.`,
     collectionName: 'CraftoLearn Hardware Catalog',
   },
   '/projects': {
-    title: 'STEM Project Guides & Science Fair Kits with Code | CraftoLearn',
+    title: 'STEM Project Guides & Science Fair Kits | CraftoLearn',
     description:
-      'Explore beginner to advanced Arduino, ESP32 IoT & school science fair project kits complete with tested wiring diagrams and firmware.',
+      'Explore Arduino & ESP32 IoT school science fair and engineering project kits complete with tested wiring diagrams and firmware.',
     collectionName: 'STEM Project Guides',
   },
   '/guides': {
-    title: 'DIY Electronics Build Guides, Wiring & Viva Previews | CraftoLearn',
+    title: 'DIY Electronics Guides, Wiring & Viva | CraftoLearn',
     description:
-      'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for Arduino, ESP32 & robotics kits in India.',
+      'Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs & viva previews for Arduino & ESP32 kits in India.',
     collectionName: 'Public Build Guides Hub',
     learningResource: true,
   },
   '/learn': {
-    title: '5-Step Learn — Interactive Arduino & ESP32 Guides | CraftoLearn',
+    title: '5-Step Learn — Arduino & ESP32 Guides | CraftoLearn',
     description:
-      'Follow CraftoLearn’s interactive 5-Step Learn flow: intro, checklist, tested code, wiring diagram, and QR-verified STEM certification for your kit.',
+      'Follow CraftoLearn’s interactive 5-Step Learn flow: intro, checklist, tested code, wiring diagram, and QR-verified STEM certification.',
     collectionName: '5-Step Learn Hub',
     learningResource: true,
   },
@@ -440,37 +448,42 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
   '/about': {
     title: 'About CraftoLearn — Hands-On STEM Labs by Origlena',
     description:
-      'Learn how CraftoLearn empowers Indian students, schools & makers with bench-tested electronics kits, spare parts, and guided 5-Step Learn labs.',
+      'Learn how CraftoLearn by Origlena empowers Indian students, schools & makers with bench-tested electronics kits and guided 5-Step Learn labs.',
   },
   '/faq': {
-    title: 'FAQ — Kits, 5-Step Learn, Shipping & Certificates | CraftoLearn',
+    title: 'FAQ — Kits, Shipping & Certificates | CraftoLearn',
     description:
-      'Answers on CraftoLearn DIY electronics kits, QR 5-Step Learn guides, Indian shipping timelines, 7-day DOA replacements & certificates.',
+      'Answers on CraftoLearn DIY electronics kits, 5-Step Learn guides, Pan-India shipping, 7-day DOA replacements & verified certificates.',
   },
   '/contact': {
-    title: 'Contact CraftoLearn Support — Kits, Orders & School Labs',
+    title: 'Contact CraftoLearn Support — Orders & School Labs',
     description:
-      'Reach the CraftoLearn hardware team for help with electronics kits, school bulk orders, order tracking, or 5-Step Learn access in India.',
+      'Reach the CraftoLearn hardware team for help with electronics kits, school bulk orders, tracking, or 5-Step Learn access in India.',
+  },
+  '/feedback': {
+    title: 'Builder Feedback & Reviews | CraftoLearn',
+    description:
+      'Share verified feedback on your CraftoLearn DIY electronics kit or store experience. Reviews are published only after moderation.',
   },
   '/shipping': {
-    title: 'Shipping Policy — Delivery Across India | CraftoLearn',
+    title: 'Shipping Policy — Pan-India Delivery | CraftoLearn',
     description:
-      `Delivery zones, ₹${FREE_SHIPPING_THRESHOLD} free shipping threshold, dispatch times & tracking policies for CraftoLearn electronics kits and spare parts.`,
+      `Pan-India ₹${STANDARD_SHIPPING_FEE} flat shipping, free on orders of ₹${FREE_SHIPPING_THRESHOLD} and above. Dispatch in 1–2 business days, delivery 3–7 days.`,
   },
   '/returns': {
     title: 'Returns & Replacement Policy (7-Day DOA) | CraftoLearn',
     description:
-      'CraftoLearn 7-day defective/DOA replacement policy, eligibility & maker hardware support for electronics kits and parts.',
+      'CraftoLearn 7-day defective/DOA replacement policy, eligibility & support for DIY electronics kits and boards across India.',
   },
   '/privacy': {
     title: 'Privacy Policy | CraftoLearn',
     description:
-      'How CraftoLearn collects, protects, and processes student account, address, and order data.',
+      'How CraftoLearn by Origlena collects, protects, and processes student account, shipping address, and order data.',
   },
   '/terms': {
     title: 'Terms of Service | CraftoLearn',
     description:
-      'Terms and conditions for CraftoLearn storefront orders, 5-Step Learn access, and STEM certificates.',
+      'Terms and conditions for CraftoLearn storefront orders (Instant UPI only), 5-Step Learn access, and STEM certificates.',
   },
 };
 
@@ -484,7 +497,8 @@ export function applyRouteSeo(pathname: string): void {
   if (preset) {
     applySeoSettings(undefined, preset.title, preset.description, undefined, {
       canonicalPath: p,
-      noindex: false,
+      noindex: p === '/feedback' ? true : false,
+      robotsDirective: p === '/feedback' ? 'noindex, follow' : undefined,
     });
     if (preset.collectionName) {
       const graph: Record<string, unknown>[] = [

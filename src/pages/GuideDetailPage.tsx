@@ -14,7 +14,7 @@ import {
   applyComparisonGuideStructuredData,
   applyGuideStructuredData,
 } from '../utils/seoManager';
-import { ALL_SEO_CATEGORIES, BRAND_REGIONAL_DISPATCH } from '../config/seoCategories';
+import { ALL_SEO_CATEGORIES, BRAND_REGIONAL_DISPATCH, matchesSeoCategory } from '../config/seoCategories';
 import {
   ComparisonGuideConfig,
   getComparisonGuideBySlug,
@@ -555,19 +555,29 @@ const ComparisonGuideView: React.FC<{
     return list
       .filter((p) => {
         if (!p?.slug || p.status !== 'published') return false;
+        if (typeof p.stock === 'number' && p.stock <= 0) return false;
         const blob = `${p.name || ''} ${p.categoryName || ''} ${p.shortDescription || ''} ${p.description || ''}`.toLowerCase();
         return kws.some((kw) => blob.includes(kw));
       })
       .slice(0, 6);
   }, [products, guide]);
 
-  const relatedCategories = useMemo(
-    () =>
-      guide.relatedCategoryPaths
-        .map((p) => ALL_SEO_CATEGORIES.find((c) => c.path === p))
-        .filter((c): c is NonNullable<typeof c> => Boolean(c)),
-    [guide]
-  );
+  const relatedCategories = useMemo(() => {
+    const list = Array.isArray(products) ? products : [];
+    return guide.relatedCategoryPaths
+      .map((p) => ALL_SEO_CATEGORIES.find((c) => c.path === p))
+      .filter((c): c is NonNullable<typeof c> => {
+        if (!c) return false;
+        if (list.length === 0) return false;
+        return list.some((item) => {
+          if (item.status !== 'published') return false;
+          const itemType = item.productType === 'part' ? 'part' : 'kit';
+          if (itemType !== c.type) return false;
+          const blob = `${item.name || ''} ${item.categoryName || ''} ${item.shortDescription || ''} ${item.description || ''}`;
+          return matchesSeoCategory(blob, c);
+        });
+      });
+  }, [guide, products]);
 
   const otherGuides = useMemo(
     () => SEO_COMPARISON_GUIDES.filter((g) => g.slug !== guide.slug),

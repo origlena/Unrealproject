@@ -3575,7 +3575,8 @@ export function createApp(deps: AppDependencies = {}) {
 
   app.get("/llms.txt", async (_req, res) => {
     const { products, projects } = await fetchPublishedSeoCatalog();
-    const content = buildDynamicLlmsTxt({ products, projects });
+    const activeCategoryPaths = computeActiveSeoCategoryPaths(products);
+    const content = buildDynamicLlmsTxt({ products, projects, activeCategoryPaths });
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     res.status(200).send(content);
@@ -3701,6 +3702,7 @@ export function createApp(deps: AppDependencies = {}) {
           const activeCats = computeActiveSeoCategoryPaths(products);
           const kwList = comparisonGuide.relatedProductKeywords.map((k) => k.toLowerCase());
           const liveMatches = products.filter((p) => {
+            if (typeof p.stock === "number" && p.stock <= 0) return false;
             const blob = `${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`.toLowerCase();
             return kwList.some((kw) => blob.includes(kw));
           });
@@ -3848,6 +3850,17 @@ export function createApp(deps: AppDependencies = {}) {
               // Fall back to curated server FAQs
             }
           }
+          if (!pageFaqs || pageFaqs.length === 0) {
+            const { DEFAULT_SERVER_FAQS } = await import("./server/lib/seoHtml.js");
+            pageFaqs = [...DEFAULT_SERVER_FAQS];
+          }
+        } else if (cleanPath === "/feedback") {
+          robotsContent = "noindex, follow";
+          fallbackLinks = [
+            { label: "Complete Project Kits", href: "/kits" },
+            { label: "Spare Parts & Boards", href: "/parts" },
+            { label: "Frequently Asked Questions", href: "/faq" },
+          ];
         } else if (cleanPath === "/kits" || cleanPath === "/parts" || cleanPath === "/shop" || cleanPath === "/guides") {
           const { products, projects } = await fetchPublishedSeoCatalog();
           const activeCats = computeActiveSeoCategoryPaths(products);
@@ -4359,13 +4372,27 @@ export function createApp(deps: AppDependencies = {}) {
       }
 
       if (cleanPath.startsWith("/learn/")) {
+        const slugRaw = decodeURIComponent(cleanPath.slice("/learn/".length));
+        const slugLabel = slugRaw
+          .replace(/[-_]+/g, " ")
+          .replace(/\b\w/g, (ch) => ch.toUpperCase())
+          .slice(0, 60);
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
         res.status(200).send(
           injectRouteMetaIntoHtml(rawHtml, {
-            title: STATIC_PAGE_META_MAP["/learn"].title,
-            description: STATIC_PAGE_META_MAP["/learn"].description,
+            title: `${slugLabel} — 5-Step Learn | CraftoLearn`,
+            description: `Interactive 5-Step Learn lab guide for ${slugLabel} — unlocked with a verified CraftoLearn project kit purchase.`,
             canonicalUrl: `${baseUrl}${cleanPath}`,
+            robotsContent: "noindex, follow",
+            rootFallbackHtml: buildRootFallbackHtml({
+              h1: `${slugLabel} — 5-Step Learn Guide`,
+              summary: `Full wiring diagrams, tested code, and verification milestones for ${slugLabel} are unlocked with a verified CraftoLearn project kit purchase.`,
+              links: [
+                { label: "Browse Complete Project Kits", href: "/kits" },
+                { label: "Read Public Build Guides", href: "/guides" },
+              ],
+            }),
           })
         );
         return;

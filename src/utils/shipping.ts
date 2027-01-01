@@ -63,7 +63,7 @@ export function getShippingPolicyConfig(rawScope?: string | null): ShippingPolic
       isPanIndia: true,
       serviceName: 'Standard Pan-India Delivery',
       shortRegionLabel: 'Pan-India',
-      summaryText: `Free Pan-India delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} or more (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}) to serviceable PIN codes across India.`,
+      summaryText: `Free Pan-India delivery on orders of ₹${FREE_SHIPPING_THRESHOLD} and above (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}) to serviceable PIN codes across India.`,
       dispatchNote: 'Pan-India delivery to serviceable PIN codes across India',
       areaServed: 'IN',
       definedRegion: {
@@ -77,7 +77,7 @@ export function getShippingPolicyConfig(rawScope?: string | null): ShippingPolic
     isPanIndia: false,
     serviceName: 'West Bengal Standard Delivery',
     shortRegionLabel: 'West Bengal, India',
-    summaryText: `Free delivery within West Bengal on orders of ₹${FREE_SHIPPING_THRESHOLD} or more (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}). Serviceable for West Bengal PIN codes (700001–743999, excluding Sikkim 737xxx).`,
+    summaryText: `Free delivery within West Bengal on orders of ₹${FREE_SHIPPING_THRESHOLD} and above (₹${STANDARD_SHIPPING_FEE} flat shipping below ₹${FREE_SHIPPING_THRESHOLD}). Serviceable for West Bengal PIN codes (700001–743999, excluding Sikkim 737xxx).`,
     dispatchNote: 'Dispatched across West Bengal (Kolkata, Siliguri, Balurghat, Durgapur, Howrah)',
     areaServed: {
       '@type': 'AdministrativeArea',

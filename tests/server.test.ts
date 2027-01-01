@@ -9588,8 +9588,8 @@ describe('V7.6 Trust Fix guardrails, policy consistency, BOM matching & Learn pr
 
     assert.equal(computeShippingFee(FREE_SHIPPING_THRESHOLD - 1), STANDARD_SHIPPING_FEE);
     assert.equal(computeShippingFee(FREE_SHIPPING_THRESHOLD), 0);
-    assert.match(getShippingPolicyConfig('WB_ONLY').summaryText, /of ₹999 or more/);
-    assert.match(getShippingPolicyConfig('PAN_INDIA').summaryText, /of ₹999 or more/);
+    assert.match(getShippingPolicyConfig('WB_ONLY').summaryText, /of ₹999 and above/);
+    assert.match(getShippingPolicyConfig('PAN_INDIA').summaryText, /of ₹999 and above/);
 
     const classified = classifyCatalog(
       [
@@ -9944,8 +9944,212 @@ describe('V7.6 Round 2 P0 fixes — Category Isolation, BOM Board Variants, Soci
   });
 });
 
+describe('SEO Optimization Round regression checks', () => {
+  it('includes Instagram sameAs and contactPoint in index.html, seoManager, and buildOnlineStoreEntity', async () => {
+    const fs = await import('node:fs');
+    const html = fs.readFileSync('index.html', 'utf8');
+    assert.ok(html.includes('https://www.instagram.com/craftolearn'));
+    assert.ok(html.includes('"sameAs"'));
+    assert.ok(html.includes('"contactPoint"'));
+    assert.ok(html.includes('twitter:image:alt'));
+    assert.ok(!html.includes('robotics kit for students'));
+    assert.ok(!html.includes('West Bengal and India'));
 
+    const seoMgr = fs.readFileSync('src/utils/seoManager.ts', 'utf8');
+    assert.ok(seoMgr.includes('sameAs: getPublicSocialLinks()'));
+    assert.ok(seoMgr.includes("'/feedback'"));
+    assert.ok(seoMgr.includes('og:image:alt'));
+    assert.ok(seoMgr.includes('twitter:image:alt'));
 
+    const { buildOnlineStoreEntity } = await import('../server/lib/seoHtml');
+    const entity = buildOnlineStoreEntity('PAN_INDIA') as any;
+    assert.deepEqual(entity.sameAs, ['https://www.instagram.com/craftolearn']);
+    assert.equal(entity.email, 'craftolearn@gmail.com');
+    assert.equal(entity.logo, 'https://www.craftolearn.in/brand/logo-mark.png');
+    assert.equal(entity.contactPoint.email, 'craftolearn@gmail.com');
+  });
 
+  it('keeps public/llms.txt, dynamic llms.txt, Merchant XML, and OpenAI feed free of stale policies, fake ratings, and fake GTINs', async () => {
+    const fs = await import('node:fs');
+    const {
+      buildDynamicLlmsTxt,
+      buildGoogleMerchantXml,
+      buildOpenAiProductsJson,
+    } = await import('../server/lib/seoHtml');
 
+    const staticLlms = fs.readFileSync('public/llms.txt', 'utf8');
+    assert.ok(staticLlms.includes('₹49 flat shipping below ₹999'));
+    assert.ok(staticLlms.includes('₹999 and above'));
+    assert.ok(staticLlms.includes('1–2 business days'));
+    assert.ok(staticLlms.includes('3–7 business days'));
+    assert.ok(staticLlms.includes('7-day defective/DOA'));
+    assert.ok(staticLlms.includes('Instant UPI only'));
+    assert.ok(staticLlms.includes('https://www.instagram.com/craftolearn'));
+    assert.ok(!staticLlms.includes('₹79'));
+    assert.ok(!staticLlms.includes('10-day'));
+    assert.ok(!staticLlms.includes('free delivery above ₹999'));
+    assert.ok(!staticLlms.includes('/kits/robotics'));
+    assert.ok(!staticLlms.includes('/parts/displays-modules'));
 
+    const liveCatalog = [
+      {
+        id: 'kit-parking',
+        slug: 'smart-ultrasonic-parking-assistant',
+        name: 'Smart Ultrasonic Parking Assistant Kit',
+        productType: 'kit' as const,
+        category: 'Arduino Kits',
+        price: 1199,
+        stock: 5,
+        status: 'published',
+        averageRating: 4.9,
+        reviewCount: 0,
+      },
+      {
+        id: 'kit-plant',
+        slug: 'smart-auto-plant-watering',
+        name: 'Smart Auto Plant Watering Kit',
+        productType: 'kit' as const,
+        category: 'ESP32 & IoT Kits',
+        price: 999,
+        stock: 5,
+        status: 'published',
+      },
+      {
+        id: 'part-uno',
+        slug: 'arduino-uno-r3',
+        name: 'Arduino Uno R3',
+        productType: 'part' as const,
+        category: 'Microcontrollers',
+        price: 399,
+        stock: 10,
+        status: 'published',
+      },
+      {
+        id: 'part-esp32',
+        slug: 'esp32-nodemcu',
+        name: 'ESP32 NodeMCU',
+        productType: 'part' as const,
+        category: 'Microcontrollers',
+        price: 499,
+        stock: 8,
+        status: 'published',
+      },
+    ];
+
+    const dynLlms = buildDynamicLlmsTxt({
+      products: liveCatalog,
+      shippingScope: 'PAN_INDIA',
+      activeCategoryPaths: ['/kits/arduino', '/kits/esp32-iot', '/parts/microcontrollers'],
+    });
+    assert.ok(dynLlms.includes('Instant UPI only (no Cash on Delivery / COD)'));
+    assert.ok(dynLlms.includes('https://www.instagram.com/craftolearn'));
+    assert.ok(!dynLlms.includes('/kits/robotics'));
+    assert.ok(!dynLlms.includes('/parts/displays-modules'));
+    assert.ok(!dynLlms.includes('₹79'));
+    assert.ok(!dynLlms.includes('10-day'));
+
+    const xml = buildGoogleMerchantXml(liveCatalog, { shippingScope: 'PAN_INDIA' });
+    // >= 999 ships free (0.00 INR), < 999 ships ₹49 (49.00 INR)
+    assert.ok(xml.includes('<g:price>0.00 INR</g:price>'));
+    assert.ok(xml.includes('<g:price>49.00 INR</g:price>'));
+    assert.ok(xml.includes('<g:identifier_exists>no</g:identifier_exists>'));
+    assert.ok(!xml.includes('<g:gtin>'));
+    assert.ok(!xml.includes('4.9'));
+
+    const oai = buildOpenAiProductsJson(liveCatalog, { shippingScope: 'PAN_INDIA' });
+    assert.equal(oai.length, 4);
+    assert.equal(oai[0].shipping_scope, 'PAN_INDIA');
+    assert.equal((oai[0] as any).rating, undefined);
+  });
+
+  it('serves unique noindex,follow meta for /feedback and /learn/:slug, 301 for /products/:slug, and clean robots.txt/sitemap.xml', async () => {
+    const { createApp } = await import('../server');
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({
+        products: [
+          {
+            id: 'kit-1',
+            slug: 'smart-ultrasonic-parking-assistant',
+            name: 'Smart Ultrasonic Parking Assistant Kit',
+            category: 'Arduino',
+            productType: 'kit',
+            price: 1199,
+            stock: 5,
+            status: 'published',
+          },
+          {
+            id: 'part-uno',
+            slug: 'arduino-uno-r3',
+            name: 'Arduino Uno R3',
+            category: 'Microcontrollers',
+            productType: 'part',
+            price: 399,
+            stock: 0,
+            status: 'published',
+          },
+        ],
+        projects: [],
+      }),
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const base = `http://127.0.0.1:${port}`;
+
+      const feedbackRes = await fetch(`${base}/feedback`);
+      assert.equal(feedbackRes.status, 200);
+      const feedbackHtml = await feedbackRes.text();
+      assert.ok(feedbackHtml.includes('<title>Builder Feedback &amp; Reviews | CraftoLearn</title>'));
+      assert.ok(feedbackHtml.includes('content="noindex, follow"'));
+
+      const learnSlugRes = await fetch(`${base}/learn/smart-auto-plant-watering`);
+      assert.equal(learnSlugRes.status, 200);
+      const learnSlugHtml = await learnSlugRes.text();
+      assert.ok(learnSlugHtml.includes('Smart Auto Plant Watering — 5-Step Learn | CraftoLearn'));
+      assert.ok(learnSlugHtml.includes('content="noindex, follow"'));
+
+      const redirectRes = await fetch(`${base}/products/smart-ultrasonic-parking-assistant`, {
+        redirect: 'manual',
+      });
+      assert.equal(redirectRes.status, 301);
+      assert.equal(redirectRes.headers.get('location'), '/product/smart-ultrasonic-parking-assistant');
+
+      // Out-of-stock part must not appear in comparison guide liveMatches
+      const guideRes = await fetch(`${base}/guides/arduino-uno-vs-esp32-which-kit-to-buy`);
+      const guideHtml = await guideRes.text();
+      assert.ok(!guideHtml.includes('/product/arduino-uno-r3'));
+
+      const faqRes = await fetch(`${base}/faq`);
+      const faqHtml = await faqRes.text();
+      assert.ok(faqHtml.includes('"@type":"FAQPage"'));
+      assert.ok(faqHtml.includes('What age groups are CraftoLearn kits designed for?'));
+
+      const sitemapRes = await fetch(`${base}/sitemap.xml`);
+      const sitemapXml = await sitemapRes.text();
+      assert.ok(!sitemapXml.includes('/kits/robotics'));
+      assert.ok(!sitemapXml.includes('/parts/displays-modules'));
+      assert.ok(!sitemapXml.includes('/admin'));
+      assert.ok(!sitemapXml.includes('/cart'));
+      assert.ok(!sitemapXml.includes('/checkout'));
+      assert.ok(!sitemapXml.includes('/feedback'));
+      assert.ok(sitemapXml.includes('https://www.craftolearn.in/kits/arduino'));
+
+      const robotsRes = await fetch(`${base}/robots.txt`);
+      const robotsTxt = await robotsRes.text();
+      assert.ok(robotsTxt.includes('Disallow: /admin'));
+      assert.ok(robotsTxt.includes('Disallow: /api/'));
+      assert.ok(robotsTxt.includes('Disallow: /cart'));
+      assert.ok(robotsTxt.includes('Disallow: /checkout'));
+      assert.ok(robotsTxt.includes('Disallow: /account'));
+      assert.ok(robotsTxt.includes('Sitemap: https://www.craftolearn.in/sitemap.xml'));
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});

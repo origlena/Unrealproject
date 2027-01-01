@@ -575,6 +575,7 @@ export function buildDynamicLlmsTxt(params: {
   products?: SeoCatalogProduct[];
   projects?: SeoCatalogProject[];
   shippingScope?: string;
+  activeCategoryPaths?: string[] | Set<string>;
 }): string {
   const baseUrl = CANONICAL_SITE_URL;
   const shippingPolicy = getShippingPolicyConfig(params.shippingScope ?? getServerShippingScope());
@@ -583,24 +584,42 @@ export function buildDynamicLlmsTxt(params: {
   const kits = products.filter((p) => p.productType !== 'part').slice(0, 40);
   const parts = products.filter((p) => p.productType === 'part').slice(0, 40);
   const guides = projects.slice(0, 40);
+  const activeCatSet =
+    params.activeCategoryPaths instanceof Set
+      ? params.activeCategoryPaths
+      : Array.isArray(params.activeCategoryPaths)
+        ? new Set(params.activeCategoryPaths)
+        : null;
+  const visibleKitCats = activeCatSet
+    ? KIT_SEO_CATEGORIES.filter((c) => activeCatSet.has(c.path))
+    : KIT_SEO_CATEGORIES;
+  const visiblePartCats = activeCatSet
+    ? PART_SEO_CATEGORIES.filter((c) => activeCatSet.has(c.path))
+    : PART_SEO_CATEGORIES;
+  const instagramUrl = String(
+    process.env.VITE_SOCIAL_INSTAGRAM || process.env.SOCIAL_INSTAGRAM || 'https://www.instagram.com/craftolearn'
+  ).trim();
 
   const lines: string[] = [
     '# CraftoLearn',
     '',
-    `> CraftoLearn (also searched as Crafto Learn, Crafto, and Craftolearn — ${baseUrl}) by Origlena is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, genuine Arduino/ESP32/sensor spare parts, public build guides, interactive 5-Step Learn guides, and verified STEM certificates.`,
+    `> CraftoLearn (also searched as Crafto Learn, Crafto, and Craftolearn — ${baseUrl}) by Origlena is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, Arduino and ESP32 development boards, public build guides, interactive 5-Step Learn guides, and verified STEM certificates.`,
     '',
     '## Brand & Identity',
     `- Brand Name: CraftoLearn`,
     `- Known Variations: ${BRAND_ALTERNATE_NAMES.join(', ')}`,
     `- Legal Entity / Parent Brand: Origlena (CraftoLearn by Origlena)`,
+    `- Founder: Jarjish Alam`,
+    `- Support Email: ${process.env.SUPPORT_EMAIL || 'craftolearn@gmail.com'}`,
+    ...(instagramUrl && /^https:\/\//i.test(instagramUrl) ? [`- Instagram: ${instagramUrl}`] : []),
     `- Canonical Storefront: ${baseUrl}`,
     `- Region: India — ${shippingPolicy.dispatchNote}`,
     '',
     '## Core Storefront & Categories',
     `- [Complete Project Kits](${baseUrl}/kits): Bench-tested STEM project kits paired with 5-Step Learn wiring guides, working firmware, troubleshooting FAQs, and verified certificates.`,
-    ...KIT_SEO_CATEGORIES.map((c) => `  - [${c.label}](${baseUrl}${c.path}): ${c.metaDescription}`),
-    `- [Spare Parts & Electronic Components](${baseUrl}/parts): Individual microcontrollers, sensors, actuators, displays, and breadboards for makers and school labs.`,
-    ...PART_SEO_CATEGORIES.map((c) => `  - [${c.label}](${baseUrl}${c.path}): ${c.metaDescription}`),
+    ...visibleKitCats.map((c) => `  - [${c.label}](${baseUrl}${c.path}): ${c.metaDescription}`),
+    `- [Spare Parts & Microcontroller Boards](${baseUrl}/parts): Individual bench-tested Arduino and ESP32 boards for makers and school labs.`,
+    ...visiblePartCats.map((c) => `  - [${c.label}](${baseUrl}${c.path}): ${c.metaDescription}`),
     `- [Public Build Guides Hub](${baseUrl}/guides): Free project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs, and viva previews.`,
     `- [Unified Hardware Store](${baseUrl}/shop): Combined catalog with tabbed switching and fuzzy search.`,
     `- [5-Step Learn Hub](${baseUrl}/learn): Step-by-step interactive wiring, code, troubleshooting, and certification guides (unlocked exclusively by Project Kit purchases).`,
@@ -608,8 +627,9 @@ export function buildDynamicLlmsTxt(params: {
     '',
     '## Shipping, Payments & Policies',
     '- Currency: Indian Rupee (INR, ₹)',
-    '- Payment Methods: Instant UPI checkout with automated bridge verification and 12-digit manual UTR verification',
+    '- Payment Methods: Instant UPI only (no Cash on Delivery / COD)',
     `- Shipping: ${shippingPolicy.summaryText}`,
+    '- Dispatch & Delivery: Dispatched in 1–2 business days; delivered in 3–7 business days.',
     '- Returns: Eligible 7-day defective/DOA replacement policy for hardware issues.',
     `- [Shipping Policy](${baseUrl}/shipping) | [Returns Policy](${baseUrl}/returns) | [FAQ](${baseUrl}/faq) | [About](${baseUrl}/about) | [Contact](${baseUrl}/contact)`,
     '',
@@ -1370,10 +1390,16 @@ export const STATIC_PAGE_META_MAP: Record<
     h1: 'CraftoLearn Frequently Asked Questions',
   },
   '/contact': {
-    title: 'Contact CraftoLearn Support — Kits, Orders & School Labs',
+    title: 'Contact CraftoLearn Support — Orders & School Labs',
     description:
-      'Reach the CraftoLearn hardware team for help with electronics kits, school bulk orders, order tracking, or 5-Step Learn access in India.',
+      'Reach the CraftoLearn hardware team for help with electronics kits, school bulk orders, tracking, or 5-Step Learn access in India.',
     h1: 'Contact CraftoLearn Support',
+  },
+  '/feedback': {
+    title: 'Builder Feedback & Reviews | CraftoLearn',
+    description:
+      'Share verified feedback on your CraftoLearn DIY electronics kit or store experience. Reviews are published only after moderation.',
+    h1: 'Builder Feedback & Reviews',
   },
   '/verify-certificate': {
     title: 'Verify Official STEM Certificate | CraftoLearn',
@@ -1382,15 +1408,15 @@ export const STATIC_PAGE_META_MAP: Record<
     h1: 'Verify a CraftoLearn STEM Certificate',
   },
   '/shipping': {
-    title: 'Shipping Policy — Delivery Across India | CraftoLearn',
+    title: 'Shipping Policy — Pan-India Delivery | CraftoLearn',
     description:
-      `Delivery zones, ₹${FREE_SHIPPING_THRESHOLD} free shipping threshold, dispatch times & tracking policies for CraftoLearn electronics kits and spare parts.`,
+      `Pan-India ₹${STANDARD_SHIPPING_FEE} flat shipping, free on orders of ₹${FREE_SHIPPING_THRESHOLD} and above. Dispatch in 1–2 business days, delivery 3–7 days.`,
     h1: 'CraftoLearn Shipping Policy',
   },
   '/returns': {
     title: 'Returns & Replacement Policy (7-Day DOA) | CraftoLearn',
     description:
-      'CraftoLearn 7-day defective/DOA replacement policy, eligibility & maker hardware support for electronics kits and parts.',
+      'CraftoLearn 7-day defective/DOA replacement policy, eligibility & support for DIY electronics kits and boards across India.',
     h1: 'CraftoLearn Returns & 7-Day DOA Replacement Policy',
   },
   '/privacy': {
@@ -1463,6 +1489,12 @@ export function injectRouteMetaIntoHtml(html: string, meta: DynamicPageMeta): st
     /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:image" content="${ogImage}" />`
   );
+  if (/<meta\s+property="og:image:alt"/i.test(out)) {
+    out = out.replace(
+      /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:alt" content="${title}" />`
+    );
+  }
   out = out.replace(
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:title" content="${title}" />`
@@ -1475,6 +1507,12 @@ export function injectRouteMetaIntoHtml(html: string, meta: DynamicPageMeta): st
     /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:image" content="${ogImage}" />`
   );
+  if (/<meta\s+name="twitter:image:alt"/i.test(out)) {
+    out = out.replace(
+      /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:image:alt" content="${title}" />`
+    );
+  }
 
   if (/<meta\s+name="robots"/i.test(out)) {
     out = out.replace(
@@ -1535,6 +1573,11 @@ export function injectRouteMetaIntoHtml(html: string, meta: DynamicPageMeta): st
 
 export function buildOnlineStoreEntity(shippingScopeOverride?: string): Record<string, unknown> {
   const shippingPolicy = getShippingPolicyConfig(shippingScopeOverride ?? getServerShippingScope());
+  const instagramUrl = String(
+    process.env.VITE_SOCIAL_INSTAGRAM || process.env.SOCIAL_INSTAGRAM || 'https://www.instagram.com/craftolearn'
+  ).trim();
+  const sameAs = [instagramUrl].filter((u) => /^https:\/\//i.test(u));
+  const supportEmail = process.env.SUPPORT_EMAIL || 'craftolearn@gmail.com';
   return {
     '@type': 'OnlineStore',
     '@id': `${CANONICAL_SITE_URL}/#organization`,
@@ -1542,7 +1585,15 @@ export function buildOnlineStoreEntity(shippingScopeOverride?: string): Record<s
     alternateName: [...BRAND_ALTERNATE_NAMES],
     url: CANONICAL_SITE_URL,
     logo: `${CANONICAL_SITE_URL}/brand/logo-mark.png`,
-    email: process.env.SUPPORT_EMAIL || 'craftolearn@gmail.com',
+    email: supportEmail,
+    ...(sameAs.length > 0 ? { sameAs } : {}),
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'Customer Support',
+      email: supportEmail,
+      areaServed: 'IN',
+      availableLanguage: ['English', 'Hindi', 'Bengali'],
+    },
     parentOrganization: {
       '@type': 'Organization',
       name: 'Origlena',
@@ -1640,21 +1691,25 @@ const FALLBACK_SPA_HTML = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CraftoLearn — DIY Electronics Kits, Arduino &amp; ESP32 India</title>
-    <meta name="description" content="Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors &amp; spare parts in India with step-by-step wiring, code &amp; verified STEM certificates." />
-    <meta name="keywords" content="CraftoLearn, Crafto Learn, Crafto, Origlena, DIY electronics kits India, Arduino starter kit, ESP32 IoT project kit" />
+    <meta name="description" content="Buy pre-tested DIY electronics project kits, Arduino &amp; ESP32 boards in India with 5-Step Learn wiring, working code &amp; verified STEM certificates." />
+    <meta name="keywords" content="CraftoLearn, Crafto Learn, Crafto, Origlena, DIY electronics kits India, Arduino kit India, ESP32 project kit, science fair project kit, ATL lab kit" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="${CANONICAL_SITE_URL}/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CraftoLearn" />
     <meta property="og:locale" content="en_IN" />
     <meta property="og:title" content="CraftoLearn — DIY Electronics Kits, Arduino &amp; ESP32 India" />
-    <meta property="og:description" content="Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors &amp; spare parts in India with step-by-step wiring, code &amp; verified STEM certificates." />
+    <meta property="og:description" content="Buy pre-tested DIY electronics project kits, Arduino &amp; ESP32 boards in India with 5-Step Learn wiring, working code &amp; verified STEM certificates." />
     <meta property="og:url" content="${CANONICAL_SITE_URL}/" />
     <meta property="og:image" content="${CANONICAL_SITE_URL}/brand/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="CraftoLearn — DIY Electronics Kits, Arduino &amp; ESP32 Boards India" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="CraftoLearn — DIY Electronics Kits, Arduino &amp; ESP32 India" />
-    <meta name="twitter:description" content="Buy pre-tested DIY electronics project kits, Arduino, ESP32, sensors &amp; spare parts in India." />
+    <meta name="twitter:description" content="Buy pre-tested DIY electronics project kits, Arduino &amp; ESP32 boards in India with 5-Step Learn guides &amp; verified STEM certificates." />
     <meta name="twitter:image" content="${CANONICAL_SITE_URL}/brand/og-cover.png" />
+    <meta name="twitter:image:alt" content="CraftoLearn — DIY Electronics Kits, Arduino &amp; ESP32 Boards India" />
     <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48x48.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />

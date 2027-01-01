@@ -31,11 +31,11 @@ export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
           <div className="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center">
             <Truck className="w-5 h-5" />
           </div>
-          <h3 className="font-bold text-stone-900 text-base">Free Shipping at ₹{BRAND.freeShippingThreshold}+</h3>
+          <h2 className="font-bold text-stone-900 text-base">Free Shipping at ₹{BRAND.freeShippingThreshold} and Above</h2>
           <p className="text-stone-600 text-xs leading-relaxed">
             {isWbOnly
-              ? `Free shipping across West Bengal on orders of ₹${BRAND.freeShippingThreshold} or more (₹${BRAND.flatShippingFee} flat fee below ₹${BRAND.freeShippingThreshold}).`
-              : `Free shipping across India on orders of ₹${BRAND.freeShippingThreshold} or more (₹${BRAND.flatShippingFee} flat fee below ₹${BRAND.freeShippingThreshold}).`}
+              ? `Free shipping across West Bengal on orders of ₹${BRAND.freeShippingThreshold} and above (₹${BRAND.flatShippingFee} flat fee below ₹${BRAND.freeShippingThreshold}).`
+              : `Free shipping across India on orders of ₹${BRAND.freeShippingThreshold} and above (₹${BRAND.flatShippingFee} flat fee below ₹${BRAND.freeShippingThreshold}).`}
           </p>
         </div>
 
@@ -43,7 +43,7 @@ export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
           <div className="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center">
             <Clock className="w-5 h-5" />
           </div>
-          <h3 className="font-bold text-stone-900 text-base">Fast Dispatch</h3>
+          <h2 className="font-bold text-stone-900 text-base">Fast Dispatch</h2>
           <p className="text-stone-600 text-xs leading-relaxed">
             Confirmed orders are tested, packed, and dispatched within {BRAND.dispatchTimeLabel} (Mon–Sat).
           </p>
@@ -53,7 +53,7 @@ export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
           <div className="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <h3 className="font-bold text-stone-900 text-base">ESD Safe Packaging</h3>
+          <h2 className="font-bold text-stone-900 text-base">ESD Safe Packaging</h2>
           <p className="text-stone-600 text-xs leading-relaxed">
             Sensitive microcontrollers and sensors are packed in anti-static bags and cushioned boxes.
           </p>

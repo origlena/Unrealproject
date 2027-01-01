@@ -126,7 +126,7 @@ export const NavigationTilesSection: React.FC<NavigationTilesSectionProps> = ({
 
       <p className="text-[11px] sm:text-xs text-[#64748B] leading-relaxed">
         {BRAND.displayBrand} delivers pre-tested DIY electronics kits, spare parts, and
-        guided 5-Step Learn projects ({getShippingPolicyConfig(BRAND.shippingScope).shortRegionLabel}) — Free Delivery on orders of ₹{BRAND.freeShippingThreshold} or more.
+        guided 5-Step Learn projects ({getShippingPolicyConfig(BRAND.shippingScope).shortRegionLabel}) — Free Delivery on orders of ₹{BRAND.freeShippingThreshold} and above.
       </p>
     </section>
   );

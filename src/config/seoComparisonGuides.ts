@@ -164,7 +164,7 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
     cta: {
       heading: 'Ready to Start with Pre-Tested Hardware?',
       description:
-        'Every CraftoLearn complete Project Kit ships bench-tested with pin-by-pin wiring, working code, and a 5-Step Learn guide — free delivery on orders of ₹999 or more.',
+        'Every CraftoLearn complete Project Kit ships bench-tested with pin-by-pin wiring, working code, and a 5-Step Learn guide — free delivery on orders of ₹999 and above.',
       primaryLabel: 'Explore Complete Kits',
       primaryHref: '/kits',
       secondaryLabel: 'Compare Microcontrollers',
@@ -360,7 +360,7 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
       {
         question: 'Can I order all starter components in a single shipment?',
         answer:
-          'Yes. Add microcontrollers, sensors, motors, displays, and breadboards from /parts into one cart. Orders of ₹999 or more unlock free Pan-India delivery (₹49 flat shipping below ₹999).',
+          'Yes. Add microcontrollers, sensors, motors, displays, and breadboards from /parts into one cart. Orders of ₹999 and above unlock free Pan-India delivery (₹49 flat shipping below ₹999).',
       },
       {
         question: 'Should beginners buy loose parts or a complete Project Kit first?',
