@@ -4,9 +4,9 @@ import {
   matchesSeoCategory,
   type SeoCategoryConfig,
   type SeoCategoryFaq,
-} from './seoCategories';
-import { resolveCanonicalSlug } from './slugAliases';
-import { CONCEPT_PARTS_MANIFEST } from './conceptPartsManifest';
+} from './seoCategories.js';
+import { resolveCanonicalSlug } from './slugAliases.js';
+import { CONCEPT_PARTS_MANIFEST } from './conceptPartsManifest.js';
 
 export interface ProductSpecRow {
   label: string;

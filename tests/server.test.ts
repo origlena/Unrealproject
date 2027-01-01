@@ -10795,5 +10795,116 @@ describe('Merchant feed & Image/LCP audit regression checks', () => {
   });
 });
 
+describe('Vercel ESM import graph & robots/sitemap/feed endpoints', () => {
+  it('uses explicit .js/.mjs/.cjs/.json extensions on every relative value import reachable from api/index.ts and server.ts', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const root = process.cwd();
+    const visited = new Set<string>();
+    const violations: string[] = [];
+
+    const resolveTarget = (fromFile: string, spec: string): string | null => {
+      const base = path.resolve(path.dirname(fromFile), spec);
+      const candidates = [
+        base,
+        base.replace(/\.js$/, '.ts'),
+        base.replace(/\.js$/, '.tsx'),
+        `${base}.ts`,
+        `${base}.tsx`,
+        `${base}.js`,
+        path.join(base, 'index.ts'),
+      ];
+      for (const candidate of candidates) {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return candidate;
+        }
+      }
+      return null;
+    };
+
+    const walk = (file: string) => {
+      if (visited.has(file)) return;
+      visited.add(file);
+      const src = fs.readFileSync(file, 'utf8');
+      const importRe =
+        /(?:import|export)\s+(?!type\s)[\s\S]*?\s+from\s+['"](\.[^'"]+)['"]|import\(\s*['"](\.[^'"]+)['"]\s*\)/g;
+      let match: RegExpExecArray | null;
+      while ((match = importRe.exec(src)) !== null) {
+        const spec = match[1] || match[2];
+        const rel = path.relative(root, file);
+        if (!/\.(js|mjs|cjs|json)$/.test(spec)) {
+          violations.push(`${rel} -> "${spec}" (missing explicit .js extension for Node ESM)`);
+        }
+        const target = resolveTarget(file, spec);
+        if (!target) {
+          violations.push(`${rel} -> "${spec}" (unresolved target)`);
+        } else {
+          walk(target);
+        }
+      }
+    };
+
+    walk(path.join(root, 'api/index.ts'));
+    walk(path.join(root, 'server.ts'));
+
+    assert.ok(visited.size >= 40, `Expected full server graph scan, scanned ${visited.size} files`);
+    assert.deepEqual(violations, []);
+  });
+
+  it('generates valid robots.txt and sitemap.xml and serves /robots.txt, /sitemap.xml, and merchant feed HTTP 200', async () => {
+    const { buildRobotsTxt, buildSitemapXml } = await import('../server/lib/seoHtml.js');
+
+    const robotsText = buildRobotsTxt('https://www.craftolearn.in');
+    assert.ok(robotsText.includes('User-agent: *'));
+    assert.ok(robotsText.includes('Sitemap: https://www.craftolearn.in/sitemap.xml'));
+
+    const sitemapXml = buildSitemapXml({
+      baseUrl: 'https://www.craftolearn.in',
+      products: [{ slug: 'smart-auto-plant-watering-system-kit', title: 'Smart Auto Plant Watering System Kit' }],
+      projects: [{ slug: 'smart-auto-plant-watering-system-kit', title: 'Smart Auto Plant Watering System Kit' }],
+      guides: [{ slug: 'smart-auto-plant-watering-system-kit', title: 'Smart Auto Plant Watering System Kit' }],
+      activeCategoryPaths: ['/kits/arduino', '/parts/sensors'],
+      hasGuides: true,
+    });
+    assert.ok(sitemapXml.includes('<urlset'));
+    assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/</loc>'));
+    assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/product/smart-auto-plant-watering-system-kit</loc>'));
+    assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/guides/arduino-uno-vs-esp32-which-kit-to-buy</loc>'));
+
+    const { createApp } = await import('../server.js');
+    const app = createApp();
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+
+    try {
+      const addr = server.address() as { port: number };
+      const base = `http://127.0.0.1:${addr.port}`;
+
+      const robotsRes = await fetch(`${base}/robots.txt`);
+      assert.equal(robotsRes.status, 200);
+      assert.match(robotsRes.headers.get('content-type') || '', /text\/plain/i);
+      const robotsBody = await robotsRes.text();
+      assert.ok(robotsBody.includes('User-agent: *'));
+      assert.ok(robotsBody.includes('Sitemap: https://www.craftolearn.in/sitemap.xml'));
+
+      const sitemapRes = await fetch(`${base}/sitemap.xml`);
+      assert.equal(sitemapRes.status, 200);
+      assert.match(sitemapRes.headers.get('content-type') || '', /xml/i);
+      const sitemapBody = await sitemapRes.text();
+      assert.ok(sitemapBody.includes('<urlset'));
+      assert.ok(sitemapBody.includes('<loc>https://www.craftolearn.in/guides/arduino-uno-vs-esp32-which-kit-to-buy</loc>'));
+
+      const feedRes = await fetch(`${base}/api/feeds/google-merchant.xml`);
+      assert.equal(feedRes.status, 200);
+      assert.match(feedRes.headers.get('content-type') || '', /xml/i);
+      const feedBody = await feedRes.text();
+      assert.ok(feedBody.includes('<rss'));
+    } finally {
+      await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+    }
+  });
+});
+
 
 
