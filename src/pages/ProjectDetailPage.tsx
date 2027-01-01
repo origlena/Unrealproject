@@ -14,6 +14,7 @@ import { ProjectShopParts } from '../components/projects/ProjectShopParts';
 import { applyProductStructuredData, applySeoSettings } from '../utils/seoManager';
 import { trackViewItem } from '../utils/analytics';
 import { BRAND } from '../config/brand';
+import { isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import {
   ArrowLeft,
   Clock,
@@ -102,17 +103,19 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
   useEffect(() => {
     if (loading) return;
     if (!project) {
-      applySeoSettings(
-        undefined,
-        'Project Not Found | CraftoLearn',
-        'The requested STEM project guide was not found.',
-        undefined,
-        {
-          canonicalPath: `/projects/${encodeURIComponent(slug)}`,
-          noindex: true,
-          robotsDirective: 'noindex, nofollow',
-        }
-      );
+      if (!isKnownCanonicalOrAliasSlug('project', slug)) {
+        applySeoSettings(
+          undefined,
+          'Project Not Found | CraftoLearn',
+          'The requested STEM project guide was not found.',
+          undefined,
+          {
+            canonicalPath: `/projects/${encodeURIComponent(slug)}`,
+            noindex: true,
+            robotsDirective: 'noindex, nofollow',
+          }
+        );
+      }
       return;
     }
     const effectivePrice = connectedProduct?.price ?? project.price;
@@ -122,10 +125,11 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
         : typeof project.stock === 'number'
           ? project.stock > 0
           : undefined;
+    const canonicalProjectSlug = resolveCanonicalSlug('project', project.slug || slug);
     applyProductStructuredData({
       name: project.metaTitle || project.title,
       description: project.metaDescription || project.shortDescription || project.description || project.title,
-      slug: project.slug || slug,
+      slug: canonicalProjectSlug,
       pathPrefix: '/projects',
       categoryLabel: 'Projects',
       categoryPath: '/projects',

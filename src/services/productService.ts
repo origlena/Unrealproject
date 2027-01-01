@@ -8,6 +8,7 @@ import {
 } from '../lib/supabaseStore';
 import { apiRequest } from '../lib/api';
 import { Product, ProductStatus, DifficultyLevel } from '../types';
+import { doesRowMatchSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import { SwrCache } from '../utils/catalogCache';
 import {
   normalizeSpecs,
@@ -168,10 +169,12 @@ export const productService = {
     const cached = publishedProductsCache.peek();
     if (!cached) return null;
     const raw = String(slug || '').trim();
-    const norm = raw.toLowerCase();
+    if (!raw) return null;
+    const canonical = resolveCanonicalSlug('product', raw).toLowerCase();
     return (
       cached.find((p) => p.slug === raw || p.id === raw) ||
-      cached.find((p) => p.slug.trim().toLowerCase() === norm) ||
+      cached.find((p) => doesRowMatchSlug('product', p as any, raw)) ||
+      cached.find((p) => resolveCanonicalSlug('product', p.slug).toLowerCase() === canonical) ||
       null
     );
   },
@@ -227,18 +230,18 @@ export const productService = {
   async getProductBySlug(slug: string): Promise<Product | null> {
     try {
       const raw = String(slug || '').trim();
-      const norm = raw.toLowerCase();
+      if (!raw) return null;
+      const canonical = resolveCanonicalSlug('product', raw).toLowerCase();
+      const matchItem = (list: Product[]) =>
+        list.find((p) => p.slug === raw || p.id === raw) ||
+        list.find((p) => doesRowMatchSlug('product', p as any, raw)) ||
+        list.find((p) => resolveCanonicalSlug('product', p.slug).toLowerCase() === canonical) ||
+        null;
       const published = await this.getPublishedProducts();
-      const hit =
-        published.find((p) => p.slug === raw || p.id === raw) ||
-        published.find((p) => p.slug.trim().toLowerCase() === norm);
+      const hit = matchItem(published);
       if (hit) return hit;
       const all = (await storeList(PRODUCTS)).map(mapProduct);
-      return (
-        all.find((p) => p.slug === raw || p.id === raw) ||
-        all.find((p) => p.slug.trim().toLowerCase() === norm) ||
-        null
-      );
+      return matchItem(all);
     } catch (error) {
       console.error('Error getting product by slug:', error);
       return null;

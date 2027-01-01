@@ -10231,14 +10231,21 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
       assert.ok(!prodHtml.includes('aggregateRating'));
       assert.ok(!prodHtml.includes('"gtin"'));
       assert.ok(prodHtml.includes('href="/parts"'));
-      assert.ok(prodHtml.includes('href="/product/arduino-uno-r3"'));
+      assert.ok(prodHtml.includes('href="/product/arduino-uno-r3-microcontroller-board"'));
 
-      // 2. Valid project slug -> 200 indexable HTML with H1, price, desc, img, Product JSON-LD, internal links
-      const projRes = await fetch(`${base}/projects/smart-auto-plant-watering`);
+      // 2. Old project alias redirects 301 -> canonical sitemap project slug
+      const projAliasRedirect = await fetch(`${base}/projects/smart-auto-plant-watering`, {
+        redirect: 'manual',
+      });
+      assert.equal(projAliasRedirect.status, 301);
+      assert.equal(projAliasRedirect.headers.get('location'), '/projects/smart-auto-plant-watering-system-kit');
+
+      // Valid canonical project slug -> 200 indexable HTML with H1, price, desc, img, Product JSON-LD, internal links
+      const projRes = await fetch(`${base}/projects/smart-auto-plant-watering-system-kit`);
       assert.equal(projRes.status, 200);
       const projHtml = await projRes.text();
       assert.ok(projHtml.includes('<title>Smart Auto Plant Watering Kit — ₹999 | CraftoLearn</title>'));
-      assert.ok(projHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/projects/smart-auto-plant-watering" />'));
+      assert.ok(projHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/projects/smart-auto-plant-watering-system-kit" />'));
       assert.ok(/<meta\s+name="robots"\s+content="index, follow/i.test(projHtml));
       assert.ok(!/content="noindex/i.test(projHtml));
       assert.ok(projHtml.includes('<h1>Smart Auto Plant Watering Kit</h1>'));
@@ -10248,7 +10255,7 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
       assert.ok(projHtml.includes('"@type":"Product"'));
       assert.ok(projHtml.includes('"price":999'));
       assert.ok(!projHtml.includes('aggregateRating'));
-      assert.ok(projHtml.includes('href="/guides/smart-auto-plant-watering"'));
+      assert.ok(projHtml.includes('href="/guides/smart-auto-plant-watering-system-kit"'));
       assert.ok(projHtml.includes('href="/kits"'));
 
       // 3. Invalid product & project slugs -> real HTTP 404 with noindex, nofollow
@@ -10280,15 +10287,287 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
         redirect: 'manual',
       });
       assert.equal(caseRedirect.status, 301);
-      assert.equal(caseRedirect.headers.get('location'), '/projects/smart-auto-plant-watering');
+      assert.equal(caseRedirect.headers.get('location'), '/projects/smart-auto-plant-watering-system-kit');
 
       // 6. Sitemap URLs match exact canonical URLs returning HTTP 200
       const sitemapRes = await fetch(`${base}/sitemap.xml`);
       assert.equal(sitemapRes.status, 200);
       const sitemapXml = await sitemapRes.text();
       assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/product/esp32-nodemcu-development-board-2</loc>'));
-      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/product/arduino-uno-r3</loc>'));
-      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/projects/smart-auto-plant-watering</loc>'));
+      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/product/arduino-uno-r3-microcontroller-board</loc>'));
+      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/projects/smart-auto-plant-watering-system-kit</loc>'));
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('resolves all 7 canonical sitemap URLs (5 products + 2 projects) from mismatched live DB slugs via Supabase path', async () => {
+    const { createApp } = await import('../server');
+
+    const dbProducts = [
+      {
+        id: '675f10000000000000000001',
+        slug: 'smart-ultrasonic-parking-assistant',
+        name: 'Smart Ultrasonic Parking Assistant Kit',
+        status: 'published',
+        price: 1199,
+        stock: 6,
+        updated_at: '2026-12-30T10:00:00Z',
+        data: {
+          productType: 'kit',
+          shortDescription: 'Arduino Uno ultrasonic parking distance sensor kit with 5-Step Learn guide.',
+          thumbnail: '/images/parking-kit.jpg',
+        },
+      },
+      {
+        id: '675f10000000000000000002',
+        slug: 'smart-auto-plant-watering-kit',
+        name: 'Smart Auto Plant Watering System Kit',
+        status: 'published',
+        price: 999,
+        stock: 4,
+        updated_at: '2026-12-30T10:00:00Z',
+        data: {
+          productType: 'kit',
+          shortDescription: 'ESP32 automatic plant watering kit with live web dashboard.',
+          thumbnail: '/images/plant-kit.jpg',
+        },
+      },
+      {
+        id: '675f10000000000000000003',
+        slug: 'arduino-uno-r3',
+        name: 'Arduino Uno R3 Microcontroller Board',
+        status: 'published',
+        price: 399,
+        stock: 15,
+        updated_at: '2026-12-30T10:00:00Z',
+        data: {
+          productType: 'part',
+          shortDescription: 'Tested ATmega328P Arduino Uno R3 board for student projects.',
+          thumbnail: '/images/uno-r3.jpg',
+        },
+      },
+      {
+        id: '675f10000000000000000004',
+        slug: 'arduino-mega-2560',
+        name: 'Arduino Mega 2560 Prototyping Board',
+        status: 'published',
+        price: 1299,
+        stock: 8,
+        updated_at: '2026-12-30T10:00:00Z',
+        data: {
+          productType: 'part',
+          shortDescription: 'Arduino Mega 2560 R3 board with 54 digital I/O pins.',
+          thumbnail: '/images/mega-2560.jpg',
+        },
+      },
+      {
+        id: '675f10000000000000000005',
+        slug: 'esp32-devkit-v1',
+        name: 'ESP32 NodeMCU Development Board',
+        status: 'published',
+        price: 499,
+        stock: 10,
+        updated_at: '2026-12-30T10:00:00Z',
+        data: {
+          productType: 'part',
+          shortDescription: 'Dual-core WiFi + Bluetooth ESP32 dev board tested in India.',
+          thumbnail: '/images/esp32.jpg',
+        },
+      },
+    ];
+
+    const dbProjects = [
+      {
+        id: 'proj-01',
+        slug: 'smart-ultrasonic-parking-assistant',
+        title: 'Smart Ultrasonic Parking Assistant',
+        status: 'published',
+        category: 'Arduino',
+        difficulty: 'Beginner',
+        price: 1199,
+        stock: 6,
+        updated_at: '2026-12-30T10:00:00Z',
+        data: {
+          shortDescription: 'Build a real ultrasonic parking assistant with Arduino Uno.',
+          coverImage: '/images/parking-kit.jpg',
+        },
+      },
+      {
+        id: 'proj-02',
+        slug: 'smart-auto-plant-watering-kit',
+        title: 'Smart Auto Plant Watering System',
+        status: 'published',
+        category: 'IoT',
+        difficulty: 'Intermediate',
+        price: 999,
+        stock: 4,
+        updated_at: '2026-12-30T10:00:00Z',
+        data: {
+          shortDescription: 'Build an ESP32 auto plant watering system with web dashboard.',
+          coverImage: '/images/plant-kit.jpg',
+        },
+      },
+    ];
+
+    const createMockDb = () => ({
+      from: (table: string) => {
+        const filters: Array<(row: any) => boolean> = [];
+        const makeBuilder = () => ({
+          select: () => makeBuilder(),
+          eq: (col: string, val: any) => {
+            if (col === 'data->>slug') {
+              filters.push((r) => String(r.data?.slug ?? '') === String(val));
+            } else {
+              filters.push((r) => r[col] === val);
+            }
+            return makeBuilder();
+          },
+          ilike: (col: string, val: string) => {
+            filters.push((r) => String(r[col] ?? '').toLowerCase() === String(val).toLowerCase());
+            return makeBuilder();
+          },
+          limit: async () => {
+            const source = table === 'products' ? dbProducts : table === 'projects' ? dbProjects : [];
+            return { data: source.filter((r) => filters.every((fn) => fn(r))), error: null };
+          },
+          maybeSingle: async () => {
+            const source = table === 'products' ? dbProducts : table === 'projects' ? dbProjects : [];
+            const hit = source.find((r) => filters.every((fn) => fn(r))) || null;
+            return { data: hit, error: null };
+          },
+        });
+        return makeBuilder();
+      },
+    });
+
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoSupabaseOverride: createMockDb(),
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const base = `http://127.0.0.1:${port}`;
+
+      const expectedProducts = [
+        { urlSlug: 'smart-ultrasonic-parking-assistant-arduino-uno', dbSlug: 'smart-ultrasonic-parking-assistant', price: '1199' },
+        { urlSlug: 'smart-auto-plant-watering-system-kit', dbSlug: 'smart-auto-plant-watering-kit', price: '999' },
+        { urlSlug: 'arduino-uno-r3-microcontroller-board', dbSlug: 'arduino-uno-r3', price: '399' },
+        { urlSlug: 'arduino-mega-2560-prototyping-board', dbSlug: 'arduino-mega-2560', price: '1299' },
+        { urlSlug: 'esp32-nodemcu-development-board-2', dbSlug: 'esp32-devkit-v1', price: '499' },
+      ];
+      const expectedProjects = [
+        { urlSlug: 'smart-ultrasonic-parking-assistant-arduino-uno', dbSlug: 'smart-ultrasonic-parking-assistant', price: '1199' },
+        { urlSlug: 'smart-auto-plant-watering-system-kit', dbSlug: 'smart-auto-plant-watering-kit', price: '999' },
+      ];
+
+      for (const item of expectedProducts) {
+        const res = await fetch(`${base}/product/${item.urlSlug}`);
+        assert.equal(res.status, 200, `Expected 200 for /product/${item.urlSlug}`);
+        const html = await res.text();
+        assert.ok(html.includes(`<link rel="canonical" href="https://www.craftolearn.in/product/${item.urlSlug}" />`));
+        assert.ok(/<meta\s+name="robots"\s+content="index, follow/i.test(html));
+        assert.ok(!/content="noindex/i.test(html));
+        assert.ok(html.includes(`"price":${item.price}`));
+        assert.ok(/<img\s+src="https:\/\/www\.craftolearn\.in\/images\//i.test(html));
+
+        const aliasRes = await fetch(`${base}/product/${item.dbSlug}`, { redirect: 'manual' });
+        assert.equal(aliasRes.status, 301, `Expected 301 for DB slug /product/${item.dbSlug}`);
+        assert.equal(aliasRes.headers.get('location'), `/product/${item.urlSlug}`);
+      }
+
+      for (const item of expectedProjects) {
+        const res = await fetch(`${base}/projects/${item.urlSlug}`);
+        assert.equal(res.status, 200, `Expected 200 for /projects/${item.urlSlug}`);
+        const html = await res.text();
+        assert.ok(html.includes(`<link rel="canonical" href="https://www.craftolearn.in/projects/${item.urlSlug}" />`));
+        assert.ok(/<meta\s+name="robots"\s+content="index, follow/i.test(html));
+        assert.ok(!/content="noindex/i.test(html));
+        assert.ok(html.includes(`"price":${item.price}`));
+        assert.ok(/<img\s+src="https:\/\/www\.craftolearn\.in\/images\//i.test(html));
+
+        const aliasRes = await fetch(`${base}/projects/${item.dbSlug}`, { redirect: 'manual' });
+        assert.equal(aliasRes.status, 301, `Expected 301 for DB slug /projects/${item.dbSlug}`);
+        assert.equal(aliasRes.headers.get('location'), `/projects/${item.urlSlug}`);
+      }
+
+      // Invalid slug still returns real 404 with noindex, nofollow
+      const badRes = await fetch(`${base}/product/does-not-exist-real-404`);
+      assert.equal(badRes.status, 404);
+      const badHtml = await badRes.text();
+      assert.ok(badHtml.includes('content="noindex, nofollow"'));
+
+      // Sitemap emits exact 7 canonical URLs (no legacy DB aliases)
+      const smRes = await fetch(`${base}/sitemap.xml`);
+      assert.equal(smRes.status, 200);
+      const smXml = await smRes.text();
+      for (const item of expectedProducts) {
+        assert.ok(smXml.includes(`<loc>https://www.craftolearn.in/product/${item.urlSlug}</loc>`));
+      }
+      for (const item of expectedProjects) {
+        assert.ok(smXml.includes(`<loc>https://www.craftolearn.in/projects/${item.urlSlug}</loc>`));
+      }
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('returns HTTP 503 with Retry-After and NO noindex on DB error/timeout', async () => {
+    const { createApp } = await import('../server');
+    const failingDb = {
+      from: () => {
+        const makeBuilder = () => ({
+          select: () => makeBuilder(),
+          eq: () => makeBuilder(),
+          ilike: () => makeBuilder(),
+          limit: async () => ({
+            data: null,
+            error: { code: '57014', message: 'canceling statement due to statement timeout' },
+          }),
+          maybeSingle: async () => ({
+            data: null,
+            error: { code: '57014', message: 'canceling statement due to statement timeout' },
+          }),
+        });
+        return makeBuilder();
+      },
+    };
+
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoSupabaseOverride: failingDb,
+    });
+
+    const srv = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const base = `http://127.0.0.1:${port}`;
+
+      const prodRes = await fetch(`${base}/product/smart-ultrasonic-parking-assistant-arduino-uno`);
+      assert.equal(prodRes.status, 503);
+      assert.equal(prodRes.headers.get('retry-after'), '300');
+      const prodHtml = await prodRes.text();
+      assert.ok(!/noindex/i.test(prodHtml), '503 response must NEVER emit noindex');
+      assert.ok(!prodHtml.includes('Product Not Found'));
+      assert.ok(prodHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/product/smart-ultrasonic-parking-assistant-arduino-uno" />'));
+
+      const projRes = await fetch(`${base}/projects/smart-auto-plant-watering-system-kit`);
+      assert.equal(projRes.status, 503);
+      assert.equal(projRes.headers.get('retry-after'), '300');
+      const projHtml = await projRes.text();
+      assert.ok(!/noindex/i.test(projHtml), '503 response must NEVER emit noindex');
+      assert.ok(!projHtml.includes('Project Not Found'));
+      assert.ok(projHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/projects/smart-auto-plant-watering-system-kit" />'));
     } finally {
       await new Promise<void>((resolve) => srv.close(() => resolve()));
     }
@@ -10312,4 +10591,5 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
     assert.ok(projPageSrc.includes("robotsDirective: 'noindex, nofollow'"));
   });
 });
+
 

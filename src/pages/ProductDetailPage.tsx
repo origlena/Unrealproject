@@ -18,6 +18,7 @@ import { trackViewItem } from '../utils/analytics';
 import { LiteYouTubeEmbed, extractYouTubeVideoId } from '../components/LiteYouTubeEmbed';
 import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories';
 import { getRelevantComparisonGuidesForCategory } from '../config/seoComparisonGuides';
+import { isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import {
   ShoppingBag,
   CheckCircle2,
@@ -298,25 +299,28 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   useEffect(() => {
     if (loading) return;
     if (!product) {
-      applySeoSettings(
-        undefined,
-        'Product Not Found | CraftoLearn',
-        'The requested hardware kit or spare part was not found.',
-        undefined,
-        {
-          canonicalPath: `/product/${encodeURIComponent(slug)}`,
-          noindex: true,
-          robotsDirective: 'noindex, nofollow',
-        }
-      );
+      if (!isKnownCanonicalOrAliasSlug('product', slug)) {
+        applySeoSettings(
+          undefined,
+          'Product Not Found | CraftoLearn',
+          'The requested hardware kit or spare part was not found.',
+          undefined,
+          {
+            canonicalPath: `/product/${encodeURIComponent(slug)}`,
+            noindex: true,
+            robotsDirective: 'noindex, nofollow',
+          }
+        );
+      }
       return;
     }
     const isPart = product.productType === 'part' || product.product_type === 'part';
     const rawProd = product as unknown as Record<string, unknown>;
+    const canonicalProductSlug = resolveCanonicalSlug('product', product.slug || slug);
     applyProductStructuredData({
       name: product.name,
       description: product.shortDescription || product.description || product.name,
-      slug: product.slug || slug,
+      slug: canonicalProductSlug,
       pathPrefix: '/product',
       categoryLabel: isPart ? 'Spare Parts' : 'Project Kits',
       categoryPath: isPart ? '/parts' : '/kits',

@@ -37,6 +37,12 @@ import {
   getComparisonGuideBySlug,
   SEO_COMPARISON_GUIDES,
 } from "./src/config/seoComparisonGuides.js";
+import {
+  doesRowMatchSlug,
+  getSlugLookupCandidates,
+  normalizeSlugValue,
+  resolveCanonicalSlug,
+} from "./src/config/slugAliases.js";
 import { getIndexNowKey } from "./server/lib/indexNow.js";
 import { computeApprovedProductReviewStats } from "./src/utils/v76Guardrails.js";
 import {
@@ -228,6 +234,7 @@ export interface AppDependencies {
     products: SeoCatalogProduct[];
     projects: SeoCatalogProject[];
   }>;
+  seoSupabaseOverride?: any;
   adminCatalogSupabase?: any;
   storeSupabase?: any;
   storageRemoveFn?: (paths: string[]) => Promise<any>;
@@ -3343,6 +3350,12 @@ export function createApp(deps: AppDependencies = {}) {
 
   const hasSqlWildcard = (val: string): boolean => /[%_\\]/.test(val);
 
+  const getSeoSupabaseClient = () =>
+    deps.seoSupabaseOverride ?? (isSupabaseConfigured() ? getSupabaseAdmin() : null);
+
+  const isSeoSupabaseAvailable = () =>
+    Boolean(deps.seoSupabaseOverride || isSupabaseConfigured());
+
   const fetchPublishedSeoCatalog = async (): Promise<{
     products: SeoCatalogProduct[];
     projects: SeoCatalogProject[];
@@ -3356,14 +3369,17 @@ export function createApp(deps: AppDependencies = {}) {
 
     const products: SeoCatalogProduct[] = [];
     const projects: SeoCatalogProject[] = [];
+    const seenProductSlugs = new Set<string>();
+    const seenProjectSlugs = new Set<string>();
 
-    if (isSupabaseConfigured()) {
+    if (isSeoSupabaseAvailable()) {
       try {
-        const supabase = getSupabaseAdmin();
+        const supabase = getSeoSupabaseClient();
+        if (!supabase) throw new Error("Supabase client unavailable");
         const runProductsQuery = async () => {
           const full = await supabase
             .from("products")
-            .select("id, slug, updated_at, name, price, stock, product_type, data")
+            .select("id, slug, updated_at, name, status, price, stock, data")
             .eq("status", "published")
             .limit(1000);
           if (full.error && isMissingColumnError(full.error)) {
@@ -3378,7 +3394,7 @@ export function createApp(deps: AppDependencies = {}) {
         const runProjectsQuery = async () => {
           const full = await supabase
             .from("projects")
-            .select("id, slug, updated_at, title, category, difficulty, price, stock, data")
+            .select("id, slug, updated_at, title, category, difficulty, status, price, stock, data")
             .eq("status", "published")
             .limit(1000);
           if (full.error && isMissingColumnError(full.error)) {
@@ -3405,8 +3421,12 @@ export function createApp(deps: AppDependencies = {}) {
         if (!prodRes.error && Array.isArray(prodRes.data)) {
           for (const row of prodRes.data) {
             const d = (row as any)?.data || {};
-            const slug = String((row as any)?.slug || d.slug || "").trim().replace(/^\/+|\/+$/g, "");
-            if (!slug) continue;
+            const rawSlug = normalizeSlugValue((row as any)?.slug || d.slug);
+            if (!rawSlug) continue;
+            const slug = resolveCanonicalSlug("product", rawSlug);
+            const slugKey = slug.toLowerCase();
+            if (seenProductSlugs.has(slugKey)) continue;
+            seenProductSlugs.add(slugKey);
             const image =
               d.thumbnail ||
               (Array.isArray(d.images) && d.images[0]) ||
@@ -3502,8 +3522,12 @@ export function createApp(deps: AppDependencies = {}) {
         if (!projRes.error && Array.isArray(projRes.data)) {
           for (const row of projRes.data) {
             const d = (row as any)?.data || {};
-            const slug = String((row as any)?.slug || d.slug || "").trim().replace(/^\/+|\/+$/g, "");
-            if (!slug) continue;
+            const rawSlug = normalizeSlugValue((row as any)?.slug || d.slug || d.linkedProjectSlug);
+            if (!rawSlug) continue;
+            const slug = resolveCanonicalSlug("project", rawSlug);
+            const slugKey = slug.toLowerCase();
+            if (seenProjectSlugs.has(slugKey)) continue;
+            seenProjectSlugs.add(slugKey);
             const image = d.coverImage || d.thumbnail || null;
             const rawPrice = resolveCatalogPrice((row as any)?.price, d.price);
             const rawStock = resolveCatalogStock((row as any)?.stock, d.stock);
@@ -3613,13 +3637,13 @@ export function createApp(deps: AppDependencies = {}) {
     const { products: rawProducts, projects: rawProjects } = await fetchPublishedSeoCatalog();
     const activeCategoryPaths = computeActiveSeoCategoryPaths(rawProducts);
     const products: SitemapRecord[] = rawProducts.map((p) => ({
-      slug: p.slug,
+      slug: resolveCanonicalSlug("product", p.slug),
       updatedAt: p.updatedAt,
       title: p.name,
       image: p.image,
     }));
     const projects: SitemapRecord[] = rawProjects.map((p) => ({
-      slug: p.slug,
+      slug: resolveCanonicalSlug("project", p.slug),
       updatedAt: p.updatedAt,
       title: p.title,
       image: p.image,
@@ -4028,8 +4052,8 @@ export function createApp(deps: AppDependencies = {}) {
       const prodMatch = cleanPath.match(/^\/(?:product|products)\/([^/]+)$/);
       if (prodMatch) {
         const slug = safeDecodeParam(prodMatch[1]);
-        const normalizedSlug = slug.toLowerCase();
-        const fallbackCanonicalUrl = `${baseUrl}/product/${encodeURIComponent(slug || prodMatch[1])}`;
+        const canonicalRequestedSlug = resolveCanonicalSlug("product", slug);
+        const fallbackCanonicalUrl = `${baseUrl}/product/${encodeURIComponent(canonicalRequestedSlug || slug || prodMatch[1])}`;
         const sendProductNotFound = () => {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.setHeader("Cache-Control", "no-store");
@@ -4046,13 +4070,14 @@ export function createApp(deps: AppDependencies = {}) {
         const sendProductUnavailable = () => {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.setHeader("Cache-Control", "no-store");
+          res.setHeader("Retry-After", "300");
           res.status(503).send(
             injectRouteMetaIntoHtml(rawHtml, {
-              title: "Temporarily Unavailable | CraftoLearn",
-              description: "This product page is temporarily unavailable. Please try again shortly.",
+              title: "CraftoLearn — Loading Product",
+              description: "This CraftoLearn product page is temporarily unavailable. Please retry shortly.",
               canonicalUrl: fallbackCanonicalUrl,
-              noindex: true,
-              robotsContent: "noindex, nofollow",
+              noindex: false,
+              robotsContent: "index, follow",
             })
           );
         };
@@ -4066,9 +4091,10 @@ export function createApp(deps: AppDependencies = {}) {
           const { products } = await deps.seoCatalogFetcher();
           const p =
             products.find((item) => item.slug === slug || item.id === slug) ||
-            products.find((item) => String(item.slug || "").trim().toLowerCase() === normalizedSlug);
+            products.find((item) => doesRowMatchSlug("product", item as any, slug));
           if (p) {
-            const canonicalSlug = String(p.slug || "").trim().replace(/^\/+|\/+$/g, "");
+            const rawResolved = normalizeSlugValue(p.slug);
+            const canonicalSlug = resolveCanonicalSlug("product", rawResolved || slug);
             if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
               return res.redirect(301, `/product/${encodeURIComponent(canonicalSlug)}`);
             }
@@ -4088,6 +4114,7 @@ export function createApp(deps: AppDependencies = {}) {
                 ? { reviewCount: p.reviewCount, averageRating: p.averageRating }
                 : undefined;
             const relatedItems = products
+              .map((r) => ({ ...r, slug: resolveCanonicalSlug("product", r.slug) }))
               .filter((r) => r.slug && r.slug !== resolvedSlug && (r.productType === "part") === isPart)
               .slice(0, 4);
 
@@ -4150,14 +4177,15 @@ export function createApp(deps: AppDependencies = {}) {
           return;
         }
 
-        if (isSupabaseConfigured()) {
-          const supabase = getSupabaseAdmin();
+        if (isSeoSupabaseAvailable()) {
+          const supabase = getSeoSupabaseClient();
           if (!supabase) {
             sendProductUnavailable();
             return;
           }
-          const selectFull = "id, name, slug, price, stock, product_type, updated_at, data";
-          const selectMin = "id, name, slug, updated_at, data";
+          // Omit optional product_type from initial select (not in base supabase/schema.sql)
+          const selectFull = "id, name, slug, status, price, stock, updated_at, data";
+          const selectMin = "id, name, slug, status, updated_at, data";
           const queryProduct = async (
             applyFilter: (q: any) => any
           ): Promise<{ data: any; error: any }> => {
@@ -4172,41 +4200,79 @@ export function createApp(deps: AppDependencies = {}) {
             return full;
           };
 
-          let { data, error } = await queryProduct((q) => q.eq("slug", slug));
+          const candidates = getSlugLookupCandidates("product", slug);
+          let data: any = null;
+          let error: any = null;
 
-          // Case-insensitive slug match (no wildcard expansion)
-          if (!error && !data && !hasSqlWildcard(slug)) {
-            const byIlike = await queryProduct((q) => q.ilike("slug", slug));
-            if (!byIlike.error && byIlike.data) {
-              data = byIlike.data;
+          // 1. Exact slug column match across canonical slug + known DB aliases
+          for (const candidate of candidates) {
+            const hit = await queryProduct((q) => q.eq("slug", candidate));
+            if (hit.error) {
+              error = hit.error;
+              break;
+            }
+            if (hit.data) {
+              data = hit.data;
+              break;
             }
           }
 
-          // Exact ID match (supports both UUID and 24-char hex IDs generated by storeRouter)
+          // 2. Case-insensitive slug match (no SQL wildcard expansion)
+          if (!error && !data) {
+            for (const candidate of candidates) {
+              if (hasSqlWildcard(candidate)) continue;
+              const byIlike = await queryProduct((q) => q.ilike("slug", candidate));
+              if (byIlike.error) {
+                error = byIlike.error;
+                break;
+              }
+              if (byIlike.data) {
+                data = byIlike.data;
+                break;
+              }
+            }
+          }
+
+          // 3. Exact ID match (supports both UUID and 24-char hex IDs generated by storeRouter)
           if (!error && !data && /^[a-zA-Z0-9_-]{8,64}$/.test(slug)) {
             const byId = await queryProduct((q) => q.eq("id", slug));
-            if (!byId.error && byId.data) {
+            if (byId.error) {
+              error = byId.error;
+            } else if (byId.data) {
               data = byId.data;
             }
           }
 
-          // Fallback to JSONB data->>slug if DB column slug differs
+          // 4. Fallback to JSONB data->>slug across candidates
           if (!error && !data) {
-            const byDataSlug = await queryProduct((q) => q.eq("data->>slug", slug));
-            if (!byDataSlug.error && byDataSlug.data) {
-              data = byDataSlug.data;
+            for (const candidate of candidates) {
+              const byDataSlug = await queryProduct((q) => q.eq("data->>slug", candidate));
+              if (byDataSlug.error) {
+                error = byDataSlug.error;
+                break;
+              }
+              if (byDataSlug.data) {
+                data = byDataSlug.data;
+                break;
+              }
             }
           }
 
           if (error) {
-            console.error("[SSR /product lookup error]", slug, error?.message || error);
+            console.error("[SSR /product lookup error]", {
+              slug,
+              candidates,
+              code: error?.code,
+              message: error?.message || String(error),
+            });
             sendProductUnavailable();
             return;
           }
 
           if (data) {
             const d = (data as any).data || {};
-            const canonicalSlug = String((data as any).slug || d.slug || "").trim().replace(/^\/+|\/+$/g, "");
+            const rawDbSlug = normalizeSlugValue((data as any).slug || d.slug);
+            const canonicalSlug = resolveCanonicalSlug("product", rawDbSlug || slug);
             if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
               return res.redirect(301, `/product/${encodeURIComponent(canonicalSlug)}`);
             }
@@ -4375,8 +4441,8 @@ export function createApp(deps: AppDependencies = {}) {
       const projMatch = cleanPath.match(/^\/projects\/([^/]+)$/);
       if (projMatch) {
         const slug = safeDecodeParam(projMatch[1]);
-        const normalizedSlug = slug.toLowerCase();
-        const fallbackCanonicalUrl = `${baseUrl}/projects/${encodeURIComponent(slug || projMatch[1])}`;
+        const canonicalRequestedSlug = resolveCanonicalSlug("project", slug);
+        const fallbackCanonicalUrl = `${baseUrl}/projects/${encodeURIComponent(canonicalRequestedSlug || slug || projMatch[1])}`;
         const sendProjectNotFound = () => {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.setHeader("Cache-Control", "no-store");
@@ -4393,13 +4459,14 @@ export function createApp(deps: AppDependencies = {}) {
         const sendProjectUnavailable = () => {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.setHeader("Cache-Control", "no-store");
+          res.setHeader("Retry-After", "300");
           res.status(503).send(
             injectRouteMetaIntoHtml(rawHtml, {
-              title: "Temporarily Unavailable | CraftoLearn",
-              description: "This project page is temporarily unavailable. Please try again shortly.",
+              title: "CraftoLearn — Loading Project",
+              description: "This CraftoLearn project page is temporarily unavailable. Please retry shortly.",
               canonicalUrl: fallbackCanonicalUrl,
-              noindex: true,
-              robotsContent: "noindex, nofollow",
+              noindex: false,
+              robotsContent: "index, follow",
             })
           );
         };
@@ -4413,12 +4480,13 @@ export function createApp(deps: AppDependencies = {}) {
           const { projects } = await deps.seoCatalogFetcher();
           const proj =
             projects.find((p) => p.slug === slug || p.id === slug) ||
-            projects.find((p) => String(p.slug || "").trim().toLowerCase() === normalizedSlug);
+            projects.find((p) => doesRowMatchSlug("project", p as any, slug));
           if (!proj) {
             sendProjectNotFound();
             return;
           }
-          const canonicalSlug = String(proj.slug || "").trim().replace(/^\/+|\/+$/g, "");
+          const rawResolved = normalizeSlugValue(proj.slug);
+          const canonicalSlug = resolveCanonicalSlug("project", rawResolved || slug);
           if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
             return res.redirect(301, `/projects/${encodeURIComponent(canonicalSlug)}`);
           }
@@ -4474,14 +4542,14 @@ export function createApp(deps: AppDependencies = {}) {
           );
           return;
         }
-        if (isSupabaseConfigured()) {
-          const supabase = getSupabaseAdmin();
+        if (isSeoSupabaseAvailable()) {
+          const supabase = getSeoSupabaseClient();
           if (!supabase) {
             sendProjectUnavailable();
             return;
           }
-          const selectFull = "id, title, slug, category, difficulty, price, stock, updated_at, data";
-          const selectMin = "id, title, slug, updated_at, data";
+          const selectFull = "id, title, slug, category, difficulty, status, price, stock, updated_at, data";
+          const selectMin = "id, title, slug, status, updated_at, data";
           const queryProject = async (
             applyFilter: (q: any) => any
           ): Promise<{ data: any; error: any }> => {
@@ -4496,38 +4564,79 @@ export function createApp(deps: AppDependencies = {}) {
             return full;
           };
 
-          let { data, error } = await queryProject((q) => q.eq("slug", slug));
+          const candidates = getSlugLookupCandidates("project", slug);
+          let data: any = null;
+          let error: any = null;
 
-          if (!error && !data && !hasSqlWildcard(slug)) {
-            const byIlike = await queryProject((q) => q.ilike("slug", slug));
-            if (!byIlike.error && byIlike.data) {
-              data = byIlike.data;
+          // 1. Exact slug column match across canonical slug + known DB aliases
+          for (const candidate of candidates) {
+            const hit = await queryProject((q) => q.eq("slug", candidate));
+            if (hit.error) {
+              error = hit.error;
+              break;
+            }
+            if (hit.data) {
+              data = hit.data;
+              break;
             }
           }
 
+          // 2. Case-insensitive slug match (no SQL wildcard expansion)
+          if (!error && !data) {
+            for (const candidate of candidates) {
+              if (hasSqlWildcard(candidate)) continue;
+              const byIlike = await queryProject((q) => q.ilike("slug", candidate));
+              if (byIlike.error) {
+                error = byIlike.error;
+                break;
+              }
+              if (byIlike.data) {
+                data = byIlike.data;
+                break;
+              }
+            }
+          }
+
+          // 3. Exact ID match
           if (!error && !data && /^[a-zA-Z0-9_-]{8,64}$/.test(slug)) {
             const byId = await queryProject((q) => q.eq("id", slug));
-            if (!byId.error && byId.data) {
+            if (byId.error) {
+              error = byId.error;
+            } else if (byId.data) {
               data = byId.data;
             }
           }
 
+          // 4. Fallback to JSONB data->>slug or data->>linkedProjectSlug across candidates
           if (!error && !data) {
-            const byDataSlug = await queryProject((q) => q.eq("data->>slug", slug));
-            if (!byDataSlug.error && byDataSlug.data) {
-              data = byDataSlug.data;
+            for (const candidate of candidates) {
+              const byDataSlug = await queryProject((q) => q.eq("data->>slug", candidate));
+              if (byDataSlug.error) {
+                error = byDataSlug.error;
+                break;
+              }
+              if (byDataSlug.data) {
+                data = byDataSlug.data;
+                break;
+              }
             }
           }
 
           if (error) {
-            console.error("[SSR /projects lookup error]", slug, error?.message || error);
+            console.error("[SSR /projects lookup error]", {
+              slug,
+              candidates,
+              code: error?.code,
+              message: error?.message || String(error),
+            });
             sendProjectUnavailable();
             return;
           }
 
           if (data) {
             const d = (data as any).data || {};
-            const canonicalSlug = String((data as any).slug || d.slug || "").trim().replace(/^\/+|\/+$/g, "");
+            const rawDbSlug = normalizeSlugValue((data as any).slug || d.slug);
+            const canonicalSlug = resolveCanonicalSlug("project", rawDbSlug || slug);
             if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
               return res.redirect(301, `/projects/${encodeURIComponent(canonicalSlug)}`);
             }
@@ -4661,13 +4770,14 @@ export function createApp(deps: AppDependencies = {}) {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       if (/^\/(?:product|products|projects)\//i.test(p)) {
         res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Retry-After", "300");
         res.status(503).send(
           injectRouteMetaIntoHtml(rawHtml, {
-            title: "Temporarily Unavailable | CraftoLearn",
-            description: "This page is temporarily unavailable. Please try again shortly.",
+            title: "CraftoLearn — Temporarily Unavailable",
+            description: "This page is temporarily unavailable. Please retry shortly.",
             canonicalUrl: `${CANONICAL_SITE_URL}${p}`,
-            noindex: true,
-            robotsContent: "noindex, nofollow",
+            noindex: false,
+            robotsContent: "index, follow",
           })
         );
         return;

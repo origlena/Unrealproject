@@ -7,6 +7,7 @@ import {
   storeUpdate,
 } from '../lib/supabaseStore';
 import { DifficultyLevel, Project, ProjectStatus } from '../types';
+import { doesRowMatchSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import { SwrCache } from '../utils/catalogCache';
 import { safeString, safeTimestampMs } from '../utils/catalog';
 
@@ -137,18 +138,18 @@ export const projectService = {
   async getProjectBySlug(slug: string): Promise<Project | null> {
     try {
       const raw = String(slug || '').trim();
-      const norm = raw.toLowerCase();
+      if (!raw) return null;
+      const canonical = resolveCanonicalSlug('project', raw).toLowerCase();
+      const matchItem = (list: Project[]) =>
+        list.find((p) => p.slug === raw || p.id === raw) ||
+        list.find((p) => doesRowMatchSlug('project', p as any, raw)) ||
+        list.find((p) => resolveCanonicalSlug('project', p.slug).toLowerCase() === canonical) ||
+        null;
       const published = await this.getPublishedProjects();
-      const hit =
-        published.find((p) => p.slug === raw || p.id === raw) ||
-        published.find((p) => p.slug.trim().toLowerCase() === norm);
+      const hit = matchItem(published);
       if (hit) return hit;
       const all = (await storeList(PROJECTS)).map(mapProject);
-      return (
-        all.find((p) => p.slug === raw || p.id === raw) ||
-        all.find((p) => p.slug.trim().toLowerCase() === norm) ||
-        null
-      );
+      return matchItem(all);
     } catch (error) {
       console.error('Error getting project by slug:', error);
       return null;
