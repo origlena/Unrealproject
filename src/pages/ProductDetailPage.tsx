@@ -19,6 +19,7 @@ import { LiteYouTubeEmbed, extractYouTubeVideoId } from '../components/LiteYouTu
 import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories';
 import { getRelevantComparisonGuidesForCategory } from '../config/seoComparisonGuides';
 import { doesRowMatchSlug, isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
+import { CONCEPT_IMAGE_LABEL, isConceptImageProduct } from '../config/conceptPartsManifest';
 import { readSsrEntity, safeDecodeSlug } from '../utils/ssrEntity';
 import {
   ShoppingBag,
@@ -400,6 +401,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     : [];
 
   const currentImage = allImages[selectedImageIndex] || '';
+  const isConceptImage = isConceptImageProduct(product);
   const hasDiscount = Boolean(product.compareAtPrice && product.compareAtPrice > product.price);
   const isOutOfStock = product.stock <= 0;
   const isLowStock = product.stock > 0 && product.stock <= 5;
@@ -528,6 +530,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 )}
               </div>
             </div>
+
+            {isConceptImage && (
+              <p className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#065F46]">
+                {CONCEPT_IMAGE_LABEL}
+              </p>
+            )}
 
             {allImages.length > 1 && (
               <div className="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">

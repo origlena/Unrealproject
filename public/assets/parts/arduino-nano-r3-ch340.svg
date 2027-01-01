@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title-arduino-nano-r3-ch340">
+  <title id="title-arduino-nano-r3-ch340">Nano R3 CH340 Board — Concept image</title>
+  <defs>
+    <linearGradient id="bg-arduino-nano-r3-ch340" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="55%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#E2F8EE"/>
+    </linearGradient>
+    <pattern id="grid-arduino-nano-r3-ch340" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#A7F3D0"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-arduino-nano-r3-ch340)"/>
+  <rect width="800" height="600" fill="url(#grid-arduino-nano-r3-ch340)" opacity="0.75"/>
+  <rect x="20" y="20" width="760" height="560" rx="28" fill="none" stroke="#86EFAC" stroke-width="2.5"/>
+
+  <!-- Top branded header -->
+  <rect x="44" y="44" width="188" height="36" rx="10" fill="#065F46"/>
+  <circle cx="66" cy="62" r="6" fill="#C4F82A"/>
+  <text x="80" y="67" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" letter-spacing="0.06em" fill="#FFFFFF">CRAFTOLEARN</text>
+
+  <rect x="244" y="44" width="176" height="36" rx="10" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.5"/>
+  <text x="332" y="67" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#065F46">MICROCONTROLLER</text>
+
+  <rect x="596" y="44" width="160" height="36" rx="10" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="676" y="67" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="800" fill="#92400E">Concept image</text>
+
+  <!-- Center schematic illustration -->
+  <rect x="128" y="122" width="544" height="302" rx="24" fill="#FFFFFF" opacity="0.62" stroke="#BBF7D0" stroke-width="2"/>
+  
+        <g transform="translate(400,275)">
+          <rect x="-155" y="-56" width="310" height="112" rx="14" fill="#047857" stroke="#064E3B" stroke-width="4"/>
+          <rect x="-175" y="-22" width="34" height="44" rx="5" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+          <rect x="-168" y="-12" width="18" height="24" rx="3" fill="#64748B"/>
+          <polygon points="0,-28 28,0 0,28 -28,0" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+          <rect x="65" y="-22" width="36" height="44" rx="6" fill="#0F172A"/>
+          <circle cx="122" cy="-18" r="7" fill="#34D399"/>
+          <circle cx="122" cy="0" r="7" fill="#FBBF24"/>
+          <circle cx="122" cy="18" r="7" fill="#F87171"/>
+          <circle cx="-116" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-98" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-80" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-62" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-44" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-26" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-8" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="10" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="28" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="46" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="64" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="82" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="100" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="118" cy="-42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+          <circle cx="-116" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-98" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-80" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-62" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-44" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-26" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-8" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="10" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="28" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="46" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="64" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="82" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="100" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="118" cy="42" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+        </g>
+
+  <!-- Bottom label block -->
+  <rect x="44" y="448" width="712" height="108" rx="20" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>
+  <text x="400" y="492" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="800" fill="#0F172A">Nano R3 CH340 Board</text>
+  <text x="400" y="520" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#334155">Compact 5V USB dev board</text>
+  <text x="400" y="544" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#065F46">Concept image — actual product photo coming soon</text>
+</svg>

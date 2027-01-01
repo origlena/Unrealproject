@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title-28byj48-stepper-uln2003">
+  <title id="title-28byj48-stepper-uln2003">28BYJ-48 Stepper + ULN2003 — Concept image</title>
+  <defs>
+    <linearGradient id="bg-28byj48-stepper-uln2003" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="55%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#E2F8EE"/>
+    </linearGradient>
+    <pattern id="grid-28byj48-stepper-uln2003" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#A7F3D0"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-28byj48-stepper-uln2003)"/>
+  <rect width="800" height="600" fill="url(#grid-28byj48-stepper-uln2003)" opacity="0.75"/>
+  <rect x="20" y="20" width="760" height="560" rx="28" fill="none" stroke="#86EFAC" stroke-width="2.5"/>
+
+  <!-- Top branded header -->
+  <rect x="44" y="44" width="188" height="36" rx="10" fill="#065F46"/>
+  <circle cx="66" cy="62" r="6" fill="#C4F82A"/>
+  <text x="80" y="67" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" letter-spacing="0.06em" fill="#FFFFFF">CRAFTOLEARN</text>
+
+  <rect x="244" y="44" width="176" height="36" rx="10" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.5"/>
+  <text x="332" y="67" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#065F46">MOTOR</text>
+
+  <rect x="596" y="44" width="160" height="36" rx="10" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="676" y="67" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="800" fill="#92400E">Concept image</text>
+
+  <!-- Center schematic illustration -->
+  <rect x="128" y="122" width="544" height="302" rx="24" fill="#FFFFFF" opacity="0.62" stroke="#BBF7D0" stroke-width="2"/>
+  
+        <g transform="translate(400,275)">
+          <circle cx="-78" cy="0" r="68" fill="#CBD5E1" stroke="#475569" stroke-width="5"/>
+          <circle cx="-78" cy="0" r="24" fill="#F8FAFC" stroke="#475569" stroke-width="3"/>
+          <rect x="-86" y="-8" width="16" height="16" rx="3" fill="#D97706"/>
+          <rect x="-158" y="-12" width="20" height="24" rx="6" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+          <rect x="-18" y="-12" width="20" height="24" rx="6" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+          <path d="M-10 0 h46" stroke="#10B981" stroke-width="6" stroke-dasharray="8 5"/>
+          <rect x="36" y="-66" width="128" height="132" rx="12" fill="#059669" stroke="#064E3B" stroke-width="4"/>
+          <rect x="64" y="-32" width="72" height="44" rx="5" fill="#1E293B"/>
+          <circle cx="64" cy="36" r="7" fill="#F87171"/>
+          <circle cx="88" cy="36" r="7" fill="#FBBF24"/>
+          <circle cx="112" cy="36" r="7" fill="#34D399"/>
+          <circle cx="136" cy="36" r="7" fill="#60A5FA"/>
+        </g>
+
+  <!-- Bottom label block -->
+  <rect x="44" y="448" width="712" height="108" rx="20" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>
+  <text x="400" y="492" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="800" fill="#0F172A">28BYJ-48 Stepper + ULN2003</text>
+  <text x="400" y="520" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#334155">5V geared stepper &amp; driver</text>
+  <text x="400" y="544" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#065F46">Concept image — actual product photo coming soon</text>
+</svg>

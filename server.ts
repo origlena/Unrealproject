@@ -4149,7 +4149,9 @@ export function createApp(deps: AppDependencies = {}) {
                 }),
                 rootFallbackHtml: buildRootFallbackHtml({
                   h1: p.name,
-                  summary: rawDesc,
+                  summary: Boolean((p as any).conceptImage ?? (p as any).concept_image)
+                    ? `${rawDesc} (Concept image — actual product photo coming soon.)`
+                    : rawDesc,
                   imageUrl: fullImg,
                   imageAlt: p.name,
                   priceText: p.price && p.price > 0 ? `₹${p.price.toLocaleString("en-IN")}` : undefined,
@@ -4190,6 +4192,7 @@ export function createApp(deps: AppDependencies = {}) {
                     status: "published",
                     productType: isPart ? "part" : "kit",
                     product_type: isPart ? "part" : "kit",
+                    conceptImage: Boolean((p as any).conceptImage ?? (p as any).concept_image),
                     projectId: p.projectId || undefined,
                     specs: Array.isArray(p.specs) ? p.specs : [],
                     includedItems: Array.isArray(p.boxContents) ? p.boxContents : [],
@@ -4435,7 +4438,9 @@ export function createApp(deps: AppDependencies = {}) {
                 }),
                 rootFallbackHtml: buildRootFallbackHtml({
                   h1: name,
-                  summary: rawDesc,
+                  summary: Boolean(d.conceptImage ?? d.concept_image)
+                    ? `${rawDesc} (Concept image — actual product photo coming soon.)`
+                    : rawDesc,
                   imageUrl: fullImg,
                   imageAlt: name,
                   priceText: price && price > 0 ? `₹${price.toLocaleString("en-IN")}` : undefined,
@@ -4480,6 +4485,7 @@ export function createApp(deps: AppDependencies = {}) {
                     status: "published",
                     productType: isPart ? "part" : "kit",
                     product_type: isPart ? "part" : "kit",
+                    conceptImage: Boolean(d.conceptImage ?? d.concept_image),
                     specs,
                     includedItems:
                       Array.isArray(d.includedItems) && d.includedItems.length > 0
@@ -4982,7 +4988,9 @@ async function startServer() {
       express.static(distPath, {
         maxAge: "1h",
         setHeaders(res, filePath) {
-          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          if (filePath.includes(`${path.sep}assets${path.sep}parts${path.sep}`)) {
+            res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400");
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
             res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
           } else if (
             filePath.includes(`${path.sep}brand${path.sep}`) ||

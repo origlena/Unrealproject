@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title-ssd1306-oled-display">
+  <title id="title-ssd1306-oled-display">0.96&quot; SSD1306 OLED — Concept image</title>
+  <defs>
+    <linearGradient id="bg-ssd1306-oled-display" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="55%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#E2F8EE"/>
+    </linearGradient>
+    <pattern id="grid-ssd1306-oled-display" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#A7F3D0"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-ssd1306-oled-display)"/>
+  <rect width="800" height="600" fill="url(#grid-ssd1306-oled-display)" opacity="0.75"/>
+  <rect x="20" y="20" width="760" height="560" rx="28" fill="none" stroke="#86EFAC" stroke-width="2.5"/>
+
+  <!-- Top branded header -->
+  <rect x="44" y="44" width="188" height="36" rx="10" fill="#065F46"/>
+  <circle cx="66" cy="62" r="6" fill="#C4F82A"/>
+  <text x="80" y="67" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" letter-spacing="0.06em" fill="#FFFFFF">CRAFTOLEARN</text>
+
+  <rect x="244" y="44" width="176" height="36" rx="10" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.5"/>
+  <text x="332" y="67" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#065F46">DISPLAY</text>
+
+  <rect x="596" y="44" width="160" height="36" rx="10" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="676" y="67" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="800" fill="#92400E">Concept image</text>
+
+  <!-- Center schematic illustration -->
+  <rect x="128" y="122" width="544" height="302" rx="24" fill="#FFFFFF" opacity="0.62" stroke="#BBF7D0" stroke-width="2"/>
+  
+        <g transform="translate(400,275)">
+          <rect x="-126" y="-92" width="252" height="184" rx="14" fill="#047857" stroke="#064E3B" stroke-width="4"/>
+          <rect x="-102" y="-56" width="204" height="118" rx="8" fill="#0F172A" stroke="#334155" stroke-width="4"/>
+          <rect x="-86" y="-40" width="172" height="22" rx="3" fill="#38BDF8" opacity="0.28"/>
+          <text x="0" y="-23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="16" font-weight="700" fill="#FDE047">OLED 128×64</text>
+          <path d="M-76 26 l28 -22 l26 16 l30 -28 l34 34" stroke="#38BDF8" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <circle cx="-34" cy="-74" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-12" cy="-74" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="10" cy="-74" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="32" cy="-74" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+        </g>
+
+  <!-- Bottom label block -->
+  <rect x="44" y="448" width="712" height="108" rx="20" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>
+  <text x="400" y="492" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="800" fill="#0F172A">0.96&quot; SSD1306 OLED</text>
+  <text x="400" y="520" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#334155">I2C monochrome graphic screen</text>
+  <text x="400" y="544" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#065F46">Concept image — actual product photo coming soon</text>
+</svg>

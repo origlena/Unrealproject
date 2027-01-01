@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title-18650-battery-holder">
+  <title id="title-18650-battery-holder">18650 Battery Holder — Concept image</title>
+  <defs>
+    <linearGradient id="bg-18650-battery-holder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="55%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#E2F8EE"/>
+    </linearGradient>
+    <pattern id="grid-18650-battery-holder" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#A7F3D0"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-18650-battery-holder)"/>
+  <rect width="800" height="600" fill="url(#grid-18650-battery-holder)" opacity="0.75"/>
+  <rect x="20" y="20" width="760" height="560" rx="28" fill="none" stroke="#86EFAC" stroke-width="2.5"/>
+
+  <!-- Top branded header -->
+  <rect x="44" y="44" width="188" height="36" rx="10" fill="#065F46"/>
+  <circle cx="66" cy="62" r="6" fill="#C4F82A"/>
+  <text x="80" y="67" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" letter-spacing="0.06em" fill="#FFFFFF">CRAFTOLEARN</text>
+
+  <rect x="244" y="44" width="176" height="36" rx="10" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.5"/>
+  <text x="332" y="67" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#065F46">POWER &amp; RELAY</text>
+
+  <rect x="596" y="44" width="160" height="36" rx="10" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="676" y="67" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="800" fill="#92400E">Concept image</text>
+
+  <!-- Center schematic illustration -->
+  <rect x="128" y="122" width="544" height="302" rx="24" fill="#FFFFFF" opacity="0.62" stroke="#BBF7D0" stroke-width="2"/>
+  
+        <g transform="translate(400,275)">
+          <rect x="-162" y="-82" width="324" height="164" rx="16" fill="#1E293B" stroke="#0F172A" stroke-width="5"/>
+          <rect x="-138" y="-58" width="268" height="48" rx="10" fill="#059669" stroke="#064E3B" stroke-width="3"/>
+          <rect x="-138" y="10" width="268" height="48" rx="10" fill="#047857" stroke="#064E3B" stroke-width="3"/>
+          <text x="-106" y="-26" font-family="ui-monospace,monospace" font-size="22" font-weight="800" fill="#ECFDF5">+</text>
+          <text x="98" y="-26" font-family="ui-monospace,monospace" font-size="22" font-weight="800" fill="#ECFDF5">−</text>
+          <text x="-106" y="42" font-family="ui-monospace,monospace" font-size="22" font-weight="800" fill="#ECFDF5">−</text>
+          <text x="98" y="42" font-family="ui-monospace,monospace" font-size="22" font-weight="800" fill="#ECFDF5">+</text>
+          <path d="M162 -28 C196 -28, 196 -62, 224 -62" stroke="#EF4444" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <path d="M162 28 C196 28, 196 62, 224 62" stroke="#0F172A" stroke-width="7" fill="none" stroke-linecap="round"/>
+        </g>
+
+  <!-- Bottom label block -->
+  <rect x="44" y="448" width="712" height="108" rx="20" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>
+  <text x="400" y="492" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="800" fill="#0F172A">18650 Battery Holder</text>
+  <text x="400" y="520" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#334155">Dual-cell spring terminal case</text>
+  <text x="400" y="544" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#065F46">Concept image — actual product photo coming soon</text>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title-atmega328p">
+  <title id="title-atmega328p">ATmega328P DIP-28 IC — Concept image</title>
+  <defs>
+    <linearGradient id="bg-atmega328p" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="55%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#E2F8EE"/>
+    </linearGradient>
+    <pattern id="grid-atmega328p" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#A7F3D0"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-atmega328p)"/>
+  <rect width="800" height="600" fill="url(#grid-atmega328p)" opacity="0.75"/>
+  <rect x="20" y="20" width="760" height="560" rx="28" fill="none" stroke="#86EFAC" stroke-width="2.5"/>
+
+  <!-- Top branded header -->
+  <rect x="44" y="44" width="188" height="36" rx="10" fill="#065F46"/>
+  <circle cx="66" cy="62" r="6" fill="#C4F82A"/>
+  <text x="80" y="67" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" letter-spacing="0.06em" fill="#FFFFFF">CRAFTOLEARN</text>
+
+  <rect x="244" y="44" width="176" height="36" rx="10" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.5"/>
+  <text x="332" y="67" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#065F46">COMPONENT</text>
+
+  <rect x="596" y="44" width="160" height="36" rx="10" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="676" y="67" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="800" fill="#92400E">Concept image</text>
+
+  <!-- Center schematic illustration -->
+  <rect x="128" y="122" width="544" height="302" rx="24" fill="#FFFFFF" opacity="0.62" stroke="#BBF7D0" stroke-width="2"/>
+  
+        <g transform="translate(400,275)">
+          <rect x="-118" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-118" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-100" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-100" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-82" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-82" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-64" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-64" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-46" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-46" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-28" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-28" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-10" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="-10" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="8" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="8" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="26" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="26" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="44" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="44" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="62" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="62" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="80" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="80" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="98" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="98" y="38" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="116" y="-56" width="8" height="18" rx="2" fill="#94A3B8"/><rect x="116" y="38" width="8" height="18" rx="2" fill="#94A3B8"/>
+          <rect x="-136" y="-40" width="272" height="80" rx="8" fill="#1E293B" stroke="#0F172A" stroke-width="4"/>
+          <path d="M-136 -16 a16 16 0 0 1 0 32" fill="#334155"/>
+          <circle cx="-112" cy="18" r="5" fill="#94A3B8"/>
+          <rect x="-86" y="-14" width="172" height="28" rx="4" fill="#0F172A"/>
+          <text x="0" y="6" text-anchor="middle" font-family="ui-monospace,monospace" font-size="16" font-weight="700" fill="#6EE7B7">MCU DIP-28</text>
+        </g>
+
+  <!-- Bottom label block -->
+  <rect x="44" y="448" width="712" height="108" rx="20" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>
+  <text x="400" y="492" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="800" fill="#0F172A">ATmega328P DIP-28 IC</text>
+  <text x="400" y="520" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#334155">8-bit programmable MCU chip</text>
+  <text x="400" y="544" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#065F46">Concept image — actual product photo coming soon</text>
+</svg>

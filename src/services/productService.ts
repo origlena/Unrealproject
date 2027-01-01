@@ -129,6 +129,7 @@ const mapProduct = (raw: Record<string, any>): Product => {
     specs: specs.length > 0 ? specs : undefined,
     tags: tags.length > 0 ? tags : undefined,
     featured: Boolean(data.featured),
+    conceptImage: Boolean(data.conceptImage ?? data.concept_image),
     createdAt: safeString(data.createdAt) || new Date().toISOString(),
     updatedAt: safeString(data.updatedAt) || new Date().toISOString(),
   };

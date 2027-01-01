@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title-7-segment-module">
+  <title id="title-7-segment-module">4-Digit 7-Segment Module — Concept image</title>
+  <defs>
+    <linearGradient id="bg-7-segment-module" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="55%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#E2F8EE"/>
+    </linearGradient>
+    <pattern id="grid-7-segment-module" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#A7F3D0"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-7-segment-module)"/>
+  <rect width="800" height="600" fill="url(#grid-7-segment-module)" opacity="0.75"/>
+  <rect x="20" y="20" width="760" height="560" rx="28" fill="none" stroke="#86EFAC" stroke-width="2.5"/>
+
+  <!-- Top branded header -->
+  <rect x="44" y="44" width="188" height="36" rx="10" fill="#065F46"/>
+  <circle cx="66" cy="62" r="6" fill="#C4F82A"/>
+  <text x="80" y="67" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" letter-spacing="0.06em" fill="#FFFFFF">CRAFTOLEARN</text>
+
+  <rect x="244" y="44" width="176" height="36" rx="10" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.5"/>
+  <text x="332" y="67" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#065F46">DISPLAY</text>
+
+  <rect x="596" y="44" width="160" height="36" rx="10" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="676" y="67" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="800" fill="#92400E">Concept image</text>
+
+  <!-- Center schematic illustration -->
+  <rect x="128" y="122" width="544" height="302" rx="24" fill="#FFFFFF" opacity="0.62" stroke="#BBF7D0" stroke-width="2"/>
+  
+        <g transform="translate(400,275)">
+          <rect x="-156" y="-68" width="312" height="136" rx="14" fill="#047857" stroke="#064E3B" stroke-width="4"/>
+          <g transform="translate(-102,0)"><rect x="-24" y="-44" width="48" height="88" rx="6" fill="#0F172A"/><path d="M-12 -32 h24 M-14 -26 v22 M14 -26 v22 M-12 0 h24 M-14 6 v22 M14 6 v22 M-12 32 h24" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/></g><g transform="translate(-34,0)"><rect x="-24" y="-44" width="48" height="88" rx="6" fill="#0F172A"/><path d="M-12 -32 h24 M-14 -26 v22 M14 -26 v22 M-12 0 h24 M-14 6 v22 M14 6 v22 M-12 32 h24" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/></g><g transform="translate(34,0)"><rect x="-24" y="-44" width="48" height="88" rx="6" fill="#0F172A"/><path d="M-12 -32 h24 M-14 -26 v22 M14 -26 v22 M-12 0 h24 M-14 6 v22 M14 6 v22 M-12 32 h24" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/></g><g transform="translate(102,0)"><rect x="-24" y="-44" width="48" height="88" rx="6" fill="#0F172A"/><path d="M-12 -32 h24 M-14 -26 v22 M14 -26 v22 M-12 0 h24 M-14 6 v22 M14 6 v22 M-12 32 h24" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/></g>
+        </g>
+
+  <!-- Bottom label block -->
+  <rect x="44" y="448" width="712" height="108" rx="20" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>
+  <text x="400" y="492" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="800" fill="#0F172A">4-Digit 7-Segment Module</text>
+  <text x="400" y="520" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#334155">LED numeric display board</text>
+  <text x="400" y="544" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#065F46">Concept image — actual product photo coming soon</text>
+</svg>

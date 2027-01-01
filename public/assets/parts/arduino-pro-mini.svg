@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title-arduino-pro-mini">
+  <title id="title-arduino-pro-mini">Pro Mini 5V/3.3V Board — Concept image</title>
+  <defs>
+    <linearGradient id="bg-arduino-pro-mini" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="55%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#E2F8EE"/>
+    </linearGradient>
+    <pattern id="grid-arduino-pro-mini" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#A7F3D0"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-arduino-pro-mini)"/>
+  <rect width="800" height="600" fill="url(#grid-arduino-pro-mini)" opacity="0.75"/>
+  <rect x="20" y="20" width="760" height="560" rx="28" fill="none" stroke="#86EFAC" stroke-width="2.5"/>
+
+  <!-- Top branded header -->
+  <rect x="44" y="44" width="188" height="36" rx="10" fill="#065F46"/>
+  <circle cx="66" cy="62" r="6" fill="#C4F82A"/>
+  <text x="80" y="67" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" letter-spacing="0.06em" fill="#FFFFFF">CRAFTOLEARN</text>
+
+  <rect x="244" y="44" width="176" height="36" rx="10" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.5"/>
+  <text x="332" y="67" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#065F46">MICROCONTROLLER</text>
+
+  <rect x="596" y="44" width="160" height="36" rx="10" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="676" y="67" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="800" fill="#92400E">Concept image</text>
+
+  <!-- Center schematic illustration -->
+  <rect x="128" y="122" width="544" height="302" rx="24" fill="#FFFFFF" opacity="0.62" stroke="#BBF7D0" stroke-width="2"/>
+  
+        <g transform="translate(400,275)">
+          <rect x="-125" y="-58" width="250" height="116" rx="12" fill="#059669" stroke="#064E3B" stroke-width="4"/>
+          <polygon points="-10,-26 16,0 -10,26 -36,0" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+          <circle cx="52" cy="0" r="14" fill="#E2E8F0" stroke="#475569" stroke-width="3"/>
+          <circle cx="52" cy="0" r="7" fill="#EF4444"/>
+          <rect x="92" y="-28" width="18" height="56" rx="4" fill="#1E293B"/>
+          <circle cx="101" cy="-20" r="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/><circle cx="101" cy="-7" r="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/><circle cx="101" cy="6" r="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/><circle cx="101" cy="19" r="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+          <circle cx="-98" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-80" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-62" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-44" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-26" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-8" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="10" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="28" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="46" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="64" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="82" cy="-44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+          <circle cx="-98" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-80" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-62" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-44" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-26" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="-8" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="10" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="28" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="46" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="64" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="82" cy="44" r="4.5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+        </g>
+
+  <!-- Bottom label block -->
+  <rect x="44" y="448" width="712" height="108" rx="20" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>
+  <text x="400" y="492" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="800" fill="#0F172A">Pro Mini 5V/3.3V Board</text>
+  <text x="400" y="520" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#334155">Low-profile pin-header MCU</text>
+  <text x="400" y="544" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#065F46">Concept image — actual product photo coming soon</text>
+</svg>

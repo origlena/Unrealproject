@@ -59,6 +59,7 @@ export interface Product {
   specs?: string[];
   tags?: string[];
   featured?: boolean;
+  conceptImage?: boolean;
   createdAt: string;
   updatedAt: string;
 }
