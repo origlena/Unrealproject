@@ -9,8 +9,10 @@ import {
   Code2,
   Compass,
   Cpu,
+  ExternalLink,
   GraduationCap,
   Layers,
+  Mail,
   Play,
   RotateCcw,
   ShieldCheck,
@@ -29,8 +31,10 @@ import { PartCard } from '../components/shop/PartCard';
 import { SectionHeader } from '../components/home/SectionHeader';
 import { HomeReviewsSection } from '../components/home/HomeReviewsSection';
 import { HomeBannerCarousel } from '../components/home/HomeBannerCarousel';
+import { HomeFaqPreview } from '../components/home/HomeFaqPreview';
 import { NavigationTilesSection } from '../components/home/NavigationTilesSection';
 import { ShimmerCardSkeleton } from '../components/ui/TactileUI';
+import { BRAND } from '../config/brand';
 import { getPrefetchHandlers } from '../utils/prefetch';
 import {
   KitCatalogEntry,
@@ -66,10 +70,11 @@ const FIVE_STEPS = [
 ];
 
 const TRUST_STRIP = [
-  { icon: BadgeCheck, label: 'Lab Tested' },
-  { icon: ShieldCheck, label: 'Instant UPI' },
-  { icon: Truck, label: 'Pan-India' },
-  { icon: BookOpen, label: '5-Step Lab' },
+  { icon: Truck, label: `₹${BRAND.flatShippingFee} Pan-India`, sub: `Free on ₹${BRAND.freeShippingThreshold}+` },
+  { icon: BadgeCheck, label: '7-Day DOA', sub: 'Replacement cover' },
+  { icon: ShieldCheck, label: 'Instant UPI Only', sub: 'Prepaid · No COD' },
+  { icon: BookOpen, label: '1–2d Dispatch', sub: 'Delivery 3–7 days' },
+  { icon: Cpu, label: 'Bench-Tested', sub: 'Checked before ship' },
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
@@ -150,7 +155,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 Pre-tested Arduino &amp; ESP32 hardware kits paired with step-by-step wiring diagrams, working code, and QR-verified STEM certificates.
               </p>
 
-              {/* Two Tactile CTAs */}
+              {/* Two Primary Storefront CTAs + Quiet Learn Link */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <div className="relative inline-flex max-w-full">
                   <button
@@ -159,25 +164,35 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                     {...getPrefetchHandlers('/kits')}
                     className="clay-btn-primary h-12 px-6 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    <span>Explore Project Kits</span>
+                    <span>Shop Project Kits</span>
                     <ArrowRight className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
                   </button>
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-2.5 -right-2 px-2 py-0.5 rounded-md bg-[#C4F82A] border border-[#9BCC14] text-[#0F172A] text-[9px] font-mono font-extrabold tracking-tight shadow-2xs"
                   >
-                    Free Ship 999+
+                    Free Ship ₹{BRAND.freeShippingThreshold}+
                   </span>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => navigate('/learn')}
-                  {...getPrefetchHandlers('/learn')}
+                  onClick={() => navigate('/parts')}
+                  {...getPrefetchHandlers('/parts')}
                   className="btn-tactile-midnight h-12 px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                 >
-                  <Play className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={2.5} aria-hidden="true" />
-                  <span>Explore 5-Step Learn</span>
+                  <Cpu className="w-4 h-4 text-[#C4F82A]" strokeWidth={2.25} aria-hidden="true" />
+                  <span>Shop Spare Parts</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/learn')}
+                  {...getPrefetchHandlers('/learn')}
+                  className="h-10 px-2.5 text-sm font-bold text-[#2563EB] hover:text-[#1D4ED8] hover:underline inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap rounded-lg"
+                >
+                  <Play className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
+                  <span>5-Step Learn</span>
                 </button>
               </div>
 
@@ -250,25 +265,25 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 {...getPrefetchHandlers('/kits')}
                 className="clay-btn-primary w-full h-11 px-4 rounded-2xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>Explore Project Kits</span>
+                <span>Shop Kits</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
               </button>
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute -top-2.5 right-1.5 px-2 py-0.5 rounded-md bg-[#C4F82A] border border-[#9BCC14] text-[#0F172A] text-[9px] font-mono font-extrabold tracking-tight shadow-2xs"
               >
-                Free Ship 999+
+                Free ₹{BRAND.freeShippingThreshold}+
               </span>
             </div>
 
             <button
               type="button"
-              onClick={() => navigate('/learn')}
-              {...getPrefetchHandlers('/learn')}
+              onClick={() => navigate('/parts')}
+              {...getPrefetchHandlers('/parts')}
               className="btn-tactile-midnight flex-1 min-w-[145px] h-11 px-4 rounded-2xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Play className="w-3.5 h-3.5 text-[#2563EB] shrink-0" strokeWidth={2.5} aria-hidden="true" />
-              <span>Explore 5-Step Learn</span>
+              <Cpu className="w-3.5 h-3.5 text-[#C4F82A] shrink-0" strokeWidth={2.25} aria-hidden="true" />
+              <span>Shop Spare Parts</span>
             </button>
           </div>
 
@@ -348,13 +363,34 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 <h2 className="text-sm sm:text-base font-extrabold text-[#0F172A] group-hover:text-[#2563EB] transition-colors leading-tight truncate">
                   Spare Parts
                 </h2>
-                <p className="text-[11px] sm:text-xs text-[#64748B] leading-tight mt-0.5 truncate">
+                <p className="text-[11px] sm:text-xs text-[#475569] leading-tight mt-0.5 truncate">
                   Boards, Sensors &amp; Modules
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#64748B] group-hover:text-[#2563EB] group-hover:translate-x-0.5 transition-all shrink-0" strokeWidth={2.5} />
+              <ArrowRight className="w-4 h-4 text-[#475569] group-hover:text-[#2563EB] group-hover:translate-x-0.5 transition-all shrink-0" strokeWidth={2.5} aria-hidden="true" />
             </div>
           </button>
+        </section>
+
+        {/* 2B. POLICY & TRUST STRIP (Visible immediately near the top on mobile & desktop) */}
+        <section
+          aria-label="Shipping, payment and warranty policies"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3"
+        >
+          {TRUST_STRIP.map(({ icon: Icon, label, sub }) => (
+            <div
+              key={label}
+              className="flex items-center gap-2.5 py-2.5 px-3 rounded-2xl clay-card bg-white min-w-0"
+            >
+              <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                <Icon className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-[#0F172A] leading-tight truncate">{label}</p>
+                <p className="text-[11px] font-medium text-[#475569] leading-tight mt-0.5 truncate">{sub}</p>
+              </div>
+            </div>
+          ))}
         </section>
 
         {/* 3. HORIZONTAL SCROLLABLE LIVE CATEGORY FILTER STRIP */}
@@ -445,7 +481,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           <section id="popular-parts-section" className="space-y-3.5 content-auto">
             <SectionHeader
               title="Popular Electronic Parts"
-              subtitle="Genuine boards, sensors, drivers & prototyping wires"
+              subtitle="Bench-tested boards, sensors & wires — concept images are clearly labelled where photos are pending"
               actionLabel="See All"
               onAction={() => navigate('/parts')}
             />
@@ -466,28 +502,54 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </section>
         )}
 
-        {/* 7. COMPACT TRUST STRIP */}
+        {/* 7. HONEST NEW-STORE WELCOME NOTE & INSTAGRAM */}
         <section
-          aria-label="Store highlights"
-          className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3"
+          aria-labelledby="new-store-welcome-heading"
+          className="bg-white rounded-2xl border border-[#E5E7EB] p-5 sm:p-7 shadow-studio flex flex-col lg:flex-row lg:items-center justify-between gap-5"
         >
-          {TRUST_STRIP.map(({ icon: Icon, label }) => (
-            <div
-              key={label}
-              className="flex items-center justify-center sm:justify-start gap-2.5 py-3 px-3.5 rounded-2xl clay-card"
+          <div className="space-y-2 max-w-2xl">
+            <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#2563EB]">
+              Honest Note from Origlena
+            </p>
+            <h2
+              id="new-store-welcome-heading"
+              className="text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-[-0.025em]"
             >
-              <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
-                <Icon className="w-4 h-4" strokeWidth={2.25} />
-              </div>
-              <span className="text-xs font-bold text-[#0F172A] whitespace-nowrap">{label}</span>
-            </div>
-          ))}
+              We&apos;re a New Store — First Customers Welcome
+            </h2>
+            <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
+              CraftoLearn by Origlena is just getting started. You won&apos;t find fake reviews, made-up order counts, or borrowed photos here — every kit and spare part is bench-tested before dispatch, items awaiting studio shoots carry a clear concept image label, and early buyers get direct support from us via email or Instagram.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a
+              href={BRAND.socialLinks.instagram || 'https://www.instagram.com/craftolearn'}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Follow CraftoLearn on Instagram (opens in a new tab)"
+              className="btn-tactile-cobalt h-10 px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <span>Follow @craftolearn</span>
+              <ExternalLink className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
+            </a>
+            <a
+              href={`mailto:${BRAND.supportEmail}`}
+              className="h-10 px-4 rounded-xl bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#CBD5E1] text-[#0F172A] hover:text-[#2563EB] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
+              <span>Email Us</span>
+            </a>
+          </div>
         </section>
 
-        {/* 8. BUILDER REVIEWS */}
+        {/* 8. BUILDER REVIEWS (Only renders when real approved reviews exist) */}
         <HomeReviewsSection navigate={navigate} />
 
-        {/* 9. EXPLORE CRAFTOLEARN NAVIGATION TILES */}
+        {/* 9. FAQ PREVIEW */}
+        <HomeFaqPreview navigate={navigate} />
+
+        {/* 10. EXPLORE CRAFTOLEARN NAVIGATION TILES */}
         <NavigationTilesSection navigate={navigate} />
       </div>
 

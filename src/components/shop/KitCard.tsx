@@ -138,7 +138,7 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
           </a>
         </h3>
 
-        <p className="text-[11px] font-medium text-[#64748B] line-clamp-1">
+        <p className="text-[11px] font-medium text-[#475569] line-clamp-1">
           {metaLine}
         </p>
 
@@ -151,7 +151,7 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
                   ₹{safePrice.toLocaleString('en-IN')}
                 </span>
                 {hasDiscount && safeCompareAt !== undefined && (
-                  <span className="text-[11px] font-mono text-[#64748B] line-through tabular-nums leading-none">
+                  <span className="text-[11px] font-mono text-[#475569] line-through tabular-nums leading-none">
                     ₹{safeCompareAt.toLocaleString('en-IN')}
                   </span>
                 )}
@@ -173,6 +173,7 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
                   onIncrement={handleIncrement}
                   onDecrement={handleDecrement}
                   addLabel="Add"
+                  itemName={kit.title}
                   disabled={maxStock !== null && currentQty >= maxStock}
                 />
               </div>

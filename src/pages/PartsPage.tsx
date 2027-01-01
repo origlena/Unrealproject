@@ -55,9 +55,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
   }, [urlQueryParam]);
 
   useEffect(() => {
-    if (urlCategoryParam) {
-      setSelectedCategory(urlCategoryParam);
-    }
+    setSelectedCategory(urlCategoryParam || 'all');
   }, [urlCategoryParam]);
 
   const filteredParts = useMemo(() => {
@@ -116,9 +114,15 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
       return [...list].sort((a, b) => safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt));
     }
     if (sortBy === 'price-low') {
-      return [...list].sort((a, b) => safeNumber(a.price, 0) - safeNumber(b.price, 0));
+      return [...list].sort((a, b) => {
+        const diff = safeNumber(a.price, 0) - safeNumber(b.price, 0);
+        return diff !== 0 ? diff : safeString(a.name).localeCompare(safeString(b.name));
+      });
     }
-    return [...list].sort((a, b) => safeNumber(b.price, 0) - safeNumber(a.price, 0));
+    return [...list].sort((a, b) => {
+      const diff = safeNumber(b.price, 0) - safeNumber(a.price, 0);
+      return diff !== 0 ? diff : safeString(a.name).localeCompare(safeString(b.name));
+    });
   }, [parts, searchQuery, selectedCategory, inStockOnly, sortBy, seoCategory]);
 
   const activePartSeoCategories = useMemo(() => {
@@ -218,7 +222,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
                 {seoCategory ? seoCategory.h1 : 'Spare Parts & Components'}
               </h1>
             </div>
-            <p className="text-xs sm:text-sm text-[#64748B] pl-4 max-w-2xl">
+            <p className="text-xs sm:text-sm text-[#475569] pl-4 max-w-2xl">
               {seoCategory
                 ? seoCategory.metaDescription
                 : 'Microcontrollers, sensors, motor drivers & wires — 1-tap add with live stock.'}
@@ -233,7 +237,10 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
             >
               Browse Kits
             </button>
-            <span className="text-xs font-mono font-bold text-[#64748B] tabular-nums">
+            <span
+              aria-live="polite"
+              className="text-xs font-mono font-bold text-[#475569] tabular-nums"
+            >
               {filteredParts.length} {filteredParts.length === 1 ? 'part' : 'parts'}
             </span>
           </div>
@@ -290,18 +297,18 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
         {/* Search + In Stock + Sort */}
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} />
+            <Search className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} aria-hidden="true" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search Arduino, ESP32, Uno, Mega..."
               aria-label="Search spare parts and components"
-              className="w-full h-10 pl-10 pr-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 rounded-xl text-sm text-[#0F172A] placeholder:text-[#64748B] outline-hidden transition-colors"
+              className="w-full h-10 pl-10 pr-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-xl text-sm text-[#0F172A] placeholder:text-[#475569] outline-hidden transition-colors"
             />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <button
               type="button"
               onClick={() => setInStockOnly((v) => !v)}
@@ -317,34 +324,50 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
 
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => setSortBy(e.target.value as 'newest' | 'price-low' | 'price-high')}
               aria-label="Sort components"
-              className="h-10 px-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] rounded-xl text-xs font-bold text-[#0F172A] outline-hidden cursor-pointer flex-1 sm:flex-none"
+              className="h-10 px-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-xl text-xs font-bold text-[#0F172A] outline-hidden cursor-pointer flex-1 sm:flex-none"
             >
               <option value="newest">Newest</option>
               <option value="price-low">Price Low to High</option>
               <option value="price-high">Price High to Low</option>
             </select>
 
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('all');
+                  setInStockOnly(false);
+                }}
+                aria-label="Reset all filters"
+                className="h-10 px-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-xs font-bold text-[#2563EB] whitespace-nowrap cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => void refresh(true)}
               disabled={refreshing}
-              className="h-10 w-10 bg-white border border-[#E5E7EB] hover:border-[#2563EB]/40 active:scale-[0.97] rounded-xl text-[#64748B] hover:text-[#2563EB] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0"
+              className="h-10 w-10 bg-white border border-[#E5E7EB] hover:border-[#2563EB]/40 active:scale-[0.97] rounded-xl text-[#475569] hover:text-[#2563EB] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0"
               title="Refresh Parts"
               aria-label="Refresh Parts"
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={2} />
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Dynamic category pills */}
         {partCategories.length >= 2 && (
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Filter parts by category">
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
+              aria-pressed={selectedCategory === 'all'}
               className={`h-8 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                 selectedCategory === 'all'
                   ? 'bg-[#2563EB] text-white border-[#1E40AF] shadow-[0_2px_0_0_#1E40AF]'
@@ -363,6 +386,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
+                  aria-pressed={isActive}
                   className={`h-8 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                     isActive
                       ? 'bg-[#2563EB] text-white border-[#1E40AF] shadow-[0_2px_0_0_#1E40AF]'
@@ -373,20 +397,6 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
                 </button>
               );
             })}
-
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('all');
-                  setInStockOnly(false);
-                }}
-                className="h-8 px-2.5 text-xs font-bold text-[#2563EB] hover:underline whitespace-nowrap cursor-pointer shrink-0"
-              >
-                Reset
-              </button>
-            )}
           </div>
         )}
 
@@ -407,18 +417,34 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
           <div className="max-w-lg mx-auto py-8">
             <EmptyState
               icon={Cpu}
-              title={parts.length === 0 ? 'Spare Parts inventory updating' : 'No matching parts found'}
+              title={
+                parts.length === 0
+                  ? 'Spare Parts inventory updating'
+                  : seoCategory && !hasFilters
+                    ? `No ${seoCategory.label} stocked right now`
+                    : 'No matching parts found'
+              }
               description={
                 parts.length === 0
-                  ? 'Standalone electronic components are being stocked. Explore complete Project Kits in the meantime.'
-                  : 'Try clearing your search query or toggling off filters.'
+                  ? 'Standalone electronic components are being stocked for our new store. Explore complete Project Kits in the meantime.'
+                  : seoCategory && !hasFilters
+                    ? 'No spare parts are currently listed in this category yet. Browse all in-stock parts or complete Project Kits.'
+                    : 'Nothing matched your current search or filters. Clear them to view all available spare parts.'
               }
-              actionText={hasFilters ? 'Reset Filters' : 'Explore Project Kits'}
+              actionText={
+                hasFilters
+                  ? 'Reset Filters'
+                  : seoCategory
+                    ? 'Browse All Parts'
+                    : 'Explore Project Kits'
+              }
               onAction={() => {
                 if (hasFilters) {
                   setSearchQuery('');
                   setSelectedCategory('all');
                   setInStockOnly(false);
+                } else if (seoCategory) {
+                  navigate('/parts');
                 } else {
                   navigate('/kits');
                 }
@@ -448,11 +474,14 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
               <div className="divide-y divide-[#E5E7EB]">
                 {seoCategory.faqs.map((faq, idx) => {
                   const isOpen = openFaq === idx;
+                  const panelId = `parts-cat-faq-${seoCategory.slug}-${idx}`;
                   return (
                     <div key={idx} className="py-3">
                       <button
                         type="button"
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
                         className="w-full flex items-center justify-between gap-3 text-left text-sm font-bold text-[#0F172A] cursor-pointer"
                       >
                         <span>{faq.question}</span>
@@ -461,10 +490,11 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
                             isOpen ? 'rotate-180' : ''
                           }`}
                           strokeWidth={2}
+                          aria-hidden="true"
                         />
                       </button>
                       {isOpen && (
-                        <p className="mt-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
+                        <p id={panelId} role="region" className="mt-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
                           {faq.answer}
                         </p>
                       )}
@@ -519,7 +549,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
                     {guide.readTime}
                   </div>
                   <div className="text-sm font-bold text-[#0F172A] leading-snug">{guide.h1}</div>
-                  <div className="text-xs text-[#64748B] line-clamp-2">{guide.metaDescription}</div>
+                  <div className="text-xs text-[#475569] line-clamp-2">{guide.metaDescription}</div>
                 </a>
               ))}
           </div>

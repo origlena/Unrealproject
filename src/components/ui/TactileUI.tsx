@@ -50,6 +50,7 @@ interface MorphCartControlProps {
   onIncrement: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onDecrement: (e: React.MouseEvent<HTMLButtonElement>) => void;
   addLabel?: string;
+  itemName?: string;
   compact?: boolean;
   disabled?: boolean;
 }
@@ -61,13 +62,15 @@ export const MorphCartControl: React.FC<MorphCartControlProps> = ({
   onIncrement,
   onDecrement,
   addLabel = 'Add',
+  itemName,
   compact = false,
   disabled = false,
 }) => {
   if (!inStock) {
     return (
       <span
-        className={`w-full inline-flex items-center justify-center rounded-xl bg-[#F1F5F9] border border-[#E5E7EB] text-[#64748B] font-semibold ${
+        aria-label={itemName ? `${itemName} is sold out` : undefined}
+        className={`w-full inline-flex items-center justify-center rounded-xl bg-[#F1F5F9] border border-[#E5E7EB] text-[#475569] font-semibold ${
           compact ? 'h-8 text-[11px]' : 'h-9 text-xs'
         }`}
       >
@@ -87,22 +90,25 @@ export const MorphCartControl: React.FC<MorphCartControlProps> = ({
         <button
           type="button"
           onClick={onDecrement}
-          aria-label="Decrease quantity"
+          aria-label={itemName ? `Decrease quantity of ${itemName}` : 'Decrease quantity'}
           className="h-full px-2.5 flex items-center justify-center hover:bg-[#1D4ED8] active:bg-[#1E40AF] transition-colors cursor-pointer"
         >
-          <Minus className="w-3.5 h-3.5" strokeWidth={2.5} />
+          <Minus className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
         </button>
-        <span className="font-mono font-extrabold text-xs tabular-nums animate-badge-pop">
+        <span
+          aria-live="polite"
+          className="font-mono font-extrabold text-xs tabular-nums animate-badge-pop"
+        >
           {quantity}
         </span>
         <button
           type="button"
           onClick={onIncrement}
           disabled={disabled}
-          aria-label="Increase quantity"
+          aria-label={itemName ? `Increase quantity of ${itemName}` : 'Increase quantity'}
           className="h-full px-2.5 flex items-center justify-center hover:bg-[#1D4ED8] active:bg-[#1E40AF] disabled:opacity-45 transition-colors cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+          <Plus className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
         </button>
       </div>
     );
@@ -113,12 +119,13 @@ export const MorphCartControl: React.FC<MorphCartControlProps> = ({
       type="button"
       onClick={onAdd}
       disabled={disabled}
+      aria-label={itemName ? `${addLabel} ${itemName} to cart` : undefined}
       className={`w-full btn-tactile-midnight inline-flex items-center justify-center gap-1 rounded-xl font-extrabold tracking-tight cursor-pointer disabled:opacity-50 ${
         compact ? 'h-8 text-[11px]' : 'h-9 text-xs'
       }`}
     >
       <span>{addLabel}</span>
-      <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+      <Plus className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
     </button>
   );
 };

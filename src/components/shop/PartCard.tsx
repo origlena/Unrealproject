@@ -81,7 +81,11 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
         {product.thumbnail && !imgError ? (
           <img
             src={product.thumbnail}
-            alt={`${safeName} — Buy Electronic Components Online India | CraftoLearn`}
+            alt={
+              isConceptImage
+                ? `${safeName} — concept image (actual product photo coming soon) | CraftoLearn`
+                : `${safeName} — Buy Electronic Components Online India | CraftoLearn`
+            }
             width={400}
             height={300}
             onError={() => setImgError(true)}
@@ -147,7 +151,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
           </a>
         </h3>
 
-        <p className="text-[11px] font-medium text-[#64748B] line-clamp-1">
+        <p className="text-[11px] font-medium text-[#475569] line-clamp-1">
           {subtitleText}
         </p>
 
@@ -159,7 +163,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
               {safePrice.toLocaleString('en-IN')}
             </span>
             {hasDiscount && (
-              <span className="text-[11px] font-mono text-[#64748B] line-through tabular-nums leading-none">
+              <span className="text-[11px] font-mono text-[#475569] line-through tabular-nums leading-none">
                 {safeCurrency}
                 {safeCompareAt.toLocaleString('en-IN')}
               </span>
@@ -173,6 +177,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
             onIncrement={handleIncrement}
             onDecrement={handleDecrement}
             addLabel="Add"
+            itemName={safeName}
             disabled={currentQty >= maxStock}
           />
         </div>
