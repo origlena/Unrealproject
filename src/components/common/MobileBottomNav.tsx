@@ -3,6 +3,7 @@ import { Home, Layers, Cpu, BookOpen, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { shouldHideMobileBottomNav } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
+import { usePartCompare } from '../../utils/partCompareStore';
 
 interface MobileBottomNavProps {
   currentPath: string;
@@ -16,6 +17,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   navigate,
 }) => {
   const { currentUser } = useAuth();
+  const { ids: compareIds } = usePartCompare();
 
   if (shouldHideMobileBottomNav(currentPath)) {
     return null;
@@ -94,10 +96,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={() => navigate(tab.path)}
             {...getPrefetchHandlers(tab.path)}
             aria-current={tab.active ? 'page' : undefined}
-            className="relative flex flex-col items-center justify-center h-full gap-1 active:scale-[0.94] transition-transform duration-150 cursor-pointer min-w-0"
+            className="relative flex flex-col items-center justify-center h-full gap-1 active:scale-[0.94] transition-transform duration-150 cursor-pointer min-w-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-[-4px] rounded-xl"
           >
             <span
-              className={`flex items-center justify-center px-3.5 py-1 rounded-xl transition-colors duration-200 ${
+              className={`relative flex items-center justify-center px-3.5 py-1 rounded-xl transition-colors duration-200 ${
                 tab.active ? 'bg-[#EFF6FF]' : 'bg-transparent'
               }`}
             >
@@ -105,13 +107,19 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 className={`w-[19px] h-[19px] transition-colors ${
                   tab.active
                     ? 'stroke-[2.25] text-[#2563EB]'
-                    : 'stroke-[1.75] text-[#64748B]'
+                    : 'stroke-[1.75] text-[#475569]'
                 }`}
               />
+              {tab.label === 'Parts' && compareIds.length > 0 && (
+                <span
+                  aria-label={`${compareIds.length} parts selected to compare`}
+                  className="absolute top-0.5 right-2 w-2 h-2 rounded-full bg-[#2563EB] ring-2 ring-white"
+                />
+              )}
             </span>
             <span
               className={`text-[10px] leading-none tracking-tight ${
-                tab.active ? 'font-bold text-[#2563EB]' : 'font-semibold text-[#64748B]'
+                tab.active ? 'font-bold text-[#2563EB]' : 'font-semibold text-[#475569]'
               }`}
             >
               {tab.label}

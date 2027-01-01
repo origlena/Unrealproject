@@ -1,14 +1,29 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { ChevronDown, Cpu, RefreshCw, Search } from 'lucide-react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { ChevronDown, Cpu, GitCompareArrows, Heart, RefreshCw, Search, X } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
+import { useWishlist } from '../context/WishlistContext';
 import { PartCard } from '../components/shop/PartCard';
+import { RecentlyViewedStrip } from '../components/shop/RecentlyViewedStrip';
+import { PartCompareModal } from '../components/shop/PartCompareModal';
 import { EmptyState } from '../components/common/EmptyState';
 import { ShimmerCardSkeleton } from '../components/ui/TactileUI';
 import { getInitialQueryParam } from '../utils/storefront';
 import { getPrefetchHandlers } from '../utils/prefetch';
-import { safeNumber, safeString, safeTimestampMs } from '../utils/catalog';
-import { matchesFuzzyQuery } from '../utils/search';
+import { formatDisplayPrice, safeNumber, safeString } from '../utils/catalog';
 import { applyCollectionStructuredData, applySeoSettings } from '../utils/seoManager';
+import {
+  clearCompareParts,
+  removeComparePart,
+  usePartCompare,
+} from '../utils/partCompareStore';
+import {
+  filterAndSortParts,
+  getPartSearchSuggestions,
+  MAX_COMPARE_PARTS,
+  PartsSortKey,
+  PRICE_FILTER_OPTIONS,
+  PriceRangeKey,
+} from '../utils/shoppingUx';
 import {
   getSeoCategoryBySlug,
   KIT_SEO_CATEGORIES,
@@ -33,6 +48,11 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
   );
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const { kits, parts, partCategories, loading, refreshing, refresh } = useCatalog();
+  const { productIds: savedProductIds } = useWishlist();
+  const { ids: compareIds, limitNotice } = usePartCompare();
+  const [compareModalOpen, setCompareModalOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const activeSearch =
     currentSearch !== undefined
       ? currentSearch
@@ -45,7 +65,9 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
     () => getInitialQueryParam(activeSearch, 'category') || 'all'
   );
   const [inStockOnly, setInStockOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<'newest' | 'price-low' | 'price-high'>('newest');
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [priceRange, setPriceRange] = useState<PriceRangeKey>('all');
+  const [sortBy, setSortBy] = useState<PartsSortKey>('newest');
 
   const urlQueryParam = getInitialQueryParam(activeSearch, 'q');
   const urlCategoryParam = getInitialQueryParam(activeSearch, 'category');
@@ -58,72 +80,76 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
     setSelectedCategory(urlCategoryParam || 'all');
   }, [urlCategoryParam]);
 
-  const filteredParts = useMemo(() => {
-    const q = safeString(searchQuery).trim().toLowerCase();
-    const selCatLower = safeString(selectedCategory, 'all').toLowerCase();
-    const selCatPrefixLower = selCatLower.startsWith('name:') ? selCatLower.slice(5) : '';
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
-    const list = (Array.isArray(parts) ? parts : []).filter((part) => {
-      if (!part || typeof part !== 'object') return false;
-      const catNameLower = safeString(part.categoryName).toLowerCase();
-      const catId = safeString(part.categoryId);
+  const savedIdSet = useMemo(() => new Set(savedProductIds), [savedProductIds]);
 
-      const matchesQuery =
-        !q ||
-        matchesFuzzyQuery(
-          [
-            part.name,
-            part.shortDescription,
-            part.categoryName,
-            part.sku,
-            ...(Array.isArray(part.tags) ? part.tags : []),
-            ...(Array.isArray(part.specs) ? part.specs : []),
-          ],
-          q
-        );
+  const savedPartsCount = useMemo(() => {
+    if (!Array.isArray(parts) || savedIdSet.size === 0) return 0;
+    return parts.filter((part) => part && savedIdSet.has(part.id)).length;
+  }, [parts, savedIdSet]);
 
-      const matchesCategory =
-        selectedCategory === 'all' ||
-        catId === selectedCategory ||
-        (Boolean(selCatPrefixLower) && catNameLower === selCatPrefixLower) ||
-        catNameLower === selCatLower;
+  const compareProducts = useMemo(() => {
+    if (!Array.isArray(parts) || compareIds.length === 0) return [];
+    const byId = new Map(parts.filter(Boolean).map((p) => [p.id, p]));
+    return compareIds.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+  }, [parts, compareIds]);
 
-      const matchesSeo =
-        !seoCategory ||
-        matchesSeoCategory(
-          [
-            part.name,
-            part.shortDescription,
-            part.description,
-            part.categoryName,
-            part.sku,
-            ...(Array.isArray(part.tags) ? part.tags : []),
-            ...(Array.isArray(part.specs) ? part.specs : []),
-          ]
-            .filter(Boolean)
-            .join(' '),
-          seoCategory
-        );
+  const searchSuggestions = useMemo(
+    () => getPartSearchSuggestions(parts, searchQuery, 6),
+    [parts, searchQuery]
+  );
 
-      const matchesStock = !inStockOnly || safeNumber(part.stock, 0) > 0;
+  const filteredParts = useMemo(
+    () =>
+      filterAndSortParts(parts, {
+        searchQuery,
+        selectedCategory,
+        inStockOnly,
+        savedOnly,
+        savedIds: savedIdSet,
+        priceRange,
+        sortBy,
+        extraPredicate: seoCategory
+          ? (part) =>
+              matchesSeoCategory(
+                [
+                  part.name,
+                  part.shortDescription,
+                  part.description,
+                  part.categoryName,
+                  part.sku,
+                  ...(Array.isArray(part.tags) ? part.tags : []),
+                  ...(Array.isArray(part.specs) ? part.specs : []),
+                ]
+                  .filter(Boolean)
+                  .join(' '),
+                seoCategory
+              )
+          : undefined,
+      }),
+    [parts, searchQuery, selectedCategory, inStockOnly, savedOnly, savedIdSet, priceRange, sortBy, seoCategory]
+  );
 
-      return matchesQuery && matchesCategory && matchesSeo && matchesStock;
-    });
-
-    if (sortBy === 'newest') {
-      return [...list].sort((a, b) => safeTimestampMs(b.createdAt) - safeTimestampMs(a.createdAt));
-    }
-    if (sortBy === 'price-low') {
-      return [...list].sort((a, b) => {
-        const diff = safeNumber(a.price, 0) - safeNumber(b.price, 0);
-        return diff !== 0 ? diff : safeString(a.name).localeCompare(safeString(b.name));
-      });
-    }
-    return [...list].sort((a, b) => {
-      const diff = safeNumber(b.price, 0) - safeNumber(a.price, 0);
-      return diff !== 0 ? diff : safeString(a.name).localeCompare(safeString(b.name));
-    });
-  }, [parts, searchQuery, selectedCategory, inStockOnly, sortBy, seoCategory]);
+  const resetAllFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('all');
+    setInStockOnly(false);
+    setSavedOnly(false);
+    setPriceRange('all');
+    setSortBy('newest');
+  };
 
   const activePartSeoCategories = useMemo(() => {
     const safeParts = Array.isArray(parts) ? parts : [];
@@ -166,7 +192,13 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
     );
   }, [kits]);
 
-  const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all' || inStockOnly);
+  const hasFilters = Boolean(
+    searchQuery.trim() ||
+      selectedCategory !== 'all' ||
+      inStockOnly ||
+      savedOnly ||
+      priceRange !== 'all'
+  );
 
   useEffect(() => {
     if (seoCategory) {
@@ -211,7 +243,11 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
   }, [loading, filteredParts, seoCategory]);
 
   return (
-    <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">
+    <div
+      className={`bg-[#F7F8FA] min-h-screen animate-fade-slide-in ${
+        compareProducts.length > 0 ? 'pb-28 md:pb-24' : ''
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-8 space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#E5E7EB]">
@@ -294,71 +330,186 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
           </a>
         </nav>
 
-        {/* Search + In Stock + Sort */}
-        <div className="flex flex-col sm:flex-row gap-2.5">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} aria-hidden="true" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Arduino, ESP32, Uno, Mega..."
-              aria-label="Search spare parts and components"
-              className="w-full h-10 pl-10 pr-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-xl text-sm text-[#0F172A] placeholder:text-[#475569] outline-hidden transition-colors"
-            />
-          </div>
+        {/* Search with suggestions + Price + Stock + Saved + Sort */}
+        <div className="space-y-2.5">
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <div ref={searchContainerRef} className="relative flex-1">
+              <Search
+                className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={searchFocused && searchSuggestions.length > 0}
+                aria-controls="parts-search-suggestions"
+                value={searchQuery}
+                onFocus={() => setSearchFocused(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setSearchFocused(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setSearchFocused(false);
+                  }
+                }}
+                placeholder="Search Arduino, ESP32, Ultrasonic, Servo..."
+                aria-label="Search spare parts and components"
+                className="w-full h-11 sm:h-10 pl-10 pr-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-xl text-sm text-[#0F172A] placeholder:text-[#475569] outline-hidden transition-colors"
+              />
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setInStockOnly((v) => !v)}
-              aria-pressed={inStockOnly}
-              className={`h-10 px-3 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                inStockOnly
-                  ? 'bg-[#ECFDF5] border-[#10B981]/50 text-[#065F46]'
-                  : 'bg-white border-[#E5E7EB] text-[#334155] hover:text-[#0F172A]'
-              }`}
-            >
-              In Stock Only
-            </button>
+              {searchFocused && searchSuggestions.length > 0 && (
+                <div
+                  id="parts-search-suggestions"
+                  role="listbox"
+                  aria-label={searchQuery.trim() ? 'Matching parts' : 'Popular searches'}
+                  className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white border border-[#E5E7EB] rounded-xl shadow-xl overflow-hidden"
+                >
+                  <div className="px-3 py-1.5 bg-[#F8FAFC] border-b border-[#E5E7EB] text-[10px] font-bold uppercase tracking-wider text-[#475569]">
+                    {searchQuery.trim() ? 'Matching parts' : 'Popular searches'}
+                  </div>
+                  <div className={searchQuery.trim() ? 'divide-y divide-[#F1F5F9]' : 'p-2 flex flex-wrap gap-1.5'}>
+                    {searchSuggestions.map((suggestion) =>
+                      suggestion.kind === 'popular' ? (
+                        <button
+                          key={suggestion.label}
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setSearchQuery(suggestion.query);
+                            setSearchFocused(false);
+                          }}
+                          className="min-h-[40px] sm:min-h-[32px] px-3 rounded-lg bg-[#F1F5F9] hover:bg-[#EFF6FF] hover:text-[#2563EB] text-xs font-bold text-[#0F172A] cursor-pointer transition-colors"
+                        >
+                          {suggestion.label}
+                        </button>
+                      ) : (
+                        <button
+                          key={suggestion.slug || suggestion.label}
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setSearchFocused(false);
+                            if (suggestion.slug) {
+                              navigate(`/product/${suggestion.slug}`);
+                            } else {
+                              setSearchQuery(suggestion.query);
+                            }
+                          }}
+                          className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-3 text-left hover:bg-[#EFF6FF] transition-colors cursor-pointer"
+                        >
+                          <span className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
+                            {suggestion.label}
+                          </span>
+                          {suggestion.price !== undefined && (
+                            <span className="text-xs font-mono font-bold text-[#475569] tabular-nums shrink-0">
+                              {formatDisplayPrice(suggestion.price)}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'newest' | 'price-low' | 'price-high')}
-              aria-label="Sort components"
-              className="h-10 px-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-xl text-xs font-bold text-[#0F172A] outline-hidden cursor-pointer flex-1 sm:flex-none"
-            >
-              <option value="newest">Newest</option>
-              <option value="price-low">Price Low to High</option>
-              <option value="price-high">Price High to Low</option>
-            </select>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <select
+                value={priceRange}
+                onChange={(e) => setPriceRange(e.target.value as PriceRangeKey)}
+                aria-label="Filter by price range"
+                className="h-11 sm:h-10 px-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-xl text-xs font-bold text-[#0F172A] outline-hidden cursor-pointer"
+              >
+                {PRICE_FILTER_OPTIONS.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
 
-            {hasFilters && (
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('all');
-                  setInStockOnly(false);
-                }}
-                aria-label="Reset all filters"
-                className="h-10 px-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-xs font-bold text-[#2563EB] whitespace-nowrap cursor-pointer"
+                onClick={() => setInStockOnly((v) => !v)}
+                aria-pressed={inStockOnly}
+                className={`h-11 sm:h-10 px-3 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                  inStockOnly
+                    ? 'bg-[#ECFDF5] border-[#10B981]/50 text-[#065F46]'
+                    : 'bg-white border-[#E5E7EB] text-[#334155] hover:text-[#0F172A]'
+                }`}
               >
-                Reset
+                In Stock
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => void refresh(true)}
-              disabled={refreshing}
-              className="h-10 w-10 bg-white border border-[#E5E7EB] hover:border-[#2563EB]/40 active:scale-[0.97] rounded-xl text-[#475569] hover:text-[#2563EB] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0"
-              title="Refresh Parts"
-              aria-label="Refresh Parts"
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={2} aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setSavedOnly((v) => !v)}
+                aria-pressed={savedOnly}
+                className={`h-11 sm:h-10 px-3 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                  savedOnly
+                    ? 'bg-[#FEF2F2] border-[#FCA5A5] text-[#991B1B]'
+                    : 'bg-white border-[#E5E7EB] text-[#334155] hover:text-[#0F172A]'
+                }`}
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 shrink-0 ${savedOnly ? 'fill-[#DC2626] text-[#DC2626]' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>Saved ({savedPartsCount})</span>
+              </button>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as PartsSortKey)}
+                aria-label="Sort components"
+                className="h-11 sm:h-10 px-3 bg-white border border-[#E5E7EB] focus:border-[#2563EB] focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-xl text-xs font-bold text-[#0F172A] outline-hidden cursor-pointer flex-1 sm:flex-none"
+              >
+                <option value="newest">Newest</option>
+                <option value="price-low">Price Low to High</option>
+                <option value="price-high">Price High to Low</option>
+                <option value="name-asc">Name: A–Z</option>
+              </select>
+
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  aria-label="Reset all filters"
+                  className="h-11 sm:h-10 px-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-xs font-bold text-[#2563EB] whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                >
+                  Reset
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void refresh(true)}
+                disabled={refreshing}
+                className="h-11 w-11 sm:h-10 sm:w-10 bg-white border border-[#E5E7EB] hover:border-[#2563EB]/40 active:scale-[0.97] rounded-xl text-[#475569] hover:text-[#2563EB] flex items-center justify-center transition-[border-color,color,transform] duration-150 cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                title="Refresh Parts"
+                aria-label="Refresh Parts"
+              >
+                <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
           </div>
+
+          {limitNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="px-3.5 py-2 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs font-semibold text-[#1E40AF]"
+            >
+              {limitNotice}
+            </div>
+          )}
         </div>
 
         {/* Dynamic category pills */}
@@ -410,26 +561,31 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
                 key={part.id}
                 product={part}
                 onView={(slug) => navigate(`/product/${slug}`)}
+                showCompare
               />
             ))}
           </div>
         ) : (
           <div className="max-w-lg mx-auto py-8">
             <EmptyState
-              icon={Cpu}
+              icon={savedOnly ? Heart : Cpu}
               title={
                 parts.length === 0
                   ? 'Spare Parts inventory updating'
-                  : seoCategory && !hasFilters
-                    ? `No ${seoCategory.label} stocked right now`
-                    : 'No matching parts found'
+                  : savedOnly && savedPartsCount === 0
+                    ? 'No saved parts yet'
+                    : seoCategory && !hasFilters
+                      ? `No ${seoCategory.label} stocked right now`
+                      : 'No matching parts found'
               }
               description={
                 parts.length === 0
                   ? 'Standalone electronic components are being stocked for our new store. Explore complete Project Kits in the meantime.'
-                  : seoCategory && !hasFilters
-                    ? 'No spare parts are currently listed in this category yet. Browse all in-stock parts or complete Project Kits.'
-                    : 'Nothing matched your current search or filters. Clear them to view all available spare parts.'
+                  : savedOnly && savedPartsCount === 0
+                    ? 'Tap the heart icon on any spare part to save it locally on this device for later.'
+                    : seoCategory && !hasFilters
+                      ? 'No spare parts are currently listed in this category yet. Browse all in-stock parts or complete Project Kits.'
+                      : 'Nothing matched your current search or filters. Clear them to view all available spare parts.'
               }
               actionText={
                 hasFilters
@@ -440,9 +596,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
               }
               onAction={() => {
                 if (hasFilters) {
-                  setSearchQuery('');
-                  setSelectedCategory('all');
-                  setInStockOnly(false);
+                  resetAllFilters();
                 } else if (seoCategory) {
                   navigate('/parts');
                 } else {
@@ -452,6 +606,8 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
             />
           </div>
         )}
+
+        <RecentlyViewedStrip products={parts} navigate={navigate} />
 
         {/* Bottom SEO Editorial Guide + FAQ Accordion */}
         {seoCategory && (
@@ -572,6 +728,57 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
           )}
         </section>
       </div>
+
+      {/* Floating Compare Parts Bar */}
+      {compareProducts.length > 0 && (
+        <div
+          role="region"
+          aria-label="Parts comparison bar"
+          className="fixed bottom-[calc(68px+env(safe-area-inset-bottom))] md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-2xl bg-[#0F172A] text-white rounded-2xl shadow-2xl border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <GitCompareArrows className="w-4 h-4 text-[#C4F82A] shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="text-xs font-bold leading-tight">
+                Compare ({compareProducts.length}/{MAX_COMPARE_PARTS})
+              </div>
+              <div className="text-[11px] text-[#CBD5E1] truncate">
+                {compareProducts.map((p) => p.name).join(' · ')}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={clearCompareParts}
+              aria-label="Clear selected comparison parts"
+              className="min-w-[36px] min-h-[36px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C4F82A]"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompareModalOpen(true)}
+              className="min-h-[36px] px-3.5 rounded-xl bg-[#C4F82A] hover:bg-[#B4E81A] text-[#0F172A] text-xs font-extrabold whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              Compare Now
+            </button>
+          </div>
+        </div>
+      )}
+
+      <PartCompareModal
+        open={compareModalOpen}
+        products={compareProducts}
+        onClose={() => setCompareModalOpen(false)}
+        onRemove={removeComparePart}
+        onClear={() => {
+          clearCompareParts();
+          setCompareModalOpen(false);
+        }}
+        navigate={navigate}
+      />
     </div>
   );
 };

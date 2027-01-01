@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useRef, ReactNode } from 'react';
 import { useAuth } from './AuthContext';
 import { userService } from '../services/userService';
+import { sanitizeIdList } from '../utils/shoppingUx';
 
 interface WishlistContextType {
   projectIds: string[];
@@ -31,8 +32,8 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
-          projectIds: Array.isArray(parsed.projectIds) ? parsed.projectIds : [],
-          productIds: Array.isArray(parsed.productIds) ? parsed.productIds : [],
+          projectIds: sanitizeIdList(parsed.projectIds),
+          productIds: sanitizeIdList(parsed.productIds),
         };
       }
     } catch (e) {
@@ -70,8 +71,8 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
             if (saved) {
               const parsed = JSON.parse(saved);
               currentLocal = {
-                projectIds: Array.isArray(parsed.projectIds) ? parsed.projectIds : [],
-                productIds: Array.isArray(parsed.productIds) ? parsed.productIds : [],
+                projectIds: sanitizeIdList(parsed.projectIds),
+                productIds: sanitizeIdList(parsed.productIds),
               };
             }
           } catch {
@@ -80,12 +81,14 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
 
           // Merge unique IDs
           const merged: StoredWishlist = {
-            projectIds: Array.from(
-              new Set([...(cloudWishlist.projectIds || []), ...(currentLocal.projectIds || [])])
-            ),
-            productIds: Array.from(
-              new Set([...(cloudWishlist.productIds || []), ...(currentLocal.productIds || [])])
-            ),
+            projectIds: sanitizeIdList([
+              ...(cloudWishlist.projectIds || []),
+              ...(currentLocal.projectIds || []),
+            ]),
+            productIds: sanitizeIdList([
+              ...(cloudWishlist.productIds || []),
+              ...(currentLocal.productIds || []),
+            ]),
           };
 
           setWishlist(merged);
@@ -132,24 +135,26 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const addToWishlist = async (type: 'project' | 'product', id: string): Promise<void> => {
-    if (!id) return;
-    if (isInWishlist(type, id)) return;
+    const cleanId = id?.trim();
+    if (!cleanId) return;
+    if (isInWishlist(type, cleanId)) return;
 
     const updated: StoredWishlist =
       type === 'project'
-        ? { ...wishlist, projectIds: [...wishlist.projectIds, id] }
-        : { ...wishlist, productIds: [...wishlist.productIds, id] };
+        ? { ...wishlist, projectIds: sanitizeIdList([...wishlist.projectIds, cleanId]) }
+        : { ...wishlist, productIds: sanitizeIdList([...wishlist.productIds, cleanId]) };
 
     await persistWishlist(updated);
   };
 
   const removeFromWishlist = async (type: 'project' | 'product', id: string): Promise<void> => {
-    if (!id) return;
+    const cleanId = id?.trim();
+    if (!cleanId) return;
 
     const updated: StoredWishlist =
       type === 'project'
-        ? { ...wishlist, projectIds: wishlist.projectIds.filter((item) => item !== id) }
-        : { ...wishlist, productIds: wishlist.productIds.filter((item) => item !== id) };
+        ? { ...wishlist, projectIds: wishlist.projectIds.filter((item) => item !== cleanId) }
+        : { ...wishlist, productIds: wishlist.productIds.filter((item) => item !== cleanId) };
 
     await persistWishlist(updated);
   };

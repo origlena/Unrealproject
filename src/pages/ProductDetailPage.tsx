@@ -8,6 +8,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { PageSkeleton } from '../components/common/PageSkeleton';
 import { WishlistButton } from '../components/common/WishlistButton';
 import { UsedInProjects } from '../components/shop/UsedInProjects';
+import { RecentlyViewedStrip } from '../components/shop/RecentlyViewedStrip';
 import { addressService } from '../services/addressService';
 import { BRAND, getShippingPolicyConfig } from '../config/brand';
 import { checkShippingServiceability } from '../utils/shipping';
@@ -31,6 +32,7 @@ import {
   safeString,
 } from '../utils/catalog';
 import { getProductSafetyWarnings, getRelatedProducts } from '../utils/productSafety';
+import { recordRecentlyViewed } from '../utils/shoppingUx';
 import { readSsrEntity, safeDecodeSlug } from '../utils/ssrEntity';
 import {
   ShoppingBag,
@@ -76,6 +78,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     readNormalizedSsrProduct(decodedSlug) ||
     productService.getCachedProductBySlug(decodedSlug);
   const [product, setProduct] = useState<Product | null>(() => initialEntity);
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>(
+    () => productService.getCachedPublishedProducts() || []
+  );
   const [relatedProducts, setRelatedProducts] = useState<Product[]>(() => {
     const cachedList = productService.getCachedPublishedProducts();
     return initialEntity && cachedList
@@ -304,12 +309,18 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
           const cachedList = productService.getCachedPublishedProducts();
           if (cachedList && cachedList.length > 0) {
-            if (active) setRelatedProducts(getRelatedProducts(prod, cachedList, 4));
+            if (active) {
+              setCatalogProducts(cachedList);
+              setRelatedProducts(getRelatedProducts(prod, cachedList, 4));
+            }
           } else {
             productService
               .getPublishedProducts()
               .then((list) => {
-                if (active) setRelatedProducts(getRelatedProducts(prod, list, 4));
+                if (active) {
+                  setCatalogProducts(list);
+                  setRelatedProducts(getRelatedProducts(prod, list, 4));
+                }
               })
               .catch(() => {
                 // Silent best-effort related products fetch
@@ -414,6 +425,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     if (lastViewedProductIdRef.current === product.id) return;
     lastViewedProductIdRef.current = product.id;
     trackViewItem(product);
+    if (product.slug) {
+      recordRecentlyViewed(product.slug);
+    }
   }, [product]);
 
   if (loading) {
@@ -1317,6 +1331,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
             )}
 
             <UsedInProjects product={product} navigate={navigate} />
+            <RecentlyViewedStrip
+              products={catalogProducts}
+              excludeSlug={product.slug}
+              navigate={navigate}
+            />
           </div>
         </div>
       </div>

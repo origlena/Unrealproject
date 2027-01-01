@@ -220,8 +220,10 @@ describe('Trust, conversion & accessibility source invariants', () => {
   });
 
   it('PartsPage supports URL category reset, deterministic price sorting, reset button, honest empty states, and accessible controls', () => {
+    const shoppingUx = readFileSync(join(root, 'src/utils/shoppingUx.ts'), 'utf8');
     assert.match(parts, /setSelectedCategory\(urlCategoryParam \|\| 'all'\)/);
-    assert.match(parts, /localeCompare/);
+    assert.match(parts, /filterAndSortParts/);
+    assert.match(shoppingUx, /localeCompare/);
     assert.match(parts, /aria-label="Reset all filters"/);
     assert.match(parts, /aria-live="polite"/);
     assert.match(parts, /aria-pressed=\{isActive\}/);

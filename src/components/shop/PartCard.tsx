@@ -1,10 +1,11 @@
 import React, { memo, useState } from 'react';
-import { Cpu, Package } from 'lucide-react';
+import { Check, Cpu, GitCompareArrows, Package } from 'lucide-react';
 import { Product } from '../../types';
 import { useCart } from '../../context/CartContext';
 import { extractProductSpecs, normalizeDisplayCurrency, safeNumber, safeString } from '../../utils/catalog';
 import { computeDiscountPercent } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
+import { toggleComparePart, usePartCompare } from '../../utils/partCompareStore';
 import { CONCEPT_IMAGE_LABEL, isConceptImageProduct } from '../../config/conceptPartsManifest';
 import { WishlistButton } from '../common/WishlistButton';
 import { MorphCartControl } from '../ui/TactileUI';
@@ -12,10 +13,13 @@ import { MorphCartControl } from '../ui/TactileUI';
 interface PartCardProps {
   product: Product;
   onView: (slug: string) => void;
+  showCompare?: boolean;
 }
 
-export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
+export const PartCard: React.FC<PartCardProps> = memo(({ product, onView, showCompare = false }) => {
   const { items, addToCart, updateQuantity } = useCart();
+  const { ids: compareIds } = usePartCompare();
+  const isComparing = compareIds.includes(product.id);
   const [imgError, setImgError] = useState(false);
 
   const safeName = safeString(product?.name, 'Hardware Component');
@@ -181,6 +185,34 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
             itemName={safeName}
             disabled={currentQty >= maxStock}
           />
+
+          {showCompare && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleComparePart(product.id);
+              }}
+              aria-pressed={isComparing}
+              aria-label={
+                isComparing
+                  ? `Remove ${safeName} from comparison`
+                  : `Compare ${safeName}`
+              }
+              className={`w-full min-h-[40px] sm:min-h-[32px] px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                isComparing
+                  ? 'bg-[#EFF6FF] border-[#2563EB] text-[#1D4ED8]'
+                  : 'bg-[#F8FAFC] border-[#E5E7EB] text-[#475569] hover:border-[#2563EB]/40 hover:text-[#0F172A]'
+              }`}
+            >
+              {isComparing ? (
+                <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <GitCompareArrows className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>{isComparing ? 'Comparing' : 'Compare'}</span>
+            </button>
+          )}
         </div>
       </div>
     </article>
