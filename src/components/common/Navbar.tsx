@@ -32,7 +32,7 @@ import { navigateToActionUrl, useNotifications } from '../../context/Notificatio
 import { Product, Project } from '../../types';
 import { buildAuthUrl, shouldShowMiniCart, shouldShowNavbarSearch } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
-import { isProductKit, safeNumber, safeString } from '../../utils/catalog';
+import { isProductKit, normalizeDisplayCurrency, safeNumber, safeString } from '../../utils/catalog';
 import { fuzzyFieldScore } from '../../utils/search';
 import { getWhatsAppHref } from '../../config/brand';
 import { Logo } from './Logo';
@@ -349,7 +349,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                     </div>
                   </div>
                   <span className="text-xs font-mono font-bold text-[#0F172A] tabular-nums shrink-0 ml-2">
-                    {prod.currency || '₹'}
+                    {normalizeDisplayCurrency(prod.currency)}
                     {safeNumber(prod.price, 0).toLocaleString('en-IN')}
                   </span>
                 </button>
@@ -392,7 +392,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                     </div>
                   </div>
                   <span className="text-xs font-mono font-bold text-[#0F172A] tabular-nums shrink-0 ml-2">
-                    {prod.currency || '₹'}
+                    {normalizeDisplayCurrency(prod.currency)}
                     {safeNumber(prod.price, 0).toLocaleString('en-IN')}
                   </span>
                 </button>

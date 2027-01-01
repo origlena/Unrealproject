@@ -626,7 +626,7 @@ export function buildDynamicLlmsTxt(params: {
     `- [Verify Certificate](${baseUrl}/verify-certificate): Public STEM credential verification by ID.`,
     '',
     '## Shipping, Payments & Policies',
-    '- Currency: Indian Rupee (INR, ₹)',
+    '- Currency: Indian Rupee (₹)',
     '- Payment Methods: Instant UPI only (no Cash on Delivery / COD)',
     `- Shipping: ${shippingPolicy.summaryText}`,
     '- Dispatch & Delivery: Dispatched in 1–2 business days; delivered in 3–7 business days.',
@@ -644,7 +644,7 @@ export function buildDynamicLlmsTxt(params: {
   if (kits.length > 0) {
     lines.push('## Published Project Kits');
     for (const kit of kits) {
-      const priceText = kit.price && kit.price > 0 ? ` — ₹${kit.price}` : '';
+      const priceText = kit.price && kit.price > 0 ? ` — ₹${Number(kit.price).toLocaleString('en-IN')}` : '';
       const short = (kit.shortDescription || kit.category || '').replace(/\s+/g, ' ').trim().slice(0, 120);
       lines.push(
         `- [${kit.name}](${baseUrl}/product/${encodeURIComponent(kit.slug)})${priceText}${short ? `: ${short}` : ''}`
@@ -656,7 +656,7 @@ export function buildDynamicLlmsTxt(params: {
   if (parts.length > 0) {
     lines.push('## Published Spare Parts & Components');
     for (const part of parts) {
-      const priceText = part.price && part.price > 0 ? ` — ₹${part.price}` : '';
+      const priceText = part.price && part.price > 0 ? ` — ₹${Number(part.price).toLocaleString('en-IN')}` : '';
       const short = (part.shortDescription || part.category || '').replace(/\s+/g, ' ').trim().slice(0, 120);
       lines.push(
         `- [${part.name}](${baseUrl}/product/${encodeURIComponent(part.slug)})${priceText}${short ? `: ${short}` : ''}`

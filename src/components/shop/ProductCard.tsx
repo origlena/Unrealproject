@@ -4,6 +4,7 @@ import { Package } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { WishlistButton } from '../common/WishlistButton';
 import { computeDiscountPercent } from '../../utils/storefront';
+import { normalizeDisplayCurrency } from '../../utils/catalog';
 import { getPrefetchHandlers } from '../../utils/prefetch';
 import { MorphCartControl } from '../ui/TactileUI';
 
@@ -134,12 +135,12 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
         <div className="pt-2 mt-auto flex flex-col gap-2.5">
           <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
             <span className="text-[15px] sm:text-base font-mono font-extrabold text-[#0F172A] tabular-nums leading-none">
-              {product.currency || '₹'}
+              {normalizeDisplayCurrency(product.currency)}
               {product.price.toLocaleString('en-IN')}
             </span>
             {hasDiscount && product.compareAtPrice && (
               <span className="text-[11px] font-mono text-[#64748B] line-through tabular-nums leading-none">
-                {product.currency || '₹'}
+                {normalizeDisplayCurrency(product.currency)}
                 {product.compareAtPrice.toLocaleString('en-IN')}
               </span>
             )}

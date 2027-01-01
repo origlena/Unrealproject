@@ -1,6 +1,7 @@
 import { apiRequest } from '../lib/api';
 import { storeDelete, storeGet, storeList, storeUpdate } from '../lib/supabaseStore';
 import { Order, OrderStatus, PaymentStatus } from '../types';
+import { normalizeDisplayCurrency } from '../utils/catalog';
 
 const ORDERS = 'orders';
 
@@ -69,7 +70,7 @@ const mapOrder = (data: Record<string, any>): Order => {
     discount: Number(data.discount ?? data.discountAmount) || 0,
     shipping: Number(data.shipping ?? data.shippingFee) || 0,
     total: Number(data.total ?? data.totalAmount) || 0,
-    currency: data.currency === 'INR' ? '₹' : data.currency || '₹',
+    currency: normalizeDisplayCurrency(data.currency),
     paymentMethod: data.paymentMethod || data.paymentProvider || 'gateway',
     paymentStatus: (data.paymentStatus as PaymentStatus) || 'pending',
     paymentVerifiedAt: data.paymentVerifiedAt || data.paidAt || '',

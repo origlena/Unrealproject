@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Order } from '../../types';
 import { paymentService } from '../../services/paymentService';
 import { EmptyState } from '../common/EmptyState';
+import { normalizeDisplayCurrency } from '../../utils/catalog';
 import {
   AlertCircle,
   BookOpen,
@@ -186,7 +187,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ orders, loading, navigate 
             const isPending =
               !isPaid && !isFailed && order.paymentStatus !== 'refunded' && order.orderStatus !== 'cancelled';
             const displayRef = (order as Order & { orderNumber?: string }).orderNumber || order.id;
-            const currency = order.currency || '₹';
+            const currency = normalizeDisplayCurrency(order.currency);
             const statusStyle = getStatusStyle(order);
             const firstItem = order.items[0];
             const milestoneIdx = getOrderMilestoneIndex(order);

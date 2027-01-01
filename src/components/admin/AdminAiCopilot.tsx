@@ -250,7 +250,7 @@ const PLAYBOOKS: PlaybookItem[] = [
   {
     command: '/revenue',
     label: 'Revenue Insights',
-    description: '30-day INR revenue, AOV, Kit vs Part split & top SKUs',
+    description: '30-day ₹ revenue, AOV, Kit vs Part split & top SKUs',
     playbookId: 'revenue_insights',
     prompt:
       'Analyze the last 30 days of CraftoLearn store metrics: total revenue in INR, paid vs pending orders, AOV, Kit vs Spare Part split, and top SKUs.',

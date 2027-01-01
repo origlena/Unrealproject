@@ -25,7 +25,7 @@
 - [5-Step Learn Hub](https://www.craftolearn.in/learn): Interactive pinouts, step-by-step assembly guides, tested code, wiring diagrams, and certification milestones (unlocked exclusively upon verified Project Kit purchases).
 - [Verify STEM Certificate](https://www.craftolearn.in/verify-certificate): Public credential lookup for verifying CraftoLearn student certificates by unique ID.
 
-## Live Catalog Snapshot (INR)
+## Live Catalog Snapshot (₹)
 
 - Smart Ultrasonic Parking Assistant Kit — ₹1,199
 - Smart Auto Plant Watering Kit (includes ESP32 board for web dashboard) — ₹999
@@ -36,7 +36,7 @@
 ## Shipping, Payments & Policies
 
 - Brand & Legal Entity: CraftoLearn by Origlena
-- Currency: Indian Rupee (INR, ₹)
+- Currency: Indian Rupee (₹)
 - Payment Methods: Instant UPI only (no Cash on Delivery / COD)
 - Shipping: Pan-India delivery to serviceable PIN codes across India — ₹49 flat shipping below ₹999; free delivery on orders of ₹999 and above.
 - Dispatch & Delivery: Dispatched in 1–2 business days from West Bengal, India; delivered in 3–7 business days.

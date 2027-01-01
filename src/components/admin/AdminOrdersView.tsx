@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
 import { Modal } from '../common/Modal';
+import { normalizeDisplayCurrency } from '../../utils/catalog';
 import {
   ShoppingBag,
   Search,
@@ -532,7 +533,7 @@ export const AdminOrdersView: React.FC = () => {
                   </td>
 
                   <td className="py-3.5 px-4 font-black text-stone-900 text-sm">
-                    {order.currency}{order.total.toLocaleString()}
+                    {normalizeDisplayCurrency(order.currency)}{order.total.toLocaleString('en-IN')}
                   </td>
 
                   <td className="py-3.5 px-4">{getOrderStatusBadge(order.orderStatus)}</td>
@@ -807,11 +808,11 @@ export const AdminOrdersView: React.FC = () => {
                     <div>
                       <p className="font-bold text-stone-900">{item.productName}</p>
                       <span className="text-[11px] text-stone-500">
-                        Qty: {item.quantity} × {selectedOrder.currency}{item.price.toLocaleString()}
+                        Qty: {item.quantity} × {normalizeDisplayCurrency(selectedOrder.currency)}{item.price.toLocaleString('en-IN')}
                       </span>
                     </div>
                     <span className="font-extrabold text-stone-900">
-                      {selectedOrder.currency}{(item.price * item.quantity).toLocaleString()}
+                      {normalizeDisplayCurrency(selectedOrder.currency)}{(item.price * item.quantity).toLocaleString('en-IN')}
                     </span>
                   </div>
                 ))}
@@ -822,15 +823,15 @@ export const AdminOrdersView: React.FC = () => {
             <div className="p-4 border border-stone-200 bg-stone-50 rounded-2xl text-xs space-y-2 text-stone-600">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span>₹{selectedOrder.subtotal.toLocaleString()}</span>
+                <span>₹{selectedOrder.subtotal.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping Fee</span>
-                <span>₹{selectedOrder.shipping.toLocaleString()}</span>
+                <span>₹{selectedOrder.shipping.toLocaleString('en-IN')}</span>
               </div>
               <div className="pt-2 border-t border-stone-200 flex justify-between font-bold text-sm text-stone-900">
                 <span>Grand Total</span>
-                <span className="text-emerald-700">₹{selectedOrder.total.toLocaleString()}</span>
+                <span className="text-emerald-700">₹{selectedOrder.total.toLocaleString('en-IN')}</span>
               </div>
             </div>
 

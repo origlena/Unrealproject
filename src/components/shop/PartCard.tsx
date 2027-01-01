@@ -2,7 +2,7 @@ import React, { memo, useState } from 'react';
 import { Cpu, Package } from 'lucide-react';
 import { Product } from '../../types';
 import { useCart } from '../../context/CartContext';
-import { extractProductSpecs, safeNumber, safeString } from '../../utils/catalog';
+import { extractProductSpecs, normalizeDisplayCurrency, safeNumber, safeString } from '../../utils/catalog';
 import { computeDiscountPercent } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
 import { CONCEPT_IMAGE_LABEL, isConceptImageProduct } from '../../config/conceptPartsManifest';
@@ -21,7 +21,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView }) => {
   const safeName = safeString(product?.name, 'Hardware Component');
   const safeSlug = safeString(product?.slug || product?.id);
   const safeCategory = safeString(product?.categoryName);
-  const safeCurrency = safeString(product?.currency, '₹') || '₹';
+  const safeCurrency = normalizeDisplayCurrency(product?.currency);
   const safePrice = Math.max(0, safeNumber(product?.price, 0));
   const safeCompareAt =
     product?.compareAtPrice !== undefined && product?.compareAtPrice !== null

@@ -310,7 +310,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     bottomGuideParagraphs: [
       'Driving DC motors directly from microcontroller pins will damage your board. CraftoLearn (Crafto Learn) supplies dependable L298N/L293D H-bridge driver modules, SG90 micro servos, and high-torque BO gear motors engineered to work together safely.',
       'Whether you are upgrading a line-follower bot, building a radar scanner sweep with an SG90 servo, or automating a water pump through a relay module, you will find dependable student-ready actuators ready to ship from Origlena.',
-      'Enjoy fast Pan-India shipping, transparent INR pricing, and free delivery on orders of ₹999 and above (₹49 flat below ₹999).',
+      'Enjoy fast Pan-India shipping, transparent ₹ pricing, and free delivery on orders of ₹999 and above (₹49 flat below ₹999).',
     ],
     faqs: [
       {

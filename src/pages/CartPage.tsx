@@ -7,6 +7,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { CouponBox } from '../components/common/CouponBox';
 import { SmartFreeShippingGauge } from '../components/cart/SmartFreeShippingGauge';
 import { buildAuthUrl } from '../utils/storefront';
+import { normalizeDisplayCurrency } from '../utils/catalog';
 import { buildParentShareMessage, triggerShareWithParent } from '../utils/shareParent';
 import {
   ShoppingBag,
@@ -243,11 +244,11 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                       </p>
                       <div className="flex items-baseline gap-2 mt-1">
                         <span className="text-sm font-mono font-bold text-[#0F172A] tabular-nums">
-                          {product.currency || '₹'}{product.price.toLocaleString('en-IN')}
+                          {normalizeDisplayCurrency(product.currency)}{product.price.toLocaleString('en-IN')}
                         </span>
                         {hasMrp && (
                           <span className="text-[11px] font-mono text-[#64748B] line-through tabular-nums">
-                            {product.currency || '₹'}{product.compareAtPrice!.toLocaleString('en-IN')}
+                            {normalizeDisplayCurrency(product.currency)}{product.compareAtPrice!.toLocaleString('en-IN')}
                           </span>
                         )}
                       </div>
@@ -281,7 +282,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
 
                     <div className="text-right min-w-[68px]">
                       <p className="text-sm font-mono font-bold text-[#0F172A] tabular-nums">
-                        {product.currency || '₹'}{itemTotal.toLocaleString('en-IN')}
+                        {normalizeDisplayCurrency(product.currency)}{itemTotal.toLocaleString('en-IN')}
                       </p>
                       {quantity > product.stock && (
                         <p className="text-[10px] text-[#DC2626] font-bold">

@@ -1,5 +1,6 @@
 import { storeGet, storeList, storeSet, storeUpdate } from '../lib/supabaseStore';
 import { UserProfile, UserRole, CartItem } from '../types';
+import { normalizeDisplayCurrency } from '../utils/catalog';
 
 const USERS = 'users';
 
@@ -116,7 +117,7 @@ export const userService = {
           slug: item.product.slug || '',
           price: Number(item.product.price) || 0,
           compareAtPrice: item.product.compareAtPrice ? Number(item.product.compareAtPrice) : null,
-          currency: item.product.currency || '₹',
+          currency: normalizeDisplayCurrency(item.product.currency),
           stock: Number(item.product.stock) || 0,
           status: item.product.status || 'published',
           thumbnail: item.product.thumbnail || '',

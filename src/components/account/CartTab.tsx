@@ -1,5 +1,6 @@
 import React from 'react';
 import { CartItem } from '../../types';
+import { normalizeDisplayCurrency } from '../../utils/catalog';
 import { ShoppingCart, Cloud, RefreshCw, ArrowRight } from 'lucide-react';
 
 interface CartTabProps {
@@ -82,14 +83,14 @@ export const CartTab: React.FC<CartTabProps> = ({
                       Category: {item.product.categoryName || 'Hardware Component'}
                     </span>
                     <span className="text-xs font-semibold text-[#0F172A]">
-                      {item.product.currency || '₹'}{item.product.price.toLocaleString('en-IN')} × {item.quantity}
+                      {normalizeDisplayCurrency(item.product.currency)}{item.product.price.toLocaleString('en-IN')} × {item.quantity}
                     </span>
                   </div>
                 </div>
 
                 <div className="text-right self-end sm:self-center">
                   <span className="text-sm font-black text-[#0F172A] block">
-                    {item.product.currency || '₹'}{(item.product.price * item.quantity).toLocaleString('en-IN')}
+                    {normalizeDisplayCurrency(item.product.currency)}{(item.product.price * item.quantity).toLocaleString('en-IN')}
                   </span>
                 </div>
               </div>

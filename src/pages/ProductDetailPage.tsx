@@ -20,6 +20,7 @@ import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories'
 import { getRelevantComparisonGuidesForCategory } from '../config/seoComparisonGuides';
 import { doesRowMatchSlug, isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import { CONCEPT_IMAGE_LABEL, isConceptImageProduct } from '../config/conceptPartsManifest';
+import { normalizeDisplayCurrency } from '../utils/catalog';
 import { readSsrEntity, safeDecodeSlug } from '../utils/ssrEntity';
 import {
   ShoppingBag,
@@ -610,11 +611,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 <div className="pt-3 border-t border-[#E5E7EB] space-y-1">
                   <div className="flex items-baseline flex-wrap gap-2.5">
                     <span className="text-2xl sm:text-3xl font-mono font-bold text-[#0F172A] tabular-nums">
-                      {product.currency || '₹'}{product.price.toLocaleString('en-IN')}
+                      {normalizeDisplayCurrency(product.currency)}{product.price.toLocaleString('en-IN')}
                     </span>
                     {hasDiscount && (
                       <span className="text-sm font-mono font-medium text-[#64748B] line-through tabular-nums">
-                        {product.currency || '₹'}{product.compareAtPrice!.toLocaleString('en-IN')}
+                        {normalizeDisplayCurrency(product.currency)}{product.compareAtPrice!.toLocaleString('en-IN')}
                       </span>
                     )}
                     {hasDiscount && (

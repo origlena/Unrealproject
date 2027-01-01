@@ -45,6 +45,18 @@ export function safeNumber(value: unknown, fallback = 0): number {
   return fallback;
 }
 
+export function normalizeDisplayCurrency(value?: unknown): string {
+  const raw = safeString(value).trim();
+  if (!raw || /^(?:inr|rs\.?|rupees?)$/i.test(raw)) return '₹';
+  return raw;
+}
+
+export function formatDisplayPrice(value: unknown, currency?: unknown): string {
+  const symbol = normalizeDisplayCurrency(currency);
+  const amount = Math.max(0, safeNumber(value, 0));
+  return `${symbol}${amount.toLocaleString('en-IN')}`;
+}
+
 export function safeOptionalNumber(value: unknown): number | undefined {
   if (value === null || value === undefined || value === '') return undefined;
   const parsed = typeof value === 'number' ? value : Number(value);
@@ -384,7 +396,7 @@ export function classifyCatalog(
         price: safeNumber(prod.price, 0),
         compareAtPrice: safeOptionalNumber(prod.compareAtPrice),
         stock: safeNumber(prod.stock, 0),
-        currency: safeString(prod.currency, '₹') || '₹',
+        currency: normalizeDisplayCurrency(prod.currency),
         images: prodImages,
         thumbnail: safeString(prod.thumbnail).trim() || prodImages[0] || '',
         categoryId: safeString(prod.categoryId).trim(),

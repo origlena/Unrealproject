@@ -11,6 +11,7 @@ import { Product, ProductStatus, DifficultyLevel } from '../types';
 import { doesRowMatchSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import { SwrCache } from '../utils/catalogCache';
 import {
+  normalizeDisplayCurrency,
   normalizeSpecs,
   normalizeTags,
   safeNumber,
@@ -109,7 +110,7 @@ const mapProduct = (raw: Record<string, any>): Product => {
     compareAtPrice: safeOptionalNumber(data.compareAtPrice),
     costPrice: safeOptionalNumber(data.costPrice),
     lowStockThreshold: Math.max(0, safeNumber(data.lowStockThreshold, 5)),
-    currency: safeString(data.currency, '₹') || '₹',
+    currency: normalizeDisplayCurrency(data.currency),
     images,
     thumbnail: safeString(data.thumbnail).trim() || images[0] || '',
     categoryId: safeString(data.categoryId),

@@ -10329,6 +10329,7 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
         updated_at: '2026-12-30T10:00:00Z',
         data: {
           productType: 'kit',
+          currency: 'INR',
           shortDescription: 'ESP32 automatic plant watering kit with live web dashboard.',
           thumbnail: '/images/plant-kit.jpg',
         },
@@ -10481,7 +10482,15 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
         assert.ok(rootMatch, `Expected rendered root body for /product/${item.urlSlug}`);
         const rootBody = rootMatch[1];
         assert.ok(/<h1>[^<]+<\/h1>/i.test(rootBody), `Expected <h1> in root body for /product/${item.urlSlug}`);
-        assert.ok(rootBody.includes('₹'), `Expected INR price in root body for /product/${item.urlSlug}`);
+        const expectedFormattedPrice = `₹${Number(item.price).toLocaleString('en-IN')}`;
+        assert.ok(rootBody.includes(expectedFormattedPrice), `Expected ${expectedFormattedPrice} in root body for /product/${item.urlSlug}`);
+        assert.ok(!/\bINR\b/.test(rootBody), `Visible SSR root body must not contain "INR" for /product/${item.urlSlug}`);
+        const titleMatch = html.match(/<title>([^<]*)<\/title>/i);
+        assert.ok(titleMatch && !/\bINR\b/.test(titleMatch[1]), `Title must not contain visible "INR" for /product/${item.urlSlug}`);
+        const descMatch = html.match(/<meta\s+name="description"\s+content="([^"]*)"/i);
+        assert.ok(descMatch && !/\bINR\b/.test(descMatch[1]), `Meta description must not contain visible "INR" for /product/${item.urlSlug}`);
+        assert.ok(html.includes('"priceCurrency":"INR"'), 'JSON-LD schema must keep ISO priceCurrency INR');
+        assert.ok(html.includes('<meta property="product:price:currency" content="INR" />'), 'OG commerce meta must keep ISO currency INR');
         assert.ok(/<img\s+src="/i.test(rootBody), `Expected <img> in root body for /product/${item.urlSlug}`);
         assert.ok(/<a\s+href="\/(?:parts|kits|shop)"/i.test(rootBody), `Expected internal links in root body for /product/${item.urlSlug}`);
         assert.ok(!/product not found/i.test(rootBody), `SSR body must NEVER say Product not found for /product/${item.urlSlug}`);
@@ -10492,6 +10501,7 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
         assert.equal(entityPayload.kind, 'product');
         assert.equal(entityPayload.canonicalSlug, item.urlSlug);
         assert.equal(String(entityPayload.entity.price), item.price);
+        assert.equal(entityPayload.entity.currency, '₹', `SSR entity currency must normalize to ₹ for /product/${item.urlSlug}`);
 
         const aliasRes = await fetch(`${base}/product/${item.dbSlug}`, { redirect: 'manual' });
         assert.equal(aliasRes.status, 301, `Expected 301 for DB slug /product/${item.dbSlug}`);

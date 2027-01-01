@@ -4167,7 +4167,7 @@ export function createApp(deps: AppDependencies = {}) {
                   items: relatedItems.map((r) => ({
                     title: r.name,
                     href: `/product/${encodeURIComponent(r.slug)}`,
-                    subtitle: r.price ? `₹${r.price}` : undefined,
+                    subtitle: r.price ? `₹${Number(r.price).toLocaleString("en-IN")}` : undefined,
                   })),
                   faqs: p.faqs,
                 }),
@@ -4456,7 +4456,7 @@ export function createApp(deps: AppDependencies = {}) {
                   items: relatedItems.map((r) => ({
                     title: r.name,
                     href: `/product/${encodeURIComponent(r.slug)}`,
-                    subtitle: r.price ? `₹${r.price}` : undefined,
+                    subtitle: r.price ? `₹${Number(r.price).toLocaleString("en-IN")}` : undefined,
                   })),
                   faqs,
                 }),
@@ -4473,7 +4473,10 @@ export function createApp(deps: AppDependencies = {}) {
                     description: String(d.description || rawDesc),
                     price: typeof price === "number" ? price : 0,
                     stock,
-                    currency: String(d.currency || "₹"),
+                    currency:
+                      !d.currency || /^(?:inr|rs\.?|rupees?)$/i.test(String(d.currency).trim())
+                        ? "₹"
+                        : String(d.currency).trim(),
                     thumbnail: fullImg || img || "",
                     images:
                       Array.isArray(d.images) && d.images.length > 0
