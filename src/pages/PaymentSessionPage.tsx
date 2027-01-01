@@ -756,6 +756,8 @@ export const PaymentSessionPage: React.FC<PaymentSessionPageProps> = ({
                         <img
                           src={qrDataUrl}
                           alt={`UPI QR code for ${formattedTotal}`}
+                          width={224}
+                          height={224}
                           className="w-56 h-56 block"
                         />
                       </div>

@@ -312,6 +312,8 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
                     <img
                       src={guide.image}
                       alt={`${guide.title} — CraftoLearn DIY Electronics Guide India`}
+                      width={400}
+                      height={300}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover"

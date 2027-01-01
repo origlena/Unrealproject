@@ -77,6 +77,8 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
                 ? `${product.name} — Buy Electronic Components Online India | CraftoLearn`
                 : `${product.name} — CraftoLearn DIY Electronics Kit India`
             }
+            width={400}
+            height={300}
             onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
             referrerPolicy="no-referrer"

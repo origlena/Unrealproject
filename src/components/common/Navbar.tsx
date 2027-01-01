@@ -335,6 +335,10 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                       <img
                         src={prod.thumbnail}
                         alt={prod.name}
+                        width={36}
+                        height={36}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-9 h-9 rounded-lg object-cover border border-[#E5E7EB] shrink-0"
                       />
@@ -378,6 +382,10 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                       <img
                         src={prod.thumbnail}
                         alt={prod.name}
+                        width={36}
+                        height={36}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-9 h-9 rounded-lg object-cover border border-[#E5E7EB] shrink-0"
                       />
@@ -734,6 +742,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                         <img
                           src={currentUser.photoURL}
                           alt="Avatar"
+                          width={24}
+                          height={24}
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="w-6 h-6 rounded-full object-cover border border-[#E5E7EB]"
                         />

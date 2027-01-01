@@ -4181,12 +4181,20 @@ export function createApp(deps: AppDependencies = {}) {
                     slug: resolvedSlug,
                     shortDescription: p.shortDescription || rawDesc,
                     description: p.description || rawDesc,
-                    price: typeof p.price === "number" ? p.price : 0,
-                    compareAtPrice: p.compareAtPrice,
-                    stock: typeof p.stock === "number" ? p.stock : 1,
+                    price: typeof p.price === "number" && Number.isFinite(p.price) ? p.price : 0,
+                    compareAtPrice:
+                      typeof p.compareAtPrice === "number" && Number.isFinite(p.compareAtPrice)
+                        ? p.compareAtPrice
+                        : undefined,
+                    stock:
+                      typeof p.stock === "number" && Number.isFinite(p.stock)
+                        ? Math.max(0, Math.floor(p.stock))
+                        : 1,
                     currency: "₹",
                     thumbnail: fullImg || p.image || "",
-                    images: fullImg ? [fullImg] : p.image ? [p.image] : [],
+                    images: (fullImg ? [fullImg] : p.image ? [p.image] : []).filter(
+                      (u): u is string => typeof u === "string" && u.trim().length > 0
+                    ),
                     categoryName: p.category || (isPart ? "Spare Parts" : "Project Kits"),
                     sku: p.sku || p.id || resolvedSlug,
                     status: "published",
@@ -4194,9 +4202,41 @@ export function createApp(deps: AppDependencies = {}) {
                     product_type: isPart ? "part" : "kit",
                     conceptImage: Boolean((p as any).conceptImage ?? (p as any).concept_image),
                     projectId: p.projectId || undefined,
-                    specs: Array.isArray(p.specs) ? p.specs : [],
-                    includedItems: Array.isArray(p.boxContents) ? p.boxContents : [],
-                    boxContents: Array.isArray(p.boxContents) ? p.boxContents : [],
+                    specs: Array.isArray(p.specs)
+                      ? p.specs
+                          .map((s: any) =>
+                            typeof s === "string"
+                              ? s.trim()
+                              : s && typeof s === "object" && s.label && s.value
+                                ? `${String(s.label).trim()}: ${String(s.value).trim()}`
+                                : s && typeof s === "object" && s.value
+                                  ? String(s.value).trim()
+                                  : ""
+                          )
+                          .filter(Boolean)
+                      : [],
+                    includedItems: Array.isArray(p.boxContents)
+                      ? p.boxContents
+                          .map((item: any) =>
+                            typeof item === "string"
+                              ? item.trim()
+                              : item && typeof item === "object" && item.name
+                                ? `${String(item.name).trim()}${item.quantity ? ` (${item.quantity})` : ""}`
+                                : ""
+                          )
+                          .filter(Boolean)
+                      : [],
+                    boxContents: Array.isArray(p.boxContents)
+                      ? p.boxContents
+                          .map((item: any) =>
+                            typeof item === "string"
+                              ? item.trim()
+                              : item && typeof item === "object" && item.name
+                                ? `${String(item.name).trim()}${item.quantity ? ` (${item.quantity})` : ""}`
+                                : ""
+                          )
+                          .filter(Boolean)
+                      : [],
                     learningOutcomes: [],
                     faqs: Array.isArray(p.faqs) ? p.faqs : [],
                     idealFor: p.idealFor,
@@ -4471,8 +4511,12 @@ export function createApp(deps: AppDependencies = {}) {
                     slug: resolvedSlug,
                     shortDescription: String(d.shortDescription || rawDesc),
                     description: String(d.description || rawDesc),
-                    price: typeof price === "number" ? price : 0,
-                    stock,
+                    price: typeof price === "number" && Number.isFinite(price) ? Math.max(0, price) : 0,
+                    compareAtPrice:
+                      typeof d.compareAtPrice === "number" && Number.isFinite(d.compareAtPrice)
+                        ? d.compareAtPrice
+                        : undefined,
+                    stock: Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : 0,
                     currency:
                       !d.currency || /^(?:inr|rs\.?|rupees?)$/i.test(String(d.currency).trim())
                         ? "₹"
@@ -4481,6 +4525,8 @@ export function createApp(deps: AppDependencies = {}) {
                     images:
                       Array.isArray(d.images) && d.images.length > 0
                         ? d.images
+                            .filter((u: any) => typeof u === "string" && u.trim().length > 0)
+                            .map((u: string) => u.trim())
                         : fullImg
                           ? [fullImg]
                           : [],
@@ -4489,13 +4535,33 @@ export function createApp(deps: AppDependencies = {}) {
                     productType: isPart ? "part" : "kit",
                     product_type: isPart ? "part" : "kit",
                     conceptImage: Boolean(d.conceptImage ?? d.concept_image),
-                    specs,
-                    includedItems:
-                      Array.isArray(d.includedItems) && d.includedItems.length > 0
-                        ? d.includedItems
-                        : boxContents,
+                    specs: specs.map((s) => `${s.label}: ${s.value}`),
+                    includedItems: (Array.isArray(d.includedItems) && d.includedItems.length > 0
+                      ? d.includedItems
+                      : boxContents
+                    )
+                      .map((entry: any) =>
+                        typeof entry === "string"
+                          ? entry.trim()
+                          : entry && typeof entry === "object" && entry.name
+                            ? `${String(entry.name).trim()}${entry.quantity ? ` (${entry.quantity})` : ""}`
+                            : ""
+                      )
+                      .filter(Boolean),
                     boxContents,
-                    learningOutcomes: Array.isArray(d.learningOutcomes) ? d.learningOutcomes : [],
+                    learningOutcomes: Array.isArray(d.learningOutcomes)
+                      ? d.learningOutcomes
+                          .map((entry: any) =>
+                            typeof entry === "string"
+                              ? entry.trim()
+                              : typeof entry === "number" || typeof entry === "boolean"
+                                ? String(entry)
+                                : entry && typeof entry === "object" && entry.name
+                                  ? String(entry.name).trim()
+                                  : ""
+                          )
+                          .filter(Boolean)
+                      : [],
                     faqs: Array.isArray(faqs) ? faqs : [],
                     updatedAt: String((data as any).updated_at || d.updatedAt || ""),
                   },
@@ -4810,23 +4876,45 @@ export function createApp(deps: AppDependencies = {}) {
                     description: String(d.description || rawDesc),
                     category: String((data as any).category || d.category || ""),
                     difficulty: String((data as any).difficulty || d.difficulty || "Beginner"),
-                    price: typeof price === "number" ? price : 0,
-                    stock,
+                    price: typeof price === "number" && Number.isFinite(price) ? Math.max(0, price) : 0,
+                    stock: Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : 0,
                     status: "published",
                     coverImage: fullImg || img || "",
                     thumbnail: fullImg || img || "",
                     gallery:
                       Array.isArray(d.gallery) && d.gallery.length > 0
-                        ? d.gallery
+                        ? d.gallery.filter((u: any) => typeof u === "string" && u.trim().length > 0)
                         : fullImg
                           ? [fullImg]
                           : [],
                     requiredComponents: Array.isArray(d.requiredComponents)
-                      ? d.requiredComponents
+                      ? d.requiredComponents.filter(
+                          (c: any) => c && typeof c === "object" && typeof c.name === "string" && c.name.trim()
+                        )
                       : [],
-                    components: Array.isArray(d.components) ? d.components : [],
+                    components: Array.isArray(d.components)
+                      ? d.components
+                          .map((c: any) =>
+                            typeof c === "string"
+                              ? c.trim()
+                              : c && typeof c === "object" && c.name
+                                ? String(c.name).trim()
+                                : ""
+                          )
+                          .filter(Boolean)
+                      : [],
                     learningObjectives: Array.isArray(d.learningObjectives)
                       ? d.learningObjectives
+                          .map((entry: any) =>
+                            typeof entry === "string"
+                              ? entry.trim()
+                              : typeof entry === "number" || typeof entry === "boolean"
+                                ? String(entry)
+                                : entry && typeof entry === "object" && entry.name
+                                  ? String(entry.name).trim()
+                                  : ""
+                          )
+                          .filter(Boolean)
                       : [],
                     metaTitle: String(d.metaTitle || ""),
                     metaDescription: String(d.metaDescription || ""),

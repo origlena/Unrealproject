@@ -10502,6 +10502,10 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
         assert.equal(entityPayload.canonicalSlug, item.urlSlug);
         assert.equal(String(entityPayload.entity.price), item.price);
         assert.equal(entityPayload.entity.currency, '₹', `SSR entity currency must normalize to ₹ for /product/${item.urlSlug}`);
+        assert.ok(Array.isArray(entityPayload.entity.specs) && entityPayload.entity.specs.every((s: unknown) => typeof s === 'string'), `SSR entity specs must be string[] for /product/${item.urlSlug}`);
+        assert.ok(Array.isArray(entityPayload.entity.includedItems) && entityPayload.entity.includedItems.every((s: unknown) => typeof s === 'string'), `SSR entity includedItems must be string[] for /product/${item.urlSlug}`);
+        assert.ok(Array.isArray(entityPayload.entity.learningOutcomes) && entityPayload.entity.learningOutcomes.every((s: unknown) => typeof s === 'string'), `SSR entity learningOutcomes must be string[] for /product/${item.urlSlug}`);
+        assert.ok(Array.isArray(entityPayload.entity.images) && entityPayload.entity.images.every((s: unknown) => typeof s === 'string' && s.trim().length > 0), `SSR entity images must be non-empty string[] for /product/${item.urlSlug}`);
 
         const aliasRes = await fetch(`${base}/product/${item.dbSlug}`, { redirect: 'manual' });
         assert.equal(aliasRes.status, 301, `Expected 301 for DB slug /product/${item.dbSlug}`);
@@ -10635,5 +10639,142 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
     assert.ok(projPageSrc.includes("robotsDirective: 'noindex, nofollow'"));
   });
 });
+
+describe('Merchant feed & Image/LCP audit regression checks', () => {
+  it('maps concept part SVGs to PNGs, rejects SVG fallback URLs, requires stock > 0, and includes all 45 published items', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const {
+      buildGoogleMerchantXml,
+      buildOpenAiProductsJson,
+      resolveMerchantFeedImageUrl,
+    } = await import('../server/lib/seoHtml');
+    const { CONCEPT_PARTS_MANIFEST } = await import('../src/config/conceptPartsManifest');
+
+    assert.equal(
+      resolveMerchantFeedImageUrl('https://www.craftolearn.in', '/assets/parts/esp32-cam.svg'),
+      'https://www.craftolearn.in/assets/parts/esp32-cam.png'
+    );
+    assert.equal(
+      resolveMerchantFeedImageUrl(
+        'https://www.craftolearn.in',
+        'https://www.craftolearn.in/assets/parts/dht11-sensor.svg'
+      ),
+      'https://www.craftolearn.in/assets/parts/dht11-sensor.png'
+    );
+    assert.equal(
+      resolveMerchantFeedImageUrl('https://www.craftolearn.in', '/brand/logo-mark.svg'),
+      'https://www.craftolearn.in/brand/og-cover.png'
+    );
+    assert.equal(
+      resolveMerchantFeedImageUrl('https://www.craftolearn.in', 'https://cdn.example.com/item.svg'),
+      'https://www.craftolearn.in/brand/og-cover.png'
+    );
+
+    const catalog45 = [
+      {
+        id: 'kit-1',
+        slug: 'smart-ultrasonic-parking-assistant-arduino-uno',
+        name: 'Smart Ultrasonic Parking Assistant Kit',
+        productType: 'kit' as const,
+        price: 1199,
+        stock: 5,
+        status: 'published',
+        image: '/images/parking-kit.jpg',
+      },
+      {
+        id: 'kit-2',
+        slug: 'smart-auto-plant-watering-system-kit',
+        name: 'Smart Auto Plant Watering Kit',
+        productType: 'kit' as const,
+        price: 999,
+        stock: 3,
+        status: 'published',
+        image: '/images/plant-kit.jpg',
+      },
+      {
+        id: 'part-uno',
+        slug: 'arduino-uno-r3-microcontroller-board',
+        name: 'Arduino Uno R3',
+        productType: 'part' as const,
+        price: 399,
+        stock: 0,
+        status: 'published',
+        image: '/images/uno.jpg',
+      },
+      {
+        id: 'part-mega',
+        slug: 'arduino-mega-2560-prototyping-board',
+        name: 'Arduino Mega 2560',
+        productType: 'part' as const,
+        price: 1299,
+        stock: undefined,
+        status: 'published',
+        image: '/brand/logo-mark.svg',
+      },
+      {
+        id: 'part-esp32',
+        slug: 'esp32-nodemcu-development-board-2',
+        name: 'ESP32 NodeMCU',
+        productType: 'part' as const,
+        price: 499,
+        stock: 10,
+        status: 'published',
+        image: '/images/esp32.jpg',
+      },
+      ...CONCEPT_PARTS_MANIFEST.map((entry, idx) => ({
+        id: `concept-${idx + 1}`,
+        slug: entry.slug,
+        name: entry.name,
+        productType: 'part' as const,
+        price: 199,
+        stock: entry.stock,
+        status: 'published',
+        image: entry.imageUrl,
+      })),
+    ];
+    assert.equal(catalog45.length, 45);
+
+    const xml = buildGoogleMerchantXml(catalog45, { shippingScope: 'PAN_INDIA' });
+    const itemMatches = xml.match(/<item>[\s\S]*?<\/item>/g) || [];
+    assert.equal(itemMatches.length, 45, 'Merchant XML must include all 45 published products');
+    assert.ok(!/<g:image_link>[^<]*\.svg<\/g:image_link>/i.test(xml), 'Merchant XML must never emit SVG image_link');
+    assert.ok(xml.includes('<g:image_link>https://www.craftolearn.in/assets/parts/arduino-nano-r3-ch340.png</g:image_link>'));
+    assert.ok(xml.includes('<g:brand>CraftoLearn</g:brand>'));
+    assert.ok(xml.includes('<g:identifier_exists>no</g:identifier_exists>'));
+    assert.ok(!xml.includes('<g:gtin>'));
+    assert.ok(!/rating/i.test(xml));
+    assert.ok(xml.includes('<g:price>0.00 INR</g:price>'));
+    assert.ok(xml.includes('<g:price>49.00 INR</g:price>'));
+
+    // Stock 0 and undefined must both be out_of_stock
+    const unoItem = itemMatches.find((m) => m.includes('arduino-uno-r3-microcontroller-board'))!;
+    assert.ok(unoItem.includes('<g:availability>out_of_stock</g:availability>'));
+    const megaItem = itemMatches.find((m) => m.includes('arduino-mega-2560-prototyping-board'))!;
+    assert.ok(megaItem.includes('<g:availability>out_of_stock</g:availability>'));
+    assert.ok(megaItem.includes('<g:image_link>https://www.craftolearn.in/brand/og-cover.png</g:image_link>'));
+    const espItem = itemMatches.find((m) => m.includes('esp32-nodemcu-development-board-2'))!;
+    assert.ok(espItem.includes('<g:availability>in_stock</g:availability>'));
+
+    const oai = buildOpenAiProductsJson(catalog45, { shippingScope: 'PAN_INDIA' });
+    assert.equal(oai.length, 45);
+    assert.ok(oai.every((i) => !/\.svg(?:[?#]|$)/i.test(i.image_url)), 'OpenAI feed must never emit SVG image_url');
+    assert.equal(oai.find((i) => i.url.includes('arduino-mega-2560'))?.availability, 'out_of_stock');
+
+    // Every concept part PNG must exist on disk with valid PNG signature
+    const partsDir = path.join(process.cwd(), 'public', 'assets', 'parts');
+    for (const entry of CONCEPT_PARTS_MANIFEST) {
+      const pngPath = path.join(partsDir, `${entry.slug}.png`);
+      assert.ok(fs.existsSync(pngPath), `Missing Merchant PNG fallback: ${entry.slug}.png`);
+      const header = fs.readFileSync(pngPath).subarray(0, 8);
+      assert.deepEqual(
+        [...header],
+        [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+        `${entry.slug}.png must be a valid PNG file`
+      );
+    }
+  });
+});
+
 
 

@@ -313,6 +313,8 @@ const KitGuideDetailView: React.FC<{
               <img
                 src={image}
                 alt={`${title} — CraftoLearn DIY Electronics Kit & Build Guide India`}
+                width={800}
+                height={600}
                 fetchPriority="high"
                 decoding="async"
                 className="w-full h-full object-cover"

@@ -118,6 +118,10 @@ export const SmartFreeShippingGauge: React.FC<SmartFreeShippingGaugeProps> = ({
                     <img
                       src={prod.thumbnail}
                       alt={prod.name}
+                      width={48}
+                      height={48}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                       referrerPolicy="no-referrer"
                     />

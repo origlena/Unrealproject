@@ -9,7 +9,7 @@ import {
 import { DifficultyLevel, Project, ProjectStatus } from '../types';
 import { doesRowMatchSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import { SwrCache } from '../utils/catalogCache';
-import { safeString, safeTimestampMs } from '../utils/catalog';
+import { normalizeItemList, safeString, safeTimestampMs } from '../utils/catalog';
 
 const PROJECTS = 'projects';
 const publishedProjectsCache = new SwrCache<Project[]>({
@@ -17,8 +17,36 @@ const publishedProjectsCache = new SwrCache<Project[]>({
   staleMs: 5 * 60_000,
 });
 
-const mapProject = (raw: Record<string, any>): Project => {
+export const normalizeProjectRecord = (raw: Record<string, any>): Project => {
   const data = raw && typeof raw === 'object' ? raw : {};
+  const safeRequiredComponents = Array.isArray(data.requiredComponents)
+    ? data.requiredComponents
+        .filter((c: any) => c && typeof c === 'object')
+        .map((c: any) => ({
+          ...c,
+          name: safeString(c.name),
+          quantity: c.quantity ?? 1,
+          description: safeString(c.description),
+        }))
+        .filter((c: any) => c.name.trim().length > 0)
+    : [];
+  const safeKitContents = Array.isArray(data.kitContents)
+    ? data.kitContents
+        .filter((k: any) => k && typeof k === 'object')
+        .map((k: any) => ({
+          ...k,
+          name: safeString(k.name),
+          quantity: Number(k.quantity) || 1,
+          description: safeString(k.description),
+          isIncluded: k.isIncluded !== false,
+        }))
+        .filter((k: any) => k.name.trim().length > 0)
+    : safeRequiredComponents.map((c: any) => ({
+        name: safeString(c.name),
+        quantity: Number(c.quantity) || 1,
+        description: safeString(c.description),
+        isIncluded: c.isRequired !== false,
+      }));
   return {
     id: safeString(data.id),
     title: safeString(data.title, 'Project Kit'),
@@ -26,7 +54,7 @@ const mapProject = (raw: Record<string, any>): Project => {
     shortDescription: safeString(data.shortDescription),
     description: safeString(data.description),
     coverImage: safeString(data.coverImage) || safeString(data.thumbnail),
-    gallery: Array.isArray(data.gallery) ? data.gallery.filter((x) => typeof x === 'string') : [],
+    gallery: Array.isArray(data.gallery) ? data.gallery.filter((x) => typeof x === 'string' && x.trim()) : [],
     difficulty: (safeString(data.difficulty, 'Beginner') as DifficultyLevel) || 'Beginner',
     estimatedBuildTime: safeString(data.estimatedBuildTime) || safeString(data.estimatedTime),
     targetAge: safeString(data.targetAge) || safeString(data.recommendedAge),
@@ -36,28 +64,25 @@ const mapProject = (raw: Record<string, any>): Project => {
     originalPrice: data.originalPrice || data.compareAtPrice,
     stock: typeof data.stock === 'number' && Number.isFinite(data.stock) ? data.stock : 10,
     sku: safeString(data.sku),
-    kitContents: Array.isArray(data.kitContents)
-      ? data.kitContents
-      : Array.isArray(data.requiredComponents)
-      ? data.requiredComponents.map((c: any) => ({
-          name: safeString(c?.name),
-          quantity: Number(c?.quantity) || 1,
-          description: safeString(c?.description),
-          isIncluded: c?.isRequired !== false,
-        }))
-      : [],
+    kitContents: safeKitContents,
     specifications: Array.isArray(data.specifications)
       ? data.specifications
+          .filter((s: any) => s && typeof s === 'object')
+          .map((s: any) => ({
+            label: safeString(s.label ?? s.key ?? s.name),
+            value: safeString(s.value),
+          }))
+          .filter((s: any) => s.label || s.value)
       : data.specifications && typeof data.specifications === 'object'
       ? Object.entries(data.specifications).map(([label, value]) => ({
           label,
           value: safeString(value),
         }))
       : [],
-    learningObjectives: Array.isArray(data.learningObjectives) ? data.learningObjectives : [],
-    concepts: Array.isArray(data.concepts) ? data.concepts : [],
-    skills: Array.isArray(data.skills) ? data.skills : [],
-    requiredComponents: Array.isArray(data.requiredComponents) ? data.requiredComponents : [],
+    learningObjectives: normalizeItemList(data.learningObjectives),
+    concepts: normalizeItemList(data.concepts),
+    skills: normalizeItemList(data.skills),
+    requiredComponents: safeRequiredComponents,
     optionalComponents: Array.isArray(data.optionalComponents) ? data.optionalComponents : [],
     safetyNotes: safeString(data.safetyNotes),
     buildSteps: Array.isArray(data.buildSteps) ? data.buildSteps : [],
@@ -73,13 +98,15 @@ const mapProject = (raw: Record<string, any>): Project => {
     thumbnail: safeString(data.thumbnail) || safeString(data.coverImage),
     estimatedTime: safeString(data.estimatedTime) || safeString(data.estimatedBuildTime),
     recommendedAge: safeString(data.recommendedAge) || safeString(data.targetAge),
-    components: Array.isArray(data.components) ? data.components : [],
+    components: normalizeItemList(data.components),
     productId: safeString(data.productId),
     featured: Boolean(data.featured),
     createdAt: safeString(data.createdAt) || new Date().toISOString(),
     updatedAt: safeString(data.updatedAt) || new Date().toISOString(),
   };
 };
+
+const mapProject = normalizeProjectRecord;
 
 export const projectService = {
   getCachedPublishedProjects(): Project[] | null {

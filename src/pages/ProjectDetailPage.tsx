@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Project, Product } from '../types';
-import { projectService } from '../services/projectService';
+import { normalizeProjectRecord, projectService } from '../services/projectService';
 import { productService } from '../services/productService';
 import { orderService } from '../services/orderService';
 import { useAuth } from '../context/AuthContext';
@@ -40,13 +40,18 @@ interface ProjectDetailPageProps {
   navigate: (path: string) => void;
 }
 
+const readNormalizedSsrProject = (slug: string): Project | null => {
+  const raw = readSsrEntity<Record<string, any>>('project', slug);
+  return raw ? normalizeProjectRecord(raw) : null;
+};
+
 export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navigate }) => {
   const { currentUser, loading: authLoading } = useAuth();
   const { addToCart } = useCart();
 
   const decodedSlug = safeDecodeSlug(slug);
   const initialEntity =
-    readSsrEntity<Project>('project', decodedSlug) ||
+    readNormalizedSsrProject(decodedSlug) ||
     projectService.getCachedProjectBySlug(decodedSlug);
   const [project, setProject] = useState<Project | null>(() => initialEntity);
   const [connectedProduct, setConnectedProduct] = useState<Product | null>(() =>
@@ -72,7 +77,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
     let active = true;
     const loadProject = async () => {
       const immediate =
-        readSsrEntity<Project>('project', decodedSlug) ||
+        readNormalizedSsrProject(decodedSlug) ||
         projectService.getCachedProjectBySlug(decodedSlug);
       try {
         if (immediate) {
@@ -520,6 +525,8 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
               <img
                 src={selectedImage}
                 alt={project.title}
+                width={800}
+                height={600}
                 fetchPriority="high"
                 decoding="sync"
                 className="w-full h-full object-cover"
@@ -550,6 +557,8 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
                   <img
                     src={img}
                     alt={`${project.title} — gallery image ${idx + 1}`}
+                    width={80}
+                    height={80}
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover"

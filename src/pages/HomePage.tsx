@@ -48,7 +48,10 @@ import {
 } from '../utils/search';
 
 import heroForestKit from '../assets/images/hero_pcb_forest_kit_1798305333142.jpg';
+import heroForestKitWebp600 from '../assets/images/hero_pcb_forest_kit_600.webp';
 import heroForestKitWebp from '../assets/images/hero_pcb_forest_kit_1798305333142.webp';
+import heroForestKitAvif600 from '../assets/images/hero_pcb_forest_kit_600.avif';
+import heroForestKitAvif900 from '../assets/images/hero_pcb_forest_kit_900.avif';
 
 interface HomePageProps {
   navigate: (path: string) => void;
@@ -205,12 +208,21 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             <div className="col-span-5 min-w-0">
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] w-full bg-[#0F172A] border-[1.5px] border-[#0F172A] shadow-[0_6px_0_0_#0F172A]">
                 <picture className="w-full h-full block">
-                  <source srcSet={heroForestKitWebp} type="image/webp" />
+                  <source
+                    type="image/avif"
+                    srcSet={`${heroForestKitAvif600} 600w, ${heroForestKitAvif900} 900w`}
+                    sizes="(min-width: 1024px) 42vw, 100vw"
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet={`${heroForestKitWebp600} 600w, ${heroForestKitWebp} 900w`}
+                    sizes="(min-width: 1024px) 42vw, 100vw"
+                  />
                   <img
                     src={heroForestKit}
                     alt="CraftoLearn pre-tested DIY electronics PCB and ESP32 project kit"
-                    width={800}
-                    height={600}
+                    width={900}
+                    height={672}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     decoding="async"

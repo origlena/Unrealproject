@@ -12,12 +12,12 @@ import { doesRowMatchSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import { SwrCache } from '../utils/catalogCache';
 import {
   normalizeDisplayCurrency,
+  normalizeItemList,
   normalizeSpecs,
   normalizeTags,
   safeNumber,
   safeOptionalNumber,
   safeString,
-  safeStringArray,
   safeTimestampMs,
 } from '../utils/catalog';
 
@@ -90,15 +90,21 @@ const publishedProductsCache = new SwrCache<Product[]>({
   staleMs: 5 * 60_000,
 });
 
-const mapProduct = (raw: Record<string, any>): Product => {
+export const normalizeProductRecord = (raw: Record<string, any>): Product => {
   const data = raw && typeof raw === 'object' ? raw : {};
   const images = Array.isArray(data.images)
     ? data.images.map((img) => safeString(img).trim()).filter(Boolean)
     : [];
   const rawType = safeString(data.productType ?? data.product_type).trim().toLowerCase();
   const normalizedType = rawType === 'kit' ? 'kit' : rawType === 'part' ? 'part' : undefined;
-  const specs = normalizeSpecs(data.specs);
+  const specs = normalizeSpecs(data.specs ?? data.specifications);
   const tags = normalizeTags(data.tags);
+  const rawIncluded =
+    Array.isArray(data.includedItems) && data.includedItems.length > 0
+      ? data.includedItems
+      : Array.isArray(data.boxContents) && data.boxContents.length > 0
+        ? data.boxContents
+        : data.includedItems ?? data.boxContents;
 
   return {
     id: safeString(data.id),
@@ -114,15 +120,15 @@ const mapProduct = (raw: Record<string, any>): Product => {
     images,
     thumbnail: safeString(data.thumbnail).trim() || images[0] || '',
     categoryId: safeString(data.categoryId),
-    categoryName: safeString(data.categoryName),
+    categoryName: safeString(data.categoryName || data.category),
     stock: Math.max(0, Math.floor(safeNumber(data.stock, 0))),
     sku: safeString(data.sku),
     status: (safeString(data.status, 'draft') as ProductStatus) || 'draft',
     difficulty: (safeString(data.difficulty, 'Beginner') as DifficultyLevel) || 'Beginner',
     estimatedBuildTime: safeString(data.estimatedBuildTime),
     recommendedClass: safeString(data.recommendedClass),
-    learningOutcomes: safeStringArray(data.learningOutcomes),
-    includedItems: safeStringArray(data.includedItems),
+    learningOutcomes: normalizeItemList(data.learningOutcomes),
+    includedItems: normalizeItemList(rawIncluded),
     projectId: safeString(data.projectId),
     linkedProjectSlug: safeString(data.linkedProjectSlug),
     productType: normalizedType,
@@ -135,6 +141,8 @@ const mapProduct = (raw: Record<string, any>): Product => {
     updatedAt: safeString(data.updatedAt) || new Date().toISOString(),
   };
 };
+
+const mapProduct = normalizeProductRecord;
 
 const filterAndSortPublished = (
   products: Product[],

@@ -94,6 +94,51 @@ export function safeStringArray(value: unknown): string[] {
 }
 
 /**
+ * Safely normalizes mixed arrays (strings, numbers, { name, quantity }, { label/key/title, value })
+ * into non-empty display strings, skipping null/undefined/invalid objects.
+ */
+export function normalizeItemList(raw: unknown): string[] {
+  if (typeof raw === 'string') {
+    return safeStringArray(raw);
+  }
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const result: string[] = [];
+  for (const item of raw) {
+    if (item === null || item === undefined) continue;
+    if (typeof item === 'string') {
+      const text = item.trim();
+      if (text) result.push(text);
+    } else if (typeof item === 'number' || typeof item === 'boolean') {
+      result.push(String(item));
+    } else if (typeof item === 'object') {
+      const obj = item as Record<string, unknown>;
+      const name = safeString(obj.name ?? obj.title).trim();
+      const qty = obj.quantity;
+      if (name) {
+        const qtyStr =
+          qty !== undefined && qty !== null && String(qty).trim() !== ''
+            ? ` (${String(qty).trim()})`
+            : '';
+        result.push(`${name}${qtyStr}`);
+        continue;
+      }
+      const label = safeString(obj.label ?? obj.key).trim();
+      const value = safeString(obj.value ?? obj.val).trim();
+      if (label && value) {
+        result.push(`${label}: ${value}`);
+      } else if (value) {
+        result.push(value);
+      } else if (label) {
+        result.push(label);
+      }
+    }
+  }
+  return result;
+}
+
+/**
  * Normalizes `specs` across any shape Supabase rows may contain:
  * - string[]
  * - comma/pipe/bullet delimited string

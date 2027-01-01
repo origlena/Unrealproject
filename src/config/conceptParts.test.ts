@@ -160,4 +160,10 @@ test('product UI, mapper, SSR, and Vercel cache headers wire conceptImage cleanl
   const partsCache = vercelJson.headers[partsIdx].headers.find((h) => h.key === 'Cache-Control')?.value ?? '';
   assert.match(partsCache, /max-age=604800/);
   assert.doesNotMatch(partsCache, /immutable/);
+
+  // Every concept part also has a matching PNG raster fallback for Google Merchant Center
+  for (const entry of CONCEPT_PARTS_MANIFEST) {
+    const pngPath = path.join(partsDir, `${entry.slug}.png`);
+    assert.equal(fs.existsSync(pngPath), true, `Missing PNG fallback for ${entry.slug}`);
+  }
 });

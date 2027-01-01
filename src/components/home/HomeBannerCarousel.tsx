@@ -278,6 +278,7 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
                 alt={slide.title || 'CraftoLearn featured hardware banner'}
                 width={1280}
                 height={548}
+                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 96vw, 1280px"
                 className="w-full h-full object-cover object-center"
                 referrerPolicy="no-referrer"
                 fetchPriority={idx === 0 ? 'high' : 'auto'}

@@ -650,6 +650,10 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
                   <img
                     src={project.coverImage || project.thumbnail}
                     alt={project.title}
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
                   />

@@ -221,6 +221,10 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                         <img
                           src={product.thumbnail}
                           alt={product.name}
+                          width={80}
+                          height={80}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                           referrerPolicy="no-referrer"
                         />

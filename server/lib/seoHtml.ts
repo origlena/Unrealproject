@@ -156,6 +156,31 @@ function normalizeSafeHttpsImageUrl(baseUrl: string, raw?: string | null): strin
   return null;
 }
 
+const CONCEPT_PART_SVG_PATH_RE = /^(\/assets\/parts\/[a-z0-9-]+)\.svg$/i;
+
+export function resolveMerchantFeedImageUrl(baseUrl: string, raw?: string | null): string {
+  const safe = normalizeSafeHttpsImageUrl(baseUrl, raw);
+  if (!safe) return `${baseUrl}/brand/og-cover.png`;
+  try {
+    const parsed = new URL(safe);
+    const sameOrigin = parsed.origin === new URL(baseUrl).origin;
+    if (sameOrigin) {
+      const partMatch = parsed.pathname.match(CONCEPT_PART_SVG_PATH_RE);
+      if (partMatch) {
+        return `${baseUrl}${partMatch[1]}.png`;
+      }
+    }
+    if (/\.svg$/i.test(parsed.pathname)) {
+      return `${baseUrl}/brand/og-cover.png`;
+    }
+  } catch {
+    if (/\.svg(?:[?#]|$)/i.test(safe)) {
+      return `${baseUrl}/brand/og-cover.png`;
+    }
+  }
+  return safe;
+}
+
 export function normalizeSafeVideoUrl(raw?: string | null): string | null {
   const val = String(raw || '').trim();
   if (!val) return null;
@@ -385,10 +410,11 @@ export function buildGoogleMerchantXml(
       .trim()
       .slice(0, 4900);
     const link = `${baseUrl}/product/${encodeURIComponent(slug)}`;
-    const imageLink =
-      normalizeSafeHttpsImageUrl(baseUrl, prod.image) || `${baseUrl}/brand/og-cover.png`;
+    const imageLink = resolveMerchantFeedImageUrl(baseUrl, prod.image);
     const availability =
-      typeof prod.stock === 'number' && prod.stock <= 0 ? 'out_of_stock' : 'in_stock';
+      typeof prod.stock === 'number' && Number.isFinite(prod.stock) && prod.stock > 0
+        ? 'in_stock'
+        : 'out_of_stock';
     const isPart = prod.productType === 'part';
     const googleCategory = isPart
       ? 'Electronics > Electronics Accessories > Circuit Boards & Components'
@@ -498,10 +524,11 @@ export function buildOpenAiProductsJson(
       .trim()
       .slice(0, 4900);
     const url = `${baseUrl}/product/${encodeURIComponent(slug)}`;
-    const imageUrl =
-      normalizeSafeHttpsImageUrl(baseUrl, prod.image) || `${baseUrl}/brand/og-cover.png`;
+    const imageUrl = resolveMerchantFeedImageUrl(baseUrl, prod.image);
     const availability =
-      typeof prod.stock === 'number' && prod.stock <= 0 ? 'out_of_stock' : 'in_stock';
+      typeof prod.stock === 'number' && Number.isFinite(prod.stock) && prod.stock > 0
+        ? 'in_stock'
+        : 'out_of_stock';
     const compareAt = Number(prod.compareAtPrice);
     const hasSale = Number.isFinite(compareAt) && compareAt > price;
     const regularPrice = hasSale ? compareAt : price;

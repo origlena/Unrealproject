@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Product, Project } from '../types';
-import { productService } from '../services/productService';
+import { normalizeProductRecord, productService } from '../services/productService';
 import { projectService } from '../services/projectService';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -20,7 +20,14 @@ import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories'
 import { getRelevantComparisonGuidesForCategory } from '../config/seoComparisonGuides';
 import { doesRowMatchSlug, isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import { CONCEPT_IMAGE_LABEL, isConceptImageProduct } from '../config/conceptPartsManifest';
-import { normalizeDisplayCurrency } from '../utils/catalog';
+import {
+  normalizeDisplayCurrency,
+  normalizeItemList,
+  normalizeSpecs,
+  safeNumber,
+  safeOptionalNumber,
+  safeString,
+} from '../utils/catalog';
 import { readSsrEntity, safeDecodeSlug } from '../utils/ssrEntity';
 import {
   ShoppingBag,
@@ -50,12 +57,17 @@ interface ProductDetailPageProps {
   navigate: (path: string) => void;
 }
 
+const readNormalizedSsrProduct = (slug: string): Product | null => {
+  const raw = readSsrEntity<Record<string, any>>('product', slug);
+  return raw ? normalizeProductRecord(raw) : null;
+};
+
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navigate }) => {
   const { addToCart } = useCart();
   const { currentUser } = useAuth();
   const decodedSlug = safeDecodeSlug(slug);
   const initialEntity =
-    readSsrEntity<Product>('product', decodedSlug) ||
+    readNormalizedSsrProduct(decodedSlug) ||
     productService.getCachedProductBySlug(decodedSlug);
   const [product, setProduct] = useState<Product | null>(() => initialEntity);
   const [relatedProject, setRelatedProject] = useState<Project | null>(() =>
@@ -258,7 +270,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     let active = true;
     const loadProduct = async () => {
       const immediate =
-        readSsrEntity<Product>('product', decodedSlug) ||
+        readNormalizedSsrProduct(decodedSlug) ||
         productService.getCachedProductBySlug(decodedSlug);
       try {
         if (immediate) {
@@ -395,25 +407,44 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     );
   }
 
-  const allImages = product.images && product.images.length > 0
-    ? product.images
-    : product.thumbnail
-    ? [product.thumbnail]
+  const safePrice = Math.max(0, safeNumber(product.price, 0));
+  const safeCompareAtPrice = safeOptionalNumber(product.compareAtPrice);
+  const safeStock = Math.max(0, Math.floor(safeNumber(product.stock, 0)));
+  const rawImages = Array.isArray(product.images)
+    ? product.images.map((img) => safeString(img).trim()).filter(Boolean)
     : [];
+  const safeThumbnail = safeString(product.thumbnail).trim();
+  const allImages = rawImages.length > 0 ? rawImages : safeThumbnail ? [safeThumbnail] : [];
+  const safeLearningOutcomes = normalizeItemList(product.learningOutcomes);
+  const safeIncludedItems = normalizeItemList(product.includedItems);
+  const safeSpecs = normalizeSpecs(product.specs);
+  const safeCategoryLabel = safeString(product.categoryName || (product as unknown as Record<string, unknown>).category);
 
-  const currentImage = allImages[selectedImageIndex] || '';
+  const currentImage = allImages[selectedImageIndex] || allImages[0] || '';
   const isConceptImage = isConceptImageProduct(product);
-  const hasDiscount = Boolean(product.compareAtPrice && product.compareAtPrice > product.price);
-  const isOutOfStock = product.stock <= 0;
-  const isLowStock = product.stock > 0 && product.stock <= 5;
+  const hasDiscount = Boolean(safeCompareAtPrice !== undefined && safeCompareAtPrice > safePrice);
+  const isOutOfStock = safeStock <= 0;
+  const isLowStock = safeStock > 0 && safeStock <= 5;
   const discountPercent =
-    product.compareAtPrice && product.compareAtPrice > product.price
-      ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
+    hasDiscount && safeCompareAtPrice
+      ? Math.round(((safeCompareAtPrice - safePrice) / safeCompareAtPrice) * 100)
       : 0;
+  const cartProduct: Product = {
+    ...product,
+    price: safePrice,
+    compareAtPrice: safeCompareAtPrice,
+    stock: safeStock,
+    currency: normalizeDisplayCurrency(product.currency),
+    images: allImages,
+    thumbnail: safeThumbnail || allImages[0] || '',
+    learningOutcomes: safeLearningOutcomes,
+    includedItems: safeIncludedItems,
+    specs: safeSpecs.length > 0 ? safeSpecs : undefined,
+  };
 
   const handleAddToCart = () => {
     setErrorMessage(null);
-    const res = addToCart(product, quantity);
+    const res = addToCart(cartProduct, quantity);
     if (res.success) {
       setAddedMessage('Added to cart');
       setTimeout(() => setAddedMessage(null), 3000);
@@ -425,7 +456,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   const handleBuyNow = () => {
     setErrorMessage(null);
     if (isOutOfStock) return;
-    const res = addToCart(product, quantity);
+    const res = addToCart(cartProduct, quantity);
     if (res.success) {
       navigate(currentUser ? '/checkout' : buildAuthUrl('/login', '/checkout'));
     } else {
@@ -598,11 +629,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                         : 'bg-[#EFF6FF] text-[#2563EB]'
                     }`}
                   >
-                    {isOutOfStock ? 'Out of Stock' : isLowStock ? `Only ${product.stock} Left` : 'In Stock'}
+                    {isOutOfStock ? 'Out of Stock' : isLowStock ? `Only ${safeStock} Left` : 'In Stock'}
                   </span>
                   {product.difficulty && (
                     <span className="px-2 py-0.5 rounded-md bg-[#F7F8FA] text-[#0F172A] text-[11px] font-semibold">
-                      {product.difficulty}
+                      {safeString(product.difficulty)}
                     </span>
                   )}
                 </div>
@@ -611,11 +642,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 <div className="pt-3 border-t border-[#E5E7EB] space-y-1">
                   <div className="flex items-baseline flex-wrap gap-2.5">
                     <span className="text-2xl sm:text-3xl font-mono font-bold text-[#0F172A] tabular-nums">
-                      {normalizeDisplayCurrency(product.currency)}{product.price.toLocaleString('en-IN')}
+                      {normalizeDisplayCurrency(product.currency)}{safePrice.toLocaleString('en-IN')}
                     </span>
-                    {hasDiscount && (
+                    {hasDiscount && safeCompareAtPrice !== undefined && (
                       <span className="text-sm font-mono font-medium text-[#64748B] line-through tabular-nums">
-                        {normalizeDisplayCurrency(product.currency)}{product.compareAtPrice!.toLocaleString('en-IN')}
+                        {normalizeDisplayCurrency(product.currency)}{safeCompareAtPrice.toLocaleString('en-IN')}
                       </span>
                     )}
                     {hasDiscount && (
@@ -849,14 +880,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               </div>
             </div>
 
-            {product.learningOutcomes && product.learningOutcomes.length > 0 && (
+            {safeLearningOutcomes.length > 0 && (
               <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-3.5">
                 <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
                   <BookOpen className="w-4.5 h-4.5 text-[#2563EB]" />
                   What You Will Learn
                 </h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {product.learningOutcomes.map((outcome, idx) => (
+                  {safeLearningOutcomes.map((outcome, idx) => (
                     <li
                       key={idx}
                       className="flex items-start gap-2 bg-[#F7F8FA] p-3 border border-[#E5E7EB] rounded-lg"
@@ -874,9 +905,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 <Layers className="w-4.5 h-4.5 text-[#2563EB]" />
                 What&apos;s in the Box
               </h2>
-              {product.includedItems && product.includedItems.length > 0 ? (
+              {safeIncludedItems.length > 0 ? (
                 <ul className="divide-y divide-[#F2F4F3]">
-                  {product.includedItems.map((item, idx) => (
+                  {safeIncludedItems.map((item, idx) => (
                     <li key={idx} className="flex items-center gap-3 text-xs sm:text-sm text-[#0F172A] font-medium py-2">
                       <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0" />
                       <span>{item}</span>
@@ -900,11 +931,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               )}
             </div>
 
-            {product.specs && product.specs.length > 0 && (
+            {safeSpecs.length > 0 && (
               <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-3">
                 <h2 className="text-base font-bold text-[#0F172A]">Technical Specifications</h2>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {product.specs.map((spec, idx) => (
+                  {safeSpecs.map((spec, idx) => (
                     <li
                       key={idx}
                       className="text-xs sm:text-sm text-[#0F172A] bg-[#F7F8FA] border border-[#E5E7EB] rounded-lg px-3 py-2 font-medium"
@@ -955,7 +986,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
             {(() => {
               const isPart = product.productType === 'part' || product.product_type === 'part';
               const pType = isPart ? 'part' : 'kit';
-              const blob = `${product.name} ${product.categoryName || product.category || ''} ${product.shortDescription || ''} ${product.description || ''}`;
+              const blob = `${safeString(product.name)} ${safeCategoryLabel} ${safeString(product.shortDescription)} ${safeString(product.description)}`;
               const matchedCat = ALL_SEO_CATEGORIES.find(
                 (c) => c.type === pType && matchesSeoCategory(blob, c)
               );

@@ -51,6 +51,10 @@ export const MobileMiniCartBar: React.FC<MobileMiniCartBarProps> = ({
                       <img
                         src={imgSrc}
                         alt={entry.product.name}
+                        width={40}
+                        height={40}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                         referrerPolicy="no-referrer"
                       />

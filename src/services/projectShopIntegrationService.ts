@@ -4,8 +4,8 @@ import { resolveCanonicalSlug } from '../config/slugAliases';
 /**
  * Normalizes text for reliable matching between BOM component names and Shop product titles.
  */
-function normalizeName(str: string): string {
-  return str
+function normalizeName(str: unknown): string {
+  return String(str ?? '')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -211,21 +211,28 @@ export const projectShopIntegrationService = {
    * Finds all projects that use a given Shop product in their BOM or curriculum.
    */
   getProjectsUsingProduct(product: Product, allProjects: Project[]): Project[] {
-    const publishedProjects = allProjects.filter((p) => p.status === 'published');
-    const normProd = normalizeName(product.name);
+    if (!product || typeof product !== 'object') return [];
+    const prodName = typeof product.name === 'string' ? product.name : '';
+    const publishedProjects = (Array.isArray(allProjects) ? allProjects : []).filter(
+      (p) => p && typeof p === 'object' && p.status === 'published'
+    );
+    const normProd = normalizeName(prodName);
 
     return publishedProjects.filter((proj) => {
       // 1. Direct explicit link
       if (product.projectId && product.projectId === proj.id) return true;
       if (proj.productId && proj.productId === product.id) return true;
+      if (!normProd) return false;
 
       // 2. Search in requiredComponents
-      if (proj.requiredComponents && proj.requiredComponents.length > 0) {
+      if (Array.isArray(proj.requiredComponents) && proj.requiredComponents.length > 0) {
         const hasComp = proj.requiredComponents.some((c) => {
-          const normC = normalizeName(c.name);
+          const cName = c && typeof c === 'object' && typeof c.name === 'string' ? c.name : '';
+          const normC = normalizeName(cName);
+          if (!normC) return false;
           if (normC.includes(normProd) || normProd.includes(normC)) return true;
           for (const patternObj of HARDWARE_MATCH_PATTERNS) {
-            if (patternObj.pattern.test(c.name) && patternObj.pattern.test(product.name)) {
+            if (patternObj.pattern.test(cName) && patternObj.pattern.test(prodName)) {
               return true;
             }
           }
@@ -235,13 +242,15 @@ export const projectShopIntegrationService = {
       }
 
       // 3. Search in kitContents
-      if (proj.kitContents && proj.kitContents.length > 0) {
+      if (Array.isArray(proj.kitContents) && proj.kitContents.length > 0) {
         const hasKitItem = proj.kitContents.some((k) => {
-          if (k.componentId && k.componentId === product.id) return true;
-          const normK = normalizeName(k.name);
+          if (k && typeof k === 'object' && k.componentId && k.componentId === product.id) return true;
+          const kName = k && typeof k === 'object' && typeof k.name === 'string' ? k.name : '';
+          const normK = normalizeName(kName);
+          if (!normK) return false;
           if (normK.includes(normProd) || normProd.includes(normK)) return true;
           for (const patternObj of HARDWARE_MATCH_PATTERNS) {
-            if (patternObj.pattern.test(k.name) && patternObj.pattern.test(product.name)) {
+            if (patternObj.pattern.test(kName) && patternObj.pattern.test(prodName)) {
               return true;
             }
           }
@@ -251,10 +260,10 @@ export const projectShopIntegrationService = {
       }
 
       // 4. Search in legacy components array
-      if (proj.components && proj.components.length > 0) {
+      if (Array.isArray(proj.components) && proj.components.length > 0) {
         return proj.components.some((c) => {
           const normC = normalizeName(c);
-          return normC.includes(normProd) || normProd.includes(normC);
+          return Boolean(normC) && (normC.includes(normProd) || normProd.includes(normC));
         });
       }
 

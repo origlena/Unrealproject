@@ -149,8 +149,11 @@ export const ProjectShopParts: React.FC<ProjectShopPartsProps> = ({ project, nav
                     <img
                       src={product.thumbnail}
                       alt={part.componentName}
+                      width={48}
+                      height={48}
                       className="w-12 h-12 rounded-lg object-cover border border-stone-200 shrink-0 bg-white"
                       loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <div className="w-12 h-12 rounded-lg bg-stone-100 border border-stone-200 flex items-center justify-center text-stone-400 shrink-0">

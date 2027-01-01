@@ -681,6 +681,10 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                           <img
                             src={proj.coverImage || proj.thumbnail}
                             alt={displayTitle}
+                            width={400}
+                            height={300}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover"
                             referrerPolicy="no-referrer"
                           />
@@ -820,6 +824,10 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                         <img
                           src={proj.coverImage || proj.thumbnail}
                           alt={displayTitle}
+                          width={400}
+                          height={300}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                           referrerPolicy="no-referrer"
                         />
