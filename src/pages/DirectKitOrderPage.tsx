@@ -18,6 +18,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { BRAND } from '../config/brand';
+import { doesRowMatchSlug } from '../config/slugAliases';
 import { checkShippingServiceability, computeShippingFee } from '../utils/shipping';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
@@ -102,7 +103,10 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
             try {
               const allProds = await productService.getPublishedProducts();
               prod = allProds.find(
-                (p) => p.projectId === proj.id || (proj.productId && p.id === proj.productId) || p.slug === proj.slug
+                (p) =>
+                  p.projectId === proj.id ||
+                  (proj.productId && p.id === proj.productId) ||
+                  doesRowMatchSlug('product', p as any, proj.slug)
               ) || null;
             } catch (e) {
               console.warn('Could not load products for project kit:', e);

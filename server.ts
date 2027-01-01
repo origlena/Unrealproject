@@ -4169,6 +4169,37 @@ export function createApp(deps: AppDependencies = {}) {
                   })),
                   faqs: p.faqs,
                 }),
+                ssrEntityPayload: {
+                  kind: "product",
+                  requestedSlug: slug,
+                  canonicalSlug: resolvedSlug,
+                  entity: {
+                    id: String(p.id || resolvedSlug),
+                    name: p.name,
+                    slug: resolvedSlug,
+                    shortDescription: p.shortDescription || rawDesc,
+                    description: p.description || rawDesc,
+                    price: typeof p.price === "number" ? p.price : 0,
+                    compareAtPrice: p.compareAtPrice,
+                    stock: typeof p.stock === "number" ? p.stock : 1,
+                    currency: "₹",
+                    thumbnail: fullImg || p.image || "",
+                    images: fullImg ? [fullImg] : p.image ? [p.image] : [],
+                    categoryName: p.category || (isPart ? "Spare Parts" : "Project Kits"),
+                    sku: p.sku || p.id || resolvedSlug,
+                    status: "published",
+                    productType: isPart ? "part" : "kit",
+                    product_type: isPart ? "part" : "kit",
+                    projectId: p.projectId || undefined,
+                    specs: Array.isArray(p.specs) ? p.specs : [],
+                    includedItems: Array.isArray(p.boxContents) ? p.boxContents : [],
+                    boxContents: Array.isArray(p.boxContents) ? p.boxContents : [],
+                    learningOutcomes: [],
+                    faqs: Array.isArray(p.faqs) ? p.faqs : [],
+                    idealFor: p.idealFor,
+                    updatedAt: p.updatedAt || undefined,
+                  },
+                },
               })
             );
             return;
@@ -4424,6 +4455,42 @@ export function createApp(deps: AppDependencies = {}) {
                   })),
                   faqs,
                 }),
+                ssrEntityPayload: {
+                  kind: "product",
+                  requestedSlug: slug,
+                  canonicalSlug: resolvedSlug,
+                  entity: {
+                    ...d,
+                    id: String((data as any).id || d.id || resolvedSlug),
+                    name,
+                    slug: resolvedSlug,
+                    shortDescription: String(d.shortDescription || rawDesc),
+                    description: String(d.description || rawDesc),
+                    price: typeof price === "number" ? price : 0,
+                    stock,
+                    currency: String(d.currency || "₹"),
+                    thumbnail: fullImg || img || "",
+                    images:
+                      Array.isArray(d.images) && d.images.length > 0
+                        ? d.images
+                        : fullImg
+                          ? [fullImg]
+                          : [],
+                    sku: String(d.sku || (data as any).id || resolvedSlug),
+                    status: "published",
+                    productType: isPart ? "part" : "kit",
+                    product_type: isPart ? "part" : "kit",
+                    specs,
+                    includedItems:
+                      Array.isArray(d.includedItems) && d.includedItems.length > 0
+                        ? d.includedItems
+                        : boxContents,
+                    boxContents,
+                    learningOutcomes: Array.isArray(d.learningOutcomes) ? d.learningOutcomes : [],
+                    faqs: Array.isArray(faqs) ? faqs : [],
+                    updatedAt: String((data as any).updated_at || d.updatedAt || ""),
+                  },
+                },
               })
             );
             return;
@@ -4538,6 +4605,34 @@ export function createApp(deps: AppDependencies = {}) {
                   { label: "All Hardware Catalog", href: "/shop" },
                 ],
               }),
+              ssrEntityPayload: {
+                kind: "project",
+                requestedSlug: slug,
+                canonicalSlug: resolvedSlug,
+                entity: {
+                  id: String(proj.id || resolvedSlug),
+                  title: proj.title,
+                  slug: resolvedSlug,
+                  shortDescription: proj.shortDescription || rawDesc,
+                  description: proj.description || rawDesc,
+                  category: proj.category || "",
+                  difficulty: proj.difficulty || "Beginner",
+                  estimatedTime: proj.estimatedTime || "",
+                  estimatedBuildTime: proj.estimatedTime || "",
+                  price: price ?? 0,
+                  stock,
+                  status: "published",
+                  coverImage: fullImg || proj.image || "",
+                  thumbnail: fullImg || proj.image || "",
+                  gallery: fullImg ? [fullImg] : proj.image ? [proj.image] : [],
+                  components: Array.isArray(proj.components) ? proj.components : [],
+                  learningObjectives: Array.isArray(proj.learningObjectives)
+                    ? proj.learningObjectives
+                    : [],
+                  faqs: Array.isArray(proj.faqs) ? proj.faqs : [],
+                  updatedAt: proj.updatedAt || undefined,
+                },
+              },
             })
           );
           return;
@@ -4693,6 +4788,42 @@ export function createApp(deps: AppDependencies = {}) {
                     { label: "All Hardware Catalog", href: "/shop" },
                   ],
                 }),
+                ssrEntityPayload: {
+                  kind: "project",
+                  requestedSlug: slug,
+                  canonicalSlug: resolvedSlug,
+                  entity: {
+                    ...d,
+                    id: String((data as any).id || d.id || resolvedSlug),
+                    title: String((data as any).title || d.title || name),
+                    slug: resolvedSlug,
+                    shortDescription: String(d.shortDescription || rawDesc),
+                    description: String(d.description || rawDesc),
+                    category: String((data as any).category || d.category || ""),
+                    difficulty: String((data as any).difficulty || d.difficulty || "Beginner"),
+                    price: typeof price === "number" ? price : 0,
+                    stock,
+                    status: "published",
+                    coverImage: fullImg || img || "",
+                    thumbnail: fullImg || img || "",
+                    gallery:
+                      Array.isArray(d.gallery) && d.gallery.length > 0
+                        ? d.gallery
+                        : fullImg
+                          ? [fullImg]
+                          : [],
+                    requiredComponents: Array.isArray(d.requiredComponents)
+                      ? d.requiredComponents
+                      : [],
+                    components: Array.isArray(d.components) ? d.components : [],
+                    learningObjectives: Array.isArray(d.learningObjectives)
+                      ? d.learningObjectives
+                      : [],
+                    metaTitle: String(d.metaTitle || ""),
+                    metaDescription: String(d.metaDescription || ""),
+                    updatedAt: String((data as any).updated_at || d.updatedAt || ""),
+                  },
+                },
               })
             );
             return;

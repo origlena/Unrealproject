@@ -10477,6 +10477,22 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
         assert.ok(html.includes(`"price":${item.price}`));
         assert.ok(/<img\s+src="https:\/\/www\.craftolearn\.in\/images\//i.test(html));
 
+        const rootMatch = html.match(/<div id="root">([\s\S]*)<\/div>\s*(?:<script|<\/body>)/i);
+        assert.ok(rootMatch, `Expected rendered root body for /product/${item.urlSlug}`);
+        const rootBody = rootMatch[1];
+        assert.ok(/<h1>[^<]+<\/h1>/i.test(rootBody), `Expected <h1> in root body for /product/${item.urlSlug}`);
+        assert.ok(rootBody.includes('₹'), `Expected INR price in root body for /product/${item.urlSlug}`);
+        assert.ok(/<img\s+src="/i.test(rootBody), `Expected <img> in root body for /product/${item.urlSlug}`);
+        assert.ok(/<a\s+href="\/(?:parts|kits|shop)"/i.test(rootBody), `Expected internal links in root body for /product/${item.urlSlug}`);
+        assert.ok(!/product not found/i.test(rootBody), `SSR body must NEVER say Product not found for /product/${item.urlSlug}`);
+
+        const entityMatch = html.match(/<script id="cl-ssr-entity" type="application\/json">([\s\S]*?)<\/script>/i);
+        assert.ok(entityMatch, `Expected cl-ssr-entity payload for /product/${item.urlSlug}`);
+        const entityPayload = JSON.parse(entityMatch[1].replace(/\\u003c/g, '<'));
+        assert.equal(entityPayload.kind, 'product');
+        assert.equal(entityPayload.canonicalSlug, item.urlSlug);
+        assert.equal(String(entityPayload.entity.price), item.price);
+
         const aliasRes = await fetch(`${base}/product/${item.dbSlug}`, { redirect: 'manual' });
         assert.equal(aliasRes.status, 301, `Expected 301 for DB slug /product/${item.dbSlug}`);
         assert.equal(aliasRes.headers.get('location'), `/product/${item.urlSlug}`);
@@ -10492,16 +10508,34 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
         assert.ok(html.includes(`"price":${item.price}`));
         assert.ok(/<img\s+src="https:\/\/www\.craftolearn\.in\/images\//i.test(html));
 
+        const rootMatch = html.match(/<div id="root">([\s\S]*)<\/div>\s*(?:<script|<\/body>)/i);
+        assert.ok(rootMatch, `Expected rendered root body for /projects/${item.urlSlug}`);
+        const rootBody = rootMatch[1];
+        assert.ok(/<h1>[^<]+<\/h1>/i.test(rootBody), `Expected <h1> in root body for /projects/${item.urlSlug}`);
+        assert.ok(rootBody.includes('₹'), `Expected INR price in root body for /projects/${item.urlSlug}`);
+        assert.ok(/<img\s+src="/i.test(rootBody), `Expected <img> in root body for /projects/${item.urlSlug}`);
+        assert.ok(/<a\s+href="\/(?:guides|kits|shop)/i.test(rootBody), `Expected internal links in root body for /projects/${item.urlSlug}`);
+        assert.ok(!/not found/i.test(rootBody), `SSR body must NEVER say Not found for /projects/${item.urlSlug}`);
+
+        const entityMatch = html.match(/<script id="cl-ssr-entity" type="application\/json">([\s\S]*?)<\/script>/i);
+        assert.ok(entityMatch, `Expected cl-ssr-entity payload for /projects/${item.urlSlug}`);
+        const entityPayload = JSON.parse(entityMatch[1].replace(/\\u003c/g, '<'));
+        assert.equal(entityPayload.kind, 'project');
+        assert.equal(entityPayload.canonicalSlug, item.urlSlug);
+        assert.equal(String(entityPayload.entity.price), item.price);
+
         const aliasRes = await fetch(`${base}/projects/${item.dbSlug}`, { redirect: 'manual' });
         assert.equal(aliasRes.status, 301, `Expected 301 for DB slug /projects/${item.dbSlug}`);
         assert.equal(aliasRes.headers.get('location'), `/projects/${item.urlSlug}`);
       }
 
-      // Invalid slug still returns real 404 with noindex, nofollow
+      // Invalid slug still returns real 404 with noindex, nofollow and no SSR entity
       const badRes = await fetch(`${base}/product/does-not-exist-real-404`);
       assert.equal(badRes.status, 404);
       const badHtml = await badRes.text();
       assert.ok(badHtml.includes('content="noindex, nofollow"'));
+      assert.ok(badHtml.includes('Product Not Found'));
+      assert.ok(!badHtml.includes('id="cl-ssr-entity"'));
 
       // Sitemap emits exact 7 canonical URLs (no legacy DB aliases)
       const smRes = await fetch(`${base}/sitemap.xml`);

@@ -22,6 +22,7 @@ import {
 } from '../config/seoComparisonGuides';
 import { loadMonoFont } from '../utils/lazyFonts';
 import { BRAND, getShippingPolicyConfig } from '../config/brand';
+import { doesRowMatchSlug } from '../config/slugAliases';
 
 interface GuideDetailPageProps {
   slug: string;
@@ -60,12 +61,18 @@ const KitGuideDetailView: React.FC<{
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const project = useMemo(
-    () => (Array.isArray(projects) ? projects.find((p) => p.slug === decodedSlug) : undefined),
+    () =>
+      Array.isArray(projects)
+        ? projects.find((p) => doesRowMatchSlug('project', p as any, decodedSlug))
+        : undefined,
     [projects, decodedSlug]
   );
 
   const fallbackKit = useMemo(
-    () => (Array.isArray(kits) ? kits.find((k) => k.slug === decodedSlug) : undefined),
+    () =>
+      Array.isArray(kits)
+        ? kits.find((k) => doesRowMatchSlug('product', k as any, decodedSlug))
+        : undefined,
     [kits, decodedSlug]
   );
 
@@ -77,9 +84,8 @@ const KitGuideDetailView: React.FC<{
     }
     return products.find(
       (p) =>
-        p.slug === decodedSlug ||
-        (project?.id && p.projectId === project.id) ||
-        p.linkedProjectSlug === decodedSlug
+        doesRowMatchSlug('product', p as any, decodedSlug) ||
+        (project?.id && p.projectId === project.id)
     );
   }, [products, project, decodedSlug]);
 

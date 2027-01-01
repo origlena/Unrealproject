@@ -1,4 +1,5 @@
 import { Project, Product, MappedComponentPart } from '../types';
+import { resolveCanonicalSlug } from '../config/slugAliases';
 
 /**
  * Normalizes text for reliable matching between BOM component names and Shop product titles.
@@ -77,7 +78,8 @@ export function isParentKitForProject(product: Product, project: Project): boole
   if (
     product.linkedProjectSlug &&
     project.slug &&
-    product.linkedProjectSlug.trim().toLowerCase() === project.slug.trim().toLowerCase()
+    resolveCanonicalSlug('project', product.linkedProjectSlug).toLowerCase() ===
+      resolveCanonicalSlug('project', project.slug).toLowerCase()
   ) {
     return true;
   }

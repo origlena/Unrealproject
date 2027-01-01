@@ -92,6 +92,20 @@ export const projectService = {
     return cached.find((p) => p.id === id) || null;
   },
 
+  getCachedProjectBySlug(slug: string): Project | null {
+    const cached = publishedProjectsCache.peek();
+    if (!cached) return null;
+    const raw = String(slug || '').trim();
+    if (!raw) return null;
+    const canonical = resolveCanonicalSlug('project', raw).toLowerCase();
+    return (
+      cached.find((p) => p.slug === raw || p.id === raw) ||
+      cached.find((p) => doesRowMatchSlug('project', p as any, raw)) ||
+      cached.find((p) => resolveCanonicalSlug('project', p.slug).toLowerCase() === canonical) ||
+      null
+    );
+  },
+
   invalidateCache(): void {
     publishedProjectsCache.invalidate();
     if (typeof window !== 'undefined') {

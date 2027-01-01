@@ -11,6 +11,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { GuideStep, normalizeGuideSteps } from '../utils/guideSteps';
 import { isOrderItemPureSparePart } from '../utils/orderLab';
 import { loadMonoFont } from '../utils/lazyFonts';
+import { doesRowMatchSlug } from '../config/slugAliases';
 import {
   Lock,
   BookOpen,
@@ -169,7 +170,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
       }
 
       if (slug) {
-        let currentTarget = allProjects.find((p) => p.slug === slug);
+        let currentTarget = allProjects.find((p) => doesRowMatchSlug('project', p as any, slug));
         if (!currentTarget) {
           currentTarget = (await projectService.getProjectBySlug(slug)) || undefined;
         }

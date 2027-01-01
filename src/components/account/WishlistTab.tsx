@@ -16,6 +16,7 @@ import { useCart } from '../../context/CartContext';
 import { projectService } from '../../services/projectService';
 import { productService } from '../../services/productService';
 import { EmptyState } from '../common/EmptyState';
+import { doesRowMatchSlug } from '../../config/slugAliases';
 
 interface WishlistTabProps {
   navigate: (path: string) => void;
@@ -70,14 +71,14 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
   // Match saved IDs to live items
   const savedProjects = useMemo(() => {
     return projectIds.map((id) => {
-      const found = allProjects.find((p) => p.id === id || p.slug === id);
+      const found = allProjects.find((p) => p.id === id || doesRowMatchSlug('project', p as any, id));
       return { id, item: found || null };
     });
   }, [projectIds, allProjects]);
 
   const savedProducts = useMemo(() => {
     return productIds.map((id) => {
-      const found = allProducts.find((p) => p.id === id || p.slug === id);
+      const found = allProducts.find((p) => p.id === id || doesRowMatchSlug('product', p as any, id));
       return { id, item: found || null };
     });
   }, [productIds, allProducts]);

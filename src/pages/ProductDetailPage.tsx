@@ -18,7 +18,8 @@ import { trackViewItem } from '../utils/analytics';
 import { LiteYouTubeEmbed, extractYouTubeVideoId } from '../components/LiteYouTubeEmbed';
 import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories';
 import { getRelevantComparisonGuidesForCategory } from '../config/seoComparisonGuides';
-import { isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
+import { doesRowMatchSlug, isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
+import { readSsrEntity, safeDecodeSlug } from '../utils/ssrEntity';
 import {
   ShoppingBag,
   CheckCircle2,
@@ -50,12 +51,15 @@ interface ProductDetailPageProps {
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navigate }) => {
   const { addToCart } = useCart();
   const { currentUser } = useAuth();
-  const cachedInitial = productService.getCachedProductBySlug(slug);
-  const [product, setProduct] = useState<Product | null>(() => cachedInitial);
+  const decodedSlug = safeDecodeSlug(slug);
+  const initialEntity =
+    readSsrEntity<Product>('product', decodedSlug) ||
+    productService.getCachedProductBySlug(decodedSlug);
+  const [product, setProduct] = useState<Product | null>(() => initialEntity);
   const [relatedProject, setRelatedProject] = useState<Project | null>(() =>
-    cachedInitial?.projectId ? projectService.getCachedProjectById(cachedInitial.projectId) : null
+    initialEntity?.projectId ? projectService.getCachedProjectById(initialEntity.projectId) : null
   );
-  const [loading, setLoading] = useState(() => !cachedInitial);
+  const [loading, setLoading] = useState(() => !initialEntity);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [addedMessage, setAddedMessage] = useState<string | null>(null);
@@ -251,31 +255,45 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   useEffect(() => {
     let active = true;
     const loadProduct = async () => {
+      const immediate =
+        readSsrEntity<Product>('product', decodedSlug) ||
+        productService.getCachedProductBySlug(decodedSlug);
       try {
-        const cached = productService.getCachedProductBySlug(slug);
-        if (cached) {
-          setProduct(cached);
+        if (immediate) {
+          setProduct(immediate);
           setLoading(false);
         } else {
+          setProduct((prev) =>
+            prev && doesRowMatchSlug('product', prev as any, decodedSlug) ? prev : null
+          );
           setLoading(true);
         }
-        const prod = await productService.getProductBySlug(slug);
+        const prod = await productService.getProductBySlug(decodedSlug);
         if (!active) return;
-        setProduct(prod);
-        setSelectedImageIndex(0);
 
-        if (prod?.projectId) {
-          try {
-            const proj = await projectService.getProjectById(prod.projectId);
-            if (active) setRelatedProject(proj);
-          } catch (e) {
-            console.warn('Could not load related project:', e);
+        if (prod) {
+          setProduct(prod);
+          setSelectedImageIndex(0);
+
+          if (prod.projectId) {
+            try {
+              const proj = await projectService.getProjectById(prod.projectId);
+              if (active) setRelatedProject(proj);
+            } catch (e) {
+              console.warn('Could not load related project:', e);
+            }
+          } else {
+            setRelatedProject(null);
           }
-        } else {
+        } else if (!immediate) {
+          setProduct((prev) =>
+            prev && doesRowMatchSlug('product', prev as any, decodedSlug) ? prev : null
+          );
           setRelatedProject(null);
         }
       } catch (err) {
         console.error('Error loading product:', err);
+        // Preserve valid SSR-hydrated or alias-matched entity on network/API failure
       } finally {
         if (active) setLoading(false);
       }
@@ -285,7 +303,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [decodedSlug]);
 
   const productStock = product?.stock ?? 0;
   useEffect(() => {
@@ -294,19 +312,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     } else {
       setQuantity(1);
     }
-  }, [productStock, slug]);
+  }, [productStock, decodedSlug]);
 
   useEffect(() => {
     if (loading) return;
     if (!product) {
-      if (!isKnownCanonicalOrAliasSlug('product', slug)) {
+      if (!isKnownCanonicalOrAliasSlug('product', decodedSlug)) {
         applySeoSettings(
           undefined,
           'Product Not Found | CraftoLearn',
           'The requested hardware kit or spare part was not found.',
           undefined,
           {
-            canonicalPath: `/product/${encodeURIComponent(slug)}`,
+            canonicalPath: `/product/${encodeURIComponent(decodedSlug)}`,
             noindex: true,
             robotsDirective: 'noindex, nofollow',
           }

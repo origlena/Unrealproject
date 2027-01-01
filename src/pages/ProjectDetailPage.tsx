@@ -14,7 +14,8 @@ import { ProjectShopParts } from '../components/projects/ProjectShopParts';
 import { applyProductStructuredData, applySeoSettings } from '../utils/seoManager';
 import { trackViewItem } from '../utils/analytics';
 import { BRAND } from '../config/brand';
-import { isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
+import { doesRowMatchSlug, isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
+import { readSsrEntity, safeDecodeSlug } from '../utils/ssrEntity';
 import {
   ArrowLeft,
   Clock,
@@ -43,9 +44,15 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
   const { currentUser, loading: authLoading } = useAuth();
   const { addToCart } = useCart();
 
-  const [project, setProject] = useState<Project | null>(null);
-  const [connectedProduct, setConnectedProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
+  const decodedSlug = safeDecodeSlug(slug);
+  const initialEntity =
+    readSsrEntity<Project>('project', decodedSlug) ||
+    projectService.getCachedProjectBySlug(decodedSlug);
+  const [project, setProject] = useState<Project | null>(() => initialEntity);
+  const [connectedProduct, setConnectedProduct] = useState<Product | null>(() =>
+    initialEntity?.productId ? productService.getCachedPublishedProducts()?.find((p) => p.id === initialEntity.productId) || null : null
+  );
+  const [loading, setLoading] = useState(() => !initialEntity);
   const [copiedLink, setCopiedLink] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [cartFeedback, setCartFeedback] = useState<string | null>(null);
@@ -62,18 +69,41 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
   const lastViewedProjectIdRef = useRef<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     const loadProject = async () => {
+      const immediate =
+        readSsrEntity<Project>('project', decodedSlug) ||
+        projectService.getCachedProjectBySlug(decodedSlug);
       try {
-        setLoading(true);
-        const proj = await projectService.getProjectBySlug(slug);
-        setProject(proj);
+        if (immediate) {
+          setProject(immediate);
+          setSelectedImage(immediate.coverImage || immediate.thumbnail || null);
+          setLoading(false);
+        } else {
+          setProject((prev) =>
+            prev && doesRowMatchSlug('project', prev as any, decodedSlug) ? prev : null
+          );
+          setLoading(true);
+        }
 
+        const proj = await projectService.getProjectBySlug(decodedSlug);
+        if (!active) return;
+
+        const effectiveProject = proj || immediate || null;
         if (proj) {
-          setSelectedImage(proj.coverImage || proj.thumbnail || null);
+          setProject(proj);
+        } else if (!immediate) {
+          setProject((prev) =>
+            prev && doesRowMatchSlug('project', prev as any, decodedSlug) ? prev : null
+          );
+        }
+
+        if (effectiveProject) {
+          setSelectedImage(effectiveProject.coverImage || effectiveProject.thumbnail || null);
           let prod: Product | null = null;
-          if (proj.productId) {
+          if (effectiveProject.productId) {
             try {
-              prod = await productService.getProductById(proj.productId);
+              prod = await productService.getProductById(effectiveProject.productId);
             } catch (e) {
               console.warn('Could not load connected product by id:', e);
             }
@@ -82,35 +112,42 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
             try {
               const allProds = await productService.getPublishedProducts();
               const matched = allProds.find(
-                (p) => p.projectId === proj.id || (proj.productId && p.id === proj.productId)
+                (p) =>
+                  p.projectId === effectiveProject.id ||
+                  (effectiveProject.productId && p.id === effectiveProject.productId) ||
+                  doesRowMatchSlug('product', p as any, decodedSlug)
               );
               if (matched) prod = matched;
             } catch (e) {
               console.warn('Could not query published products:', e);
             }
           }
-          setConnectedProduct(prod);
+          if (active) setConnectedProduct(prod);
         }
       } catch (err) {
         console.error('Error loading project details:', err);
+        // Preserve valid SSR-hydrated or alias-matched entity on network/API failure
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
-    loadProject();
-  }, [slug]);
+    void loadProject();
+    return () => {
+      active = false;
+    };
+  }, [decodedSlug]);
 
   useEffect(() => {
     if (loading) return;
     if (!project) {
-      if (!isKnownCanonicalOrAliasSlug('project', slug)) {
+      if (!isKnownCanonicalOrAliasSlug('project', decodedSlug)) {
         applySeoSettings(
           undefined,
           'Project Not Found | CraftoLearn',
           'The requested STEM project guide was not found.',
           undefined,
           {
-            canonicalPath: `/projects/${encodeURIComponent(slug)}`,
+            canonicalPath: `/projects/${encodeURIComponent(decodedSlug)}`,
             noindex: true,
             robotsDirective: 'noindex, nofollow',
           }

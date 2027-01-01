@@ -701,6 +701,7 @@ export interface DynamicPageMeta {
   priceCurrency?: string;
   structuredData?: Record<string, unknown> | null;
   rootFallbackHtml?: string;
+  ssrEntityPayload?: Record<string, unknown> | null;
 }
 
 export function buildRootFallbackHtml(params: {
@@ -1537,6 +1538,7 @@ export function injectRouteMetaIntoHtml(html: string, meta: DynamicPageMeta): st
   // Strip any previously injected dynamic page tags before appending fresh tags
   out = out.replace(/<meta\s+property="product:price:(?:amount|currency)"[^>]*>\s*/gi, '');
   out = out.replace(/<script\s+id="craftolearn-page-schema"[^>]*>[\s\S]*?<\/script>\s*/gi, '');
+  out = out.replace(/<script\s+id="cl-ssr-entity"[^>]*>[\s\S]*?<\/script>\s*/gi, '');
 
   const extraHeadTags: string[] = [];
   if (!isHardNoIndex) {
@@ -1564,6 +1566,15 @@ export function injectRouteMetaIntoHtml(html: string, meta: DynamicPageMeta): st
     const safeJson = JSON.stringify(meta.structuredData).replace(/</g, '\\u003c');
     extraHeadTags.push(
       `    <script id="craftolearn-page-schema" data-seo-jsonld="server" type="application/ld+json">${safeJson}</script>`
+    );
+  }
+  if (meta.ssrEntityPayload && !isHardNoIndex) {
+    const safeEntityJson = JSON.stringify(meta.ssrEntityPayload)
+      .replace(/</g, '\\u003c')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+    extraHeadTags.push(
+      `    <script id="cl-ssr-entity" type="application/json">${safeEntityJson}</script>`
     );
   }
 
