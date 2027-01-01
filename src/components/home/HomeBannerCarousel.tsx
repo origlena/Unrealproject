@@ -15,15 +15,72 @@ interface NormalizedSlide {
   badge?: string;
   imageUrl: string;
   mobileImageUrl?: string;
+  avifMobileSrcSet?: string;
+  webpMobileSrcSet?: string;
+  avifDesktopSrcSet?: string;
+  webpDesktopSrcSet?: string;
   ctaText?: string;
   ctaLink?: string;
 }
+
+const KNOWN_DESKTOP_BANNER_FRAGMENT = '1798564186747-927fd636-1000052716.webp';
+const KNOWN_MOBILE_BANNER_FRAGMENT = '1798564190354-b61083d7-1000052718.webp';
+
+const LOCAL_HERO_ASSETS = {
+  desktopFallback: '/assets/hero/hero-banner-desktop-960.webp',
+  mobileFallback: '/assets/hero/hero-banner-mobile-480.webp',
+  avifMobileSrcSet:
+    '/assets/hero/hero-banner-mobile-480.avif 480w, /assets/hero/hero-banner-mobile-720.avif 720w',
+  webpMobileSrcSet:
+    '/assets/hero/hero-banner-mobile-480.webp 480w, /assets/hero/hero-banner-mobile-720.webp 720w',
+  avifDesktopSrcSet: '/assets/hero/hero-banner-desktop-960.avif 960w',
+  webpDesktopSrcSet: '/assets/hero/hero-banner-desktop-960.webp 960w',
+};
+
+const DEFAULT_PRIMARY_BANNER: NormalizedSlide = {
+  id: 'default-craftolearn-hero',
+  title: 'Build Real Electronics. Innovate. Pre-tested Arduino & ESP32 kits, code and spare parts.',
+  imageUrl: LOCAL_HERO_ASSETS.desktopFallback,
+  mobileImageUrl: LOCAL_HERO_ASSETS.mobileFallback,
+  avifMobileSrcSet: LOCAL_HERO_ASSETS.avifMobileSrcSet,
+  webpMobileSrcSet: LOCAL_HERO_ASSETS.webpMobileSrcSet,
+  avifDesktopSrcSet: LOCAL_HERO_ASSETS.avifDesktopSrcSet,
+  webpDesktopSrcSet: LOCAL_HERO_ASSETS.webpDesktopSrcSet,
+  ctaLink: '/kits',
+};
 
 function isSafeLink(raw?: string): boolean {
   const val = String(raw || '').trim();
   if (!val) return false;
   if (val.startsWith('/') && !val.startsWith('//')) return true;
   return /^https:\/\//i.test(val);
+}
+
+function applyLocalHeroOptimizations(slide: NormalizedSlide): NormalizedSlide {
+  const matchesKnownDesktop = slide.imageUrl.includes(KNOWN_DESKTOP_BANNER_FRAGMENT);
+  const matchesKnownMobile = Boolean(
+    slide.mobileImageUrl && slide.mobileImageUrl.includes(KNOWN_MOBILE_BANNER_FRAGMENT)
+  );
+  if (!matchesKnownDesktop && !matchesKnownMobile) {
+    return slide;
+  }
+  return {
+    ...slide,
+    imageUrl: matchesKnownDesktop ? LOCAL_HERO_ASSETS.desktopFallback : slide.imageUrl,
+    mobileImageUrl: matchesKnownMobile ? LOCAL_HERO_ASSETS.mobileFallback : slide.mobileImageUrl,
+    avifDesktopSrcSet: matchesKnownDesktop
+      ? LOCAL_HERO_ASSETS.avifDesktopSrcSet
+      : slide.avifDesktopSrcSet,
+    webpDesktopSrcSet: matchesKnownDesktop
+      ? LOCAL_HERO_ASSETS.webpDesktopSrcSet
+      : slide.webpDesktopSrcSet,
+    avifMobileSrcSet: matchesKnownMobile
+      ? LOCAL_HERO_ASSETS.avifMobileSrcSet
+      : slide.avifMobileSrcSet,
+    webpMobileSrcSet: matchesKnownMobile
+      ? LOCAL_HERO_ASSETS.webpMobileSrcSet
+      : slide.webpMobileSrcSet,
+  };
 }
 
 function normalizeBanner(b: HeroBanner & { subtitle?: string; badge?: string; ctaText?: string; ctaLink?: string }, idx: number): NormalizedSlide | null {
@@ -33,7 +90,7 @@ function normalizeBanner(b: HeroBanner & { subtitle?: string; badge?: string; ct
     return null;
   }
   const ctaLink = String(b.ctaLink || b.linkUrl || '').trim();
-  return {
+  return applyLocalHeroOptimizations({
     id: String(b.id || `banner-${idx + 1}`),
     title: String(b.title || 'CraftoLearn Hardware Showcase').trim(),
     subtitle: b.subtitle ? String(b.subtitle).trim() : undefined,
@@ -42,10 +99,10 @@ function normalizeBanner(b: HeroBanner & { subtitle?: string; badge?: string; ct
     mobileImageUrl: b.mobileImageUrl ? String(b.mobileImageUrl).trim() : undefined,
     ctaText: b.ctaText ? String(b.ctaText).trim() : undefined,
     ctaLink: isSafeLink(ctaLink) ? ctaLink : undefined,
-  };
+  });
 }
 
-const HERO_BANNER_CACHE_KEY = 'cl_v6_hero_banners_swr_v1';
+const HERO_BANNER_CACHE_KEY = 'cl_v6_hero_banners_swr_v2';
 const HERO_BANNER_TTL_MS = 3 * 60 * 1000;
 
 function readCachedBanners(): { slides: NormalizedSlide[]; isFresh: boolean } | null {
@@ -57,7 +114,7 @@ function readCachedBanners(): { slides: NormalizedSlide[]; isFresh: boolean } | 
     if (!parsed || !Array.isArray(parsed.slides)) return null;
     const age = Date.now() - Number(parsed.savedAt || 0);
     return {
-      slides: parsed.slides,
+      slides: parsed.slides.map((s) => applyLocalHeroOptimizations(s)),
       isFresh: age >= 0 && age < HERO_BANNER_TTL_MS,
     };
   } catch {
@@ -85,10 +142,12 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
   if (initialCacheRef.current === null) {
     initialCacheRef.current = readCachedBanners();
   }
-  const initialSlides = initialCacheRef.current?.slides || [];
+  const hasValidCache = Boolean(initialCacheRef.current && initialCacheRef.current.slides.length > 0);
+  const initialSlides = hasValidCache
+    ? initialCacheRef.current!.slides
+    : [DEFAULT_PRIMARY_BANNER];
 
   const [slides, setSlides] = useState<NormalizedSlide[]>(() => initialSlides);
-  const [loading, setLoading] = useState(() => !initialCacheRef.current);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
@@ -125,16 +184,12 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
           setSlides(fallbackSlides);
           setCurrentIndex(0);
         } else {
-          setSlides([]);
-          writeCachedBanners([]);
+          // Keep instant default banner on cold load if backend returns empty so hero never collapses
+          setSlides([DEFAULT_PRIMARY_BANNER]);
           setCurrentIndex(0);
         }
       } catch {
-        if (isMounted && initialSlides.length === 0) {
-          setSlides([]);
-        }
-      } finally {
-        if (isMounted) setLoading(false);
+        // Keep initial default or cached slides on transient network failure
       }
     };
 
@@ -228,15 +283,6 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
     }
   };
 
-  if (loading) {
-    return (
-      <div
-        aria-hidden="true"
-        className="w-full aspect-[16/9] sm:aspect-[21/9] max-h-[380px] rounded-3xl bg-[#E2E8F0]/60 skeleton-shimmer"
-      />
-    );
-  }
-
   if (totalSlides === 0) {
     return null;
   }
@@ -255,7 +301,7 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="relative w-full overflow-hidden rounded-3xl clay-card bg-[#0F172A] select-none group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F5FA]"
+      className="relative w-full overflow-hidden rounded-3xl clay-card bg-gradient-to-br from-[#EFF6FF] via-[#F1F5F9] to-[#DBEAFE] select-none group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F5FA]"
     >
       {/* Smooth GPU translateX slide track */}
       <div
@@ -267,17 +313,49 @@ export const HomeBannerCarousel: React.FC<HomeBannerCarouselProps> = memo(({
           <div
             key={slide.id}
             aria-hidden={idx !== currentIndex}
-            className="relative w-full shrink-0 aspect-[16/9] sm:aspect-[21/9] max-h-[380px] overflow-hidden bg-[#0F172A]"
+            className="relative w-full shrink-0 aspect-[16/9] sm:aspect-[21/9] max-h-[520px] overflow-hidden bg-gradient-to-br from-[#EFF6FF] via-[#F1F5F9] to-[#DBEAFE]"
           >
             <picture className="w-full h-full block">
-              {slide.mobileImageUrl && (
+              {slide.avifMobileSrcSet && (
+                <source
+                  media="(max-width: 1023px)"
+                  type="image/avif"
+                  srcSet={slide.avifMobileSrcSet}
+                  sizes="(max-width: 640px) 100vw, 96vw"
+                />
+              )}
+              {slide.webpMobileSrcSet && (
+                <source
+                  media="(max-width: 1023px)"
+                  type="image/webp"
+                  srcSet={slide.webpMobileSrcSet}
+                  sizes="(max-width: 640px) 100vw, 96vw"
+                />
+              )}
+              {slide.avifDesktopSrcSet && (
+                <source
+                  media="(min-width: 1024px)"
+                  type="image/avif"
+                  srcSet={slide.avifDesktopSrcSet}
+                  sizes="(max-width: 1280px) 96vw, 1280px"
+                />
+              )}
+              {slide.webpDesktopSrcSet && (
+                <source
+                  media="(min-width: 1024px)"
+                  type="image/webp"
+                  srcSet={slide.webpDesktopSrcSet}
+                  sizes="(max-width: 1280px) 96vw, 1280px"
+                />
+              )}
+              {!slide.avifMobileSrcSet && !slide.webpMobileSrcSet && slide.mobileImageUrl && (
                 <source media="(max-width: 640px)" srcSet={slide.mobileImageUrl} />
               )}
               <img
                 src={slide.imageUrl}
                 alt={slide.title || 'CraftoLearn featured hardware banner'}
-                width={1280}
-                height={548}
+                width={1200}
+                height={675}
                 sizes="(max-width: 640px) 100vw, (max-width: 1280px) 96vw, 1280px"
                 className="w-full h-full object-cover object-center"
                 referrerPolicy="no-referrer"

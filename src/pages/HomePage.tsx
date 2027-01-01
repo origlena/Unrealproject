@@ -74,7 +74,7 @@ const TRUST_STRIP = [
   { icon: BadgeCheck, label: '7-Day DOA', sub: 'Replacement cover' },
   { icon: ShieldCheck, label: 'Instant UPI Only', sub: 'Prepaid · No COD' },
   { icon: BookOpen, label: '1–2d Dispatch', sub: 'Delivery 3–7 days' },
-  { icon: Cpu, label: 'Bench-Tested', sub: 'Checked before ship' },
+  { icon: Cpu, label: 'Bench-Tested', sub: 'Tested pre-ship' },
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
@@ -221,7 +221,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
             {/* Hardware Photo (Desktop only; lazy so mobile never downloads it or competes with LCP banner) */}
             <div className="col-span-5 min-w-0">
-              <div className="relative rounded-2xl overflow-hidden aspect-[4/3] w-full bg-[#0F172A] border-[1.5px] border-[#0F172A] shadow-[0_6px_0_0_#0F172A]">
+              <div className="relative rounded-2xl overflow-hidden aspect-[4/3] w-full bg-gradient-to-br from-[#EFF6FF] via-[#F1F5F9] to-[#DBEAFE] border-[1.5px] border-[#0F172A] shadow-[0_6px_0_0_#0F172A]">
                 <picture className="w-full h-full block">
                   <source
                     type="image/avif"
@@ -332,8 +332,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 <h2 className="text-sm sm:text-base font-extrabold text-[#0F172A] group-hover:text-[#2563EB] transition-colors leading-tight truncate">
                   Project Kits
                 </h2>
-                <p className="text-[11px] sm:text-xs text-[#64748B] leading-tight mt-0.5 truncate">
-                  Hardware + Code + Lab
+                <p className="text-[11px] sm:text-xs text-[#475569] leading-tight mt-0.5 truncate">
+                  Hardware + Code
                 </p>
               </div>
               <ArrowRight className="w-4 h-4 text-[#64748B] group-hover:text-[#2563EB] group-hover:translate-x-0.5 transition-all shrink-0" strokeWidth={2.5} />
@@ -364,7 +364,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                   Spare Parts
                 </h2>
                 <p className="text-[11px] sm:text-xs text-[#475569] leading-tight mt-0.5 truncate">
-                  Boards, Sensors &amp; Modules
+                  Boards &amp; Sensors
                 </p>
               </div>
               <ArrowRight className="w-4 h-4 text-[#475569] group-hover:text-[#2563EB] group-hover:translate-x-0.5 transition-all shrink-0" strokeWidth={2.5} aria-hidden="true" />
@@ -377,10 +377,12 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           aria-label="Shipping, payment and warranty policies"
           className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3"
         >
-          {TRUST_STRIP.map(({ icon: Icon, label, sub }) => (
+          {TRUST_STRIP.map(({ icon: Icon, label, sub }, idx) => (
             <div
               key={label}
-              className="flex items-center gap-2.5 py-2.5 px-3 rounded-2xl clay-card bg-white min-w-0"
+              className={`flex items-center gap-2.5 py-2.5 px-3 rounded-2xl clay-card bg-white min-w-0 ${
+                idx === TRUST_STRIP.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+              }`}
             >
               <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
                 <Icon className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />

@@ -568,6 +568,8 @@ export function AppContent() {
   const { itemCount } = useCart();
   const hideBottomNav = shouldHideMobileBottomNav(currentPath);
   const miniCartVisible = itemCount > 0 && shouldShowMiniCart(currentPath);
+  const hasStickyProductBar =
+    currentPath.startsWith('/product/') || currentPath.startsWith('/products/');
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-white text-[#0F172A] font-sans antialiased selection:bg-[#2563EB]/12 selection:text-[#0F172A]">
@@ -583,7 +585,7 @@ export function AppContent() {
         id="main-content"
         tabIndex={-1}
         className={`flex-1 w-full min-w-0 focus:outline-none md:pb-0 ${
-          hideBottomNav ? 'pb-0' : miniCartVisible ? 'pb-[136px]' : 'pb-[68px]'
+          hideBottomNav ? 'pb-0' : miniCartVisible || hasStickyProductBar ? 'pb-[136px]' : 'pb-[68px]'
         }`}
       >
         <ErrorBoundary resetKey={`${currentPath}${currentSearch}`} onGoHome={() => navigate('/')}>

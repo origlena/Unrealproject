@@ -5109,7 +5109,10 @@ async function startServer() {
       express.static(distPath, {
         maxAge: "1h",
         setHeaders(res, filePath) {
-          if (filePath.includes(`${path.sep}assets${path.sep}parts${path.sep}`)) {
+          if (
+            filePath.includes(`${path.sep}assets${path.sep}parts${path.sep}`) ||
+            filePath.includes(`${path.sep}assets${path.sep}hero${path.sep}`)
+          ) {
             res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400");
           } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
             res.setHeader("Cache-Control", "public, max-age=31536000, immutable");

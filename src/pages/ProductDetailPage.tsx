@@ -1255,7 +1255,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
       <div
         role="region"
         aria-label="Quick purchase actions"
-        className="md:hidden fixed bottom-[60px] left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E5E7EB] px-3.5 py-2.5 flex items-center gap-2.5"
+        className="md:hidden fixed bottom-[calc(62px+env(safe-area-inset-bottom))] left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E5E7EB] px-3.5 py-2.5 flex items-center gap-2.5 shadow-[0_-4px_14px_-8px_rgba(15,23,42,0.1)]"
       >
         <div className="shrink-0 pr-1">
           <div className="text-[10px] font-semibold text-[#475569] leading-none">Price</div>
