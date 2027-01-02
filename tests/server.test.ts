@@ -11309,8 +11309,8 @@ describe('Support phone, certificate printing & guide language toggle', () => {
     assert.ok(instructionsSrc.includes('print:hidden'));
     assert.ok(instructionsSrc.includes('Print Certificate'));
     assert.ok(instructionsSrc.includes('Save as PDF'));
-    assert.ok(instructionsSrc.includes('A4'));
-    assert.ok(instructionsSrc.includes('Landscape'));
+    assert.ok(instructionsSrc.includes('A4 paper sideways (landscape)'));
+    assert.ok(instructionsSrc.includes('thick paper/card'));
     assert.ok(instructionsSrc.includes('Margins: None'));
     assert.ok(instructionsSrc.includes('Background graphics ON'));
     assert.ok(instructionsSrc.includes('Scale 100% / Actual size'));
@@ -11348,6 +11348,11 @@ describe('Support phone, certificate printing & guide language toggle', () => {
     assert.ok(pdfSrc.includes('scale: 3'));
 
     const tplSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'certificate', 'CertificateTemplate.tsx'), 'utf8');
+    assert.ok(tplSrc.includes('resolved.titleHeading'));
+    assert.ok(tplSrc.includes('resolved.titleSubtitle'));
+    assert.ok(tplSrc.includes('resolved.bodyStatement'));
+    assert.ok(tplSrc.includes('data-certificate-title={resolved.certificateTitle}'));
+    assert.ok(tplSrc.includes('data-certificate-sentence='));
     assert.ok(tplSrc.includes('resolved.recipientName'));
     assert.ok(tplSrc.includes('resolved.formattedIssueDate'));
     assert.ok(tplSrc.includes('resolved.projectTitle'));
@@ -11359,6 +11364,19 @@ describe('Support phone, certificate printing & guide language toggle', () => {
     assert.ok(tplSrc.includes('qrDataUrl'));
     assert.ok(tplSrc.includes('craftolearn.in/verify/'));
     assert.ok(!tplSrc.includes('print:hidden'), 'CertificateTemplate must never hide QR or verification URL in print');
+    assert.ok(!tplSrc.includes('has been awarded this certificate in recognition of'));
+    assert.ok(!tplSrc.includes('Certificate of Course Completion'));
+    assert.ok(!tplSrc.includes('demonstrating verified technical mastery'));
+
+    const svcSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'services', 'certificateService.ts'), 'utf8');
+    assert.ok(svcSrc.includes("certificateTitle: 'Certificate of Achievement'"));
+    assert.ok(svcSrc.includes("bodyStatement: 'successfully built and completed'"));
+    assert.ok(!svcSrc.includes('Certificate of Course Completion'));
+    assert.ok(!svcSrc.includes('demonstrating verified technical mastery'));
+
+    const { DEFAULT_CERTIFICATE_CONFIG } = await import('../server/lib/certificates');
+    assert.equal(DEFAULT_CERTIFICATE_CONFIG.certificateTitle, 'Certificate of Achievement');
+    assert.equal(DEFAULT_CERTIFICATE_CONFIG.bodyStatement, 'successfully built and completed');
 
     const { resolveCertificateDisplayFields } = await import('../src/utils/certificateGuilloche');
     const resolved = resolveCertificateDisplayFields({
@@ -11367,6 +11385,8 @@ describe('Support phone, certificate printing & guide language toggle', () => {
       projectNameSnapshot: 'Smart Auto Plant Watering System Kit',
       issuedAt: '2027-01-02T00:00:00.000Z',
     });
+    assert.equal(resolved.certificateTitle, 'Certificate of Achievement');
+    assert.equal(resolved.bodyStatement, 'successfully built and completed');
     assert.equal(resolved.recipientName, 'Aarav Sen');
     assert.equal(resolved.projectTitle, 'Smart Auto Plant Watering System Kit');
     assert.equal(resolved.certificateId, 'CL-CERT-2027-PRINT1');
@@ -11374,6 +11394,10 @@ describe('Support phone, certificate printing & guide language toggle', () => {
     assert.equal(
       resolved.verificationUrl,
       'https://www.craftolearn.in/verify-certificate/CL-CERT-2027-PRINT1'
+    );
+    assert.equal(
+      `This is to certify that ${resolved.recipientName} ${resolved.bodyStatement} ${resolved.projectTitle}.`,
+      'This is to certify that Aarav Sen successfully built and completed Smart Auto Plant Watering System Kit.'
     );
   });
 

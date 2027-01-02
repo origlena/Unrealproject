@@ -10,9 +10,8 @@ export const DEFAULT_CERTIFICATE_SETTINGS: CertificateSettings = {
   issuerName: 'CraftoLearn by Origlena',
   issuerTagline: 'Hands-On STEM & DIY Electronics Lab',
   certificatePrefix: 'CL-CERT',
-  certificateTitle: 'Certificate of Course Completion',
-  bodyStatement:
-    'for demonstrating verified technical mastery, completing all hands-on hardware builds, circuit validation benchmarks, and practical assessment requirements for',
+  certificateTitle: 'Certificate of Achievement',
+  bodyStatement: 'successfully built and completed',
   signatory1: {
     id: 'signatory_1',
     name: 'Jarjish Alam',

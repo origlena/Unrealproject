@@ -21,7 +21,7 @@ export const CertificatePrintInstructions: React.FC<CertificatePrintInstructions
             <span>Home Print / Save PDF</span>
           </p>
           <p className="leading-relaxed">
-            Click <strong>Print Certificate</strong> → choose <strong>Save as PDF</strong> or your printer → set <strong>A4</strong>, <strong>Landscape</strong>, <strong>Margins: None</strong>, <strong>Background graphics ON</strong>, and <strong>Scale 100% / Actual size</strong>.
+            Click <strong>Print Certificate</strong> → choose <strong>Save as PDF</strong> or your printer → print on <strong>A4 paper sideways (landscape)</strong>, use <strong>thick paper/card</strong> if printing at home, set <strong>Margins: None</strong>, <strong>Background graphics ON</strong>, and <strong>Scale 100% / Actual size</strong>.
           </p>
         </div>
 
@@ -31,13 +31,13 @@ export const CertificatePrintInstructions: React.FC<CertificatePrintInstructions
             <span>Print Shop Instructions</span>
           </p>
           <p className="leading-relaxed">
-            Save the PDF on your <strong>phone or USB drive</strong> and take it to a print shop. Ask for an <strong>A4 landscape colour print on thick paper (250–300 GSM matte/glossy recommended)</strong> at <strong>Actual size 100%</strong> (do not shrink/fit). Check your <strong>name, date, kit/project name, and QR code</strong> before printing.
+            Save the PDF on your <strong>phone or USB drive</strong> and take it to a print shop. Ask for an <strong>A4 sideways (landscape) colour print on thick paper/card (250–300 GSM matte/glossy recommended)</strong> at <strong>Actual size 100%</strong> (do not shrink/fit). Check your <strong>name, date, kit/project name, and QR code</strong> before printing.
           </p>
         </div>
       </div>
 
       <p className="text-[11px] text-[#475569] border-t border-[#F1F5F9] pt-2 leading-relaxed">
-        <strong className="text-[#334155]">Hinglish note:</strong> PDF save karke phone/USB se print shop le jaayein — A4 landscape colour print, 250–300 GSM thick paper, Actual size 100% (shrink/fit nahi), aur print se pehle naam, date, kit/project name aur QR code check kar lein.
+        <strong className="text-[#334155]">Hinglish note:</strong> PDF save karke phone/USB se print shop le jaayein — A4 sideways (landscape) colour print, thick paper/card (250–300 GSM), Actual size 100% (shrink/fit nahi), aur print se pehle naam, date, kit/project name aur QR code check kar lein.
       </p>
     </div>
   );

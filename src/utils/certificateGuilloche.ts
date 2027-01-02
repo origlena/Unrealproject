@@ -297,8 +297,50 @@ export function resolveRegistryLabel(projectTitle: string, category?: string): s
   return 'STEM HARDWARE REGISTRY';
 }
 
+export const DEFAULT_CERTIFICATE_TITLE = 'Certificate of Achievement';
+export const DEFAULT_CERTIFICATE_BODY = 'successfully built and completed';
+
+export function splitCertificateTitle(rawTitle?: string): {
+  fullTitle: string;
+  heading: string;
+  subtitle: string;
+} {
+  const clean = String(rawTitle || '').replace(/\s+/g, ' ').trim();
+  const fullTitle = clean || DEFAULT_CERTIFICATE_TITLE;
+  const match = fullTitle.match(/^(certificate)\s+(.+)$/i);
+  if (match) {
+    return {
+      fullTitle,
+      heading: 'Certificate',
+      subtitle: match[2].trim(),
+    };
+  }
+  return {
+    fullTitle,
+    heading: fullTitle,
+    subtitle: '',
+  };
+}
+
+export function composeCertificateBodyClause(rawBody?: string): string {
+  let text = String(rawBody || '').replace(/\s+/g, ' ').trim();
+  if (!text) return DEFAULT_CERTIFICATE_BODY;
+  text = text.replace(/^this is to certify that\s+/i, '');
+  text = text.replace(/^has\s+been\s+awarded\s+this\s+certificate\s+in\s+recognition\s+of\s+/i, '');
+  text = text
+    .replace(/\s*\.+\s*$/, '')
+    .replace(/\s*\[?(?:project|kit)\s*name\]?\s*$/i, '')
+    .replace(/\s*\.+\s*$/, '')
+    .trim();
+  return text || DEFAULT_CERTIFICATE_BODY;
+}
+
 export interface ResolvedCertificateDisplay {
   certificateId: string;
+  certificateTitle: string;
+  titleHeading: string;
+  titleSubtitle: string;
+  bodyStatement: string;
   recipientName: string;
   recipientFontSize: number;
   projectTitle: string;
@@ -323,6 +365,15 @@ export function resolveCertificateDisplayFields(
   } = {}
 ): ResolvedCertificateDisplay {
   const certificateId = String(certificate.certificateId || certificate.id || 'CL-CERT-2026-000000').trim();
+  const rawTitle = String(
+    options.settings?.certificateTitle ?? certificate.certificateTitle ?? ''
+  ).trim();
+  const titleParts = splitCertificateTitle(rawTitle);
+  const rawBody = String(
+    options.settings?.bodyStatement ?? certificate.bodyStatement ?? ''
+  ).trim();
+  const bodyStatement = composeCertificateBodyClause(rawBody);
+
   const recipientName = String(
     certificate.studentNameSnapshot ||
       certificate.recipientName ||
@@ -425,6 +476,10 @@ export function resolveCertificateDisplayFields(
 
   return {
     certificateId,
+    certificateTitle: titleParts.fullTitle,
+    titleHeading: titleParts.heading,
+    titleSubtitle: titleParts.subtitle,
+    bodyStatement,
     recipientName,
     recipientFontSize: resolveRecipientFontSize(recipientName),
     projectTitle,

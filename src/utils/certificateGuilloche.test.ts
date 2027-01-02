@@ -6,9 +6,13 @@ import {
   buildCenterWatermarkRings,
   buildGuillocheFramePaths,
   buildStarburstRings,
+  composeCertificateBodyClause,
+  DEFAULT_CERTIFICATE_BODY,
+  DEFAULT_CERTIFICATE_TITLE,
   resolveCertificateDisplayFields,
   resolveRecipientFontSize,
   resolveRegistryLabel,
+  splitCertificateTitle,
 } from './certificateGuilloche';
 
 test('generates valid purple-gold guilloche paths, starbursts, and center watermark rings', () => {
@@ -141,4 +145,71 @@ test('CertificateTemplate has zero placeholder strings, zero text clipping, and 
     html.includes('fonts.googleapis.com/css2') && html.includes('crossorigin="anonymous"'),
     'index.html Google Fonts stylesheet link must include crossorigin="anonymous"'
   );
+});
+
+test('resolves approved Certificate of Achievement copy, respects admin settings, and prevents duplicate words', () => {
+  assert.equal(DEFAULT_CERTIFICATE_TITLE, 'Certificate of Achievement');
+  assert.equal(DEFAULT_CERTIFICATE_BODY, 'successfully built and completed');
+
+  assert.deepEqual(splitCertificateTitle(''), {
+    fullTitle: 'Certificate of Achievement',
+    heading: 'Certificate',
+    subtitle: 'of Achievement',
+  });
+  assert.deepEqual(splitCertificateTitle('Certificate of Excellence'), {
+    fullTitle: 'Certificate of Excellence',
+    heading: 'Certificate',
+    subtitle: 'of Excellence',
+  });
+  assert.deepEqual(splitCertificateTitle('STEM Builder Award'), {
+    fullTitle: 'STEM Builder Award',
+    heading: 'STEM Builder Award',
+    subtitle: '',
+  });
+
+  // Deduplication checks
+  assert.equal(composeCertificateBodyClause('successfully built and completed'), 'successfully built and completed');
+  assert.equal(composeCertificateBodyClause('successfully built and completed.'), 'successfully built and completed');
+  assert.equal(
+    composeCertificateBodyClause('This is to certify that successfully built and completed [Project Name].'),
+    'successfully built and completed'
+  );
+  assert.equal(
+    composeCertificateBodyClause('has been awarded this certificate in recognition of successfully building and completing'),
+    'successfully building and completing'
+  );
+
+  // Admin settings override certificate record & defaults
+  const resolvedDefault = resolveCertificateDisplayFields({
+    certificateId: 'CL-CERT-2027-SIMPLE',
+    studentNameSnapshot: 'Priya Das',
+    projectNameSnapshot: 'Smart Auto Plant Watering System Kit',
+    issuedAt: '2027-01-02T00:00:00.000Z',
+  });
+  assert.equal(resolvedDefault.certificateTitle, 'Certificate of Achievement');
+  assert.equal(resolvedDefault.titleHeading, 'Certificate');
+  assert.equal(resolvedDefault.titleSubtitle, 'of Achievement');
+  assert.equal(resolvedDefault.bodyStatement, 'successfully built and completed');
+
+  const resolvedCustom = resolveCertificateDisplayFields(
+    {
+      certificateId: 'CL-CERT-2027-ADMIN',
+      studentNameSnapshot: 'Rohan Roy',
+      projectNameSnapshot: 'Ultrasonic Parking Assistant',
+      certificateTitle: 'Old Record Title',
+      bodyStatement: 'old record body',
+      issuedAt: '2027-01-02T00:00:00.000Z',
+    },
+    {
+      settings: {
+        certificateTitle: 'Certificate of Merit',
+        bodyStatement: 'designed, built and tested',
+        signatory1: { id: 'signatory_1', name: 'Jarjish Alam', designation: 'Founder', title: 'Founder', signatureUrl: '', enabled: true },
+        signatory2: { id: 'signatory_2', name: '', designation: '', title: '', signatureUrl: '', enabled: false },
+      },
+    }
+  );
+  assert.equal(resolvedCustom.certificateTitle, 'Certificate of Merit');
+  assert.equal(resolvedCustom.titleSubtitle, 'of Merit');
+  assert.equal(resolvedCustom.bodyStatement, 'designed, built and tested');
 });

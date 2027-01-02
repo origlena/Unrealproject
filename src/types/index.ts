@@ -734,6 +734,8 @@ export interface Certificate {
   verificationUrl?: string;
   issuerName?: string;
   issuerTagline?: string;
+  certificateTitle?: string;
+  bodyStatement?: string;
   status: CertificateStatus;
   signatory1?: CertificateSignatory;
   signatory2?: CertificateSignatory;

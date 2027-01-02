@@ -4,6 +4,8 @@ import { requireSupabaseAdmin } from './supabaseAdmin.js';
 export const DEFAULT_ISSUER_NAME = 'CraftoLearn by Origlena';
 export const DEFAULT_ISSUER_TAGLINE = 'Hands-On STEM & DIY Electronics Lab';
 export const DEFAULT_CERTIFICATE_PREFIX = 'CL-CERT';
+export const DEFAULT_CERTIFICATE_TITLE = 'Certificate of Achievement';
+export const DEFAULT_CERTIFICATE_BODY = 'successfully built and completed';
 const CANONICAL_PUBLIC_ORIGIN = 'https://www.craftolearn.in';
 
 export interface CertificateSignatorySnapshot {
@@ -20,6 +22,8 @@ export interface CertificateConfig {
   issuerName: string;
   issuerTagline: string;
   certificatePrefix: string;
+  certificateTitle: string;
+  bodyStatement: string;
   signatory1: CertificateSignatorySnapshot;
   signatory2: CertificateSignatorySnapshot;
   updatedAt?: string;
@@ -30,6 +34,8 @@ export const DEFAULT_CERTIFICATE_CONFIG: CertificateConfig = {
   issuerName: DEFAULT_ISSUER_NAME,
   issuerTagline: DEFAULT_ISSUER_TAGLINE,
   certificatePrefix: DEFAULT_CERTIFICATE_PREFIX,
+  certificateTitle: DEFAULT_CERTIFICATE_TITLE,
+  bodyStatement: DEFAULT_CERTIFICATE_BODY,
   signatory1: {
     id: 'signatory_1',
     name: 'Jarjish Alam',
@@ -104,6 +110,8 @@ export function normalizeCertificateConfig(raw: any): CertificateConfig {
       .trim() || DEFAULT_ISSUER_NAME,
     issuerTagline: String(source.issuerTagline || DEFAULT_ISSUER_TAGLINE).trim(),
     certificatePrefix: sanitizePrefix(source.certificatePrefix),
+    certificateTitle: String(source.certificateTitle || DEFAULT_CERTIFICATE_TITLE).trim() || DEFAULT_CERTIFICATE_TITLE,
+    bodyStatement: String(source.bodyStatement || DEFAULT_CERTIFICATE_BODY).trim() || DEFAULT_CERTIFICATE_BODY,
     signatory1: normalizeSignatory(source.signatory1, DEFAULT_CERTIFICATE_CONFIG.signatory1, 'signatory_1'),
     signatory2: normalizeSignatory(source.signatory2, DEFAULT_CERTIFICATE_CONFIG.signatory2, 'signatory_2'),
     updatedAt: typeof source.updatedAt === 'string' ? source.updatedAt : undefined,
@@ -193,6 +201,8 @@ export function sanitizePublicCertificate(certId: string, data: Record<string, a
     organizationName: issuerName,
     issuerName,
     issuerTagline: String(data.issuerTagline || DEFAULT_ISSUER_TAGLINE).trim(),
+    certificateTitle: String(data.certificateTitle || DEFAULT_CERTIFICATE_TITLE).trim() || DEFAULT_CERTIFICATE_TITLE,
+    bodyStatement: String(data.bodyStatement || DEFAULT_CERTIFICATE_BODY).trim() || DEFAULT_CERTIFICATE_BODY,
     verificationUrl: String(
       data.verificationUrl || `${CANONICAL_PUBLIC_ORIGIN}/verify-certificate/${safeCertId}`
     ).trim(),
@@ -271,6 +281,8 @@ export async function issueCertificateServer(params: {
     organizationName: issuerName,
     issuerName,
     issuerTagline: config.issuerTagline,
+    certificateTitle: config.certificateTitle,
+    bodyStatement: config.bodyStatement,
     signatory1: config.signatory1,
     signatory2: config.signatory2,
     signatoriesSnapshot,

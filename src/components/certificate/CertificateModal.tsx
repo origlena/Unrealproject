@@ -97,7 +97,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             </div>
             <div>
               <h3 className="text-xs sm:text-sm font-extrabold text-stone-900">
-                Official Completion Certificate
+                Certificate of Achievement
               </h3>
               <p className="text-[10px] sm:text-xs text-stone-500 font-mono">
                 ID: {certificate.certificateId}

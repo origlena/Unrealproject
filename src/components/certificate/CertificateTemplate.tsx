@@ -528,6 +528,8 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
       id={resolvedId}
       data-certificate-id={resolved.certificateId}
       data-verification-url={resolved.verificationUrl}
+      data-certificate-title={resolved.certificateTitle}
+      data-certificate-sentence={`This is to certify that ${resolved.recipientName} ${resolved.bodyStatement} ${resolved.projectTitle}.`}
       className={`certificate-container ${className}`}
       style={{
         position: 'relative',
@@ -754,12 +756,12 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
             )}
           </svg>
 
-          {/* Primary Heading: Certificate */}
+          {/* Primary Heading from admin title setting or default "Certificate of Achievement" */}
           <h1
             style={{
               margin: 0,
               fontFamily: "'Playfair Display', Georgia, serif",
-              fontSize: '52px',
+              fontSize: resolved.titleSubtitle ? '52px' : '42px',
               fontWeight: 700,
               color: CERT_PALETTE.royalPurple,
               letterSpacing: '-0.015em',
@@ -767,25 +769,27 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               overflow: 'visible',
             }}
           >
-            Certificate
+            {resolved.titleHeading}
           </h1>
 
-          {/* Subtitle: OF ACHIEVEMENT */}
-          <div
-            style={{
-              marginTop: '0px',
-              fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-              fontSize: '16px',
-              fontWeight: 600,
-              color: CERT_PALETTE.deepViolet,
-              letterSpacing: '0.28em',
-              textTransform: 'uppercase',
-              lineHeight: 1.35,
-              overflow: 'visible',
-            }}
-          >
-            OF ACHIEVEMENT
-          </div>
+          {/* Subtitle (e.g., OF ACHIEVEMENT when title is "Certificate of Achievement") */}
+          {resolved.titleSubtitle && (
+            <div
+              style={{
+                marginTop: '0px',
+                fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                fontSize: '16px',
+                fontWeight: 600,
+                color: CERT_PALETTE.deepViolet,
+                letterSpacing: '0.28em',
+                textTransform: 'uppercase',
+                lineHeight: 1.35,
+                overflow: 'visible',
+              }}
+            >
+              {resolved.titleSubtitle.toUpperCase()}
+            </div>
+          )}
 
           {/* Iconic 3-Diamond Geometric Divider */}
           <svg
@@ -890,7 +894,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               overflow: 'visible',
             }}
           >
-            has been awarded this certificate in recognition of successfully building and completing the project
+            {resolved.bodyStatement}
           </p>
 
           {/* Completed Project Title */}
@@ -910,7 +914,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               overflow: 'visible',
             }}
           >
-            {resolved.projectTitle}
+            {`${resolved.projectTitle}.`}
           </h3>
 
           {/* Presentation Line Flanked by Diamond-Tipped Rules */}
