@@ -173,8 +173,8 @@ test('ProductDetailPage cold-renders plant kit (₹999) and new concept part wit
   assert.ok(!/\bINR\b/.test(plantText), 'Rendered plant kit page must not contain visible "INR"');
   assert.ok(plantText.includes('Soil Moisture Sensor (1)'));
   assert.ok(plantText.includes('Mini Water Pump (1)'));
-  assert.ok(plantText.includes('Board: ESP32'));
-  assert.ok(plantText.includes('Pump: 5V DC USB'));
+  assert.ok(plantText.includes('Board ESP32'));
+  assert.ok(plantText.includes('Pump 5V DC USB'));
   assert.ok(plantText.includes('Add to Cart'));
   assert.ok(!plantText.includes('Product not found'));
   assert.ok(plantText.includes('Instant UPI'));
@@ -222,9 +222,9 @@ test('ProductDetailPage cold-renders plant kit (₹999) and new concept part wit
 
   assert.ok(partText.includes('ESP32-CAM WiFi Bluetooth Camera Module'));
   assert.ok(partText.includes('₹499'));
-  assert.ok(partText.includes(CONCEPT_IMAGE_LABEL));
-  assert.ok(partText.includes('Module: OV2640 2MP'));
-  assert.ok(partText.includes('Voltage: 5V'));
+  assert.ok(!partText.includes(CONCEPT_IMAGE_LABEL));
+  assert.ok(partText.includes('Module OV2640 2MP'));
+  assert.ok(partText.includes('Voltage 5V'));
   assert.ok(partText.includes('Add to Cart'));
   assert.ok(!/\bINR\b/.test(partText), 'Rendered concept part page must not contain visible "INR"');
 

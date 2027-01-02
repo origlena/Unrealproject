@@ -20,7 +20,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ navigate }) => {
           Empowering the next generation of builders and inventors
         </h1>
         <p className="text-base text-ori-muted max-w-2xl mx-auto leading-relaxed">
-          {BRAND.displayBrand} (also searched as Crafto Learn or Crafto), founded by{' '}
+          CraftoLearn (Crafto Learn) by Origlena, founded by{' '}
           <strong className="text-ori-primary">{BRAND.founderName}</strong>, was built out of a simple observation: students spend years learning physics and computer science through textbooks, yet rarely get the chance to connect a real circuit or program an actual microcontroller.
         </p>
       </div>

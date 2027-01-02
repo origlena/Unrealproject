@@ -106,10 +106,13 @@ export const normalizeProductRecord = (raw: Record<string, any>): Product => {
         ? data.boxContents
         : data.includedItems ?? data.boxContents;
 
+  const normalizedSlug = safeString(data.slug) || safeString(data.id);
+  const rawThumb = safeString(data.thumbnail).trim() || images[0] || '';
+
   return {
     id: safeString(data.id),
     name: safeString(data.name, 'Hardware Component'),
-    slug: safeString(data.slug) || safeString(data.id),
+    slug: normalizedSlug,
     shortDescription: safeString(data.shortDescription),
     description: safeString(data.description),
     price: Math.max(0, safeNumber(data.price, 0)),
@@ -118,7 +121,7 @@ export const normalizeProductRecord = (raw: Record<string, any>): Product => {
     lowStockThreshold: Math.max(0, safeNumber(data.lowStockThreshold, 5)),
     currency: normalizeDisplayCurrency(data.currency),
     images,
-    thumbnail: safeString(data.thumbnail).trim() || images[0] || '',
+    thumbnail: rawThumb,
     categoryId: safeString(data.categoryId),
     categoryName: safeString(data.categoryName || data.category),
     stock: Math.max(0, Math.floor(safeNumber(data.stock, 0))),

@@ -158,7 +158,10 @@ function normalizeSafeHttpsImageUrl(baseUrl: string, raw?: string | null): strin
 
 const CONCEPT_PART_SVG_PATH_RE = /^(\/assets\/parts\/[a-z0-9-]+)\.svg$/i;
 
-export function resolveMerchantFeedImageUrl(baseUrl: string, raw?: string | null): string {
+export function resolveMerchantFeedImageUrl(
+  baseUrl: string,
+  raw?: string | null
+): string {
   const safe = normalizeSafeHttpsImageUrl(baseUrl, raw);
   if (!safe) return `${baseUrl}/brand/og-cover.png`;
   try {
@@ -1389,7 +1392,7 @@ export const STATIC_PAGE_META_MAP: Record<
   '/': {
     title: 'CraftoLearn — DIY Electronics Kits, Arduino & ESP32 India',
     description:
-      'Buy pre-tested DIY electronics project kits, Arduino, ESP32 & spare parts in India with step-by-step wiring, code & verified STEM certificates.',
+      'Buy pre-tested DIY electronics project kits, Arduino, ESP32 & spare parts in India from CraftoLearn (Crafto Learn) with step-by-step wiring, code & verified STEM certificates.',
     keywords:
       'CraftoLearn, Crafto Learn, Crafto, Origlena, DIY electronics kits India, Arduino starter kit, ESP32 IoT project kit, science fair project kit with code',
     h1: 'CraftoLearn — Pre-Tested DIY Electronics Kits, Arduino & ESP32 in India',
@@ -1768,7 +1771,7 @@ const FALLBACK_SPA_HTML = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CraftoLearn — DIY Electronics Kits, Arduino &amp; ESP32 India</title>
-    <meta name="description" content="Buy pre-tested DIY electronics project kits, Arduino &amp; ESP32 boards in India with 5-Step Learn wiring, working code &amp; verified STEM certificates." />
+    <meta name="description" content="Buy pre-tested DIY electronics project kits, Arduino &amp; ESP32 boards in India from CraftoLearn (Crafto Learn) with 5-Step Learn wiring, working code &amp; verified STEM certificates." />
     <meta name="keywords" content="CraftoLearn, Crafto Learn, Crafto, Origlena, DIY electronics kits India, Arduino kit India, ESP32 project kit, science fair project kit, ATL lab kit" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="${CANONICAL_SITE_URL}/" />
@@ -1776,7 +1779,7 @@ const FALLBACK_SPA_HTML = `<!doctype html>
     <meta property="og:site_name" content="CraftoLearn" />
     <meta property="og:locale" content="en_IN" />
     <meta property="og:title" content="CraftoLearn — DIY Electronics Kits, Arduino &amp; ESP32 India" />
-    <meta property="og:description" content="Buy pre-tested DIY electronics project kits, Arduino &amp; ESP32 boards in India with 5-Step Learn wiring, working code &amp; verified STEM certificates." />
+    <meta property="og:description" content="Buy pre-tested DIY electronics project kits, Arduino &amp; ESP32 boards in India from CraftoLearn (Crafto Learn) with 5-Step Learn wiring, working code &amp; verified STEM certificates." />
     <meta property="og:url" content="${CANONICAL_SITE_URL}/" />
     <meta property="og:image" content="${CANONICAL_SITE_URL}/brand/og-cover.png" />
     <meta property="og:image:width" content="1200" />

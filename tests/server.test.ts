@@ -10759,6 +10759,8 @@ describe('Merchant feed & Image/LCP audit regression checks', () => {
     assert.equal(itemMatches.length, 45, 'Merchant XML must include all 45 published products');
     assert.ok(!/<g:image_link>[^<]*\.svg<\/g:image_link>/i.test(xml), 'Merchant XML must never emit SVG image_link');
     assert.ok(xml.includes('<g:image_link>https://www.craftolearn.in/assets/parts/arduino-nano-r3-ch340.png</g:image_link>'));
+    assert.ok(xml.includes('<g:image_link>https://www.craftolearn.in/assets/parts/esp32-cam.png</g:image_link>'));
+    assert.ok(!/\/assets\/(?:concept|aistudio)\//i.test(xml), 'Merchant XML must never emit deleted /assets/concept or /assets/aistudio URLs');
     assert.ok(xml.includes('<g:brand>CraftoLearn</g:brand>'));
     assert.ok(xml.includes('<g:identifier_exists>no</g:identifier_exists>'));
     assert.ok(!xml.includes('<g:gtin>'));
@@ -10775,9 +10777,16 @@ describe('Merchant feed & Image/LCP audit regression checks', () => {
     const espItem = itemMatches.find((m) => m.includes('esp32-nodemcu-development-board-2'))!;
     assert.ok(espItem.includes('<g:availability>in_stock</g:availability>'));
 
+    const catalogMediaUrl = 'https://xyz.supabase.co/storage/v1/object/public/catalog-media/esp32-cam.jpg';
+    assert.equal(
+      resolveMerchantFeedImageUrl('https://www.craftolearn.in', catalogMediaUrl),
+      catalogMediaUrl
+    );
+
     const oai = buildOpenAiProductsJson(catalog45, { shippingScope: 'PAN_INDIA' });
     assert.equal(oai.length, 45);
     assert.ok(oai.every((i) => !/\.svg(?:[?#]|$)/i.test(i.image_url)), 'OpenAI feed must never emit SVG image_url');
+    assert.ok(oai.every((i) => !/\/assets\/(?:concept|aistudio)\//i.test(i.image_url)), 'OpenAI feed must never emit deleted /assets/concept or /assets/aistudio URLs');
     assert.equal(oai.find((i) => i.url.includes('arduino-mega-2560'))?.availability, 'out_of_stock');
 
     // Every concept part PNG must exist on disk with valid PNG signature
@@ -10903,6 +10912,32 @@ describe('Vercel ESM import graph & robots/sitemap/feed endpoints', () => {
     } finally {
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     }
+  });
+});
+
+describe('Crafto Learn SEO brand alignment', () => {
+  it('includes Crafto Learn and CraftoLearn by Origlena in JSON-LD alternateName, homepage meta, and About copy', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { buildOnlineStoreEntity, STATIC_PAGE_META_MAP } = await import('../server/lib/seoHtml.js');
+
+    const org = buildOnlineStoreEntity() as { alternateName?: string[] };
+    assert.ok(Array.isArray(org.alternateName));
+    assert.ok(org.alternateName.includes('Crafto Learn'));
+    assert.ok(org.alternateName.includes('CraftoLearn by Origlena'));
+
+    const indexHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+    assert.match(indexHtml, /<title>CraftoLearn — /);
+    assert.match(indexHtml, /<meta name="description" content="[^"]*Crafto Learn[^"]*"/);
+    assert.match(indexHtml, /"Crafto Learn"/);
+    assert.match(indexHtml, /"CraftoLearn by Origlena"/);
+
+    const homePreset = STATIC_PAGE_META_MAP['/'];
+    assert.ok(homePreset?.description.includes('Crafto Learn'));
+    assert.ok(homePreset?.title.startsWith('CraftoLearn'));
+
+    const aboutSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'AboutPage.tsx'), 'utf8');
+    assert.ok(aboutSrc.includes('CraftoLearn (Crafto Learn) by Origlena'));
   });
 });
 

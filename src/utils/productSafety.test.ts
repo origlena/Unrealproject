@@ -214,7 +214,7 @@ describe('Trust, conversion & accessibility source invariants', () => {
     assert.match(pdp, /aria-label="Quick purchase actions"/);
     assert.match(pdp, /htmlFor="delivery-pincode-input"/);
     assert.match(pdp, /min-h-\[44px\]/);
-    assert.match(pdp, /CONCEPT_IMAGE_LABEL/);
+    assert.doesNotMatch(pdp, /CONCEPT_IMAGE_LABEL/);
     assert.match(pdp, /readSsrEntity/);
     assert.match(pdp, /normalizeDisplayCurrency/);
   });

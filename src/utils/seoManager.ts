@@ -31,7 +31,7 @@ export interface SeoSettings {
 export const DEFAULT_SEO_SETTINGS: SeoSettings = {
   siteTitle: 'CraftoLearn — DIY Electronics Kits, Arduino & ESP32 India',
   metaDescription:
-    'Buy pre-tested DIY electronics project kits, Arduino & ESP32 boards in India with 5-Step Learn wiring, working code & verified STEM certificates.',
+    'Buy pre-tested DIY electronics project kits, Arduino & ESP32 boards in India from CraftoLearn (Crafto Learn) with 5-Step Learn wiring, working code & verified STEM certificates.',
   keywords: [
     'CraftoLearn',
     'Crafto Learn',
