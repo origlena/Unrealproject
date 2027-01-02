@@ -136,12 +136,12 @@ test('product UI, mapper, SSR, and Vercel cache headers wire conceptImage cleanl
   assert.equal(CONCEPT_IMAGE_LABEL, 'Concept image — actual product photo coming soon');
 
   const partCard = fs.readFileSync(path.join(rootDir, 'src', 'components', 'shop', 'PartCard.tsx'), 'utf8');
-  assert.match(partCard, /isConceptImageProduct\(product\)/);
-  assert.match(partCard, /CONCEPT_IMAGE_LABEL/);
+  assert.doesNotMatch(partCard, /isConceptImageProduct\(product\)/);
+  assert.doesNotMatch(partCard, /CONCEPT_IMAGE_LABEL/);
 
   const productDetail = fs.readFileSync(path.join(rootDir, 'src', 'pages', 'ProductDetailPage.tsx'), 'utf8');
-  assert.match(productDetail, /isConceptImageProduct\(product\)/);
-  assert.match(productDetail, /CONCEPT_IMAGE_LABEL/);
+  assert.doesNotMatch(productDetail, /isConceptImageProduct\(product\)/);
+  assert.doesNotMatch(productDetail, /CONCEPT_IMAGE_LABEL/);
 
   const productService = fs.readFileSync(path.join(rootDir, 'src', 'services', 'productService.ts'), 'utf8');
   assert.match(productService, /conceptImage:\s*Boolean\(data\.conceptImage\s*\?\?\s*data\.concept_image\)/);

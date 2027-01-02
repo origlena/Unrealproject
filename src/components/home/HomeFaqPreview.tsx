@@ -23,11 +23,6 @@ const HOME_FAQS = [
     answer: `All orders are covered by our ${BRAND.returnWindowDays}-day DOA (Dead on Arrival) replacement policy. Share a quick photo or short video within ${BRAND.returnWindowDays} days of delivery and we will replace the defective item.`,
   },
   {
-    id: 'concept-images',
-    question: 'Why do some spare parts show a concept image label?',
-    answer: `We are a newly launched store adding real studio photos batch by batch. Items labelled "Concept image — actual product photo coming soon" use honest branded illustrations until real product photography is uploaded.`,
-  },
-  {
     id: 'kits-vs-parts',
     question: 'What is the difference between Project Kits and Spare Parts?',
     answer: `Project Kits bundle the matching hardware parts with our 5-Step Learn guide, tested code, wiring diagram, and QR-verified certificate. Spare Parts are standalone bench-tested boards, sensors, and modules for repairs or custom builds.`,
@@ -53,7 +48,7 @@ export const HomeFaqPreview: React.FC<HomeFaqPreviewProps> = ({ navigate }) => {
             <span>Quick Answers Before You Order</span>
           </h2>
           <p className="text-xs sm:text-sm text-[#475569]">
-            Shipping, Instant UPI payment, {BRAND.returnWindowDays}-day DOA policy, and concept image transparency.
+            Shipping, Instant UPI payment, {BRAND.returnWindowDays}-day DOA policy.
           </p>
         </div>
 

@@ -21,7 +21,6 @@ import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories'
 import { getRelevantComparisonGuidesForProduct } from '../config/seoComparisonGuides';
 import { getProductDepth, normalizeSpecRows } from '../config/productDepth';
 import { doesRowMatchSlug, isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
-import { CONCEPT_IMAGE_LABEL, isConceptImageProduct } from '../config/conceptPartsManifest';
 import {
   formatDisplayPrice,
   normalizeDisplayCurrency,
@@ -463,7 +462,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   const safeCategoryLabel = safeString(product.categoryName || (product as unknown as Record<string, unknown>).category);
 
   const currentImage = allImages[selectedImageIndex] || allImages[0] || '';
-  const isConceptImage = isConceptImageProduct(product);
   const hasDiscount = Boolean(safeCompareAtPrice !== undefined && safeCompareAtPrice > safePrice);
   const isOutOfStock = safeStock <= 0;
   const isLowStock = safeStock > 0 && safeStock <= 5;
@@ -573,11 +571,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 <img
                   src={currentImage}
                   alt={
-                    isConceptImage
-                      ? `${product.name} — concept image (actual product photo coming soon)`
+
+                     `
                       : isPartProduct
                         ? `${product.name} — Buy Electronic Components Online India | CraftoLearn`
-                        : `${product.name} — CraftoLearn DIY Electronics Kit India`
+                        `${product.name} — CraftoLearn DIY Electronics Kit India`
                   }
                   width={800}
                   height={600}
@@ -612,11 +610,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               </div>
             </div>
 
-            {isConceptImage && (
-              <p className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#065F46]">
-                {CONCEPT_IMAGE_LABEL}
-              </p>
-            )}
 
             {allImages.length > 1 && (
               <div className="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="Product image gallery">
@@ -636,9 +629,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     <img
                       src={img}
                       alt={
-                        isConceptImage
-                          ? `${product.name} — concept view ${idx + 1}`
-                          : `${product.name} — CraftoLearn view ${idx + 1}`
+
+                          
+                          `${product.name} — CraftoLearn view ${idx + 1}`
                       }
                       width={80}
                       height={80}
@@ -1266,7 +1259,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 <div className="grid grid-cols-2 gap-3">
                   {relatedProducts.map((item) => {
                     const itemImg = item.thumbnail || item.images?.[0] || '';
-                    const itemIsConcept = isConceptImageProduct(item);
                     const itemOutOfStock = safeNumber(item.stock, 0) <= 0;
                     const itemPath = `/product/${item.slug || item.id}`;
                     return (
@@ -1284,9 +1276,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                             <img
                               src={itemImg}
                               alt={
-                                itemIsConcept
-                                  ? `${item.name} — concept image (actual product photo coming soon)`
-                                  : `${item.name} — CraftoLearn`
+
+                                 `
+                                  `${item.name} — CraftoLearn`
                               }
                               width={400}
                               height={300}
@@ -1301,11 +1293,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                             </div>
                           )}
                         </div>
-                        {itemIsConcept && (
-                          <div className="bg-[#ECFDF5] border-t border-[#A7F3D0] px-2 py-0.5 text-[9px] font-bold text-[#065F46] truncate">
-                            {CONCEPT_IMAGE_LABEL}
-                          </div>
-                        )}
                         <div className="p-2.5 flex-1 flex flex-col justify-between gap-1.5">
                           <p className="text-xs font-bold text-[#0F172A] line-clamp-2 leading-snug group-hover:text-[#2563EB] transition-colors">
                             {item.name}

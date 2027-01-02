@@ -3,7 +3,6 @@ import { Clock } from 'lucide-react';
 import type { Product } from '../../types';
 import { formatDisplayPrice, safeNumber } from '../../utils/catalog';
 import { readRecentlyViewed } from '../../utils/shoppingUx';
-import { CONCEPT_IMAGE_SHORT_LABEL, isConceptImageProduct } from '../../config/conceptPartsManifest';
 
 interface RecentlyViewedStripProps {
   products: readonly Product[];
@@ -62,7 +61,6 @@ export const RecentlyViewedStrip: React.FC<RecentlyViewedStripProps> = ({
 
       <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
         {items.map((item) => {
-          const isConcept = isConceptImageProduct(item);
           const img = item.thumbnail || item.images?.[0] || '';
           const path = `/product/${item.slug || item.id}`;
           return (
@@ -79,7 +77,7 @@ export const RecentlyViewedStrip: React.FC<RecentlyViewedStripProps> = ({
                 {img ? (
                   <img
                     src={img}
-                    alt={isConcept ? `${item.name} — concept image` : item.name}
+                    alt={item.name}
                     width={172}
                     height={129}
                     loading="lazy"
@@ -91,11 +89,6 @@ export const RecentlyViewedStrip: React.FC<RecentlyViewedStripProps> = ({
                   <div className="w-full h-full flex items-center justify-center text-[11px] font-bold text-[#475569]">
                     CraftoLearn
                   </div>
-                )}
-                {isConcept && (
-                  <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#ECFDF5]/95 border border-[#A7F3D0] text-[9px] font-bold text-[#065F46]">
-                    {CONCEPT_IMAGE_SHORT_LABEL}
-                  </span>
                 )}
               </div>
               <div className="p-2.5 flex flex-col gap-1 flex-1 justify-between">

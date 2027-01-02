@@ -144,7 +144,7 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
       'ESP32 GPIOs are strictly 3.3V tolerant; direct 5V sensor outputs can permanently damage pins without a voltage divider.',
       'On ESP32, ADC2 pins cannot be used for analogRead() while Wi-Fi is active — always connect soil, gas, or LDR sensors to ADC1 (GPIO 32–39).',
       'ESP32 Wi-Fi transmit spikes can cause brownout resets if powered from weak USB hubs or shared directly with motors/relays.',
-      'CraftoLearn is a new store: standalone part listings awaiting studio shoots display clearly labelled concept images until actual photos are added.',
+      'CraftoLearn is a new store: standalone part listings show the exact part being sold.',
     ],
     decisionCards: [
       {

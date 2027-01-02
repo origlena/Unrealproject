@@ -483,7 +483,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           <section id="popular-parts-section" className="space-y-3.5 content-auto">
             <SectionHeader
               title="Popular Electronic Parts"
-              subtitle="Bench-tested boards, sensors & wires — concept images are clearly labelled where photos are pending"
+              subtitle="Bench-tested boards, sensors & wires, ready for your next build"
               actionLabel="See All"
               onAction={() => navigate('/parts')}
             />
@@ -520,7 +520,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               We&apos;re a New Store — First Customers Welcome
             </h2>
             <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
-              CraftoLearn by Origlena is just getting started. You won&apos;t find fake reviews, made-up order counts, or borrowed photos here — every kit and spare part is bench-tested before dispatch, items awaiting studio shoots carry a clear concept image label, and early buyers get direct support from us via email or Instagram.
+              CraftoLearn by Origlena is just getting started. You won&apos;t find fake reviews, made-up order counts, or borrowed photos here , and— every kit and spare part is bench-tested before dispatch, and early buyers get direct support from us via email or Instagram.
             </p>
           </div>
 

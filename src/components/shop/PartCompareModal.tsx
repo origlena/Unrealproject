@@ -4,7 +4,6 @@ import type { Product } from '../../types';
 import { useCart } from '../../context/CartContext';
 import { formatDisplayPrice, normalizeSpecs, safeNumber } from '../../utils/catalog';
 import { getProductDepth, normalizeSpecRows } from '../../config/productDepth';
-import { CONCEPT_IMAGE_SHORT_LABEL, isConceptImageProduct } from '../../config/conceptPartsManifest';
 
 interface PartCompareModalProps {
   open: boolean;
@@ -102,7 +101,6 @@ export const PartCompareModal: React.FC<PartCompareModalProps> = ({
                   Detail
                 </th>
                 {products.map((product) => {
-                  const isConcept = isConceptImageProduct(product);
                   const img = product.thumbnail || product.images?.[0] || '';
                   const stock = Math.max(0, Math.floor(safeNumber(product.stock, 0)));
                   const path = `/product/${product.slug || product.id}`;
@@ -113,17 +111,12 @@ export const PartCompareModal: React.FC<PartCompareModalProps> = ({
                           {img && (
                             <img
                               src={img}
-                              alt={isConcept ? `${product.name} — concept image` : product.name}
+                              alt={product.name}
                               width={160}
                               height={120}
                               loading="lazy"
                               className="w-full h-full object-cover"
                             />
-                          )}
-                          {isConcept && (
-                            <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#ECFDF5]/95 border border-[#A7F3D0] text-[9px] font-bold text-[#065F46]">
-                              {CONCEPT_IMAGE_SHORT_LABEL}
-                            </span>
                           )}
                         </div>
                         <a

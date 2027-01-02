@@ -4180,9 +4180,9 @@ export function createApp(deps: AppDependencies = {}) {
                 }),
                 rootFallbackHtml: buildRootFallbackHtml({
                   h1: p.name,
-                  summary: Boolean((p as any).conceptImage ?? (p as any).concept_image)
-                    ? `${rawDesc} (Concept image — actual product photo coming soon.)`
-                    : rawDesc,
+                  summary: rawDesc,
+                    
+
                   imageUrl: fullImg,
                   imageAlt: p.name,
                   priceText: p.price && p.price > 0 ? `₹${p.price.toLocaleString("en-IN")}` : undefined,
@@ -4520,9 +4520,9 @@ export function createApp(deps: AppDependencies = {}) {
                 }),
                 rootFallbackHtml: buildRootFallbackHtml({
                   h1: name,
-                  summary: Boolean(d.conceptImage ?? d.concept_image)
-                    ? `${rawDesc} (Concept image — actual product photo coming soon.)`
-                    : rawDesc,
+                  summary: rawDesc,
+                    
+
                   imageUrl: fullImg,
                   imageAlt: name,
                   priceText: price && price > 0 ? `₹${price.toLocaleString("en-IN")}` : undefined,

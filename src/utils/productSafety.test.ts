@@ -203,7 +203,7 @@ describe('Trust, conversion & accessibility source invariants', () => {
     assert.match(faqPreview, /BRAND\.flatShippingFee/);
     assert.match(faqPreview, /BRAND\.freeShippingThreshold/);
     assert.match(faqPreview, /no COD/i);
-    assert.match(faqPreview, /CONCEPT_IMAGE_LABEL|concept image/i);
+    assert.doesNotMatch(faqPreview, /CONCEPT_IMAGE_LABEL|concept image/i);
   });
 
   it('ProductDetailPage includes shipping/DOA/UPI box, safety warnings, related products, sticky mobile bar, and accessibility labels', () => {

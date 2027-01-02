@@ -6,7 +6,6 @@ import { extractProductSpecs, normalizeDisplayCurrency, safeNumber, safeString }
 import { computeDiscountPercent } from '../../utils/storefront';
 import { getPrefetchHandlers } from '../../utils/prefetch';
 import { toggleComparePart, usePartCompare } from '../../utils/partCompareStore';
-import { CONCEPT_IMAGE_LABEL, isConceptImageProduct } from '../../config/conceptPartsManifest';
 import { WishlistButton } from '../common/WishlistButton';
 import { MorphCartControl } from '../ui/TactileUI';
 
@@ -36,7 +35,6 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView, showCo
   const currentQty = cartItem?.quantity || 0;
   const maxStock = Math.max(0, Math.floor(safeNumber(product?.stock, 0)));
   const isOutOfStock = maxStock <= 0;
-  const isConceptImage = isConceptImageProduct(product);
 
   const discountPercent = computeDiscountPercent(safePrice, safeCompareAt);
   const hasDiscount = discountPercent > 0 && typeof safeCompareAt === 'number' && safeCompareAt > safePrice;
@@ -86,9 +84,9 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView, showCo
           <img
             src={product.thumbnail}
             alt={
-              isConceptImage
-                ? `${safeName} — concept image (actual product photo coming soon) | CraftoLearn`
-                : `${safeName} — Buy Electronic Components Online India | CraftoLearn`
+
+                | CraftoLearn`
+                `${safeName} — Buy Electronic Components Online India | CraftoLearn`
             }
             width={400}
             height={300}
@@ -134,11 +132,6 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView, showCo
         </div>
       </div>
 
-      {isConceptImage && (
-        <p className="px-2.5 py-1.5 bg-[#ECFDF5] border-y border-[#A7F3D0] text-[10px] font-semibold leading-snug text-[#065F46]">
-          {CONCEPT_IMAGE_LABEL}
-        </p>
-      )}
 
       {/* Clean Card Body */}
       <div className="flex flex-col flex-1 p-3 sm:p-3.5 gap-1.5">
