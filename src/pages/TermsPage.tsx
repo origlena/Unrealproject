@@ -1,6 +1,6 @@
 import React from 'react';
 import { BookOpen, Scale, Cpu, UserCheck } from 'lucide-react';
-import { BRAND, getPublicAddressLabel, getShippingPolicyConfig, hasPublicAddress } from '../config/brand';
+import { BRAND, getPublicAddressLabel, getShippingPolicyConfig, getSupportEmailHref, getSupportPhoneHref, hasPublicAddress } from '../config/brand';
 
 interface TermsPageProps {
   navigate: (path: string) => void;
@@ -8,6 +8,8 @@ interface TermsPageProps {
 
 export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
   const shippingPolicy = getShippingPolicyConfig(BRAND.shippingScope);
+  const emailHref = getSupportEmailHref('Terms of Service Inquiry');
+  const phoneHref = getSupportPhoneHref();
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10">
       {/* Header */}
@@ -67,7 +69,21 @@ export const TermsPage: React.FC<TermsPageProps> = ({ navigate }) => {
           </h2>
           <p className="text-stone-600">
             Accounts use Email &amp; Password or WhatsApp OTP sign-in. You are responsible for keeping your account credentials secure. For questions regarding these terms, contact{' '}
-            <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span>
+            {emailHref ? (
+              <a href={emailHref} className="font-semibold text-stone-900 underline">
+                {BRAND.supportEmail}
+              </a>
+            ) : (
+              <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span>
+            )}
+            {phoneHref ? (
+              <>
+                {' '}or call{' '}
+                <a href={phoneHref} className="font-semibold text-stone-900 underline">
+                  {BRAND.supportPhone}
+                </a>
+              </>
+            ) : null}
             {hasPublicAddress() ? ` (${getPublicAddressLabel()})` : ''}.
           </p>
         </section>

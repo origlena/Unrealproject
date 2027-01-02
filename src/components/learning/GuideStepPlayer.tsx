@@ -40,6 +40,7 @@ import {
   sanitizeStudentProse,
 } from '../../utils/guideSteps';
 import { learningService } from '../../services/learningService';
+import { GuideLanguageToggle } from './GuideLanguageToggle';
 
 interface GuideSubmissionInfo {
   id?: string;
@@ -973,6 +974,9 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
           );
         })}
       </div>
+
+      {/* Optional English / Hinglish Safety & Quick-Start Toggle */}
+      <GuideLanguageToggle />
 
       {/* Single Focused Card Per Step */}
       <div className="rounded-3xl bg-white border border-[#E4EBE6] p-5 sm:p-7 shadow-xs">

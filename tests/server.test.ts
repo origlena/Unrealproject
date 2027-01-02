@@ -11209,3 +11209,127 @@ describe('SEO audit & consistency regression checks (2027-01-02)', () => {
   });
 });
 
+describe('Support phone, certificate printing & guide language toggle', () => {
+  it('exposes confirmed support phone +91 7679565807 as tel: link and in JSON-LD across client & SSR', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { buildOnlineStoreEntity, buildDynamicLlmsTxt } = await import('../server/lib/seoHtml');
+    const { createApp } = await import('../server');
+
+    const brandSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'config', 'brand.ts'), 'utf8');
+    assert.ok(brandSrc.includes('+91 7679565807'));
+    assert.ok(brandSrc.includes('export function getSupportPhoneHref'));
+    assert.ok(!brandSrc.includes('const digits = BRAND.whatsappNumber || rawPhone'), 'Must not invent WhatsApp from voice phone');
+
+    const indexHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+    assert.ok(indexHtml.includes('"telephone": "+91 7679565807"'));
+
+    const entity = buildOnlineStoreEntity('PAN_INDIA') as any;
+    assert.equal(entity.telephone, '+91 7679565807');
+    assert.equal(entity.contactPoint.telephone, '+91 7679565807');
+
+    const llmsStatic = fs.readFileSync(path.join(process.cwd(), 'public', 'llms.txt'), 'utf8');
+    assert.ok(llmsStatic.includes('Support Phone: +91 7679565807'));
+    const llmsDyn = buildDynamicLlmsTxt({ products: [], projects: [], shippingScope: 'PAN_INDIA' });
+    assert.ok(llmsDyn.includes('Support Phone: +91 7679565807'));
+
+    for (const rel of [
+      'src/components/common/Footer.tsx',
+      'src/pages/ContactPage.tsx',
+      'src/pages/ShippingPage.tsx',
+      'src/pages/ReturnsPage.tsx',
+      'src/pages/PrivacyPage.tsx',
+      'src/pages/TermsPage.tsx',
+      'src/pages/FaqPage.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+      assert.ok(src.includes('getSupportPhoneHref'), `${rel} must use getSupportPhoneHref()`);
+      assert.ok(src.includes('BRAND.supportPhone'), `${rel} must display BRAND.supportPhone`);
+    }
+
+    const ssrApp = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({ products: [], projects: [] }),
+    });
+    const srv = ssrApp.listen(0);
+    await new Promise<void>((resolve) => srv.once('listening', resolve));
+    const port = (srv.address() as any).port;
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      for (const route of ['/contact', '/shipping', '/returns']) {
+        const res = await fetch(`${base}${route}`);
+        assert.equal(res.status, 200, `SSR ${route} must return 200`);
+        const html = await res.text();
+        assert.ok(html.includes('+91 7679565807'), `SSR ${route} must include +91 7679565807`);
+        assert.ok(html.includes('href="tel:+917679565807"'), `SSR ${route} must include tel:+917679565807 link`);
+        assert.ok(
+          /"telephone"\s*:\s*"\+91 7679565807"/.test(html),
+          `SSR ${route} JSON-LD must include contactPoint telephone`
+        );
+      }
+      const faqRes = await fetch(`${base}/faq`);
+      assert.equal(faqRes.status, 200, 'SSR /faq must return 200');
+      const faqHtml = await faqRes.text();
+      assert.ok(faqHtml.includes('+91 7679565807'), 'SSR /faq must include +91 7679565807');
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('provides Print Certificate button, A4 landscape print CSS, QR visibility, and revoked/invalid guards', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+
+    const viewSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'CertificateViewPage.tsx'), 'utf8');
+    assert.ok(viewSrc.includes('Print Certificate'));
+    assert.ok(viewSrc.includes('window.print()'));
+    assert.ok(viewSrc.includes('A4 Landscape'));
+    assert.ok(viewSrc.includes('Background graphics ON'));
+    assert.ok(viewSrc.includes('Save as PDF'));
+    assert.ok(viewSrc.includes("certificate.status === 'revoked'"));
+    assert.ok(viewSrc.includes('!isRevoked'));
+    assert.ok(viewSrc.includes('if (error || !certificate)'));
+
+    const modalSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'certificate', 'CertificateModal.tsx'), 'utf8');
+    assert.ok(modalSrc.includes('Print Certificate'));
+    assert.ok(modalSrc.includes('window.print()'));
+    assert.ok(modalSrc.includes('A4 Landscape'));
+    assert.ok(modalSrc.includes('Background graphics ON'));
+    assert.ok(modalSrc.includes('Save as PDF'));
+    assert.ok(modalSrc.includes("certificate.status === 'revoked'"));
+    assert.ok(modalSrc.includes('!isRevoked'));
+    assert.ok(modalSrc.includes('if (!isOpen || !certificate) return null'));
+
+    const cssSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
+    assert.ok(cssSrc.includes('@page certificate-page'));
+    assert.ok(cssSrc.includes('size: A4 landscape'));
+    assert.ok(cssSrc.includes('print-color-adjust: exact'));
+    assert.ok(cssSrc.includes('#certificate-canvas'));
+    assert.ok(cssSrc.includes('297mm'));
+    assert.ok(cssSrc.includes('210mm'));
+    assert.ok(cssSrc.includes('header, footer, nav, aside, .print\\:hidden'));
+
+    const tplSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'certificate', 'CertificateTemplate.tsx'), 'utf8');
+    assert.ok(tplSrc.includes('SCAN TO VERIFY'));
+    assert.ok(tplSrc.includes('qrDataUrl'));
+    assert.ok(tplSrc.includes('craftolearn.in/verify/'));
+    assert.ok(!tplSrc.includes('print:hidden'), 'CertificateTemplate must never hide QR or verification URL in print');
+  });
+
+  it('wires accessible English/Hinglish GuideLanguageToggle into GuideStepPlayer', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+
+    const toggleSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'learning', 'GuideLanguageToggle.tsx'), 'utf8');
+    assert.ok(toggleSrc.includes("cl_guide_language"));
+    assert.ok(toggleSrc.includes('aria-pressed'));
+    assert.ok(toggleSrc.includes('role="group"'));
+    assert.ok(toggleSrc.includes('aria-label="Guide language"'));
+    assert.ok(toggleSrc.includes('Safety Summary (Hinglish)'));
+    assert.ok(toggleSrc.includes('Quick-Start Summary (Hinglish)'));
+
+    const playerSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'learning', 'GuideStepPlayer.tsx'), 'utf8');
+    assert.ok(playerSrc.includes("import { GuideLanguageToggle } from './GuideLanguageToggle'"));
+    assert.ok(playerSrc.includes('<GuideLanguageToggle'));
+  });
+});

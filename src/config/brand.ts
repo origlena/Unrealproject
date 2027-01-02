@@ -70,8 +70,8 @@ export const BRAND = {
   displayBrand: 'CraftoLearn by Origlena',
   canonicalUrl: CANONICAL_SITE_URL,
   supportEmail: import.meta.env.VITE_SUPPORT_EMAIL || 'craftolearn@gmail.com',
-  // TODO (DECISION BLOCK): set VITE_SUPPORT_PHONE when public phone/WhatsApp is confirmed. Never put bracketed placeholders here.
-  supportPhone: (import.meta.env.VITE_SUPPORT_PHONE || '').trim(),
+  // Owner-confirmed public support phone. Override with VITE_SUPPORT_PHONE if changed.
+  supportPhone: (import.meta.env.VITE_SUPPORT_PHONE || '+91 7679565807').trim(),
   whatsappNumber: (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, ''),
   // TODO (DECISION BLOCK): set VITE_REGISTERED_ADDRESS when public business address is confirmed. UI falls back to dispatchRegion.
   address: (import.meta.env.VITE_REGISTERED_ADDRESS || '').trim(),
@@ -109,6 +109,13 @@ export function hasPublicPhone(): boolean {
   );
 }
 
+export function getSupportPhoneHref(): string | null {
+  if (!hasPublicPhone()) return null;
+  const cleaned = BRAND.supportPhone.replace(/[^\d+]/g, '');
+  if (!cleaned) return null;
+  return `tel:${cleaned}`;
+}
+
 export function hasPublicAddress(): boolean {
   return Boolean(BRAND.address && !BRAND.isPlaceholderContact(BRAND.address));
 }
@@ -128,8 +135,7 @@ export function getPublicSocialLinks(): Array<{ id: 'instagram' | 'youtube' | 'g
 }
 
 export function getWhatsAppHref(message?: string): string | null {
-  const rawPhone = hasPublicPhone() ? BRAND.supportPhone.replace(/\D/g, '') : '';
-  const digits = BRAND.whatsappNumber || rawPhone;
+  const digits = BRAND.whatsappNumber;
   if (!digits || digits.length < 10) return null;
   const full = digits.length === 10 ? `91${digits}` : digits;
   const query = message ? `?text=${encodeURIComponent(message)}` : '';

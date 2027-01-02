@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Logo } from './Logo';
-import { Mail, MessageCircle, Send } from 'lucide-react';
+import { Mail, MessageCircle, Phone, Send } from 'lucide-react';
 import { feedbackService } from '../../services/feedbackService';
-import { BRAND, getPublicSocialLinks, getShippingPolicyConfig, getWhatsAppHref } from '../../config/brand';
+import { BRAND, getPublicSocialLinks, getShippingPolicyConfig, getSupportPhoneHref, getWhatsAppHref } from '../../config/brand';
 import { useCatalog } from '../../context/CatalogContext';
 import { ALL_SEO_CATEGORIES } from '../../config/seoCategories';
 import { matchesPrimarySeoCategory } from '../../config/productDepth';
@@ -58,6 +58,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
   };
 
   const whatsappHref = getWhatsAppHref('Hi CraftoLearn! I need help with a STEM kit.');
+  const phoneHref = getSupportPhoneHref();
 
   return (
     <footer className="bg-[#0F172A] text-[#CBD5E1] border-t border-[#1E293B] pb-20 md:pb-6">
@@ -85,6 +86,15 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                 >
                   <MessageCircle className="w-3.5 h-3.5" strokeWidth={2.25} />
                   WhatsApp
+                </a>
+              )}
+              {phoneHref && (
+                <a
+                  href={phoneHref}
+                  className="min-h-[44px] px-4 py-2 bg-white/10 hover:bg-white/15 text-white border border-white/20 font-semibold text-xs rounded-xl inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5" strokeWidth={2} />
+                  {BRAND.supportPhone}
                 </a>
               )}
               <a

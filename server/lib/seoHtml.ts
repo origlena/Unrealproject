@@ -656,6 +656,7 @@ export function buildDynamicLlmsTxt(params: {
     `- Legal Entity / Parent Brand: Origlena (CraftoLearn by Origlena)`,
     `- Founder: Jarjish Alam`,
     `- Support Email: ${process.env.SUPPORT_EMAIL || 'craftolearn@gmail.com'}`,
+    `- Support Phone: ${process.env.SUPPORT_PHONE || process.env.VITE_SUPPORT_PHONE || '+91 7679565807'}`,
     ...(instagramUrl && /^https:\/\//i.test(instagramUrl) ? [`- Instagram: ${instagramUrl}`] : []),
     `- Canonical Storefront: ${baseUrl}`,
     `- Region: India — ${shippingPolicy.dispatchNote}`,
@@ -753,6 +754,7 @@ export interface FallbackContentSection {
   heading: string;
   paragraphs?: string[];
   bullets?: string[];
+  links?: Array<{ label: string; href: string }>;
 }
 
 export interface FallbackProductCard {
@@ -765,10 +767,16 @@ export interface FallbackProductCard {
   image?: string | null;
 }
 
+export function getServerSupportPhone(): string {
+  return String(process.env.SUPPORT_PHONE || process.env.VITE_SUPPORT_PHONE || '+91 7679565807').trim();
+}
+
 export function buildStaticPolicyFallbackSections(
   cleanPath: string
 ): FallbackContentSection[] | undefined {
   const email = process.env.SUPPORT_EMAIL || 'craftolearn@gmail.com';
+  const phone = getServerSupportPhone();
+  const phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : '';
   const shippingPolicy = getShippingPolicyConfig(getServerShippingScope());
   if (cleanPath === '/shipping') {
     return [
@@ -788,7 +796,11 @@ export function buildStaticPolicyFallbackSections(
       {
         heading: 'Damaged or Missing Parts',
         paragraphs: [
-          `If a component arrives defective, damaged in transit, or missing from your kit, email ${email} with your Order ID and a clear photo within ${STORE_RETURN_POLICY.merchantReturnDays} days of delivery for 7-day DOA replacement support.`,
+          `If a component arrives defective, damaged in transit, or missing from your kit, email ${email}${phone ? ` or call ${phone}` : ''} with your Order ID and a clear photo within ${STORE_RETURN_POLICY.merchantReturnDays} days of delivery for 7-day DOA replacement support.`,
+        ],
+        links: [
+          { label: email, href: `mailto:${email}` },
+          ...(phone && phoneHref ? [{ label: phone, href: phoneHref }] : []),
         ],
       },
     ];
@@ -809,8 +821,12 @@ export function buildStaticPolicyFallbackSections(
         heading: 'How to Request Support',
         bullets: [
           'Take a clear photo or short video showing the defective or missing item with the kit packaging.',
-          `Email ${email} with your Order ID within ${STORE_RETURN_POLICY.merchantReturnDays} days of delivery.`,
-          'Orders are paid via Instant UPI only (no COD). Reach out via email for order or replacement assistance.',
+          `Email ${email}${phone ? ` or call ${phone}` : ''} with your Order ID within ${STORE_RETURN_POLICY.merchantReturnDays} days of delivery.`,
+          'Orders are paid via Instant UPI only (no COD). Reach out via email or phone for order or replacement assistance.',
+        ],
+        links: [
+          { label: email, href: `mailto:${email}` },
+          ...(phone && phoneHref ? [{ label: phone, href: phoneHref }] : []),
         ],
       },
     ];
@@ -824,9 +840,14 @@ export function buildStaticPolicyFallbackSections(
         ],
         bullets: [
           `Support Email: ${email}`,
+          ...(phone ? [`Support Phone: ${phone}`] : []),
           'Dispatch Region: West Bengal, India',
           'Support Topics: Orders, kit wiring guidance, and 7-day DOA replacement requests.',
           'Payment & Shipping: Instant UPI only (no COD). ₹49 flat shipping below ₹999, free delivery on ₹999+.',
+        ],
+        links: [
+          { label: email, href: `mailto:${email}` },
+          ...(phone && phoneHref ? [{ label: phone, href: phoneHref }] : []),
         ],
       },
     ];
@@ -913,6 +934,18 @@ export function buildRootFallbackHtml(params: {
           parts.push(`        <li>${escapeHtmlText(b)}</li>`);
         }
         parts.push('      </ul>');
+      }
+      if (sec.links && sec.links.length > 0) {
+        const safeLinks = sec.links.filter((l) => /^(tel:|mailto:|https:\/\/|\/)/i.test(l.href));
+        if (safeLinks.length > 0) {
+          parts.push('      <p>');
+          parts.push(
+            safeLinks
+              .map((l) => `<a href="${escapeHtmlAttr(l.href)}">${escapeHtmlText(l.label)}</a>`)
+              .join(' · ')
+          );
+          parts.push('      </p>');
+        }
       }
       parts.push('    </section>');
     }
@@ -1822,6 +1855,7 @@ export function buildOnlineStoreEntity(shippingScopeOverride?: string): Record<s
   ).trim();
   const sameAs = [instagramUrl].filter((u) => /^https:\/\//i.test(u));
   const supportEmail = process.env.SUPPORT_EMAIL || 'craftolearn@gmail.com';
+  const supportPhone = getServerSupportPhone();
   return {
     '@type': 'OnlineStore',
     '@id': `${CANONICAL_SITE_URL}/#organization`,
@@ -1830,11 +1864,13 @@ export function buildOnlineStoreEntity(shippingScopeOverride?: string): Record<s
     url: CANONICAL_SITE_URL,
     logo: `${CANONICAL_SITE_URL}/brand/logo-mark.png`,
     email: supportEmail,
+    ...(supportPhone ? { telephone: supportPhone } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'Customer Support',
       email: supportEmail,
+      ...(supportPhone ? { telephone: supportPhone } : {}),
       areaServed: 'IN',
       availableLanguage: ['English', 'Hindi', 'Bengali'],
     },
@@ -2022,7 +2058,12 @@ export const DEFAULT_SERVER_FAQS: ReadonlyArray<{ question: string; answer: stri
   {
     question: 'What if a component is defective on arrival?',
     answer:
-      'CraftoLearn provides an eligible 7-day defective/DOA replacement policy. Reach out to craftolearn@gmail.com with your order ID for troubleshooting or replacement support.',
+      'CraftoLearn provides an eligible 7-day defective/DOA replacement policy. Reach out to craftolearn@gmail.com or call +91 7679565807 with your order ID for troubleshooting or replacement support.',
+  },
+  {
+    question: 'How can I contact CraftoLearn support?',
+    answer:
+      'You can reach CraftoLearn support by email at craftolearn@gmail.com or by phone at +91 7679565807.',
   },
 ];
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { RotateCcw, ShieldAlert, CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
-import { BRAND, getSupportEmailHref } from '../config/brand';
+import { BRAND, getSupportEmailHref, getSupportPhoneHref } from '../config/brand';
 
 interface ReturnsPageProps {
   navigate: (path: string) => void;
@@ -8,6 +8,7 @@ interface ReturnsPageProps {
 
 export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
   const emailHref = getSupportEmailHref('Replacement / Refund Request');
+  const phoneHref = getSupportPhoneHref();
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10">
@@ -75,7 +76,15 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
                 </a>
               ) : (
                 <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span>
-              )}{' '}
+              )}
+              {phoneHref ? (
+                <>
+                  {' '}or call{' '}
+                  <a href={phoneHref} className="font-semibold text-stone-900 underline">
+                    {BRAND.supportPhone}
+                  </a>
+                </>
+              ) : null}{' '}
               with your Order ID within {BRAND.returnWindowDays} days of delivery.
             </li>
             <li>Once approved, we dispatch the replacement component or share return instructions.</li>
@@ -95,7 +104,15 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
               </a>
             ) : (
               <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span>
-            )}{' '}
+            )}
+            {phoneHref ? (
+              <>
+                {' '}or call{' '}
+                <a href={phoneHref} className="font-semibold text-stone-900 underline">
+                  {BRAND.supportPhone}
+                </a>
+              </>
+            ) : null}{' '}
             with your Order ID and we will help review eligibility.
           </p>
         </section>

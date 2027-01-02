@@ -160,6 +160,8 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
     );
   }
 
+  const isRevoked = certificate.status === 'revoked';
+
   return (
     <div className="min-h-screen bg-[#F7F8FA] py-5 sm:py-8 px-3 sm:px-6 lg:px-8 print:p-0 print:bg-white print:min-h-0">
       <div className="max-w-[1160px] mx-auto space-y-5 print:max-w-none print:space-y-0">
@@ -219,74 +221,95 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
               <span>Public Verification</span>
             </button>
 
-            <button
-              type="button"
-              disabled={downloadingPng}
-              onClick={handleDownloadPng}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E5E7EB] hover:border-[#2563EB]/40 bg-white hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {downloadingPng ? (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>PNG...</span>
-                </>
-              ) : (
-                <>
-                  <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
-                  <span>Download PNG</span>
-                </>
-              )}
-            </button>
+            {!isRevoked && (
+              <>
+                <button
+                  type="button"
+                  disabled={downloadingPng}
+                  onClick={handleDownloadPng}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E5E7EB] hover:border-[#2563EB]/40 bg-white hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {downloadingPng ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>PNG...</span>
+                    </>
+                  ) : (
+                    <>
+                      <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
+                      <span>Download PNG</span>
+                    </>
+                  )}
+                </button>
 
-            <a
-              href={linkedInPostUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-semibold rounded-lg transition-colors"
-            >
-              <Share2 className="w-3.5 h-3.5 text-sky-700" />
-              <span>Post on LinkedIn</span>
-            </a>
+                <a
+                  href={linkedInPostUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-semibold rounded-lg transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-sky-700" />
+                  <span>Post on LinkedIn</span>
+                </a>
 
-            <a
-              href={linkedInProfileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#0A66C2]/30 bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-semibold rounded-lg transition-colors"
-            >
-              <Award className="w-3.5 h-3.5" />
-              <span>Add to LinkedIn Profile</span>
-            </a>
+                <a
+                  href={linkedInProfileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#0A66C2]/30 bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-semibold rounded-lg transition-colors"
+                >
+                  <Award className="w-3.5 h-3.5" />
+                  <span>Add to LinkedIn Profile</span>
+                </a>
 
-            <button
-              type="button"
-              disabled={downloadingPdf}
-              onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {downloadingPdf ? (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Exporting PDF...</span>
-                </>
-              ) : (
-                <>
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download PDF</span>
-                </>
-              )}
-            </button>
+                <button
+                  type="button"
+                  disabled={downloadingPdf}
+                  onClick={handleDownloadPdf}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {downloadingPdf ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Exporting PDF...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </>
+                  )}
+                </button>
 
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Certificate</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
+
+        {/* Print / Save as PDF Instructions or Revoked Notice (Hidden in Print) */}
+        {isRevoked ? (
+          <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-semibold print:hidden">
+            This certificate has been revoked and cannot be printed or exported. Check the public verification page for current status.
+          </div>
+        ) : (
+          <div className="px-4 py-2.5 bg-white border border-[#E5E7EB] rounded-xl text-[11px] sm:text-xs text-[#334155] flex flex-wrap items-center gap-x-2 gap-y-1 print:hidden">
+            <Printer className="w-3.5 h-3.5 text-[#0F172A] shrink-0" />
+            <span>
+              <strong className="text-[#0F172A]">Print / Save as PDF:</strong> Click{' '}
+              <em>Print Certificate</em> → choose <strong>Save as PDF</strong> (or your printer),{' '}
+              <strong>A4 Landscape</strong>, <strong>Margins: None</strong>, and turn{' '}
+              <strong>Background graphics ON</strong> so borders and the QR code print cleanly.
+            </span>
+          </div>
+        )}
 
         {/* Responsive Scaled A4 Landscape Certificate Display */}
         <div className="certificate-print-wrapper bg-white border border-[#E5E7EB] rounded-xl p-2 sm:p-5 print:border-none print:rounded-none print:p-0 print:bg-white">

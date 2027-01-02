@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send, MessageSquare, Clock, CheckCircle2, MessageCircle, AlertCircle } from 'lucide-react';
 import { feedbackService } from '../services/feedbackService';
-import { BRAND, getPublicSocialLinks, getSupportEmailHref, getWhatsAppHref } from '../config/brand';
+import { BRAND, getPublicSocialLinks, getSupportEmailHref, getSupportPhoneHref, getWhatsAppHref } from '../config/brand';
 
 interface ContactPageProps {
   navigate: (path: string) => void;
@@ -101,15 +101,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
               </div>
             </div>
 
-            {!isPhonePlaceholder && (
+            {getSupportPhoneHref() && !isPhonePlaceholder && (
               <div className="flex items-start gap-3">
                 <div className="p-2 bg-white/10 rounded-lg text-[#86EFAC] shrink-0 border border-white/15">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-semibold text-white">Phone &amp; WhatsApp</h3>
+                  <h3 className="font-semibold text-white">
+                    {getWhatsAppHref() ? 'Phone & WhatsApp' : 'Phone Support'}
+                  </h3>
                   <a
-                    href={`tel:${BRAND.supportPhone.replace(/[^\d+]/g, '')}`}
+                    href={getSupportPhoneHref()!}
                     className="text-[#DCEBE2] hover:text-white font-mono mt-0.5 block underline"
                   >
                     {BRAND.supportPhone}
@@ -150,7 +152,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
               <div>
                 <h3 className="font-semibold text-white">Support Channel</h3>
                 <p className="text-[#B8D4C2] mt-0.5">
-                  Reach us via email or the inquiry form for orders, kit wiring, and 7-day DOA support.
+                  Reach us via email, phone, or the inquiry form for orders, kit wiring, and 7-day DOA support.
                 </p>
               </div>
             </div>
@@ -319,9 +321,15 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                     </>
                   )}
                 </button>
-                {!isPhonePlaceholder && (
+                {getSupportPhoneHref() && !isPhonePlaceholder && (
                   <p className="text-[11px] font-mono text-[#334155]">
-                    Phone: <span className="font-semibold text-[#0F172A]">{BRAND.supportPhone}</span>
+                    Phone:{' '}
+                    <a
+                      href={getSupportPhoneHref()!}
+                      className="font-semibold text-[#0F172A] underline hover:text-[#2563EB]"
+                    >
+                      {BRAND.supportPhone}
+                    </a>
                   </p>
                 )}
               </div>

@@ -39,6 +39,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
 
   if (!isOpen || !certificate) return null;
 
+  const isRevoked = certificate.status === 'revoked';
   const verificationPath = `/verify-certificate/${certificate.certificateId}`;
   const verificationUrl =
     certificate.verificationUrl || buildCanonicalVerificationUrl(certificate.certificateId);
@@ -138,75 +139,79 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
               </button>
             )}
 
-            {/* Direct PNG Download */}
-            <button
-              type="button"
-              disabled={downloadingPng}
-              onClick={handleDownloadPng}
-              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-              title="Download high-resolution PNG image"
-            >
-              {downloadingPng ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <ImageIcon className="w-3.5 h-3.5 text-[#0D5C23]" />
-              )}
-              <span>PNG</span>
-            </button>
+            {!isRevoked && (
+              <>
+                {/* Direct PNG Download */}
+                <button
+                  type="button"
+                  disabled={downloadingPng}
+                  onClick={handleDownloadPng}
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                  title="Download high-resolution PNG image"
+                >
+                  {downloadingPng ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <ImageIcon className="w-3.5 h-3.5 text-[#0D5C23]" />
+                  )}
+                  <span>PNG</span>
+                </button>
 
-            <a
-              href={linkedInPostUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[11px] sm:text-xs font-bold rounded-xl transition-colors"
-            >
-              <Share2 className="w-3.5 h-3.5 text-sky-700" />
-              <span className="hidden sm:inline">Post</span>
-            </a>
+                <a
+                  href={linkedInPostUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[11px] sm:text-xs font-bold rounded-xl transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-sky-700" />
+                  <span className="hidden sm:inline">Post</span>
+                </a>
 
-            <a
-              href={linkedInProfileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 bg-[#0A66C2] hover:bg-[#004182] text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors"
-              title="Add credential to LinkedIn Profile"
-            >
-              <Award className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Add to LinkedIn</span>
-              <span className="md:hidden">LinkedIn</span>
-            </a>
+                <a
+                  href={linkedInProfileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 bg-[#0A66C2] hover:bg-[#004182] text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors"
+                  title="Add credential to LinkedIn Profile"
+                >
+                  <Award className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">Add to LinkedIn</span>
+                  <span className="md:hidden">LinkedIn</span>
+                </a>
 
-            {/* Direct PDF Download */}
-            <button
-              type="button"
-              disabled={downloadingPdf}
-              onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-[#0D5C23] hover:bg-[#084218] text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-              title="Download high-resolution A4 PDF"
-            >
-              {downloadingPdf ? (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Generating PDF...</span>
-                </>
-              ) : (
-                <>
-                  <Download className="w-3.5 h-3.5 text-emerald-100" />
-                  <span>Download PDF</span>
-                </>
-              )}
-            </button>
+                {/* Direct PDF Download */}
+                <button
+                  type="button"
+                  disabled={downloadingPdf}
+                  onClick={handleDownloadPdf}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-[#0D5C23] hover:bg-[#084218] text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                  title="Download high-resolution A4 PDF"
+                >
+                  {downloadingPdf ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Generating PDF...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3.5 h-3.5 text-emerald-100" />
+                      <span>Download PDF</span>
+                    </>
+                  )}
+                </button>
 
-            {/* Browser Print / Print Dialog */}
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
-              title="Open print dialog"
-            >
-              <Printer className="w-3.5 h-3.5 text-stone-300" />
-              <span className="hidden sm:inline">Print</span>
-            </button>
+                {/* Browser Print / Print Dialog */}
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
+                  title="Open print dialog for A4 landscape certificate"
+                >
+                  <Printer className="w-3.5 h-3.5 text-stone-300" />
+                  <span>Print Certificate</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
@@ -232,13 +237,21 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
 
         {/* Modal Footer Note */}
         <div className="p-2.5 sm:p-3.5 bg-white border-t border-stone-100 text-center text-xs text-stone-500 flex flex-col sm:flex-row items-center justify-between gap-2 print:hidden">
-          <span className="flex items-center gap-1.5 text-[11px] sm:text-xs text-stone-600">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            Tamper-proof credential snapshot stored on CraftoLearn verified registry.
-          </span>
-          <span className="text-[10px] sm:text-[11px] text-stone-400">
-            Click "Download PDF" for instant A4 document or "Print" for direct printer.
-          </span>
+          {isRevoked ? (
+            <span className="text-[11px] sm:text-xs text-rose-700 font-semibold">
+              This certificate has been revoked and cannot be printed or exported.
+            </span>
+          ) : (
+            <>
+              <span className="flex items-center gap-1.5 text-[11px] sm:text-xs text-stone-600">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                Tamper-proof credential snapshot stored on CraftoLearn verified registry.
+              </span>
+              <span className="text-[10px] sm:text-[11px] text-stone-500">
+                Print → Save as PDF · A4 Landscape · Margins: None · Background graphics ON
+              </span>
+            </>
+          )}
         </div>
       </div>
     </div>

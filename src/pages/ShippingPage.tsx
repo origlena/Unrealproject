@@ -1,6 +1,6 @@
 import React from 'react';
 import { Truck, Clock, ShieldCheck, MapPin, PackageCheck, AlertCircle } from 'lucide-react';
-import { BRAND, getSupportEmailHref } from '../config/brand';
+import { BRAND, getSupportEmailHref, getSupportPhoneHref } from '../config/brand';
 
 interface ShippingPageProps {
   navigate: (path: string) => void;
@@ -8,6 +8,7 @@ interface ShippingPageProps {
 
 export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
   const emailHref = getSupportEmailHref('Damaged or Missing Kit Part');
+  const phoneHref = getSupportPhoneHref();
   const isWbOnly = BRAND.shippingScope === 'WB_ONLY';
 
   return (
@@ -105,7 +106,15 @@ export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
               </a>
             ) : (
               <span className="font-semibold text-amber-900">{BRAND.supportEmail}</span>
-            )}{' '}
+            )}
+            {phoneHref ? (
+              <>
+                {' '}or call{' '}
+                <a href={phoneHref} className="font-semibold text-amber-900 underline">
+                  {BRAND.supportPhone}
+                </a>
+              </>
+            ) : null}{' '}
             with your Order ID and a clear photo. Verified transit damage or missing parts are replaced at no extra charge.
           </p>
         </section>

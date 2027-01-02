@@ -1,6 +1,6 @@
 import React from 'react';
 import { ShieldCheck, Lock, Eye, FileText } from 'lucide-react';
-import { BRAND, getPublicAddressLabel, getSupportEmailHref, hasPublicAddress } from '../config/brand';
+import { BRAND, getPublicAddressLabel, getSupportEmailHref, getSupportPhoneHref, hasPublicAddress } from '../config/brand';
 
 interface PrivacyPageProps {
   navigate: (path: string) => void;
@@ -8,6 +8,7 @@ interface PrivacyPageProps {
 
 export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
   const emailHref = getSupportEmailHref('Privacy / Data Request');
+  const phoneHref = getSupportPhoneHref();
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10">
@@ -80,6 +81,14 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
             ) : (
               <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span>
             )}
+            {phoneHref ? (
+              <>
+                {' '}or calling{' '}
+                <a href={phoneHref} className="font-semibold text-stone-900 underline">
+                  {BRAND.supportPhone}
+                </a>
+              </>
+            ) : null}
             .
           </p>
           {hasPublicAddress() ? (

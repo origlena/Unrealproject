@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FaqItem } from '../types';
 import { contentService } from '../services/contentService';
-import { BRAND, getShippingPolicyConfig } from '../config/brand';
+import { BRAND, getShippingPolicyConfig, getSupportPhoneHref } from '../config/brand';
 import { applyFaqStructuredData } from '../utils/seoManager';
 import { ChevronDown } from 'lucide-react';
 
@@ -14,6 +14,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
   const [loading, setLoading] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const shippingPolicy = getShippingPolicyConfig(BRAND.shippingScope);
+  const phoneHref = getSupportPhoneHref();
 
   const loadFaqs = async () => {
     try {
@@ -76,7 +77,12 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
     {
       id: 'default-doa',
       question: 'What if a component is defective on arrival?',
-      answer: `CraftoLearn provides an eligible ${BRAND.returnWindowDays}-day defective/DOA replacement policy. Reach out to ${BRAND.supportEmail} with your order ID for troubleshooting or replacement support.`,
+      answer: `CraftoLearn provides an eligible ${BRAND.returnWindowDays}-day defective/DOA replacement policy. Reach out to ${BRAND.supportEmail} or call ${BRAND.supportPhone} with your order ID for troubleshooting or replacement support.`,
+    },
+    {
+      id: 'default-contact-support',
+      question: 'How can I contact CraftoLearn support?',
+      answer: `You can reach CraftoLearn support by email at ${BRAND.supportEmail} or by phone at ${BRAND.supportPhone}.`,
     },
   ];
   const visibleFaqs: Array<Pick<FaqItem, 'id' | 'question' | 'answer'>> =
@@ -196,6 +202,14 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
         <button type="button" onClick={() => navigate('/contact')} className="text-ori-accent hover:underline cursor-pointer">
           Contact Support
         </button>
+        {phoneHref && (
+          <>
+            <span className="text-ori-muted">·</span>
+            <a href={phoneHref} className="text-ori-accent hover:underline font-mono">
+              {BRAND.supportPhone}
+            </a>
+          </>
+        )}
       </nav>
     </div>
   );
