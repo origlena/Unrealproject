@@ -575,7 +575,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
                       isPartProduct
                         ? `${product.name} — Buy Electronic Components Online India | CraftoLearn`
-                        `${product.name} — CraftoLearn DIY Electronics Kit India`
+                        : `${product.name} — CraftoLearn DIY Electronics Kit India`
                   }
                   width={800}
                   height={600}
