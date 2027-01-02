@@ -144,7 +144,7 @@ export function buildUnifiedCatalog(
       key: `proj:${proj.id}`,
       projectId: proj.id,
       slug: proj.slug,
-      href: `/projects/${proj.slug}`,
+      href: `/product/${proj.slug}`,
       kind: 'project',
       title: proj.title,
       category: proj.category || 'Project Kit',

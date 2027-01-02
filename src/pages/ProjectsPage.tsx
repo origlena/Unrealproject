@@ -234,7 +234,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ navigate }) => {
                 key={project.id}
                 project={project}
                 connectedProduct={getConnectedProduct(project)}
-                onView={(slug) => navigate(`/projects/${slug}`)}
+                onView={(slug) => navigate(`/product/${slug}`)}
                 onOrderKit={(slug) => navigate(`/order-kit/${slug}`)}
               />
             ))}

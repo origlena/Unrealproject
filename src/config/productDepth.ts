@@ -50,19 +50,20 @@ const PRODUCT_DEPTH_BY_CANONICAL_SLUG: Readonly<Record<string, ProductDepthEntry
     ],
   },
   'smart-auto-plant-watering-system-kit': {
-    categorySlug: 'arduino',
+    categorySlug: 'esp32-iot',
     specs: [
       { label: 'Product Type', value: 'Complete DIY Project Kit' },
-      { label: 'Core Controller', value: 'Microcontroller board (low-voltage DC)' },
+      { label: 'Core Controller', value: 'ESP32 development board (3.3V logic, Wi-Fi/BLE)' },
       { label: 'Primary Sensor', value: 'Soil moisture sensor module (analog/digital)' },
       { label: 'Actuator', value: 'Mini DC water pump via relay/driver stage' },
-      { label: 'Operating Voltage', value: 'Low-voltage DC only (never 230V AC mains)' },
+      { label: 'Operating Voltage', value: 'Low-voltage DC only — 3.3V ESP32 GPIO (never 230V AC mains)' },
       { label: 'Learning Guide', value: '5-Step Learn guide with wiring, code & viva notes' },
       { label: 'Pump Flow Rate / Thresholds', value: CHECK_DS },
     ],
     boxContents: [
-      'Microcontroller board & soil moisture sensor module',
-      'Mini water pump, tubing & relay/switching stage',
+      'ESP32 development board (3.3V logic, Wi-Fi/BLE)',
+      'Soil moisture sensor module',
+      'Mini DC water pump, tubing & relay/switching stage',
       'Jumper wires & basic build accessories',
       '5-Step Learn guide access (wiring, code & viva Q&A)',
     ],
@@ -526,6 +527,77 @@ export const ALL_PRODUCT_DEPTH_SLUGS: readonly string[] = Object.keys(
 
 export function getConceptPartSlugList(): readonly string[] {
   return CONCEPT_PARTS_MANIFEST.map((p) => p.slug);
+}
+
+export interface PrimaryCategoryProductLike {
+  id?: string | null;
+  slug?: string | null;
+  name?: string | null;
+  title?: string | null;
+  category?: string | null;
+  categoryName?: string | null;
+  productType?: string | null;
+  product_type?: string | null;
+}
+
+/**
+ * Resolves a product's SINGLE primary SEO category (never leaking across
+ * secondary tags or description keywords).
+ * Priority:
+ *   1. Canonical productDepth categorySlug (all 45 catalog SKUs)
+ *   2. Exact primary category/categoryName field match
+ *   3. Product name/title fallback (only when category label is empty/unmatched)
+ */
+export function getPrimarySeoCategory(
+  product: PrimaryCategoryProductLike | null | undefined,
+  explicitType?: 'kit' | 'part'
+): SeoCategoryConfig | null {
+  if (!product || typeof product !== 'object') return null;
+  const pType: 'kit' | 'part' =
+    explicitType ||
+    (product.productType === 'part' || product.product_type === 'part' ? 'part' : 'kit');
+
+  const rawSlug = String(product.slug || product.id || '').trim();
+  if (rawSlug) {
+    const canonicalSlug = resolveCanonicalSlug('product', rawSlug).toLowerCase();
+    const depthEntry = PRODUCT_DEPTH_BY_CANONICAL_SLUG[canonicalSlug];
+    if (depthEntry?.categorySlug) {
+      const hit = ALL_SEO_CATEGORIES.find(
+        (c) => c.type === pType && c.slug === depthEntry.categorySlug
+      );
+      if (hit) return hit;
+    }
+  }
+
+  const primaryCatLabel = String(product.categoryName || product.category || '').trim();
+  if (primaryCatLabel) {
+    const hit = ALL_SEO_CATEGORIES.find(
+      (c) => c.type === pType && matchesSeoCategory(primaryCatLabel, c)
+    );
+    if (hit) return hit;
+  }
+
+  const titleOnly = String(product.name || product.title || rawSlug).trim();
+  if (titleOnly) {
+    const hit = ALL_SEO_CATEGORIES.find(
+      (c) => c.type === pType && matchesSeoCategory(titleOnly, c)
+    );
+    if (hit) return hit;
+  }
+
+  return null;
+}
+
+/**
+ * Returns true strictly when `category` is the product's primary SEO category.
+ */
+export function matchesPrimarySeoCategory(
+  product: PrimaryCategoryProductLike | null | undefined,
+  category: SeoCategoryConfig,
+  explicitType?: 'kit' | 'part'
+): boolean {
+  const primary = getPrimarySeoCategory(product, explicitType || category.type);
+  return Boolean(primary && primary.slug === category.slug && primary.type === category.type);
 }
 
 /**

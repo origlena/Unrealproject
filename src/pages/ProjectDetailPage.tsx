@@ -152,7 +152,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
           'The requested STEM project guide was not found.',
           undefined,
           {
-            canonicalPath: `/projects/${encodeURIComponent(decodedSlug)}`,
+            canonicalPath: `/product/${encodeURIComponent(decodedSlug)}`,
             noindex: true,
             robotsDirective: 'noindex, nofollow',
           }
@@ -172,9 +172,9 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
       name: project.metaTitle || project.title,
       description: project.metaDescription || project.shortDescription || project.description || project.title,
       slug: canonicalProjectSlug,
-      pathPrefix: '/projects',
-      categoryLabel: 'Projects',
-      categoryPath: '/projects',
+      pathPrefix: '/product',
+      categoryLabel: 'Project Kits',
+      categoryPath: '/kits',
       sku: connectedProduct?.sku || project.sku || project.id,
       mpn: connectedProduct?.sku || project.sku || project.id,
       image: project.coverImage || project.thumbnail || connectedProduct?.thumbnail,

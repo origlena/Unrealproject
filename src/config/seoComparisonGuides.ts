@@ -208,9 +208,9 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
     title: 'Auto Plant Watering Science Exhibition Guide & Viva | CraftoLearn',
     h1: 'Smart Auto Plant Watering System: Science Exhibition Guide & Viva Q&A',
     metaDescription:
-      'Build an Arduino auto plant watering model for Class 6–12 & ATL exhibitions. Wiring overview, soil threshold logic, honest limitations & judge viva Q&A.',
+      'Build an ESP32 auto plant watering model for Class 6–12 & ATL exhibitions. Wiring overview, soil threshold logic, honest limitations & judge viva Q&A.',
     keywords:
-      'automatic plant watering system science exhibition, Arduino plant watering viva questions, soil moisture sensor project India, ATL lab irrigation model, Smart Auto Plant Watering System kit',
+      'automatic plant watering system science exhibition, ESP32 plant watering viva questions, soil moisture sensor project India, ATL lab irrigation model, Smart Auto Plant Watering System kit',
     categoryLabel: 'Plant Watering Guide',
     readTime: '8 min read',
     schemaType: 'Article',
@@ -242,11 +242,12 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
       {
         heading: 'How to Demo It Reliably in Front of Exhibition Judges',
         paragraphs: [
-          'Bring two small cups or pots to your table: one filled with dry soil (or dry tissue around the probe) and one lightly damp pot. Move the soil probe between dry and damp soil to trigger the pump cleanly on demand — never dump water near the Arduino Uno or breadboard.',
+          'Bring two small cups or pots to your table: one filled with dry soil (or dry tissue around the probe) and one lightly damp pot. Move the soil probe between dry and damp soil to trigger the pump cleanly on demand — never dump water near the ESP32 board or breadboard.',
           'Add a 2–3 second watering pulse followed by a short soak pause inside your sketch. Real soil takes several seconds to absorb water; without a soak delay, a fast loop can overfill a small exhibition cup before the sensor notices the moisture change.',
         ],
         bullets: [
-          'Mount the Arduino Uno, relay, and power rails slightly elevated or on a dry side panel away from tubing.',
+          'Mount the ESP32 board, relay, and power rails slightly elevated or on a dry side panel away from tubing.',
+          'Keep ESP32 GPIO signals at 3.3V — if any sensor module outputs 5V, use a 1kΩ + 2kΩ voltage divider before the ESP32 input pin.',
           'Keep the water reservoir lower than the spout tip when off so gravity cannot siphon water continuously.',
           'Test the pump submerged in clean water first — never run a mini submersible pump dry.',
           'Carry a spare towel, dry tissue, and extra jumper wires for quick exhibition-day resets.',
@@ -265,13 +266,13 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
         concept: 'Working Principle',
         question: 'What type of system is an automatic plant watering model — open-loop or closed-loop?',
         answer:
-          'It is a closed-loop feedback system. The soil moisture sensor measures the actual soil condition (feedback), the Arduino compares it against a set threshold, and the relay/pump acts only until the soil returns above the wet threshold.',
+          'It is a closed-loop feedback system. The soil moisture sensor measures the actual soil condition (feedback), the ESP32 compares it against a set threshold, and the relay/pump acts only until the soil returns above the wet threshold.',
       },
       {
         concept: 'Electronics Safety',
-        question: 'Why do we use a relay module instead of connecting the water pump straight to an Arduino pin?',
+        question: 'Why do we use a relay module instead of connecting the water pump straight to an ESP32 pin?',
         answer:
-          'An Arduino digital pin can safely source only about 20–40 mA, which is far less than a DC water pump requires. A relay acts as an electrically isolated switch so the low-current Arduino signal safely controls the pump’s separate power supply.',
+          'An ESP32 GPIO pin operates at 3.3V and safely sources only a small signal current (around 12 mA recommended), which is far less than a DC water pump requires. A relay acts as an electrically isolated switch so the low-current ESP32 signal safely controls the pump’s separate power supply.',
       },
       {
         concept: 'Software Logic',
@@ -283,7 +284,7 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
         concept: 'Honest Engineering',
         question: 'What is one limitation of your prototype and how would you improve it?',
         answer:
-          'A resistive probe slowly corrodes in damp soil, and a simple threshold does not account for rainfall. A real-world upgrade would use a capacitive corrosion-resistant sensor, a weather-sealed enclosure, a low-water tank level cutoff, and optional ESP32 logging.',
+          'A resistive probe slowly corrodes in damp soil, and a simple threshold does not account for rainfall. A real-world upgrade would use a capacitive corrosion-resistant sensor, a weather-sealed enclosure, a low-water tank level cutoff, and cloud alert logging over the included ESP32 Wi-Fi.',
       },
       {
         concept: 'Calibration',
@@ -298,13 +299,13 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
       'Tape the outlet water tube securely to the rim of the demo pot before powering on.',
       'Disconnect USB and battery power before adjusting any jumper wire or relay screw terminal.',
       'Verify there is enough clean water in the reservoir so the mini pump stays submerged.',
-      'Rehearse the Input (soil probe) → Process (Arduino Uno) → Output (relay + pump) flow in 30 seconds.',
+      'Rehearse the Input (soil probe) → Process (ESP32) → Output (relay + pump) flow in 30 seconds.',
     ],
     faqs: [
       {
-        question: 'Is the Smart Auto Plant Watering System Kit enough for a school science fair?',
+        question: 'Is the ESP32 included in the Smart Auto Plant Watering System Kit?',
         answer:
-          'Yes. The complete kit (₹999, free pan-India shipping) includes the matched hardware and 5-Step Learn guide with wiring, code, calibration steps, and viva notes. Plan for 1–2 business days dispatch plus 3–7 business days delivery before your event.',
+          'Yes. The ESP32 development board (3.3V logic with Wi-Fi and Bluetooth) is included in the Smart Auto Plant Watering System Kit (₹999, free pan-India shipping) alongside the soil moisture sensor, mini DC pump, tubing, relay/switching stage, jumper wires, and 5-Step Learn guide. Plan for 1–2 business days dispatch plus 3–7 business days delivery before your event.',
       },
       {
         question: 'Should I use a 230V AC pump for better water flow at my school exhibition?',
@@ -317,14 +318,14 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
           'CraftoLearn accepts Instant UPI only (no COD). Orders of ₹999 and above ship free across India (₹49 flat below ₹999), and eligible dead-on-arrival components are covered by our 7-day DOA replacement policy.',
       },
     ],
-    relatedCategoryPaths: ['/kits/school-science-fair', '/kits/arduino', '/parts/sensors', '/parts/motors-drivers'],
-    relatedProductKeywords: ['plant', 'watering', 'auto plant', 'soil', 'moisture', 'relay', 'arduino', 'uno'],
+    relatedCategoryPaths: ['/kits/esp32-iot', '/kits/school-science-fair', '/parts/sensors', '/parts/motors-drivers'],
+    relatedProductKeywords: ['plant', 'watering', 'auto plant', 'soil', 'moisture', 'relay', 'esp32'],
     cta: {
       heading: 'Build the Smart Auto Plant Watering Kit',
       description:
-        'Bench-tested Arduino hardware with 5-Step Learn wiring, working code, and viva notes — ₹999 with free pan-India delivery (Instant UPI only, 7-day DOA).',
-      primaryLabel: 'View Project Kits',
-      primaryHref: '/kits/school-science-fair',
+        'Bench-tested ESP32 hardware (ESP32 included) with 5-Step Learn wiring, working code, and viva notes — ₹999 with free pan-India delivery (Instant UPI only, 7-day DOA).',
+      primaryLabel: 'View ESP32 & IoT Kits',
+      primaryHref: '/kits/esp32-iot',
       secondaryLabel: 'Shop Sensors & Relays',
       secondaryHref: '/parts/sensors',
     },
@@ -419,6 +420,11 @@ export const SEO_COMPARISON_GUIDES: readonly ComparisonGuideConfig[] = [
         question: 'Does the HC-SR04 work on a real car bumper in the rain?',
         answer:
           'No. Standard HC-SR04 modules have exposed non-waterproof transducers and are strictly for indoor educational models, robots, and science exhibitions.',
+      },
+      {
+        question: 'Do I need level shifting or a voltage divider for HC-SR04 with Arduino Uno?',
+        answer:
+          'No. Arduino Uno R3 uses 5V logic, so the HC-SR04 Echo pin connects directly to the Uno without any level shifting. A 1kΩ + 2kΩ voltage divider on Echo is only needed when using 3.3V boards like ESP32 or Raspberry Pi Pico.',
       },
       {
         question: 'Can I buy just the HC-SR04 sensor or Arduino Uno R3 separately?',

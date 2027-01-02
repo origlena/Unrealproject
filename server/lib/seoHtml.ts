@@ -22,6 +22,10 @@ import {
   STORE_RETURN_POLICY,
   STORE_SHIPPING_POLICY,
 } from '../../src/utils/shipping.js';
+import {
+  isKnownCanonicalOrAliasSlug,
+  resolveCanonicalSlug,
+} from '../../src/config/slugAliases.js';
 
 export { CANONICAL_SITE_URL };
 
@@ -280,6 +284,17 @@ export function buildSitemapXml(params: {
   for (const proj of params.projects || []) {
     const slug = String(proj.slug || '').trim().replace(/^\/+|\/+$/g, '');
     if (!slug || seenProjectSlugs.has(slug)) continue;
+    const canonicalProjSlug = resolveCanonicalSlug('project', slug);
+    const canonicalProdSlug = resolveCanonicalSlug('product', slug);
+    // Kits are canonical under /product/<slug> — never list duplicate kit URLs under /projects/
+    if (
+      isKnownCanonicalOrAliasSlug('project', slug) ||
+      seenProductSlugs.has(slug) ||
+      seenProductSlugs.has(canonicalProjSlug) ||
+      seenProductSlugs.has(canonicalProdSlug)
+    ) {
+      continue;
+    }
     seenProjectSlugs.add(slug);
     pushUrl(
       `${baseUrl}/projects/${encodeURIComponent(slug)}`,
@@ -734,6 +749,91 @@ export interface DynamicPageMeta {
   ssrEntityPayload?: Record<string, unknown> | null;
 }
 
+export interface FallbackContentSection {
+  heading: string;
+  paragraphs?: string[];
+  bullets?: string[];
+}
+
+export interface FallbackProductCard {
+  name: string;
+  href: string;
+  price?: number;
+  categoryLabel?: string;
+  inStock?: boolean;
+  ctaLabel?: string;
+  image?: string | null;
+}
+
+export function buildStaticPolicyFallbackSections(
+  cleanPath: string
+): FallbackContentSection[] | undefined {
+  const email = process.env.SUPPORT_EMAIL || 'craftolearn@gmail.com';
+  const shippingPolicy = getShippingPolicyConfig(getServerShippingScope());
+  if (cleanPath === '/shipping') {
+    return [
+      {
+        heading: 'Shipping Rates & Serviceable Area',
+        paragraphs: [
+          `${shippingPolicy.summaryText} Physical orders are dispatched from West Bengal, India.`,
+        ],
+        bullets: [
+          `Flat shipping fee: ₹${STANDARD_SHIPPING_FEE} on orders below ₹${FREE_SHIPPING_THRESHOLD}.`,
+          `Free shipping: Orders of ₹${FREE_SHIPPING_THRESHOLD} and above.`,
+          'Order dispatch: 1–2 business days after payment confirmation.',
+          'Standard delivery: 3–7 business days after dispatch.',
+          'Payment method: Instant UPI only (no Cash on Delivery / COD).',
+        ],
+      },
+      {
+        heading: 'Damaged or Missing Parts',
+        paragraphs: [
+          `If a component arrives defective, damaged in transit, or missing from your kit, email ${email} with your Order ID and a clear photo within ${STORE_RETURN_POLICY.merchantReturnDays} days of delivery for 7-day DOA replacement support.`,
+        ],
+      },
+    ];
+  }
+  if (cleanPath === '/returns') {
+    return [
+      {
+        heading: `${STORE_RETURN_POLICY.merchantReturnDays}-Day DOA Component Replacement`,
+        paragraphs: [
+          `CraftoLearn provides an eligible ${STORE_RETURN_POLICY.merchantReturnDays}-day Dead-on-Arrival (DOA) replacement policy for electronics that arrive defective, damaged in transit, or missing from your kit.`,
+        ],
+        bullets: [
+          'Covered: Microcontrollers, sensors, displays, or motors defective out of the box before custom wiring, transit damage, or missing BOM items.',
+          'Not covered: Damage caused by reverse polarity, short circuits, over-voltage (e.g., 5V+ on 3.3V-only pins), or improper soldering/modification.',
+        ],
+      },
+      {
+        heading: 'How to Request Support',
+        bullets: [
+          'Take a clear photo or short video showing the defective or missing item with the kit packaging.',
+          `Email ${email} with your Order ID within ${STORE_RETURN_POLICY.merchantReturnDays} days of delivery.`,
+          'Orders are paid via Instant UPI only (no COD). Reach out via email for order or replacement assistance.',
+        ],
+      },
+    ];
+  }
+  if (cleanPath === '/contact') {
+    return [
+      {
+        heading: 'Contact CraftoLearn by Origlena',
+        paragraphs: [
+          'Have a question about a DIY electronics kit, component compatibility, or an existing order? Reach us directly using the confirmed support details below.',
+        ],
+        bullets: [
+          `Support Email: ${email}`,
+          'Dispatch Region: West Bengal, India',
+          'Support Topics: Orders, kit wiring guidance, and 7-day DOA replacement requests.',
+          'Payment & Shipping: Instant UPI only (no COD). ₹49 flat shipping below ₹999, free delivery on ₹999+.',
+        ],
+      },
+    ];
+  }
+  return undefined;
+}
+
 export function buildRootFallbackHtml(params: {
   h1: string;
   summary: string;
@@ -742,6 +842,9 @@ export function buildRootFallbackHtml(params: {
   links?: Array<{ label: string; href: string }>;
   items?: Array<{ title: string; href: string; subtitle?: string }>;
   itemsHeading?: string;
+  productCards?: FallbackProductCard[];
+  productCardsHeading?: string;
+  sections?: FallbackContentSection[];
   boxContents?: string[];
   specs?: Array<{ label: string; value: string }>;
   idealFor?: string;
@@ -797,6 +900,67 @@ export function buildRootFallbackHtml(params: {
   }
   if (params.idealFor) {
     parts.push(`    <section><h2>Ideal For</h2><p>${escapeHtmlText(params.idealFor)}</p></section>`);
+  }
+  if (params.sections && params.sections.length > 0) {
+    for (const sec of params.sections.slice(0, 12)) {
+      parts.push(`    <section><h2>${escapeHtmlText(sec.heading)}</h2>`);
+      for (const p of sec.paragraphs || []) {
+        parts.push(`      <p>${escapeHtmlText(p)}</p>`);
+      }
+      if (sec.bullets && sec.bullets.length > 0) {
+        parts.push('      <ul>');
+        for (const b of sec.bullets) {
+          parts.push(`        <li>${escapeHtmlText(b)}</li>`);
+        }
+        parts.push('      </ul>');
+      }
+      parts.push('    </section>');
+    }
+  }
+  if (params.productCards && params.productCards.length > 0) {
+    parts.push(
+      `    <section><h2>${escapeHtmlText(params.productCardsHeading || 'Featured Kits & Components')}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">`
+    );
+    for (const card of params.productCards.slice(0, 60)) {
+      const safeCardImg = card.image
+        ? normalizeSafeHttpsImageUrl(CANONICAL_SITE_URL, card.image) ||
+          (card.image.startsWith('/') ? card.image : null)
+        : null;
+      const priceLabel =
+        typeof card.price === 'number' && card.price > 0
+          ? `₹${card.price.toLocaleString('en-IN')}`
+          : '';
+      parts.push(
+        `      <article style="border:1px solid #E5E7EB;border-radius:12px;padding:12px;background:#FFFFFF;">`
+      );
+      if (safeCardImg) {
+        parts.push(
+          `        <img src="${escapeHtmlAttr(safeCardImg)}" alt="${escapeHtmlAttr(card.name)}" loading="lazy" style="width:100%;height:140px;object-fit:contain;border-radius:8px;background:#F8FAFC;" />`
+        );
+      }
+      if (card.categoryLabel) {
+        parts.push(
+          `        <p style="font-size:12px;color:#475569;margin:8px 0 4px;">${escapeHtmlText(card.categoryLabel)}</p>`
+        );
+      }
+      parts.push(
+        `        <h3 style="font-size:15px;margin:4px 0;">${escapeHtmlText(card.name)}</h3>`
+      );
+      if (priceLabel) {
+        parts.push(
+          `        <p style="font-weight:700;margin:4px 0;">${escapeHtmlText(priceLabel)}${
+            typeof card.inStock === 'boolean'
+              ? ` · ${card.inStock ? 'In Stock' : 'Out of Stock'}`
+              : ''
+          }</p>`
+        );
+      }
+      parts.push(
+        `        <a href="${escapeHtmlAttr(card.href)}" style="display:inline-block;margin-top:6px;font-weight:600;color:#2563EB;">${escapeHtmlText(card.ctaLabel || 'View Details')}</a>`
+      );
+      parts.push('      </article>');
+    }
+    parts.push('    </div></section>');
   }
   if (params.items && params.items.length > 0) {
     parts.push(
@@ -1836,6 +2000,26 @@ export const DEFAULT_SERVER_FAQS: ReadonlyArray<{ question: string; answer: stri
       `Yes, CraftoLearn offers ${getShippingPolicyConfig(getServerShippingScope()).summaryText}`,
   },
   {
+    question: 'What payment methods are accepted?',
+    answer:
+      'CraftoLearn accepts Instant UPI only. Cash on Delivery (COD) is not available.',
+  },
+  {
+    question: 'How long do dispatch and delivery take?',
+    answer:
+      'Orders are dispatched in 1–2 business days and delivered in 3–7 business days across serviceable PIN codes in India.',
+  },
+  {
+    question: 'Is the ESP32 included in the Smart Auto Plant Watering System Kit?',
+    answer:
+      'Yes. The ESP32 development board (3.3V logic with Wi-Fi and Bluetooth) is included in the Smart Auto Plant Watering System Kit alongside the soil moisture sensor, mini DC pump, tubing, relay/switching stage, jumper wires, and 5-Step Learn guide.',
+  },
+  {
+    question: 'Do I need level shifting for HC-SR04 Echo with Arduino Uno?',
+    answer:
+      'No. Arduino Uno R3 uses 5V logic, so the HC-SR04 Echo pin connects directly without level shifting. A 1kΩ + 2kΩ voltage divider is only needed for 3.3V boards like ESP32.',
+  },
+  {
     question: 'What if a component is defective on arrival?',
     answer:
       'CraftoLearn provides an eligible 7-day defective/DOA replacement policy. Reach out to craftolearn@gmail.com with your order ID for troubleshooting or replacement support.',
@@ -1948,12 +2132,14 @@ export function buildStaticPageStructuredData(
       },
     ];
     if (itemList && itemList.length > 0) {
+      const listLimit = cleanPath === '/shop' ? itemList.length : Math.min(itemList.length, 20);
+      const slicedItems = itemList.slice(0, listLimit);
       graph.push({
         '@type': 'ItemList',
         '@id': `${canonicalUrl}#itemlist`,
         name: preset.collectionName,
-        numberOfItems: Math.min(itemList.length, 20),
-        itemListElement: itemList.slice(0, 20).map((item, idx) => {
+        numberOfItems: slicedItems.length,
+        itemListElement: slicedItems.map((item, idx) => {
           const itemPathPrefix = cleanPath === '/guides' ? '/guides' : '/product';
           const url = `${CANONICAL_SITE_URL}${itemPathPrefix}/${encodeURIComponent(item.slug)}`;
           const entry: Record<string, unknown> = {

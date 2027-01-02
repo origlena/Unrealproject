@@ -488,7 +488,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate(`/projects/${selectedProject.slug}`)}
+                    onClick={() => navigate(`/product/${selectedProject.slug}`)}
                     className="w-full sm:w-auto h-10 px-5 border border-[#EAECEB] bg-white hover:bg-[#F5F6F5] text-[#111613] rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     View Kit Details
@@ -566,7 +566,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
 
           <button
             type="button"
-            onClick={() => navigate(`/projects/${selectedProject.slug}`)}
+            onClick={() => navigate(`/product/${selectedProject.slug}`)}
             className="text-xs font-semibold text-[#647068] hover:text-[#0B5D2A] transition-colors cursor-pointer"
           >
             Kit Details →
@@ -855,7 +855,7 @@ export const LearnPage: React.FC<LearnPageProps> = ({ slug, navigate }) => {
                   <div className="px-4 pb-4">
                     <button
                       type="button"
-                      onClick={() => navigate(`/projects/${proj.slug}`)}
+                      onClick={() => navigate(`/product/${proj.slug}`)}
                       className="w-full h-9 border border-[#EAECEB] bg-[#F5F6F5] hover:bg-[#EAECEB] text-[#111613] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                     >
                       <span>View Kit</span>

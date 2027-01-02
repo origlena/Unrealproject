@@ -40,7 +40,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = memo(({ project, connecte
     <article
       id={`project-card-${project.id}`}
       onClick={() => onView(project.slug)}
-      {...getPrefetchHandlers(`/projects/${project.slug}`)}
+      {...getPrefetchHandlers(`/product/${project.slug}`)}
       className="group flex flex-col bg-white rounded-2xl border border-[#E5E7EB] shadow-botanical hover:shadow-botanical-hover hover:border-[#2563EB]/30 active:scale-[0.985] transition-[border-color,box-shadow,transform] duration-200 overflow-hidden cursor-pointer h-full"
     >
       {/* Clean 4:3 Image */}

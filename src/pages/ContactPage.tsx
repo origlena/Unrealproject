@@ -23,7 +23,6 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
 
   const isEmailPlaceholder = BRAND.isPlaceholderContact(BRAND.supportEmail);
   const isPhonePlaceholder = BRAND.isPlaceholderContact(BRAND.supportPhone);
-  const isLegalNamePlaceholder = BRAND.isPlaceholderContact(BRAND.legalName);
   const isAddressPlaceholder = BRAND.isPlaceholderContact(BRAND.address);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -102,45 +101,42 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
               </div>
             </div>
 
-            <div className="flex items-start gap-3">
-              <div className="p-2 bg-white/10 rounded-lg text-[#86EFAC] shrink-0 border border-white/15">
-                <Phone className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-semibold text-white">Phone &amp; WhatsApp</h3>
-                {!isPhonePlaceholder ? (
+            {!isPhonePlaceholder && (
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-white/10 rounded-lg text-[#86EFAC] shrink-0 border border-white/15">
+                  <Phone className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-white">Phone &amp; WhatsApp</h3>
                   <a
                     href={`tel:${BRAND.supportPhone.replace(/[^\d+]/g, '')}`}
                     className="text-[#DCEBE2] hover:text-white font-mono mt-0.5 block underline"
                   >
                     {BRAND.supportPhone}
                   </a>
-                ) : (
-                  <span className="text-[#B8D4C2] mt-0.5 block">Available via inquiry form</span>
-                )}
-                {getWhatsAppHref() && (
-                  <a
-                    href={getWhatsAppHref()!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#86EFAC] hover:text-white mt-1"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>Chat on WhatsApp</span>
-                  </a>
-                )}
-                <p className="text-[#B8D4C2]/80 text-[11px] mt-0.5">Mon – Sat: 9:00 AM – 7:00 PM IST</p>
+                  {getWhatsAppHref() && (
+                    <a
+                      href={getWhatsAppHref()!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#86EFAC] hover:text-white mt-1"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Chat on WhatsApp</span>
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="flex items-start gap-3">
               <div className="p-2 bg-white/10 rounded-lg text-[#86EFAC] shrink-0 border border-white/15">
                 <MapPin className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-semibold text-white">Registered Office</h3>
+                <h3 className="font-semibold text-white">{isAddressPlaceholder ? 'Dispatch Region' : 'Address'}</h3>
                 <p className="text-[#DCEBE2] mt-0.5 leading-relaxed">
-                  {isLegalNamePlaceholder ? BRAND.name : BRAND.legalName}
+                  {BRAND.displayBrand}
                   <br />
                   {isAddressPlaceholder ? 'West Bengal, India' : BRAND.address}
                 </p>
@@ -152,9 +148,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
                 <Clock className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-semibold text-white">Response Time</h3>
+                <h3 className="font-semibold text-white">Support Channel</h3>
                 <p className="text-[#B8D4C2] mt-0.5">
-                  Under 4 business hours for kit &amp; wiring support.
+                  Reach us via email or the inquiry form for orders, kit wiring, and 7-day DOA support.
                 </p>
               </div>
             </div>

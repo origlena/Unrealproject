@@ -10205,6 +10205,18 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
             image: 'https://www.craftolearn.in/images/uno-r3.jpg',
             status: 'published',
           },
+          {
+            id: '675f1a2b3c4d5e6f7a8b9c03',
+            slug: 'smart-auto-plant-watering-system-kit',
+            name: 'Smart Auto Plant Watering System Kit',
+            shortDescription: 'ESP32-powered automatic plant watering kit with 5-Step Learn guide.',
+            category: 'ESP32 & IoT Kits',
+            productType: 'kit',
+            price: 999,
+            stock: 4,
+            image: '/images/plant-kit.jpg',
+            status: 'published',
+          },
         ],
         projects: [
           {
@@ -10252,30 +10264,22 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
       assert.ok(prodHtml.includes('href="/parts"'));
       assert.ok(prodHtml.includes('href="/product/arduino-uno-r3-microcontroller-board"'));
 
-      // 2. Old project alias redirects 301 -> canonical sitemap project slug
+      // 2. Old project alias redirects 301 -> canonical /product/<kit-slug>
       const projAliasRedirect = await fetch(`${base}/projects/smart-auto-plant-watering`, {
         redirect: 'manual',
       });
       assert.equal(projAliasRedirect.status, 301);
-      assert.equal(projAliasRedirect.headers.get('location'), '/projects/smart-auto-plant-watering-system-kit');
+      assert.equal(projAliasRedirect.headers.get('location'), '/product/smart-auto-plant-watering-system-kit');
 
-      // Valid canonical project slug -> 200 indexable HTML with H1, price, desc, img, Product JSON-LD, internal links
-      const projRes = await fetch(`${base}/projects/smart-auto-plant-watering-system-kit`);
-      assert.equal(projRes.status, 200);
-      const projHtml = await projRes.text();
-      assert.ok(projHtml.includes('<title>Smart Auto Plant Watering Kit — ₹999 | CraftoLearn</title>'));
-      assert.ok(projHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/projects/smart-auto-plant-watering-system-kit" />'));
-      assert.ok(/<meta\s+name="robots"\s+content="index, follow/i.test(projHtml));
-      assert.ok(!/content="noindex/i.test(projHtml));
-      assert.ok(projHtml.includes('<h1>Smart Auto Plant Watering Kit</h1>'));
-      assert.ok(projHtml.includes('₹999'));
-      assert.ok(projHtml.includes('In Stock'));
-      assert.ok(/<img\s+src="https:\/\/www\.craftolearn\.in\/images\/plant-kit\.jpg"/i.test(projHtml));
-      assert.ok(projHtml.includes('"@type":"Product"'));
-      assert.ok(projHtml.includes('"price":999'));
-      assert.ok(!projHtml.includes('aggregateRating'));
-      assert.ok(projHtml.includes('href="/guides/smart-auto-plant-watering-system-kit"'));
-      assert.ok(projHtml.includes('href="/kits"'));
+      // Canonical kit slug under /projects/ also permanently redirects 301 -> /product/<kit-slug>
+      const projRes = await fetch(`${base}/projects/smart-auto-plant-watering-system-kit?utm_source=ig`, {
+        redirect: 'manual',
+      });
+      assert.equal(projRes.status, 301);
+      assert.equal(
+        projRes.headers.get('location'),
+        '/product/smart-auto-plant-watering-system-kit?utm_source=ig'
+      );
 
       // 3. Invalid product & project slugs -> real HTTP 404 with noindex, nofollow
       const badProd = await fetch(`${base}/product/does-not-exist-xyz`);
@@ -10295,7 +10299,7 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
       assert.equal(legacyRedirect.status, 301);
       assert.equal(legacyRedirect.headers.get('location'), '/product/esp32-nodemcu-development-board-2');
 
-      // 5. 24-char hex ID and uppercase slug -> 301 to canonical slug
+      // 5. 24-char hex ID and uppercase slug -> 301 to canonical /product/ slug
       const idRedirect = await fetch(`${base}/product/675f1a2b3c4d5e6f7a8b9c01`, {
         redirect: 'manual',
       });
@@ -10306,15 +10310,16 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
         redirect: 'manual',
       });
       assert.equal(caseRedirect.status, 301);
-      assert.equal(caseRedirect.headers.get('location'), '/projects/smart-auto-plant-watering-system-kit');
+      assert.equal(caseRedirect.headers.get('location'), '/product/smart-auto-plant-watering-system-kit');
 
-      // 6. Sitemap URLs match exact canonical URLs returning HTTP 200
+      // 6. Sitemap lists kits ONCE under /product/ (never duplicated under /projects/)
       const sitemapRes = await fetch(`${base}/sitemap.xml`);
       assert.equal(sitemapRes.status, 200);
       const sitemapXml = await sitemapRes.text();
       assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/product/esp32-nodemcu-development-board-2</loc>'));
       assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/product/arduino-uno-r3-microcontroller-board</loc>'));
-      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/projects/smart-auto-plant-watering-system-kit</loc>'));
+      assert.ok(sitemapXml.includes('<loc>https://www.craftolearn.in/product/smart-auto-plant-watering-system-kit</loc>'));
+      assert.ok(!sitemapXml.includes('<loc>https://www.craftolearn.in/projects/smart-auto-plant-watering-system-kit</loc>'));
     } finally {
       await new Promise<void>((resolve) => srv.close(() => resolve()));
     }
@@ -10532,34 +10537,13 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
       }
 
       for (const item of expectedProjects) {
-        const res = await fetch(`${base}/projects/${item.urlSlug}`);
-        assert.equal(res.status, 200, `Expected 200 for /projects/${item.urlSlug}`);
-        const html = await res.text();
-        assert.ok(html.includes(`<link rel="canonical" href="https://www.craftolearn.in/projects/${item.urlSlug}" />`));
-        assert.ok(/<meta\s+name="robots"\s+content="index, follow/i.test(html));
-        assert.ok(!/content="noindex/i.test(html));
-        assert.ok(html.includes(`"price":${item.price}`));
-        assert.ok(/<img\s+src="https:\/\/www\.craftolearn\.in\/images\//i.test(html));
-
-        const rootMatch = html.match(/<div id="root">([\s\S]*)<\/div>\s*(?:<script|<\/body>)/i);
-        assert.ok(rootMatch, `Expected rendered root body for /projects/${item.urlSlug}`);
-        const rootBody = rootMatch[1];
-        assert.ok(/<h1>[^<]+<\/h1>/i.test(rootBody), `Expected <h1> in root body for /projects/${item.urlSlug}`);
-        assert.ok(rootBody.includes('₹'), `Expected INR price in root body for /projects/${item.urlSlug}`);
-        assert.ok(/<img\s+src="/i.test(rootBody), `Expected <img> in root body for /projects/${item.urlSlug}`);
-        assert.ok(/<a\s+href="\/(?:guides|kits|shop)/i.test(rootBody), `Expected internal links in root body for /projects/${item.urlSlug}`);
-        assert.ok(!/not found/i.test(rootBody), `SSR body must NEVER say Not found for /projects/${item.urlSlug}`);
-
-        const entityMatch = html.match(/<script id="cl-ssr-entity" type="application\/json">([\s\S]*?)<\/script>/i);
-        assert.ok(entityMatch, `Expected cl-ssr-entity payload for /projects/${item.urlSlug}`);
-        const entityPayload = JSON.parse(entityMatch[1].replace(/\\u003c/g, '<'));
-        assert.equal(entityPayload.kind, 'project');
-        assert.equal(entityPayload.canonicalSlug, item.urlSlug);
-        assert.equal(String(entityPayload.entity.price), item.price);
+        const res = await fetch(`${base}/projects/${item.urlSlug}`, { redirect: 'manual' });
+        assert.equal(res.status, 301, `Expected 301 redirect from /projects/${item.urlSlug} to canonical /product/${item.urlSlug}`);
+        assert.equal(res.headers.get('location'), `/product/${item.urlSlug}`);
 
         const aliasRes = await fetch(`${base}/projects/${item.dbSlug}`, { redirect: 'manual' });
         assert.equal(aliasRes.status, 301, `Expected 301 for DB slug /projects/${item.dbSlug}`);
-        assert.equal(aliasRes.headers.get('location'), `/projects/${item.urlSlug}`);
+        assert.equal(aliasRes.headers.get('location'), `/product/${item.urlSlug}`);
       }
 
       // Invalid slug still returns real 404 with noindex, nofollow and no SSR entity
@@ -10570,7 +10554,7 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
       assert.ok(badHtml.includes('Product Not Found'));
       assert.ok(!badHtml.includes('id="cl-ssr-entity"'));
 
-      // Sitemap emits exact 7 canonical URLs (no legacy DB aliases)
+      // Sitemap emits canonical /product/ URLs once and omits duplicate /projects/ kit URLs (and legacy DB aliases)
       const smRes = await fetch(`${base}/sitemap.xml`);
       assert.equal(smRes.status, 200);
       const smXml = await smRes.text();
@@ -10578,7 +10562,7 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
         assert.ok(smXml.includes(`<loc>https://www.craftolearn.in/product/${item.urlSlug}</loc>`));
       }
       for (const item of expectedProjects) {
-        assert.ok(smXml.includes(`<loc>https://www.craftolearn.in/projects/${item.urlSlug}</loc>`));
+        assert.ok(!smXml.includes(`<loc>https://www.craftolearn.in/projects/${item.urlSlug}</loc>`), `Sitemap must not duplicate kit at /projects/${item.urlSlug}`);
       }
     } finally {
       await new Promise<void>((resolve) => srv.close(() => resolve()));
@@ -10634,7 +10618,7 @@ describe('P0 Soft 404 fix — /product/:slug and /projects/:slug SSR indexabilit
       const projHtml = await projRes.text();
       assert.ok(!/noindex/i.test(projHtml), '503 response must NEVER emit noindex');
       assert.ok(!projHtml.includes('Project Not Found'));
-      assert.ok(projHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/projects/smart-auto-plant-watering-system-kit" />'));
+      assert.ok(projHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/product/smart-auto-plant-watering-system-kit" />'));
     } finally {
       await new Promise<void>((resolve) => srv.close(() => resolve()));
     }
@@ -10941,5 +10925,131 @@ describe('Crafto Learn SEO brand alignment', () => {
   });
 });
 
+describe('8-item SEO & storefront consistency updates', () => {
+  it('redirects /projects/:kit-slug to /product/:kit-slug with query string, serves SSR policies & FAQ, emits complete 45-item kits-first /shop ItemList, and renders homepage SSR cards', async () => {
+    const { createApp } = await import('../server.js');
+    const mockProducts = [
+      ...Array.from({ length: 43 }, (_, idx) => ({
+        id: `part-${idx + 1}`,
+        slug: `test-part-${idx + 1}`,
+        name: `Test Part ${idx + 1}`,
+        productType: 'part' as const,
+        category: 'Sensors',
+        price: 100 + idx,
+        stock: 5,
+        status: 'published',
+      })),
+      {
+        id: 'kit-plant',
+        slug: 'smart-auto-plant-watering-system-kit',
+        name: 'Smart Auto Plant Watering System Kit',
+        productType: 'kit' as const,
+        category: 'ESP32 & IoT Kits',
+        price: 999,
+        stock: 5,
+        status: 'published',
+        image: 'https://www.craftolearn.in/brand/og-cover.png',
+      },
+      {
+        id: 'kit-parking',
+        slug: 'smart-ultrasonic-parking-assistant-arduino-uno',
+        name: 'Smart Ultrasonic Parking Assistant Kit',
+        productType: 'kit' as const,
+        category: 'Arduino Kits',
+        price: 1199,
+        stock: 4,
+        status: 'published',
+        image: 'https://www.craftolearn.in/brand/og-cover.png',
+      },
+    ];
+    const mockProjects = [
+      {
+        id: 'proj-plant',
+        slug: 'smart-auto-plant-watering-system-kit',
+        title: 'Smart Auto Plant Watering System Kit',
+        price: 999,
+      },
+      {
+        id: 'proj-parking',
+        slug: 'smart-ultrasonic-parking-assistant-arduino-uno',
+        title: 'Smart Ultrasonic Parking Assistant Kit',
+        price: 1199,
+      },
+    ];
 
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      htmlTemplate: '<!doctype html><html><head><title>x</title></head><body><div id="root"></div></body></html>',
+      seoCatalogFetcher: async () => ({
+        products: mockProducts as any,
+        projects: mockProjects as any,
+      }),
+    });
+    const srv = app.listen(0);
+    const addr = srv.address();
+    if (!addr || typeof addr === 'string') throw new Error('Expected TCP address');
+    const base = `http://127.0.0.1:${addr.port}`;
 
+    try {
+      // 1. Both kit URLs under /projects/ redirect 301 -> /product/ preserving query strings
+      const r1 = await fetch(`${base}/projects/smart-auto-plant-watering-system-kit?utm_source=test`, {
+        redirect: 'manual',
+      });
+      assert.equal(r1.status, 301);
+      assert.equal(r1.headers.get('location'), '/product/smart-auto-plant-watering-system-kit?utm_source=test');
+
+      const r2 = await fetch(`${base}/projects/smart-ultrasonic-parking-assistant-arduino-uno?ref=abc`, {
+        redirect: 'manual',
+      });
+      assert.equal(r2.status, 301);
+      assert.equal(r2.headers.get('location'), '/product/smart-ultrasonic-parking-assistant-arduino-uno?ref=abc');
+
+      // 2. Sitemap lists kits only under /product/, never under /projects/
+      const sitemapXml = await (await fetch(`${base}/sitemap.xml`)).text();
+      assert.ok(sitemapXml.includes('/product/smart-auto-plant-watering-system-kit'));
+      assert.ok(sitemapXml.includes('/product/smart-ultrasonic-parking-assistant-arduino-uno'));
+      assert.ok(!sitemapXml.includes('/projects/smart-auto-plant-watering-system-kit'));
+      assert.ok(!sitemapXml.includes('/projects/smart-ultrasonic-parking-assistant-arduino-uno'));
+
+      // 3. /shipping, /returns, /contact, /faq SSR contain complete visible confirmed content & zero unconfirmed claims
+      for (const route of ['/shipping', '/returns', '/contact', '/faq']) {
+        const res = await fetch(`${base}${route}`);
+        assert.equal(res.status, 200);
+        const html = await res.text();
+        assert.ok(html.includes('craftolearn@gmail.com'), `${route} SSR must include craftolearn@gmail.com`);
+        assert.ok(!/5–7 business days after approval|9:00 AM|4 business hours|Unopened and unused|Registered Office/i.test(html), `${route} SSR must not include unconfirmed policy claims`);
+      }
+      const shippingHtml = await (await fetch(`${base}/shipping`)).text();
+      assert.ok(shippingHtml.includes('₹49') && shippingHtml.includes('₹999') && shippingHtml.includes('1–2 business days') && shippingHtml.includes('3–7 business days'));
+      const returnsHtml = await (await fetch(`${base}/returns`)).text();
+      assert.ok(returnsHtml.includes('7-day') || returnsHtml.includes('7-Day'));
+      assert.ok(returnsHtml.includes('Instant UPI only'));
+      const faqHtml = await (await fetch(`${base}/faq`)).text();
+      assert.ok(faqHtml.includes('FAQPage'));
+      assert.ok(/ESP32/i.test(faqHtml));
+      assert.ok(/no level shifting|without level shifting/i.test(faqHtml));
+
+      // 4. /shop SSR ItemList includes ALL 45 catalog items, with kits first
+      const shopHtml = await (await fetch(`${base}/shop`)).text();
+      const schemaMatch = shopHtml.match(/<script id="craftolearn-page-schema"[^>]*>([\s\S]*?)<\/script>/);
+      assert.ok(schemaMatch, '/shop must emit JSON-LD schema');
+      const parsed = JSON.parse(schemaMatch![1].replace(/\\u003c/g, '<'));
+      const itemListNode = (parsed['@graph'] || []).find((n: any) => n['@type'] === 'ItemList');
+      assert.ok(itemListNode, '/shop must include ItemList');
+      assert.equal(itemListNode.numberOfItems, 45);
+      assert.equal(itemListNode.itemListElement.length, 45);
+      assert.equal(itemListNode.itemListElement[0].url, 'https://www.craftolearn.in/product/smart-auto-plant-watering-system-kit');
+      assert.equal(itemListNode.itemListElement[1].url, 'https://www.craftolearn.in/product/smart-ultrasonic-parking-assistant-arduino-uno');
+
+      // 5. Homepage SSR renders visible product/kit cards with name, price, and /product/ CTA link
+      const homeHtml = await (await fetch(`${base}/`)).text();
+      assert.ok(homeHtml.includes('<article'));
+      assert.ok(homeHtml.includes('Smart Auto Plant Watering System Kit'));
+      assert.ok(homeHtml.includes('₹999'));
+      assert.ok(homeHtml.includes('href="/product/smart-auto-plant-watering-system-kit"'));
+      assert.ok(homeHtml.includes('View Kit'));
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});

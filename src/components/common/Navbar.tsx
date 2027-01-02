@@ -418,7 +418,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, currentSearch, navi
                   key={proj.id}
                   type="button"
                   onClick={() => {
-                    handleNav(`/projects/${proj.slug}`);
+                    handleNav(`/product/${proj.slug}`);
                     setSearchQuery('');
                   }}
                   className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-[#F7F8FA] text-left cursor-pointer"

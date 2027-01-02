@@ -202,7 +202,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
         title: s.status === 'approved' ? `Project Review Approved` : `Project Submitted for Review`,
         description: `${s.projectTitle} - Status: ${s.status.toUpperCase()}`,
         timestamp: s.updatedAt || s.createdAt,
-        link: `/projects/${s.projectSlug}`,
+        link: `/product/${s.projectSlug}`,
         badge: s.status === 'approved' ? 'Approved' : 'Under Review',
       });
     });
@@ -368,7 +368,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                 <div className="pt-2 flex items-center justify-between border-t border-stone-100">
                   <button
                     type="button"
-                    onClick={() => navigate(`/projects/${project.slug}`)}
+                    onClick={() => navigate(`/guides/${project.slug}`)}
                     className="text-xs font-medium text-stone-600 hover:text-stone-900 cursor-pointer"
                   >
                     View Project Kit Guide
@@ -570,7 +570,7 @@ export const StudentDashboardTab: React.FC<StudentDashboardTabProps> = ({
                 <div className="p-4 pt-2 border-t border-stone-200/60 flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => navigate(`/projects/${project.slug}`)}
+                    onClick={() => navigate(`/guides/${project.slug}`)}
                     className="text-xs font-semibold text-stone-600 hover:text-stone-900 cursor-pointer"
                   >
                     Kit Guide

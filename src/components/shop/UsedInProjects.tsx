@@ -67,7 +67,7 @@ export const UsedInProjects: React.FC<UsedInProjectsProps> = ({ product, navigat
         {projects.map((project) => (
           <div
             key={project.id}
-            onClick={() => navigate(`/projects/${project.slug}`)}
+            onClick={() => navigate(`/product/${project.slug}`)}
             className="group rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-white hover:border-[#2563EB]/40 transition-all cursor-pointer flex flex-col overflow-hidden"
           >
             <div className="relative aspect-16/9 bg-[#F1F5F9] overflow-hidden">

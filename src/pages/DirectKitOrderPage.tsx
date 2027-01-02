@@ -418,7 +418,7 @@ export const DirectKitOrderPage: React.FC<DirectKitOrderPageProps> = ({ slug, na
       <div>
         <button
           type="button"
-          onClick={() => navigate(`/projects/${project.slug}`)}
+          onClick={() => navigate(`/product/${project.slug}`)}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-500 hover:text-emerald-700 transition-colors cursor-pointer mb-2"
         >
           <ArrowLeft className="w-4 h-4" />

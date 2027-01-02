@@ -50,7 +50,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     keywords:
       'Arduino kit India, Arduino starter kit with code, Arduino Uno project kit, DIY Arduino projects for students, CraftoLearn Arduino, Crafto Learn',
     h1: 'Arduino Project Kits for Students & Makers',
-    filterMatch: ['arduino', 'uno', 'nano', 'mega', 'atmega', 'starter', 'radar', 'buzzer', 'led'],
+    filterMatch: ['arduino', 'uno', 'nano', 'mega', 'atmega', 'starter', 'radar'],
     bottomGuideTitle: 'Why Start with a CraftoLearn Arduino Kit in India?',
     bottomGuideParagraphs: [
       'CraftoLearn (also searched as Crafto Learn or Crafto), built by Origlena, pre-tests every microcontroller board, sensor, and jumper pack before dispatch so students never lose project week to a faulty clone or missing library.',
@@ -86,7 +86,7 @@ export const KIT_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     keywords:
       'ESP32 kit India, IoT project kit for engineering, NodeMCU smart home kit, ESP32 Wi-Fi DIY kit, CraftoLearn IoT, Crafto Learn ESP32',
     h1: 'ESP32 & IoT Automation Project Kits',
-    filterMatch: ['esp32', 'esp8266', 'nodemcu', 'iot', 'wifi', 'wi-fi', 'bluetooth', 'smart', 'automation', 'cloud', 'relay', 'mqtt'],
+    filterMatch: ['esp32', 'esp8266', 'nodemcu', 'iot', 'wifi', 'wi-fi', 'bluetooth', 'automation', 'cloud', 'mqtt'],
     bottomGuideTitle: 'Build Real Wi-Fi & Cloud IoT Systems with Tested Hardware',
     bottomGuideParagraphs: [
       'Internet of Things projects are among the most popular submissions for engineering mini-projects, college hackathons, and senior school exhibitions. CraftoLearn by Origlena bundles ESP32 and ESP8266 boards with matched relays, power protection, and calibrated sensors so Wi-Fi brownouts and logic-level mismatches are solved up front.',
@@ -305,7 +305,7 @@ export const PART_SEO_CATEGORIES: readonly SeoCategoryConfig[] = [
     keywords:
       'L298N motor driver India, SG90 servo motor price, BO gear motor wheels, robotics motors online India, CraftoLearn',
     h1: 'Motors, Servos & Motor Driver Modules',
-    filterMatch: ['motor', 'servo', 'sg90', 'mg995', 'mg996', 'l298', 'l293', 'driver', 'wheel', 'bo motor', 'gear', 'pump', 'actuator', 'stepper', 'relay', 'buzzer', 'chassis'],
+    filterMatch: ['motor', 'servo', 'sg90', 'mg995', 'mg996', 'l298', 'l293', 'driver', 'wheel', 'bo motor', 'gear', 'pump', 'actuator', 'stepper', 'relay', 'chassis'],
     bottomGuideTitle: 'Matched Drive Electronics for Smooth Robotics Motion',
     bottomGuideParagraphs: [
       'Driving DC motors directly from microcontroller pins will damage your board. CraftoLearn (Crafto Learn) supplies dependable L298N/L293D H-bridge driver modules, SG90 micro servos, and high-torque BO gear motors engineered to work together safely.',

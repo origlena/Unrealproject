@@ -16,8 +16,7 @@ export const KitCard: React.FC<KitCardProps> = memo(({ kit, navigate }) => {
   const { items, addToCart, updateQuantity } = useCart();
   const [imgError, setImgError] = useState(false);
 
-  const detailPath =
-    kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`;
+  const detailPath = `/product/${kit.slug}`;
 
   const safePrice = safeOptionalNumber(kit.price);
   const safeCompareAt = safeOptionalNumber(kit.compareAtPrice);

@@ -15,7 +15,8 @@ import {
   applyComparisonGuideStructuredData,
   applyGuideStructuredData,
 } from '../utils/seoManager';
-import { ALL_SEO_CATEGORIES, BRAND_REGIONAL_DISPATCH, matchesSeoCategory } from '../config/seoCategories';
+import { ALL_SEO_CATEGORIES, BRAND_REGIONAL_DISPATCH } from '../config/seoCategories';
+import { matchesPrimarySeoCategory } from '../config/productDepth';
 import {
   ComparisonGuideConfig,
   getComparisonGuideBySlug,
@@ -218,7 +219,7 @@ const KitGuideDetailView: React.FC<{
   const kitHref = linkedProduct
     ? `/product/${encodeURIComponent(linkedProduct.slug)}`
     : project
-      ? `/projects/${encodeURIComponent(project.slug)}`
+      ? `/product/${encodeURIComponent(project.slug)}`
       : '/kits';
 
   useEffect(() => {
@@ -582,8 +583,7 @@ const ComparisonGuideView: React.FC<{
           if (item.status !== 'published') return false;
           const itemType = item.productType === 'part' ? 'part' : 'kit';
           if (itemType !== c.type) return false;
-          const blob = `${item.name || ''} ${item.categoryName || ''} ${item.shortDescription || ''} ${item.description || ''}`;
-          return matchesSeoCategory(blob, c);
+          return matchesPrimarySeoCategory(item, c, itemType);
         });
       });
   }, [guide, products]);

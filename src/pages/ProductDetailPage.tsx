@@ -17,9 +17,8 @@ import { buildParentShareMessage, triggerShareWithParent } from '../utils/shareP
 import { applyProductStructuredData, applySeoSettings } from '../utils/seoManager';
 import { trackViewItem } from '../utils/analytics';
 import { LiteYouTubeEmbed, extractYouTubeVideoId } from '../components/LiteYouTubeEmbed';
-import { ALL_SEO_CATEGORIES, matchesSeoCategory } from '../config/seoCategories';
+import { getPrimarySeoCategory, getProductDepth, normalizeSpecRows } from '../config/productDepth';
 import { getRelevantComparisonGuidesForProduct } from '../config/seoComparisonGuides';
-import { getProductDepth, normalizeSpecRows } from '../config/productDepth';
 import { doesRowMatchSlug, isKnownCanonicalOrAliasSlug, resolveCanonicalSlug } from '../config/slugAliases';
 import {
   formatDisplayPrice,
@@ -965,7 +964,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => navigate(`/projects/${relatedProject.slug}`)}
+                        onClick={() => navigate(`/guides/${encodeURIComponent(relatedProject.slug)}`)}
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors cursor-pointer"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
@@ -1140,9 +1139,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
             {(() => {
               const isPart = product.productType === 'part' || product.product_type === 'part';
               const pType = isPart ? 'part' : 'kit';
-              const blob = `${safeString(product.name)} ${safeCategoryLabel} ${safeString(product.shortDescription)} ${safeString(product.description)}`;
-              const matchedCat = ALL_SEO_CATEGORIES.find(
-                (c) => c.type === pType && matchesSeoCategory(blob, c)
+              const matchedCat = getPrimarySeoCategory(
+                { ...product, categoryName: safeCategoryLabel },
+                pType
               );
               const catHref = matchedCat ? matchedCat.path : isPart ? '/parts' : '/kits';
               const catLabel = matchedCat ? matchedCat.label : isPart ? 'All Spare Parts' : 'All Project Kits';

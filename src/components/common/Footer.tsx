@@ -4,10 +4,8 @@ import { Mail, MessageCircle, Send } from 'lucide-react';
 import { feedbackService } from '../../services/feedbackService';
 import { BRAND, getPublicSocialLinks, getShippingPolicyConfig, getWhatsAppHref } from '../../config/brand';
 import { useCatalog } from '../../context/CatalogContext';
-import {
-  ALL_SEO_CATEGORIES,
-  matchesSeoCategory,
-} from '../../config/seoCategories';
+import { ALL_SEO_CATEGORIES } from '../../config/seoCategories';
+import { matchesPrimarySeoCategory } from '../../config/productDepth';
 import { SEO_GUIDE_LINKS } from '../../config/seoGuideLinks';
 
 interface FooterProps {
@@ -29,33 +27,20 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
     const allItems = [
       ...(Array.isArray(kits) ? kits : []).map((k) => ({
         type: 'kit' as const,
-        blob: [
-          k.title || '',
-          k.category || '',
-          k.shortDescription || '',
-          k.description || '',
-          k.difficulty || '',
-          ...(Array.isArray(k.tags) ? k.tags : []),
-        ].join(' '),
+        item: { slug: k.slug, id: k.id, title: k.title, category: k.category, productType: 'kit' },
       })),
       ...(Array.isArray(parts) ? parts : []).map((p) => ({
         type: 'part' as const,
-        blob: [
-          p.name || '',
-          p.categoryName || '',
-          p.shortDescription || '',
-          p.description || '',
-          p.sku || '',
-          ...(Array.isArray(p.tags) ? p.tags : []),
-          ...(Array.isArray(p.specs) ? p.specs : []),
-        ].join(' '),
+        item: p,
       })),
     ];
     if (allItems.length === 0) {
       return [];
     }
     return ALL_SEO_CATEGORIES.filter((cat) =>
-      allItems.some((item) => item.type === cat.type && matchesSeoCategory(item.blob, cat))
+      allItems.some(
+        (entry) => entry.type === cat.type && matchesPrimarySeoCategory(entry.item, cat, entry.type)
+      )
     );
   }, [kits, parts]);
 

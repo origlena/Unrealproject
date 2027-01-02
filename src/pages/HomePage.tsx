@@ -610,7 +610,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
       setTimeout(() => setAddedSlug(null), 2500);
     } else {
       onClose();
-      navigate(kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`);
+      navigate(`/product/${kit.slug}`);
     }
   };
 
@@ -853,8 +853,7 @@ const FindMyKitModal: React.FC<FindMyKitModalProps> = ({ isOpen, onClose, naviga
               <div className="space-y-3">
                 {recommendations.map((kit) => {
                   const safePrice = safeOptionalNumber(kit.price);
-                  const detailPath =
-                    kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`;
+                  const detailPath = `/product/${kit.slug}`;
                   const isAdded = addedSlug === kit.slug;
 
                   return (

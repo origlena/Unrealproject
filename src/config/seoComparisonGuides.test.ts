@@ -64,12 +64,24 @@ describe('SEO comparison & build guides integrity', () => {
     assert.ok((plant.limitations?.length || 0) >= 4);
     assert.ok((plant.vivaQuestions?.length || 0) >= 4);
     assert.ok(/₹999/.test(plant.cta.description));
+    assert.ok(/esp32/i.test(plant.metaDescription));
+    assert.equal(plant.cta.primaryHref, '/kits/esp32-iot');
+    assert.ok(
+      plant.faqs.some((f) => /esp32 included/i.test(f.question) && /^yes\./i.test(f.answer)),
+      'Plant guide FAQ must confirm ESP32 is included'
+    );
 
     const parking = getComparisonGuideBySlug('ultrasonic-parking-assistant-guide-arduino-uno');
     assert.ok(parking);
     assert.ok((parking.limitations?.length || 0) >= 4);
     assert.ok((parking.vivaQuestions?.length || 0) >= 3);
     assert.ok(parking.tables.some((t) => JSON.stringify(t.rows).includes('0.0343')));
+    assert.ok(
+      parking.faqs.some(
+        (f) => /level shifting|voltage divider/i.test(f.question) && /arduino uno/i.test(f.answer) && /no\./i.test(f.answer)
+      ),
+      'Parking guide FAQ must clarify Arduino Uno needs no level shifting for HC-SR04 Echo'
+    );
 
     const unoEsp = getComparisonGuideBySlug('arduino-uno-vs-esp32-which-kit-to-buy');
     assert.ok(unoEsp);

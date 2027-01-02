@@ -4,9 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   ALL_PRODUCT_DEPTH_SLUGS,
+  getPrimarySeoCategory,
   getProductDepth,
+  matchesPrimarySeoCategory,
   normalizeSpecRows,
 } from './productDepth';
+import { getSeoCategoryBySlug } from './seoCategories';
 import { CONCEPT_PARTS_MANIFEST } from './conceptPartsManifest';
 import { CANONICAL_PRODUCT_SLUG_ENTRIES } from './slugAliases';
 import { SEO_GUIDE_LINKS } from './seoGuideLinks';
@@ -83,5 +86,63 @@ describe('Product Depth (all 45 products: 2 kits + 3 core boards + 40 concept pa
     assert.ok(pdpSrc.includes('<table'), 'ProductDetailPage must render a semantic specs table');
     assert.ok(pdpSrc.includes('product-category-faq-heading'), 'ProductDetailPage must render category FAQs');
     assert.ok(pdpSrc.includes('w-11 h-11'), 'ProductDetailPage qty buttons must be >=44px');
+  });
+
+  it('assigns ESP32 to the Plant Watering Kit and enforces strict single primary category matching', () => {
+    const plantDepth = getProductDepth({
+      slug: 'smart-auto-plant-watering-system-kit',
+      name: 'Smart Auto Plant Watering System Kit',
+      productType: 'kit',
+    });
+    assert.equal(plantDepth.category?.slug, 'esp32-iot');
+    assert.ok(
+      plantDepth.boxContents.some((item) => /esp32/i.test(item)),
+      'Plant kit box contents must explicitly include ESP32'
+    );
+    assert.ok(
+      plantDepth.specs.some((s) => s.label === 'Core Controller' && /esp32/i.test(s.value)),
+      'Plant kit Core Controller spec must specify ESP32'
+    );
+
+    const arduinoKitCat = getSeoCategoryBySlug('kit', 'arduino')!;
+    const esp32KitCat = getSeoCategoryBySlug('kit', 'esp32-iot')!;
+    const displaysCat = getSeoCategoryBySlug('part', 'displays-modules')!;
+    const motorsCat = getSeoCategoryBySlug('part', 'motors-drivers')!;
+
+    assert.equal(
+      matchesPrimarySeoCategory(
+        { slug: 'smart-auto-plant-watering-system-kit', productType: 'kit', category: 'Arduino' },
+        esp32KitCat,
+        'kit'
+      ),
+      true
+    );
+    assert.equal(
+      matchesPrimarySeoCategory(
+        { slug: 'smart-auto-plant-watering-system-kit', productType: 'kit', category: 'Arduino' },
+        arduinoKitCat,
+        'kit'
+      ),
+      false
+    );
+    assert.equal(
+      matchesPrimarySeoCategory(
+        { slug: 'smart-ultrasonic-parking-assistant-arduino-uno', productType: 'kit', name: 'Smart Ultrasonic Parking Assistant' },
+        arduinoKitCat,
+        'kit'
+      ),
+      true
+    );
+    assert.equal(
+      matchesPrimarySeoCategory(
+        { slug: 'smart-ultrasonic-parking-assistant-arduino-uno', productType: 'kit', name: 'Smart Ultrasonic Parking Assistant' },
+        esp32KitCat,
+        'kit'
+      ),
+      false
+    );
+    assert.equal(getPrimarySeoCategory({ slug: 'active-buzzer', productType: 'part' })?.slug, 'displays-modules');
+    assert.equal(matchesPrimarySeoCategory({ slug: 'active-buzzer', productType: 'part' }, displaysCat, 'part'), true);
+    assert.equal(matchesPrimarySeoCategory({ slug: 'active-buzzer', productType: 'part' }, motorsCat, 'part'), false);
   });
 });

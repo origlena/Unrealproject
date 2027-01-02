@@ -12,8 +12,8 @@ import { applyCollectionStructuredData, applySeoSettings } from '../utils/seoMan
 import {
   getSeoCategoryBySlug,
   KIT_SEO_CATEGORIES,
-  matchesSeoCategory,
 } from '../config/seoCategories';
+import { matchesPrimarySeoCategory } from '../config/productDepth';
 import {
   getRelevantComparisonGuidesForCategory,
   SEO_COMPARISON_GUIDES,
@@ -86,18 +86,16 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
 
       const matchesSeo =
         !seoCategory ||
-        matchesSeoCategory(
-          [
-            kit.title,
-            kit.shortDescription,
-            kit.description,
-            kit.category,
-            kit.difficulty,
-            ...(Array.isArray(kit.tags) ? kit.tags : []),
-          ]
-            .filter(Boolean)
-            .join(' '),
-          seoCategory
+        matchesPrimarySeoCategory(
+          {
+            slug: kit.slug,
+            id: kit.id,
+            title: kit.title,
+            category: kit.category,
+            productType: 'kit',
+          },
+          seoCategory,
+          'kit'
         );
 
       const matchesDifficulty =
@@ -128,17 +126,17 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
     return KIT_SEO_CATEGORIES.filter((cat) =>
       safeKits.some((kit) => {
         if (!kit || typeof kit !== 'object') return false;
-        const blob = [
-          kit.title,
-          kit.shortDescription,
-          kit.description,
-          kit.category,
-          kit.difficulty,
-          ...(Array.isArray(kit.tags) ? kit.tags : []),
-        ]
-          .filter(Boolean)
-          .join(' ');
-        return matchesSeoCategory(blob, cat);
+        return matchesPrimarySeoCategory(
+          {
+            slug: kit.slug,
+            id: kit.id,
+            title: kit.title,
+            category: kit.category,
+            productType: 'kit',
+          },
+          cat,
+          'kit'
+        );
       })
     );
   }, [kits]);
@@ -181,7 +179,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
         faqs: seoCategory.faqs,
         items: filteredKits.slice(0, 20).map((kit) => ({
           name: kit.title,
-          urlPath: kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`,
+          urlPath: `/product/${kit.slug}`,
           image: kit.image,
           price: safeNumber(kit.price, 0) || undefined,
         })),
@@ -196,7 +194,7 @@ export const KitsPage: React.FC<KitsPageProps> = ({ navigate, currentSearch, cat
         'All-in-one pre-tested Arduino & ESP32 IoT project kits with 5-Step Learn wiring guides, working code & QR-verified STEM certificates across India.',
       items: filteredKits.slice(0, 20).map((kit) => ({
         name: kit.title,
-        urlPath: kit.source === 'project' ? `/projects/${kit.slug}` : `/product/${kit.slug}`,
+        urlPath: `/product/${kit.slug}`,
         image: kit.image,
         price: safeNumber(kit.price, 0) || undefined,
       })),

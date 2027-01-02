@@ -274,7 +274,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({ navigate }) => {
                 <div className="p-4 pt-2 border-t border-stone-200/60 flex items-center justify-between">
                   <button
                     type="button"
-                    onClick={() => navigate(`/projects/${project.slug}`)}
+                    onClick={() => navigate(`/product/${project.slug}`)}
                     className="text-xs font-bold text-[#0F172A] hover:text-[#2563EB] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>View Project Kit</span>

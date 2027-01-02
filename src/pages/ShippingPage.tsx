@@ -45,7 +45,7 @@ export const ShippingPage: React.FC<ShippingPageProps> = ({ navigate }) => {
           </div>
           <h2 className="font-bold text-stone-900 text-base">Fast Dispatch</h2>
           <p className="text-stone-600 text-xs leading-relaxed">
-            Confirmed orders are tested, packed, and dispatched within {BRAND.dispatchTimeLabel} (Mon–Sat).
+            Confirmed orders are tested, packed, and dispatched within {BRAND.dispatchTimeLabel}.
           </p>
         </div>
 

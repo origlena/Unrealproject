@@ -168,11 +168,71 @@ describe('getRelatedProducts', () => {
     assert.deepEqual(
       related.map((p) => p.id),
       [
-        'p-same-cat-instock-cheap',
         'p-same-cat-instock-expensive',
+        'p-same-cat-instock-cheap',
         'p-same-cat-oos',
         'p-other-cat-instock',
       ]
+    );
+  });
+
+  it('for kits, prioritizes companion kit and matching BOM/use-case parts over unrelated cheapest parts', () => {
+    const plantKit = makeProduct({
+      id: 'kit-plant',
+      slug: 'smart-auto-plant-watering-system-kit',
+      name: 'Smart Auto Plant Watering System Kit',
+      productType: 'kit',
+      categoryName: 'ESP32 & IoT Kits',
+      price: 999,
+    });
+    const catalog: Product[] = [
+      plantKit,
+      makeProduct({
+        id: 'part-cheap-unrelated',
+        slug: 'resistor-kit',
+        name: 'Resistor Kit',
+        productType: 'part',
+        categoryName: 'Breadboards & Wires',
+        price: 29,
+      }),
+      makeProduct({
+        id: 'part-esp32',
+        slug: 'esp32-nodemcu-development-board-2',
+        name: 'ESP32 DevKit V1',
+        productType: 'part',
+        categoryName: 'Microcontrollers',
+        price: 499,
+      }),
+      makeProduct({
+        id: 'part-soil',
+        slug: 'soil-moisture-sensor-module',
+        name: 'Soil Moisture Sensor Module',
+        productType: 'part',
+        categoryName: 'Sensors',
+        price: 99,
+      }),
+      makeProduct({
+        id: 'part-relay',
+        slug: 'relay-module-1ch-5v',
+        name: '1-Channel 5V Relay Module',
+        productType: 'part',
+        categoryName: 'Motors & Drivers',
+        price: 79,
+      }),
+      makeProduct({
+        id: 'kit-parking',
+        slug: 'smart-ultrasonic-parking-assistant-arduino-uno',
+        name: 'Smart Ultrasonic Parking Assistant Kit',
+        productType: 'kit',
+        categoryName: 'Arduino Kits',
+        price: 1199,
+      }),
+    ];
+
+    const related = getRelatedProducts(plantKit, catalog, 4);
+    assert.deepEqual(
+      related.map((p) => p.id),
+      ['kit-parking', 'part-esp32', 'part-soil', 'part-relay']
     );
   });
 });

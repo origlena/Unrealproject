@@ -17,7 +17,9 @@ import {
   buildServerProductStructuredData,
   buildSitemapXml,
   buildStaticPageStructuredData,
+  buildStaticPolicyFallbackSections,
   CANONICAL_SITE_URL,
+  FallbackProductCard,
   getAllSeoCategoryLinks,
   injectRouteMetaIntoHtml,
   loadDistIndexHtmlTemplate,
@@ -30,7 +32,6 @@ import {
   ALL_SEO_CATEGORIES,
   getSeoCategoryBySlug,
   KIT_SEO_CATEGORIES,
-  matchesSeoCategory,
   PART_SEO_CATEGORIES,
 } from "./src/config/seoCategories.js";
 import {
@@ -43,10 +44,15 @@ import {
 import {
   doesRowMatchSlug,
   getSlugLookupCandidates,
+  isKnownCanonicalOrAliasSlug,
   normalizeSlugValue,
   resolveCanonicalSlug,
 } from "./src/config/slugAliases.js";
-import { getProductDepth } from "./src/config/productDepth.js";
+import {
+  getPrimarySeoCategory,
+  getProductDepth,
+  matchesPrimarySeoCategory,
+} from "./src/config/productDepth.js";
 import { getIndexNowKey } from "./server/lib/indexNow.js";
 import { computeApprovedProductReviewStats } from "./src/utils/v76Guardrails.js";
 import {
@@ -3600,8 +3606,17 @@ export function createApp(deps: AppDependencies = {}) {
       const hasMatch = products.some((p) => {
         const pType = p.productType === "part" ? "part" : "kit";
         if (pType !== cat.type) return false;
-        const blob = `${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`;
-        return matchesSeoCategory(blob, cat);
+        return matchesPrimarySeoCategory(
+          {
+            slug: p.slug,
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            productType: pType,
+          },
+          cat,
+          pType
+        );
       });
       if (hasMatch) active.add(cat.path);
     }
@@ -3753,7 +3768,17 @@ export function createApp(deps: AppDependencies = {}) {
         const matching = products
           .filter((p) => (p.productType === "part" ? "part" : "kit") === type)
           .filter((p) =>
-            matchesSeoCategory(`${p.name} ${p.category || ""} ${p.shortDescription || ""} ${p.description || ""}`, category)
+            matchesPrimarySeoCategory(
+              {
+                slug: p.slug,
+                id: p.id,
+                name: p.name,
+                category: p.category,
+                productType: type,
+              },
+              category,
+              type
+            )
           );
         const isEmptyCategory = matching.length === 0;
         const catGuides = getRelevantComparisonGuidesForCategory(category.path);
@@ -3906,18 +3931,39 @@ export function createApp(deps: AppDependencies = {}) {
         let fallbackLinks: Array<{ label: string; href: string }> = [];
         let robotsContent: string | undefined;
         let itemsHeading: string | undefined;
+        let productCards: FallbackProductCard[] | undefined;
+        let productCardsHeading: string | undefined;
+        const sortKitsFirst = (list: SeoCatalogProduct[]) =>
+          [...list].sort((a, b) => {
+            const aKit = a.productType === "part" ? 1 : 0;
+            const bKit = b.productType === "part" ? 1 : 0;
+            return aKit - bKit;
+          });
 
         if (cleanPath === "/") {
-          const { products, projects } = await fetchPublishedSeoCatalog();
+          const { products } = await fetchPublishedSeoCatalog();
           const activeCats = computeActiveSeoCategoryPaths(products);
-          if (products.length > 0) {
-            itemList = products.slice(0, 60).map((p) => ({
+          const orderedProducts = sortKitsFirst(products);
+          if (orderedProducts.length > 0) {
+            itemList = orderedProducts.slice(0, 60).map((p) => ({
               name: p.name,
               slug: p.slug,
               price: p.price,
               image: p.image,
             }));
-            itemsHeading = "Published Project Kits & Spare Parts";
+            productCardsHeading = "Featured Project Kits & Spare Parts";
+            productCards = orderedProducts.slice(0, 24).map((p) => {
+              const isPart = p.productType === "part";
+              return {
+                name: p.name,
+                href: `/product/${encodeURIComponent(p.slug)}`,
+                price: p.price,
+                categoryLabel: isPart ? "Spare Part" : "Project Kit",
+                inStock: typeof p.stock === "number" ? p.stock > 0 : undefined,
+                ctaLabel: isPart ? "View Part" : "View Kit",
+                image: p.image,
+              };
+            });
           }
           fallbackLinks = [
             { label: "Complete Project Kits", href: "/kits" },
@@ -3991,9 +4037,9 @@ export function createApp(deps: AppDependencies = {}) {
           } else {
             const filtered =
               cleanPath === "/shop"
-                ? products
+                ? sortKitsFirst(products)
                 : products.filter((p) => (p.productType === "part" ? "/parts" : "/kits") === cleanPath);
-            itemList = filtered.slice(0, 60).map((p) => ({
+            itemList = (cleanPath === "/shop" ? filtered : filtered.slice(0, 60)).map((p) => ({
               name: p.name,
               slug: p.slug,
               price: p.price,
@@ -4045,12 +4091,17 @@ export function createApp(deps: AppDependencies = {}) {
               h1: staticPreset.h1 || staticPreset.title,
               summary: staticPreset.description,
               links: fallbackLinks,
+              sections: buildStaticPolicyFallbackSections(cleanPath),
+              productCards,
+              productCardsHeading,
               itemsHeading,
-              items: itemList?.map((it) => ({
-                title: it.name,
-                href: `${cleanPath === "/guides" ? "/guides" : "/product"}/${encodeURIComponent(it.slug)}`,
-                subtitle: it.price ? `₹${it.price}` : undefined,
-              })),
+              items: productCards
+                ? undefined
+                : itemList?.map((it) => ({
+                    title: it.name,
+                    href: `${cleanPath === "/guides" ? "/guides" : "/product"}/${encodeURIComponent(it.slug)}`,
+                    subtitle: it.price ? `₹${it.price}` : undefined,
+                  })),
               faqs: pageFaqs,
             }),
           })
@@ -4122,9 +4173,32 @@ export function createApp(deps: AppDependencies = {}) {
               p.reviewCount && p.reviewCount > 0 && p.averageRating && p.averageRating > 0
                 ? { reviewCount: p.reviewCount, averageRating: p.averageRating }
                 : undefined;
+            const currentPrimaryCat = getPrimarySeoCategory(
+              { slug: resolvedSlug, id: p.id, name: p.name, category: p.category, productType: isPart ? "part" : "kit" },
+              isPart ? "part" : "kit"
+            )?.slug;
             const relatedItems = products
               .map((r) => ({ ...r, slug: resolveCanonicalSlug("product", r.slug) }))
-              .filter((r) => r.slug && r.slug !== resolvedSlug && (r.productType === "part") === isPart)
+              .filter((r) => r.slug && r.slug !== resolvedSlug)
+              .sort((a, b) => {
+                const scoreRel = (cand: SeoCatalogProduct) => {
+                  const candPart = cand.productType === "part";
+                  let s = 0;
+                  if (!isPart) {
+                    if (!candPart) s += 40;
+                  } else {
+                    const candCat = getPrimarySeoCategory(
+                      { slug: cand.slug, id: cand.id, name: cand.name, category: cand.category, productType: candPart ? "part" : "kit" },
+                      candPart ? "part" : "kit"
+                    )?.slug;
+                    if (currentPrimaryCat && candCat === currentPrimaryCat) s += 30;
+                    if (candPart) s += 6;
+                  }
+                  if ((cand.stock ?? 0) > 0) s += 3;
+                  return s;
+                };
+                return scoreRel(b) - scoreRel(a);
+              })
               .slice(0, 4);
             const depthFallback = getProductDepth({
               slug: resolvedSlug,
@@ -4636,8 +4710,17 @@ export function createApp(deps: AppDependencies = {}) {
       const projMatch = cleanPath.match(/^\/projects\/([^/]+)$/);
       if (projMatch) {
         const slug = safeDecodeParam(projMatch[1]);
+        const queryIdx = String(req.originalUrl || "").indexOf("?");
+        const preservedQuery = queryIdx >= 0 ? String(req.originalUrl).slice(queryIdx) : "";
         const canonicalRequestedSlug = resolveCanonicalSlug("project", slug);
-        const fallbackCanonicalUrl = `${baseUrl}/projects/${encodeURIComponent(canonicalRequestedSlug || slug || projMatch[1])}`;
+        const fallbackCanonicalUrl = `${baseUrl}/product/${encodeURIComponent(canonicalRequestedSlug || slug || projMatch[1])}`;
+        // Canonical kit URL is /product/<kit-slug> — permanently redirect known kit slugs immediately (preserving query string)
+        if (slug && isKnownCanonicalOrAliasSlug("project", slug)) {
+          return res.redirect(
+            301,
+            `/product/${encodeURIComponent(canonicalRequestedSlug || slug)}${preservedQuery}`
+          );
+        }
         const sendProjectNotFound = () => {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.setHeader("Cache-Control", "no-store");
@@ -4672,7 +4755,7 @@ export function createApp(deps: AppDependencies = {}) {
         }
 
         if (typeof deps.seoCatalogFetcher === "function") {
-          const { projects } = await deps.seoCatalogFetcher();
+          const { products, projects } = await deps.seoCatalogFetcher();
           const proj =
             projects.find((p) => p.slug === slug || p.id === slug) ||
             projects.find((p) => doesRowMatchSlug("project", p as any, slug));
@@ -4682,8 +4765,19 @@ export function createApp(deps: AppDependencies = {}) {
           }
           const rawResolved = normalizeSlugValue(proj.slug);
           const canonicalSlug = resolveCanonicalSlug("project", rawResolved || slug);
+          const hasMatchingKitProduct = (products || []).some(
+            (pr) =>
+              pr.productType !== "part" &&
+              doesRowMatchSlug("product", pr as any, canonicalSlug || rawResolved || slug)
+          );
+          if (hasMatchingKitProduct || (typeof proj.price === "number" && proj.price > 0)) {
+            return res.redirect(
+              301,
+              `/product/${encodeURIComponent(canonicalSlug || slug)}${preservedQuery}`
+            );
+          }
           if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
-            return res.redirect(301, `/projects/${encodeURIComponent(canonicalSlug)}`);
+            return res.redirect(301, `/projects/${encodeURIComponent(canonicalSlug)}${preservedQuery}`);
           }
           const resolvedSlug = canonicalSlug || slug;
           const canonicalUrl = `${baseUrl}/projects/${encodeURIComponent(resolvedSlug)}`;
@@ -4860,8 +4954,18 @@ export function createApp(deps: AppDependencies = {}) {
             const d = (data as any).data || {};
             const rawDbSlug = normalizeSlugValue((data as any).slug || d.slug);
             const canonicalSlug = resolveCanonicalSlug("project", rawDbSlug || slug);
+            const dbPrice = resolveCatalogPrice((data as any).price, d.price);
+            if (
+              (typeof dbPrice === "number" && dbPrice > 0) ||
+              isKnownCanonicalOrAliasSlug("project", canonicalSlug || slug)
+            ) {
+              return res.redirect(
+                301,
+                `/product/${encodeURIComponent(canonicalSlug || slug)}${preservedQuery}`
+              );
+            }
             if (canonicalSlug && canonicalSlug !== slug && !isUuidString(canonicalSlug)) {
-              return res.redirect(301, `/projects/${encodeURIComponent(canonicalSlug)}`);
+              return res.redirect(301, `/projects/${encodeURIComponent(canonicalSlug)}${preservedQuery}`);
             }
             const resolvedSlug = canonicalSlug || slug;
             const canonicalUrl = `${baseUrl}/projects/${encodeURIComponent(resolvedSlug)}`;

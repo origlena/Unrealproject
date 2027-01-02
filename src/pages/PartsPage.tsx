@@ -27,9 +27,9 @@ import {
 import {
   getSeoCategoryBySlug,
   KIT_SEO_CATEGORIES,
-  matchesSeoCategory,
   PART_SEO_CATEGORIES,
 } from '../config/seoCategories';
+import { matchesPrimarySeoCategory } from '../config/productDepth';
 import {
   getRelevantComparisonGuidesForCategory,
   SEO_COMPARISON_GUIDES,
@@ -122,21 +122,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
         priceRange,
         sortBy,
         extraPredicate: seoCategory
-          ? (part) =>
-              matchesSeoCategory(
-                [
-                  part.name,
-                  part.shortDescription,
-                  part.description,
-                  part.categoryName,
-                  part.sku,
-                  ...(Array.isArray(part.tags) ? part.tags : []),
-                  ...(Array.isArray(part.specs) ? part.specs : []),
-                ]
-                  .filter(Boolean)
-                  .join(' '),
-                seoCategory
-              )
+          ? (part) => matchesPrimarySeoCategory(part, seoCategory, 'part')
           : undefined,
       }),
     [parts, searchQuery, selectedCategory, inStockOnly, savedOnly, savedIdSet, priceRange, sortBy, seoCategory]
@@ -156,18 +142,7 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
     return PART_SEO_CATEGORIES.filter((cat) =>
       safeParts.some((part) => {
         if (!part || typeof part !== 'object') return false;
-        const blob = [
-          part.name,
-          part.shortDescription,
-          part.description,
-          part.categoryName,
-          part.sku,
-          ...(Array.isArray(part.tags) ? part.tags : []),
-          ...(Array.isArray(part.specs) ? part.specs : []),
-        ]
-          .filter(Boolean)
-          .join(' ');
-        return matchesSeoCategory(blob, cat);
+        return matchesPrimarySeoCategory(part, cat, 'part');
       })
     );
   }, [parts]);
@@ -177,17 +152,17 @@ export const PartsPage: React.FC<PartsPageProps> = ({ navigate, currentSearch, c
     return KIT_SEO_CATEGORIES.filter((cat) =>
       safeKits.some((kit) => {
         if (!kit || typeof kit !== 'object') return false;
-        const blob = [
-          kit.title,
-          kit.shortDescription,
-          kit.description,
-          kit.category,
-          kit.difficulty,
-          ...(Array.isArray(kit.tags) ? kit.tags : []),
-        ]
-          .filter(Boolean)
-          .join(' ');
-        return matchesSeoCategory(blob, cat);
+        return matchesPrimarySeoCategory(
+          {
+            slug: kit.slug,
+            id: kit.id,
+            title: kit.title,
+            category: kit.category,
+            productType: 'kit',
+          },
+          cat,
+          'kit'
+        );
       })
     );
   }, [kits]);

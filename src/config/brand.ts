@@ -89,7 +89,7 @@ export const BRAND = {
   deliveryTimeLabel: (import.meta.env.VITE_DELIVERY_TIME || '3–7 business days').trim(),
   paymentMethodsLabel: 'Instant UPI only',
   codAvailable: false,
-  refundTimelineLabel: '5–7 business days after approval',
+  refundTimelineLabel: '',
   // Owner-confirmed Instagram handle; other socials remain blank until confirmed via env vars
   socialLinks: {
     instagram: (import.meta.env.VITE_SOCIAL_INSTAGRAM || 'https://www.instagram.com/craftolearn').trim(),

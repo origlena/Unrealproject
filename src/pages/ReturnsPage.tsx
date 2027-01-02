@@ -20,7 +20,7 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
           Returns, Replacements &amp; Refunds
         </h1>
         <p className="text-stone-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-          Clear, honest coverage for defective-on-arrival (DOA) electronics, unopened returns, and {BRAND.paymentMethodsLabel.toLowerCase()} refund timelines.
+          Clear, honest coverage for defective-on-arrival (DOA) electronics and {BRAND.paymentMethodsLabel.toLowerCase()} (no COD) orders.
         </p>
       </div>
 
@@ -85,10 +85,18 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({ navigate }) => {
         <section className="space-y-3">
           <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-ori-accent" />
-            3. Unopened Returns &amp; Refund Timelines
+            3. Need Support With an Order?
           </h2>
           <p className="text-stone-600">
-            Unopened and unused STEM kits in original sealed condition may be returned within <strong>{BRAND.returnWindowDays} days</strong> of delivery. After we receive and inspect the return, approved refunds are initiated back to your original payment account (UPI / bank account) and typically reflect within <strong>{BRAND.refundTimelineLabel}</strong>.
+            For any defective-on-arrival, damaged, or missing component inquiry — or questions about an order paid via <strong>{BRAND.paymentMethodsLabel} (no COD)</strong> — contact{' '}
+            {emailHref ? (
+              <a href={emailHref} className="font-semibold text-stone-900 underline">
+                {BRAND.supportEmail}
+              </a>
+            ) : (
+              <span className="font-semibold text-stone-900">{BRAND.supportEmail}</span>
+            )}{' '}
+            with your Order ID and we will help review eligibility.
           </p>
         </section>
       </div>

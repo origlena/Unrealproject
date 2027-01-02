@@ -150,13 +150,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
 
   useEffect(() => {
     const combined = [
-      ...(Array.isArray(kits) ? kits : []).slice(0, 10).map((k) => ({
+      ...(Array.isArray(kits) ? kits : []).map((k) => ({
         name: k.title,
-        urlPath: k.source === 'project' ? `/projects/${k.slug}` : `/product/${k.slug}`,
+        urlPath: `/product/${k.slug}`,
         image: k.image,
         price: safeNumber(k.price, 0) || undefined,
       })),
-      ...(Array.isArray(parts) ? parts : []).slice(0, 10).map((p) => ({
+      ...(Array.isArray(parts) ? parts : []).map((p) => ({
         name: p.name,
         urlPath: `/product/${p.slug || p.id}`,
         image: p.thumbnail || p.images?.[0],
