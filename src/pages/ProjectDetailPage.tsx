@@ -176,7 +176,6 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug, navi
       categoryLabel: 'Project Kits',
       categoryPath: '/kits',
       sku: connectedProduct?.sku || project.sku || project.id,
-      mpn: connectedProduct?.sku || project.sku || project.id,
       image: project.coverImage || project.thumbnail || connectedProduct?.thumbnail,
       images: project.gallery || connectedProduct?.images,
       price: effectivePrice,

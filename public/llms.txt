@@ -1,10 +1,11 @@
 # CraftoLearn
 
-> CraftoLearn (also known as Crafto Learn, Crafto, and Craftolearn — https://www.craftolearn.in) by Origlena is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, Arduino and ESP32 development boards, public build guides, interactive 5-Step Learn guides, and verified STEM certificates.
+> CraftoLearn (also known as Crafto Learn, Crafto, and Craftolearn — https://www.craftolearn.in) by Origlena is an Indian DIY electronics & STEM hardware storefront offering pre-tested complete project kits, Arduino and ESP32 development boards, sensors, spare parts, public build guides, interactive 5-Step Learn guides, and verified STEM certificates.
 
 ## Brand & Identity
 
-- Brand Name: CraftoLearn by Origlena
+- Brand Name: CraftoLearn
+- Alternate Names: Crafto Learn, Crafto, Craftolearn, CraftoLearn India, CraftoLearn by Origlena, Origlena
 - Founder: Jarjish Alam
 - Support Email: craftolearn@gmail.com
 - Instagram: https://www.instagram.com/craftolearn
@@ -17,25 +18,37 @@
   - [ESP32 & IoT Kits](https://www.craftolearn.in/kits/esp32-iot)
   - [School & Science Fair Kits](https://www.craftolearn.in/kits/school-science-fair)
   - [Engineering Project Kits](https://www.craftolearn.in/kits/engineering-projects)
-- [Spare Parts & Microcontroller Boards](https://www.craftolearn.in/parts): Individual bench-tested Arduino and ESP32 development boards for makers and school labs.
+- [Electronic Components, Boards & Sensors](https://www.craftolearn.in/parts): Individual bench-tested Arduino and ESP32 boards, sensors, motors, displays, breadboards, jumper wires, and prototyping parts for makers and student labs.
   - [Microcontrollers](https://www.craftolearn.in/parts/microcontrollers)
-- [Public Build Guides Hub](https://www.craftolearn.in/guides): Freemium project overviews, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs, and viva previews for CraftoLearn kits.
-- [Unified Hardware Store](https://www.craftolearn.in/shop): Combined catalog with tabbed switching between Project Kits and Spare Parts plus fuzzy search.
+  - [Sensors](https://www.craftolearn.in/parts/sensors)
+  - [Motors & Drivers](https://www.craftolearn.in/parts/motors-drivers)
+  - [Breadboards & Wires](https://www.craftolearn.in/parts/breadboards-wires)
+- [Public Build Guides Hub](https://www.craftolearn.in/guides): Free project overviews, comparison guides, Bill of Materials (BOM), wiring summaries, troubleshooting FAQs, and viva previews for CraftoLearn kits.
+- [Unified Hardware Store](https://www.craftolearn.in/shop): Combined catalog with tabbed switching between Project Kits and Spare Parts plus search and filtering.
 - [Project Showcase](https://www.craftolearn.in/projects): Curated Arduino and ESP32 student builds with difficulty levels, build times, and component checklists.
 - [5-Step Learn Hub](https://www.craftolearn.in/learn): Interactive pinouts, step-by-step assembly guides, tested code, wiring diagrams, and certification milestones (unlocked exclusively upon verified Project Kit purchases).
 - [Verify STEM Certificate](https://www.craftolearn.in/verify-certificate): Public credential lookup for verifying CraftoLearn student certificates by unique ID.
 
-## Live Catalog Snapshot (₹)
+## Buying & Comparison Guides
 
-- Smart Ultrasonic Parking Assistant Kit — ₹1,199
-- Smart Auto Plant Watering Kit (includes ESP32 board for web dashboard) — ₹999
-- Arduino Mega 2560 — ₹1,299
-- Arduino Uno R3 — ₹399
-- ESP32 NodeMCU — ₹499
+- [Arduino Uno vs ESP32: Which Kit Should You Buy in India?](https://www.craftolearn.in/guides/arduino-uno-vs-esp32-which-kit-to-buy)
+- [Smart Auto Plant Watering System: Science Exhibition Guide & Viva Q&A](https://www.craftolearn.in/guides/smart-auto-plant-watering-science-exhibition-guide)
+- [Ultrasonic Parking Sensor Guide with Arduino Uno & HC-SR04](https://www.craftolearn.in/guides/ultrasonic-parking-assistant-guide-arduino-uno)
+- [School Science Exhibition & ATL Working Model Kits Guide (India)](https://www.craftolearn.in/guides/science-exhibition-working-model-kits-india)
+- [ESP32 IoT Mini-Project Kits Guide for Diploma & B.Tech Students](https://www.craftolearn.in/guides/esp32-iot-mini-project-kits-guide)
+- [Beginner Electronics Components Checklist Under ₹1,000 (India)](https://www.craftolearn.in/guides/beginner-electronics-components-checklist-india)
+
+## Core Canonical Products (₹)
+
+- [Smart Ultrasonic Parking Assistant Kit](https://www.craftolearn.in/product/smart-ultrasonic-parking-assistant-arduino-uno) — ₹1,199
+- [Smart Auto Plant Watering System Kit (includes ESP32 board)](https://www.craftolearn.in/product/smart-auto-plant-watering-system-kit) — ₹999
+- [Arduino Mega 2560](https://www.craftolearn.in/product/arduino-mega-2560-prototyping-board) — ₹1,299
+- [Arduino Uno R3](https://www.craftolearn.in/product/arduino-uno-r3-microcontroller-board) — ₹399
+- [ESP32 NodeMCU](https://www.craftolearn.in/product/esp32-nodemcu-development-board-2) — ₹499
 
 ## Shipping, Payments & Policies
 
-- Brand & Legal Entity: CraftoLearn by Origlena
+- Brand & Parent Organization: CraftoLearn by Origlena
 - Currency: Indian Rupee (₹)
 - Payment Methods: Instant UPI only (no Cash on Delivery / COD)
 - Shipping: Pan-India delivery to serviceable PIN codes across India — ₹49 flat shipping below ₹999; free delivery on orders of ₹999 and above.
@@ -46,6 +59,8 @@
 - [Frequently Asked Questions](https://www.craftolearn.in/faq)
 - [About CraftoLearn](https://www.craftolearn.in/about)
 - [Contact Support](https://www.craftolearn.in/contact)
+- [Privacy Policy](https://www.craftolearn.in/privacy)
+- [Terms of Service](https://www.craftolearn.in/terms)
 
 ## Machine-Readable Discovery
 

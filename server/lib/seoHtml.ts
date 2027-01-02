@@ -1571,11 +1571,11 @@ export const STATIC_PAGE_META_MAP: Record<
     collectionName: 'Complete Project Kits',
   },
   '/parts': {
-    title: 'Spare Parts & Microcontroller Boards Online India | CraftoLearn',
+    title: 'Electronic Components, Boards & Sensors India | CraftoLearn',
     description:
-      'Individual bench-tested Arduino & ESP32 boards and electronic spare parts for makers and student labs across India.',
+      'Buy bench-tested Arduino & ESP32 boards, sensors, motors, displays, breadboards & electronic spare parts online in India from CraftoLearn.',
     keywords:
-      'electronic components online India, Arduino ESP32 boards, spare parts India',
+      'electronic components online India, Arduino ESP32 boards, sensors motors displays India, spare parts India',
     h1: 'Individual Electronic Components & Spare Parts',
     collectionName: 'Spare Parts & Electronic Components',
   },

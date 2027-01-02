@@ -4013,6 +4013,14 @@ export function createApp(deps: AppDependencies = {}) {
             { label: "Frequently Asked Questions", href: "/faq" },
           ];
         } else if (cleanPath === "/kits" || cleanPath === "/parts" || cleanPath === "/shop" || cleanPath === "/guides") {
+          if (cleanPath !== "/guides") {
+            const hasSearchOrFilter = ["q", "category", "price", "inStock", "saved", "sort"].some(
+              (k) => String(req.query?.[k] ?? "").trim().length > 0
+            );
+            if (hasSearchOrFilter) {
+              robotsContent = "noindex, follow";
+            }
+          }
           const { products, projects } = await fetchPublishedSeoCatalog();
           const activeCats = computeActiveSeoCategoryPaths(products);
           if (cleanPath === "/guides") {

@@ -51,6 +51,29 @@ export const FaqPage: React.FC<FaqPageProps> = ({ navigate }) => {
       answer: `Yes, CraftoLearn offers ${shippingPolicy.summaryText}`,
     },
     {
+      id: 'default-payment-methods',
+      question: 'What payment methods are accepted?',
+      answer: 'CraftoLearn accepts Instant UPI only. Cash on Delivery (COD) is not available.',
+    },
+    {
+      id: 'default-delivery-time',
+      question: 'How long do dispatch and delivery take?',
+      answer:
+        'Orders are dispatched in 1–2 business days and delivered in 3–7 business days across serviceable PIN codes in India.',
+    },
+    {
+      id: 'default-plant-kit-esp32',
+      question: 'Is the ESP32 included in the Smart Auto Plant Watering System Kit?',
+      answer:
+        'Yes. The ESP32 development board (3.3V logic with Wi-Fi and Bluetooth) is included in the Smart Auto Plant Watering System Kit alongside the soil moisture sensor, mini DC pump, tubing, relay/switching stage, jumper wires, and 5-Step Learn guide.',
+    },
+    {
+      id: 'default-hc-sr04-uno',
+      question: 'Do I need level shifting for HC-SR04 Echo with Arduino Uno?',
+      answer:
+        'No. Arduino Uno R3 uses 5V logic, so the HC-SR04 Echo pin connects directly without level shifting. A 1kΩ + 2kΩ voltage divider is only needed for 3.3V boards like ESP32.',
+    },
+    {
       id: 'default-doa',
       question: 'What if a component is defective on arrival?',
       answer: `CraftoLearn provides an eligible ${BRAND.returnWindowDays}-day defective/DOA replacement policy. Reach out to ${BRAND.supportEmail} with your order ID for troubleshooting or replacement support.`,

@@ -407,9 +407,9 @@ const ROUTE_META_MAP: Record<string, RouteMetaPreset> = {
     collectionName: 'Complete Project Kits',
   },
   '/parts': {
-    title: 'Arduino & ESP32 Boards Online India | CraftoLearn',
+    title: 'Electronic Components, Boards & Sensors India | CraftoLearn',
     description:
-      'Individual bench-tested Arduino Uno R3, Arduino Mega 2560 & ESP32 NodeMCU development boards for makers and student labs across India.',
+      'Buy bench-tested Arduino & ESP32 boards, sensors, motors, displays, breadboards & electronic spare parts online in India from CraftoLearn.',
     collectionName: 'Spare Parts & Electronic Components',
   },
   '/shop': {
@@ -493,10 +493,21 @@ export function applyRouteSeo(pathname: string): void {
   const noindex = isNoIndexRoute(p);
 
   if (preset) {
+    const isSearchOrFilterDuplicate =
+      (p === '/shop' || p === '/kits' || p === '/parts') &&
+      typeof window !== 'undefined' &&
+      (() => {
+        const sp = new URLSearchParams(window.location.search || '');
+        const hasQ = Boolean((sp.get('q') || '').trim());
+        const hasFilter = ['category', 'price', 'inStock', 'saved', 'sort'].some((k) =>
+          Boolean((sp.get(k) || '').trim())
+        );
+        return hasQ || hasFilter;
+      })();
     applySeoSettings(undefined, preset.title, preset.description, undefined, {
       canonicalPath: p,
-      noindex: p === '/feedback' ? true : false,
-      robotsDirective: p === '/feedback' ? 'noindex, follow' : undefined,
+      noindex: p === '/feedback' || isSearchOrFilterDuplicate,
+      robotsDirective: p === '/feedback' || isSearchOrFilterDuplicate ? 'noindex, follow' : undefined,
     });
     if (preset.collectionName) {
       const graph: Record<string, unknown>[] = [
@@ -648,9 +659,11 @@ export function applyCollectionStructuredData(params: {
   const baseUrl = getCanonicalBaseUrl();
   const cleanPath = normalizePath(params.path);
   const pageUrl = `${baseUrl}${cleanPath}`;
-  const listItems = (params.items || [])
+  const rawItems = params.items || [];
+  const itemLimit = cleanPath === '/shop' ? rawItems.length : 20;
+  const listItems = rawItems
     .filter((i) => i.name && i.urlPath)
-    .slice(0, 20)
+    .slice(0, itemLimit)
     .map((item, idx) => {
       const fullUrl = `${baseUrl}${item.urlPath.startsWith('/') ? item.urlPath : `/${item.urlPath}`}`;
       const productEntry: Record<string, unknown> = {

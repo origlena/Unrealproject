@@ -176,6 +176,21 @@ export const ShopPage: React.FC<ShopPageProps> = ({ navigate, currentSearch }) =
   return (
     <div className="bg-[#F7F8FA] min-h-screen animate-fade-slide-in">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-8 space-y-5">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#475569] flex flex-wrap items-center gap-1.5">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/');
+            }}
+            className="hover:text-[#2563EB] transition-colors"
+          >
+            Home
+          </a>
+          <span aria-hidden="true">/</span>
+          <span className="font-semibold text-[#0F172A]">Hardware Catalog</span>
+        </nav>
+
         {/* Header + Sliding Tabs */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
           <div className="space-y-1">

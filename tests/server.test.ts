@@ -11053,3 +11053,159 @@ describe('8-item SEO & storefront consistency updates', () => {
     }
   });
 });
+
+describe('SEO audit & consistency regression checks (2027-01-02)', () => {
+  it('enforces canonical/OG/Twitter tags, Organization alternateName+sameAs, /parts intent, /shop?q= noindex, no fake rating/GTIN/MPN, FAQ parity, sitemap, robots, and llms.txt', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+    const { createApp } = await import('../server');
+    const { DEFAULT_SERVER_FAQS, buildServerProductStructuredData } = await import('../server/lib/seoHtml');
+    const { SEO_COMPARISON_GUIDES } = await import('../src/config/seoComparisonGuides');
+
+    const mockProducts = [
+      {
+        id: 'p-plant',
+        slug: 'smart-auto-plant-watering-system-kit',
+        name: 'Smart Auto Plant Watering System Kit',
+        productType: 'kit' as const,
+        category: 'ESP32 & IoT Kits',
+        price: 999,
+        stock: 5,
+        status: 'published',
+        shortDescription: 'ESP32 auto plant watering kit.',
+        image: 'https://www.craftolearn.in/brand/og-cover.png',
+      },
+      {
+        id: 'p-uno',
+        slug: 'arduino-uno-r3-microcontroller-board',
+        name: 'Arduino Uno R3',
+        productType: 'part' as const,
+        category: 'Microcontrollers',
+        price: 399,
+        stock: 10,
+        status: 'published',
+        shortDescription: 'Bench-tested Arduino Uno R3 board.',
+        image: 'https://www.craftolearn.in/brand/og-cover.png',
+      },
+    ];
+
+    const app = createApp({
+      enableHtmlMetaRoutes: true,
+      seoCatalogFetcher: async () => ({
+        products: mockProducts,
+        projects: [
+          {
+            id: 'proj-plant',
+            slug: 'smart-auto-plant-watering-system-kit',
+            title: 'Smart Auto Plant Watering System Kit',
+            price: 999,
+          },
+        ],
+      }),
+    });
+
+    const srv = app.listen(0);
+    const addr = srv.address();
+    if (!addr || typeof addr === 'string') throw new Error('Expected TCP address');
+    const base = `http://127.0.0.1:${addr.port}`;
+
+    try {
+      // 1. Canonical, OG, Twitter, Organization alternateName + sameAs on /
+      const homeHtml = await (await fetch(`${base}/`)).text();
+      assert.ok(homeHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/" />'));
+      assert.ok(homeHtml.includes('<meta property="og:site_name" content="CraftoLearn" />'));
+      assert.ok(homeHtml.includes('<meta property="og:locale" content="en_IN" />'));
+      assert.ok(homeHtml.includes('<meta property="og:type" content="website" />'));
+      assert.ok(/<meta property="og:image" content="https:\/\/www\.craftolearn\.in\//.test(homeHtml));
+      assert.ok(homeHtml.includes('<meta name="twitter:card" content="summary_large_image" />'));
+      const homeLdMatch = homeHtml.match(/<script id="craftolearn-page-schema"[^>]*>([\s\S]*?)<\/script>/);
+      assert.ok(homeLdMatch);
+      const homeLd = JSON.parse(homeLdMatch![1].replace(/\\u003c/g, '<'));
+      const orgNode = (homeLd['@graph'] || []).find((n: any) => n['@type'] === 'OnlineStore' || n['@type'] === 'Organization');
+      assert.ok(orgNode);
+      assert.equal(orgNode.name, 'CraftoLearn');
+      assert.ok(orgNode.alternateName.includes('Crafto Learn'));
+      assert.ok(orgNode.alternateName.includes('CraftoLearn by Origlena'));
+      assert.deepEqual(orgNode.sameAs, ['https://www.instagram.com/craftolearn']);
+
+      // 2. /parts title & description reflect components, boards, and sensors on SSR & client
+      const partsHtml = await (await fetch(`${base}/parts`)).text();
+      assert.ok(partsHtml.includes('Electronic Components, Boards &amp; Sensors India | CraftoLearn'));
+      const seoMgrSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'utils', 'seoManager.ts'), 'utf8');
+      assert.ok(seoMgrSrc.includes('Electronic Components, Boards & Sensors India | CraftoLearn'));
+      assert.ok(seoMgrSrc.includes('const itemLimit = cleanPath === \'/shop\' ? rawItems.length : 20;'));
+
+      // 3. /shop?q=esp32 emits noindex, follow while keeping clean /shop canonical
+      const searchShopHtml = await (await fetch(`${base}/shop?q=esp32`)).text();
+      assert.ok(searchShopHtml.includes('<meta name="robots" content="noindex, follow" />'));
+      assert.ok(searchShopHtml.includes('<link rel="canonical" href="https://www.craftolearn.in/shop" />'));
+
+      // 4. Product schema emits NO fake aggregateRating, review, GTIN, or MPN when absent
+      const prodLd = buildServerProductStructuredData({
+        name: 'Arduino Uno R3',
+        description: 'Bench-tested Arduino Uno R3 board.',
+        canonicalUrl: 'https://www.craftolearn.in/product/arduino-uno-r3-microcontroller-board',
+        categoryLabel: 'Spare Parts',
+        categoryPath: '/parts',
+        sku: 'UNO-R3',
+        price: 399,
+        inStock: true,
+      });
+      const prodNode = ((prodLd['@graph'] as any[]) || []).find((n) => n['@type'] === 'Product');
+      assert.ok(prodNode);
+      assert.equal(prodNode.aggregateRating, undefined);
+      assert.equal(prodNode.review, undefined);
+      assert.equal(prodNode.gtin, undefined);
+      assert.equal(prodNode.mpn, undefined);
+      const projDetailSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'ProjectDetailPage.tsx'), 'utf8');
+      assert.ok(!/mpn:\s*connectedProduct\?\.sku/.test(projDetailSrc), 'ProjectDetailPage must not fabricate mpn from sku/id');
+
+      // 5. FAQPage schema matches visible FAQ items on SSR & client fallback
+      const faqHtml = await (await fetch(`${base}/faq`)).text();
+      const faqLdMatch = faqHtml.match(/<script id="craftolearn-page-schema"[^>]*>([\s\S]*?)<\/script>/);
+      assert.ok(faqLdMatch);
+      const faqLd = JSON.parse(faqLdMatch![1].replace(/\\u003c/g, '<'));
+      assert.equal(faqLd['@type'], 'FAQPage');
+      assert.equal(faqLd.mainEntity.length, DEFAULT_SERVER_FAQS.length);
+      const faqPageSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'FaqPage.tsx'), 'utf8');
+      for (const f of DEFAULT_SERVER_FAQS) {
+        assert.ok(faqHtml.includes(f.question), `SSR /faq body must render "${f.question}"`);
+        assert.ok(faqPageSrc.includes(f.question), `Client FaqPage fallback must include "${f.question}"`);
+      }
+
+      // 6. Sitemap excludes noindex & redirect duplicate routes; robots.txt includes sitemap line
+      const sitemapXml = await (await fetch(`${base}/sitemap.xml`)).text();
+      assert.ok(!sitemapXml.includes('/cart'));
+      assert.ok(!sitemapXml.includes('/checkout'));
+      assert.ok(!sitemapXml.includes('/admin'));
+      assert.ok(!sitemapXml.includes('/feedback'));
+      assert.ok(!sitemapXml.includes('/projects/smart-auto-plant-watering-system-kit'));
+      const robotsTxt = await (await fetch(`${base}/robots.txt`)).text();
+      assert.ok(robotsTxt.includes('Sitemap: https://www.craftolearn.in/sitemap.xml'));
+
+      // 7. public/llms.txt uses canonical links including kits, boards, categories, and all 6 guides
+      const llmsTxt = fs.readFileSync(path.join(process.cwd(), 'public', 'llms.txt'), 'utf8');
+      assert.ok(llmsTxt.includes('Crafto Learn'));
+      assert.ok(llmsTxt.includes('https://www.craftolearn.in/product/smart-auto-plant-watering-system-kit'));
+      assert.ok(llmsTxt.includes('https://www.craftolearn.in/product/smart-ultrasonic-parking-assistant-arduino-uno'));
+      assert.ok(llmsTxt.includes('https://www.craftolearn.in/product/arduino-uno-r3-microcontroller-board'));
+      assert.ok(llmsTxt.includes('https://www.craftolearn.in/parts/sensors'));
+      assert.ok(llmsTxt.includes('https://www.craftolearn.in/parts/motors-drivers'));
+      assert.ok(llmsTxt.includes('https://www.craftolearn.in/parts/breadboards-wires'));
+      assert.ok(!llmsTxt.includes('/kits/robotics'));
+      assert.ok(!llmsTxt.includes('/parts/displays-modules'));
+      for (const guide of SEO_COMPARISON_GUIDES) {
+        assert.ok(llmsTxt.includes(`https://www.craftolearn.in${guide.path}`), `llms.txt must link ${guide.path}`);
+      }
+
+      // 8. Visible Breadcrumb nav exists on KitsPage, PartsPage, ShopPage, ProductDetailPage
+      for (const file of ['KitsPage.tsx', 'PartsPage.tsx', 'ShopPage.tsx', 'ProductDetailPage.tsx']) {
+        const src = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', file), 'utf8');
+        assert.ok(src.includes('aria-label="Breadcrumb"'), `${file} must render visible Breadcrumb nav`);
+      }
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+});
+

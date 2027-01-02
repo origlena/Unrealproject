@@ -526,6 +526,32 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   return (
     <div className="bg-white min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-7 pb-40 md:pb-16">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#475569] flex flex-wrap items-center gap-1.5 mb-2">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/');
+            }}
+            className="hover:text-[#2563EB] transition-colors"
+          >
+            Home
+          </a>
+          <span aria-hidden="true">/</span>
+          <a
+            href={isPartProduct ? '/parts' : '/kits'}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate(isPartProduct ? '/parts' : '/kits');
+            }}
+            className="hover:text-[#2563EB] transition-colors"
+          >
+            {isPartProduct ? 'Spare Parts' : 'Project Kits'}
+          </a>
+          <span aria-hidden="true">/</span>
+          <span className="font-semibold text-[#0F172A] truncate max-w-[240px] sm:max-w-none">{product.name}</span>
+        </nav>
+
         {/* Top Action Bar */}
         <div className="flex items-center justify-between mb-4 sm:mb-6">
           <button
