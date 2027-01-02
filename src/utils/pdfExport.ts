@@ -178,7 +178,7 @@ async function renderCertificateCloneToPng(
     try {
       return await toPng(prepared.clone, {
         quality: 1.0,
-        pixelRatio: 2.5,
+        pixelRatio: 3,
         width: CERTIFICATE_WIDTH,
         height: CERTIFICATE_HEIGHT,
         backgroundColor: '#FFFFFF',
@@ -188,7 +188,7 @@ async function renderCertificateCloneToPng(
     } catch (primaryError) {
       console.warn('html-to-image export failed, falling back to html2canvas:', primaryError);
       const canvas = await html2canvas(prepared.clone, {
-        scale: 2.5,
+        scale: 3,
         width: CERTIFICATE_WIDTH,
         height: CERTIFICATE_HEIGHT,
         windowWidth: CERTIFICATE_WIDTH,

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { certificateService } from '../services/certificateService';
 import { Certificate } from '../types';
 import { CertificateTemplate, ScaledCertificatePreview } from '../components/certificate/CertificateTemplate';
+import { CertificatePrintInstructions } from '../components/certificate/CertificatePrintInstructions';
 import { useAuth } from '../context/AuthContext';
 import {
   buildCanonicalVerificationUrl,
@@ -266,17 +267,18 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
                   type="button"
                   disabled={downloadingPdf}
                   onClick={handleDownloadPdf}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  title="Save A4 landscape PDF for offline or print-shop printing"
                 >
                   {downloadingPdf ? (
                     <>
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Exporting PDF...</span>
+                      <span>Saving PDF...</span>
                     </>
                   ) : (
                     <>
                       <Download className="w-3.5 h-3.5" />
-                      <span>Download PDF</span>
+                      <span>Save PDF (Download PDF)</span>
                     </>
                   )}
                 </button>
@@ -284,7 +286,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer shadow-xs"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Certificate</span>
@@ -294,25 +296,23 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
           </div>
         </div>
 
-        {/* Print / Save as PDF Instructions or Revoked Notice (Hidden in Print) */}
+        {/* Print / Save as PDF & Print Shop Instructions or Revoked Notice (Hidden in Print) */}
         {isRevoked ? (
-          <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-semibold print:hidden">
+          <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-semibold">
             This certificate has been revoked and cannot be printed or exported. Check the public verification page for current status.
           </div>
         ) : (
-          <div className="px-4 py-2.5 bg-white border border-[#E5E7EB] rounded-xl text-[11px] sm:text-xs text-[#334155] flex flex-wrap items-center gap-x-2 gap-y-1 print:hidden">
-            <Printer className="w-3.5 h-3.5 text-[#0F172A] shrink-0" />
-            <span>
-              <strong className="text-[#0F172A]">Print / Save as PDF:</strong> Click{' '}
-              <em>Print Certificate</em> → choose <strong>Save as PDF</strong> (or your printer),{' '}
-              <strong>A4 Landscape</strong>, <strong>Margins: None</strong>, and turn{' '}
-              <strong>Background graphics ON</strong> so borders and the QR code print cleanly.
-            </span>
-          </div>
+          <CertificatePrintInstructions />
         )}
 
-        {/* Responsive Scaled A4 Landscape Certificate Display */}
-        <div className="certificate-print-wrapper bg-white border border-[#E5E7EB] rounded-xl p-2 sm:p-5 print:border-none print:rounded-none print:p-0 print:bg-white">
+        {/* Responsive Scaled A4 Landscape Certificate Display (only wrapped for print when active/valid) */}
+        <div
+          className={`${
+            isRevoked
+              ? 'bg-white border border-[#E5E7EB] rounded-xl p-2 sm:p-5 print:hidden'
+              : 'certificate-print-wrapper bg-white border border-[#E5E7EB] rounded-xl p-2 sm:p-5 print:border-none print:rounded-none print:p-0 print:bg-white'
+          }`}
+        >
           <ScaledCertificatePreview>
             <CertificateTemplate
               elementId={certElementId}

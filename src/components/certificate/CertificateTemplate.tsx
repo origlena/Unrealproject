@@ -501,7 +501,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
     if (!resolved.verificationUrl) return;
     QRCode.toDataURL(resolved.verificationUrl, {
       margin: 1,
-      width: 240,
+      width: 360,
       errorCorrectionLevel: 'M',
       color: {
         dark: CERT_PALETTE.qrDark,
@@ -527,6 +527,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
     <div
       id={resolvedId}
       data-certificate-id={resolved.certificateId}
+      data-verification-url={resolved.verificationUrl}
       className={`certificate-container ${className}`}
       style={{
         position: 'relative',

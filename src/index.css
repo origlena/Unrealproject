@@ -383,18 +383,65 @@
     display: none !important;
   }
 
-  .certificate-print-wrapper {
+  html:has(.certificate-print-wrapper),
+  body:has(.certificate-print-wrapper) {
     page: certificate-page;
     width: 297mm !important;
     height: 210mm !important;
+    max-height: 210mm !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #FFFFFF !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body:has(.certificate-print-wrapper) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.certificate-print-wrapper) .certificate-modal-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
+    transform: none !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body:has(.certificate-print-wrapper) .certificate-print-wrapper,
+  body:has(.certificate-print-wrapper) .certificate-print-wrapper * {
+    visibility: visible !important;
+  }
+
+  .certificate-print-wrapper {
+    page: certificate-page;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 297mm !important;
+    height: 210mm !important;
+    max-width: 297mm !important;
+    max-height: 210mm !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     background: #FFFFFF !important;
     overflow: hidden !important;
+    z-index: 99999 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-before: avoid !important;
+    page-break-before: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
 
   .certificate-preview-host,
@@ -403,6 +450,7 @@
     width: 297mm !important;
     height: 210mm !important;
     transform: none !important;
+    box-shadow: none !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
@@ -417,12 +465,21 @@
     margin: 0 !important;
     box-shadow: none !important;
     transform: none !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
     page-break-inside: avoid !important;
-    page-break-after: avoid !important;
+    break-before: avoid !important;
     page-break-before: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     cursor: default;
+  }
+
+  #certificate-canvas > svg {
+    width: 100% !important;
+    height: 100% !important;
   }
 }
 

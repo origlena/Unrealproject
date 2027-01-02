@@ -11276,44 +11276,105 @@ describe('Support phone, certificate printing & guide language toggle', () => {
     }
   });
 
-  it('provides Print Certificate button, A4 landscape print CSS, QR visibility, and revoked/invalid guards', async () => {
+  it('provides Print Certificate button, Save PDF, A4 landscape print CSS, print-shop instructions, QR verification URL, name/date/kit fields, and revoked/invalid guards', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
 
     const viewSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'CertificateViewPage.tsx'), 'utf8');
     assert.ok(viewSrc.includes('Print Certificate'));
+    assert.ok(viewSrc.includes('Save PDF (Download PDF)'));
     assert.ok(viewSrc.includes('window.print()'));
-    assert.ok(viewSrc.includes('A4 Landscape'));
-    assert.ok(viewSrc.includes('Background graphics ON'));
-    assert.ok(viewSrc.includes('Save as PDF'));
+    assert.ok(viewSrc.includes('CertificatePrintInstructions'));
     assert.ok(viewSrc.includes("certificate.status === 'revoked'"));
     assert.ok(viewSrc.includes('!isRevoked'));
     assert.ok(viewSrc.includes('if (error || !certificate)'));
+    assert.ok(viewSrc.includes("isRevoked\n              ? 'bg-white border border-[#E5E7EB] rounded-xl p-2 sm:p-5 print:hidden'"), 'Revoked certificate must not be wrapped for print');
 
     const modalSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'certificate', 'CertificateModal.tsx'), 'utf8');
     assert.ok(modalSrc.includes('Print Certificate'));
+    assert.ok(modalSrc.includes('Save PDF (Download PDF)'));
     assert.ok(modalSrc.includes('window.print()'));
-    assert.ok(modalSrc.includes('A4 Landscape'));
-    assert.ok(modalSrc.includes('Background graphics ON'));
-    assert.ok(modalSrc.includes('Save as PDF'));
+    assert.ok(modalSrc.includes('CertificatePrintInstructions'));
+    assert.ok(modalSrc.includes('certificate-modal-backdrop'));
+    assert.ok(modalSrc.includes('print:backdrop-blur-none'));
     assert.ok(modalSrc.includes("certificate.status === 'revoked'"));
     assert.ok(modalSrc.includes('!isRevoked'));
     assert.ok(modalSrc.includes('if (!isOpen || !certificate) return null'));
+    assert.ok(modalSrc.includes("isRevoked\n              ? 'p-2 sm:p-5 md:p-6 bg-[#F7F7F5] print:hidden'"), 'Revoked modal certificate must not be wrapped for print');
+
+    const instructionsSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'components', 'certificate', 'CertificatePrintInstructions.tsx'),
+      'utf8'
+    );
+    assert.ok(instructionsSrc.includes('print:hidden'));
+    assert.ok(instructionsSrc.includes('Print Certificate'));
+    assert.ok(instructionsSrc.includes('Save as PDF'));
+    assert.ok(instructionsSrc.includes('A4'));
+    assert.ok(instructionsSrc.includes('Landscape'));
+    assert.ok(instructionsSrc.includes('Margins: None'));
+    assert.ok(instructionsSrc.includes('Background graphics ON'));
+    assert.ok(instructionsSrc.includes('Scale 100% / Actual size'));
+    assert.ok(instructionsSrc.includes('phone or USB drive'));
+    assert.ok(instructionsSrc.includes('print shop'));
+    assert.ok(instructionsSrc.includes('250–300 GSM'));
+    assert.ok(instructionsSrc.includes('matte/glossy'));
+    assert.ok(instructionsSrc.includes('do not shrink/fit'));
+    assert.ok(instructionsSrc.includes('name, date, kit/project name, and QR code'));
+    assert.ok(instructionsSrc.includes('Hinglish note:'));
 
     const cssSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
     assert.ok(cssSrc.includes('@page certificate-page'));
     assert.ok(cssSrc.includes('size: A4 landscape'));
+    assert.ok(cssSrc.includes('margin: 0'));
     assert.ok(cssSrc.includes('print-color-adjust: exact'));
+    assert.ok(cssSrc.includes('-webkit-print-color-adjust: exact'));
+    assert.ok(cssSrc.includes('html:has(.certificate-print-wrapper)'));
+    assert.ok(cssSrc.includes('body:has(.certificate-print-wrapper) *'));
+    assert.ok(cssSrc.includes('visibility: hidden !important'));
+    assert.ok(cssSrc.includes('visibility: visible !important'));
+    assert.ok(cssSrc.includes('backdrop-filter: none !important'));
     assert.ok(cssSrc.includes('#certificate-canvas'));
+    assert.ok(cssSrc.includes('#certificate-canvas > svg'));
     assert.ok(cssSrc.includes('297mm'));
     assert.ok(cssSrc.includes('210mm'));
+    assert.ok(cssSrc.includes('break-after: avoid !important'));
+    assert.ok(cssSrc.includes('break-inside: avoid !important'));
     assert.ok(cssSrc.includes('header, footer, nav, aside, .print\\:hidden'));
 
+    const pdfSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'utils', 'pdfExport.ts'), 'utf8');
+    assert.ok(pdfSrc.includes("orientation: 'landscape'"));
+    assert.ok(pdfSrc.includes("format: 'a4'"));
+    assert.ok(pdfSrc.includes('pixelRatio: 3'));
+    assert.ok(pdfSrc.includes('scale: 3'));
+
     const tplSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'certificate', 'CertificateTemplate.tsx'), 'utf8');
+    assert.ok(tplSrc.includes('resolved.recipientName'));
+    assert.ok(tplSrc.includes('resolved.formattedIssueDate'));
+    assert.ok(tplSrc.includes('resolved.projectTitle'));
+    assert.ok(tplSrc.includes('resolved.certificateId'));
+    assert.ok(tplSrc.includes('resolved.verificationUrl'));
+    assert.ok(tplSrc.includes('data-verification-url={resolved.verificationUrl}'));
+    assert.ok(tplSrc.includes('width: 360'));
     assert.ok(tplSrc.includes('SCAN TO VERIFY'));
     assert.ok(tplSrc.includes('qrDataUrl'));
     assert.ok(tplSrc.includes('craftolearn.in/verify/'));
     assert.ok(!tplSrc.includes('print:hidden'), 'CertificateTemplate must never hide QR or verification URL in print');
+
+    const { resolveCertificateDisplayFields } = await import('../src/utils/certificateGuilloche');
+    const resolved = resolveCertificateDisplayFields({
+      certificateId: 'CL-CERT-2027-PRINT1',
+      studentNameSnapshot: 'Aarav Sen',
+      projectNameSnapshot: 'Smart Auto Plant Watering System Kit',
+      issuedAt: '2027-01-02T00:00:00.000Z',
+    });
+    assert.equal(resolved.recipientName, 'Aarav Sen');
+    assert.equal(resolved.projectTitle, 'Smart Auto Plant Watering System Kit');
+    assert.equal(resolved.certificateId, 'CL-CERT-2027-PRINT1');
+    assert.ok(resolved.formattedIssueDate.includes('2027'));
+    assert.equal(
+      resolved.verificationUrl,
+      'https://www.craftolearn.in/verify-certificate/CL-CERT-2027-PRINT1'
+    );
   });
 
   it('wires accessible English/Hinglish GuideLanguageToggle into GuideStepPlayer', async () => {

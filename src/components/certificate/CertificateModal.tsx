@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Certificate } from '../../types';
 import { CertificateTemplate, ScaledCertificatePreview } from './CertificateTemplate';
+import { CertificatePrintInstructions } from './CertificatePrintInstructions';
 import {
   buildCanonicalVerificationUrl,
   buildLinkedInAddToProfileUrl,
@@ -85,8 +86,8 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 md:p-6 print:p-0 print:bg-white print:static">
-      <div className="relative w-full max-w-5xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col my-auto print:border-none print:shadow-none print:w-full print:max-w-none">
+    <div className="certificate-modal-backdrop fixed inset-0 z-50 overflow-y-auto bg-stone-900/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 md:p-6 print:p-0 print:bg-white print:backdrop-blur-none print:static print:block">
+      <div className="relative w-full max-w-5xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col my-auto print:border-none print:shadow-none print:rounded-none print:w-full print:max-w-none">
         
         {/* Modal Top Action Bar (Hidden during print) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 md:p-5 border-b border-stone-200 bg-stone-50 print:hidden">
@@ -184,30 +185,30 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                   type="button"
                   disabled={downloadingPdf}
                   onClick={handleDownloadPdf}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-[#0D5C23] hover:bg-[#084218] text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-                  title="Download high-resolution A4 PDF"
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                  title="Save high-resolution A4 landscape PDF for print shop"
                 >
                   {downloadingPdf ? (
                     <>
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Generating PDF...</span>
+                      <span>Saving PDF...</span>
                     </>
                   ) : (
                     <>
-                      <Download className="w-3.5 h-3.5 text-emerald-100" />
-                      <span>Download PDF</span>
+                      <Download className="w-3.5 h-3.5 text-stone-200" />
+                      <span>Save PDF (Download PDF)</span>
                     </>
                   )}
                 </button>
 
-                {/* Browser Print / Print Dialog */}
+                {/* Primary Browser Print / Print Dialog */}
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] sm:text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
                   title="Open print dialog for A4 landscape certificate"
                 >
-                  <Printer className="w-3.5 h-3.5 text-stone-300" />
+                  <Printer className="w-3.5 h-3.5 text-white" />
                   <span>Print Certificate</span>
                 </button>
               </>
@@ -224,8 +225,14 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           </div>
         </div>
 
-        {/* Certificate Display Area */}
-        <div className="certificate-print-wrapper p-2 sm:p-5 md:p-6 bg-[#F7F7F5] print:p-0 print:bg-white">
+        {/* Certificate Display Area (wrapped for print only when active/valid) */}
+        <div
+          className={`${
+            isRevoked
+              ? 'p-2 sm:p-5 md:p-6 bg-[#F7F7F5] print:hidden'
+              : 'certificate-print-wrapper p-2 sm:p-5 md:p-6 bg-[#F7F7F5] print:p-0 print:bg-white'
+          }`}
+        >
           <ScaledCertificatePreview>
             <CertificateTemplate
               elementId={certElementId}
@@ -235,24 +242,27 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           </ScaledCertificatePreview>
         </div>
 
-        {/* Modal Footer Note */}
-        <div className="p-2.5 sm:p-3.5 bg-white border-t border-stone-100 text-center text-xs text-stone-500 flex flex-col sm:flex-row items-center justify-between gap-2 print:hidden">
+        {/* Modal Footer Note & Offline Print Shop Instructions */}
+        <div className="p-2.5 sm:p-3.5 bg-stone-50 border-t border-stone-100 space-y-2 print:hidden">
           {isRevoked ? (
-            <span className="text-[11px] sm:text-xs text-rose-700 font-semibold">
+            <p className="text-center text-[11px] sm:text-xs text-rose-700 font-semibold">
               This certificate has been revoked and cannot be printed or exported.
-            </span>
+            </p>
           ) : (
             <>
-              <span className="flex items-center gap-1.5 text-[11px] sm:text-xs text-stone-600">
+              <CertificatePrintInstructions compact />
+              <div className="flex items-center justify-center gap-1.5 text-[11px] text-stone-600">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                Tamper-proof credential snapshot stored on CraftoLearn verified registry.
-              </span>
-              <span className="text-[10px] sm:text-[11px] text-stone-500">
-                Print → Save as PDF · A4 Landscape · Margins: None · Background graphics ON
-              </span>
+                <span>Tamper-proof credential snapshot stored on CraftoLearn verified registry.</span>
+              </div>
             </>
           )}
         </div>
+        {isRevoked && (
+          <div className="hidden print:block p-8 text-center text-sm font-semibold text-rose-800">
+            This certificate has been revoked and cannot be printed.
+          </div>
+        )}
       </div>
     </div>
   );
