@@ -85,7 +85,7 @@ export const PartCard: React.FC<PartCardProps> = memo(({ product, onView, showCo
             src={product.thumbnail}
             alt={
 
-                | CraftoLearn`
+
                 `${safeName} — Buy Electronic Components Online India | CraftoLearn`
             }
             width={400}

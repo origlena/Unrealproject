@@ -572,8 +572,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                   src={currentImage}
                   alt={
 
-                     `
-                      : isPartProduct
+
+                      isPartProduct
                         ? `${product.name} — Buy Electronic Components Online India | CraftoLearn`
                         `${product.name} — CraftoLearn DIY Electronics Kit India`
                   }
@@ -1277,7 +1277,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                               src={itemImg}
                               alt={
 
-                                 `
+
                                   `${item.name} — CraftoLearn`
                               }
                               width={400}
