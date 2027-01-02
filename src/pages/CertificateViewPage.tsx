@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { certificateService } from '../services/certificateService';
 import { Certificate } from '../types';
 import { CertificateTemplate, ScaledCertificatePreview } from '../components/certificate/CertificateTemplate';
-import { CertificatePrintInstructions } from '../components/certificate/CertificatePrintInstructions';
+import { OrderPrintedCertificateButton } from '../components/certificate/OrderPrintedCertificate';
+import { canOrderPrintedCertificate } from '../utils/printedCertificateOrder';
 import { useAuth } from '../context/AuthContext';
 import {
   buildCanonicalVerificationUrl,
@@ -12,7 +13,6 @@ import {
 import { loadCertificateFonts, loadMonoFont } from '../utils/lazyFonts';
 import {
   ShieldCheck,
-  Printer,
   Download,
   Copy,
   Check,
@@ -34,7 +34,7 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
   certificateId,
   navigate,
 }) => {
-  const { currentUser, isAdmin } = useAuth();
+  const { currentUser } = useAuth();
   const [certificate, setCertificate] = useState<Certificate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +82,6 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
       await downloadCertificatePdf(certElementId, filename);
     } catch (err) {
       console.error('Error downloading PDF:', err);
-      window.print();
     } finally {
       setDownloadingPdf(false);
     }
@@ -100,10 +99,6 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
     } finally {
       setDownloadingPng(false);
     }
-  };
-
-  const handlePrint = () => {
-    window.print();
   };
 
   const verificationUrl =
@@ -162,11 +157,12 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
   }
 
   const isRevoked = certificate.status === 'revoked';
+  const canOrderPrinted = canOrderPrintedCertificate(certificate);
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] py-5 sm:py-8 px-3 sm:px-6 lg:px-8 print:p-0 print:bg-white print:min-h-0">
       <div className="max-w-[1160px] mx-auto space-y-5 print:max-w-none print:space-y-0">
-        {/* Top Navigation & Action Controls (Hidden in Print) */}
+        {/* Top Navigation & Primary Action (Hidden in Print) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-white border border-[#E5E7EB] rounded-xl print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -181,9 +177,9 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
             </button>
             <div className="min-w-0">
               <span className="text-[10px] font-bold uppercase tracking-widest text-[#0F172A] flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#059669]" />
-                <ShieldCheck className="w-3.5 h-3.5 text-[#059669]" />
-                Verified STEM Credential
+                <span className={`w-1.5 h-1.5 rounded-full ${isRevoked ? 'bg-rose-600' : 'bg-[#059669]'}`} />
+                <ShieldCheck className={`w-3.5 h-3.5 ${isRevoked ? 'text-rose-600' : 'text-[#059669]'}`} />
+                {isRevoked ? 'Revoked Credential' : 'Verified STEM Credential'}
               </span>
               <h2 className="text-sm font-bold text-[#0F172A] truncate">
                 {certificate.projectNameSnapshot}
@@ -195,114 +191,22 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
           </div>
 
           <div className="flex items-center flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E5E7EB] hover:border-[#C8C8C0] bg-white hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-            >
-              {copiedLink ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-[#059669]" />
-                  <span className="text-[#059669]">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5 text-[#334155]" />
-                  <span>Copy Verify Link</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate(`/verify-certificate/${certificate.certificateId}`)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E5E7EB] hover:border-[#C8C8C0] bg-[#F1F5F9] hover:bg-[#EAEAE5] text-[#0F172A] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-[#334155]" />
-              <span>Public Verification</span>
-            </button>
-
-            {!isRevoked && (
-              <>
-                <button
-                  type="button"
-                  disabled={downloadingPng}
-                  onClick={handleDownloadPng}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E5E7EB] hover:border-[#2563EB]/40 bg-white hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {downloadingPng ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>PNG...</span>
-                    </>
-                  ) : (
-                    <>
-                      <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
-                      <span>Download PNG</span>
-                    </>
-                  )}
-                </button>
-
-                <a
-                  href={linkedInPostUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-semibold rounded-lg transition-colors"
-                >
-                  <Share2 className="w-3.5 h-3.5 text-sky-700" />
-                  <span>Post on LinkedIn</span>
-                </a>
-
-                <a
-                  href={linkedInProfileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#0A66C2]/30 bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-semibold rounded-lg transition-colors"
-                >
-                  <Award className="w-3.5 h-3.5" />
-                  <span>Add to LinkedIn Profile</span>
-                </a>
-
-                <button
-                  type="button"
-                  disabled={downloadingPdf}
-                  onClick={handleDownloadPdf}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                  title="Save A4 landscape PDF for offline or print-shop printing"
-                >
-                  {downloadingPdf ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Saving PDF...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Save PDF (Download PDF)</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer shadow-xs"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Certificate</span>
-                </button>
-              </>
+            {canOrderPrinted && (
+              <OrderPrintedCertificateButton
+                certificate={certificate}
+                defaultName={currentUser?.displayName || undefined}
+                defaultPhone={currentUser?.phone || undefined}
+                className="w-full sm:w-auto"
+              />
             )}
           </div>
         </div>
 
-        {/* Print / Save as PDF & Print Shop Instructions or Revoked Notice (Hidden in Print) */}
-        {isRevoked ? (
-          <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-semibold">
-            This certificate has been revoked and cannot be printed or exported. Check the public verification page for current status.
+        {/* Revoked Notice (Hidden in Print) */}
+        {isRevoked && (
+          <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-semibold print:hidden">
+            This certificate has been revoked and cannot be ordered or downloaded. Check the public verification page for current status.
           </div>
-        ) : (
-          <CertificatePrintInstructions />
         )}
 
         {/* Responsive Scaled A4 Landscape Certificate Display (only wrapped for print when active/valid) */}
@@ -320,6 +224,103 @@ export const CertificateViewPage: React.FC<CertificateViewPageProps> = ({
               verificationUrl={verificationUrl}
             />
           </ScaledCertificatePreview>
+        </div>
+
+        {/* Quiet Secondary Links Row (Hidden in Print) */}
+        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-3 px-2 text-xs text-[#475569] print:hidden">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="inline-flex items-center gap-1.5 font-medium hover:text-[#0F172A] transition-colors cursor-pointer"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#059669]" />
+                  <span className="text-[#059669]">Link copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy verify link</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate(`/verify-certificate/${certificate.certificateId}`)}
+              className="inline-flex items-center gap-1.5 font-medium hover:text-[#0F172A] transition-colors cursor-pointer"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Public verification</span>
+            </button>
+
+            {canOrderPrinted && (
+              <>
+                <button
+                  type="button"
+                  disabled={downloadingPdf}
+                  onClick={handleDownloadPdf}
+                  className="inline-flex items-center gap-1.5 font-medium text-[#475569] hover:text-[#0F172A] underline underline-offset-4 decoration-[#CBD5E1] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {downloadingPdf ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Preparing PDF...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={downloadingPng}
+                  onClick={handleDownloadPng}
+                  className="inline-flex items-center gap-1.5 font-medium hover:text-[#0F172A] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {downloadingPng ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>PNG...</span>
+                    </>
+                  ) : (
+                    <>
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      <span>Download PNG</span>
+                    </>
+                  )}
+                </button>
+              </>
+            )}
+          </div>
+
+          {canOrderPrinted && (
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+              <a
+                href={linkedInPostUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium text-[#475569] hover:text-[#0F172A] transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Post on LinkedIn</span>
+              </a>
+              <a
+                href={linkedInProfileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium text-[#0A66C2] hover:text-[#004182] transition-colors"
+              >
+                <Award className="w-3.5 h-3.5" />
+                <span>Add to LinkedIn</span>
+              </a>
+            </div>
+          )}
         </div>
       </div>
     </div>

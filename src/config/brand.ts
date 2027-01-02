@@ -134,12 +134,28 @@ export function getPublicSocialLinks(): Array<{ id: 'instagram' | 'youtube' | 'g
   return entries.filter((item) => /^https:\/\//i.test(item.url));
 }
 
-export function getWhatsAppHref(message?: string): string | null {
-  const digits = BRAND.whatsappNumber;
+/**
+ * Assumed price (in INR) for a printed physical certificate, including delivery.
+ * Pending CEO confirmation — this is the single place to change it.
+ * All UI copy, order forms, and WhatsApp order messages read from this constant.
+ */
+export const PRINTED_CERTIFICATE_PRICE_INR = 149;
+export const PRINTED_CERTIFICATE_PRICE_LABEL = `₹${PRINTED_CERTIFICATE_PRICE_INR} including delivery`;
+
+function formatWhatsAppUrl(rawNumber: string, message?: string): string | null {
+  const digits = String(rawNumber || '').replace(/\D/g, '');
   if (!digits || digits.length < 10) return null;
   const full = digits.length === 10 ? `91${digits}` : digits;
   const query = message ? `?text=${encodeURIComponent(message)}` : '';
   return `https://wa.me/${full}${query}`;
+}
+
+export function getWhatsAppHref(message?: string): string | null {
+  return formatWhatsAppUrl(BRAND.whatsappNumber, message);
+}
+
+export function getSupportWhatsAppHref(message?: string): string | null {
+  return formatWhatsAppUrl(BRAND.whatsappNumber || BRAND.supportPhone, message);
 }
 
 export function getSupportEmailHref(subject?: string): string | null {

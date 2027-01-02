@@ -11276,51 +11276,77 @@ describe('Support phone, certificate printing & guide language toggle', () => {
     }
   });
 
-  it('provides Print Certificate button, Save PDF, A4 landscape print CSS, print-shop instructions, QR verification URL, name/date/kit fields, and revoked/invalid guards', async () => {
+  it('removes home-print/print-shop clutter and provides single gated Order Printed Certificate action with secondary Download PDF, centralized price constant, and honest WhatsApp confirmation', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
 
+    const instructionsPath = path.join(
+      process.cwd(),
+      'src',
+      'components',
+      'certificate',
+      'CertificatePrintInstructions.tsx'
+    );
+    assert.equal(fs.existsSync(instructionsPath), false, 'CertificatePrintInstructions.tsx must be deleted');
+
+    const brandSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'config', 'brand.ts'), 'utf8');
+    assert.ok(brandSrc.includes('export const PRINTED_CERTIFICATE_PRICE_INR = 149;'));
+    assert.ok(brandSrc.includes('export const PRINTED_CERTIFICATE_PRICE_LABEL'));
+    assert.ok(brandSrc.includes('export function getSupportWhatsAppHref'));
+
     const viewSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'CertificateViewPage.tsx'), 'utf8');
-    assert.ok(viewSrc.includes('Print Certificate'));
-    assert.ok(viewSrc.includes('Save PDF (Download PDF)'));
-    assert.ok(viewSrc.includes('window.print()'));
-    assert.ok(viewSrc.includes('CertificatePrintInstructions'));
+    assert.ok(viewSrc.includes('OrderPrintedCertificateButton'));
+    assert.ok(viewSrc.includes('canOrderPrintedCertificate(certificate)'));
+    assert.ok(viewSrc.includes('Download PDF'));
+    assert.ok(!viewSrc.includes('Print Certificate'));
+    assert.ok(!viewSrc.includes('CertificatePrintInstructions'));
+    assert.ok(!viewSrc.includes('print shop'));
+    assert.ok(!viewSrc.includes('window.print()'));
     assert.ok(viewSrc.includes("certificate.status === 'revoked'"));
-    assert.ok(viewSrc.includes('!isRevoked'));
     assert.ok(viewSrc.includes('if (error || !certificate)'));
     assert.ok(viewSrc.includes("isRevoked\n              ? 'bg-white border border-[#E5E7EB] rounded-xl p-2 sm:p-5 print:hidden'"), 'Revoked certificate must not be wrapped for print');
 
     const modalSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'certificate', 'CertificateModal.tsx'), 'utf8');
-    assert.ok(modalSrc.includes('Print Certificate'));
-    assert.ok(modalSrc.includes('Save PDF (Download PDF)'));
-    assert.ok(modalSrc.includes('window.print()'));
-    assert.ok(modalSrc.includes('CertificatePrintInstructions'));
+    assert.ok(modalSrc.includes('OrderPrintedCertificateButton'));
+    assert.ok(modalSrc.includes('canOrderPrintedCertificate(certificate)'));
+    assert.ok(modalSrc.includes('Download PDF'));
+    assert.ok(!modalSrc.includes('Print Certificate'));
+    assert.ok(!modalSrc.includes('CertificatePrintInstructions'));
+    assert.ok(!modalSrc.includes('print shop'));
+    assert.ok(!modalSrc.includes('window.print()'));
     assert.ok(modalSrc.includes('certificate-modal-backdrop'));
     assert.ok(modalSrc.includes('print:backdrop-blur-none'));
     assert.ok(modalSrc.includes("certificate.status === 'revoked'"));
-    assert.ok(modalSrc.includes('!isRevoked'));
     assert.ok(modalSrc.includes('if (!isOpen || !certificate) return null'));
     assert.ok(modalSrc.includes("isRevoked\n              ? 'p-2 sm:p-5 md:p-6 bg-[#F7F7F5] print:hidden'"), 'Revoked modal certificate must not be wrapped for print');
 
-    const instructionsSrc = fs.readFileSync(
-      path.join(process.cwd(), 'src', 'components', 'certificate', 'CertificatePrintInstructions.tsx'),
+    const orderComponentSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'components', 'certificate', 'OrderPrintedCertificate.tsx'),
       'utf8'
     );
-    assert.ok(instructionsSrc.includes('print:hidden'));
-    assert.ok(instructionsSrc.includes('Print Certificate'));
-    assert.ok(instructionsSrc.includes('Save as PDF'));
-    assert.ok(instructionsSrc.includes('A4 paper sideways (landscape)'));
-    assert.ok(instructionsSrc.includes('thick paper/card'));
-    assert.ok(instructionsSrc.includes('Margins: None'));
-    assert.ok(instructionsSrc.includes('Background graphics ON'));
-    assert.ok(instructionsSrc.includes('Scale 100% / Actual size'));
-    assert.ok(instructionsSrc.includes('phone or USB drive'));
-    assert.ok(instructionsSrc.includes('print shop'));
-    assert.ok(instructionsSrc.includes('250–300 GSM'));
-    assert.ok(instructionsSrc.includes('matte/glossy'));
-    assert.ok(instructionsSrc.includes('do not shrink/fit'));
-    assert.ok(instructionsSrc.includes('name, date, kit/project name, and QR code'));
-    assert.ok(instructionsSrc.includes('Hinglish note:'));
+    assert.ok(orderComponentSrc.includes('Order Printed Certificate'));
+    assert.ok(orderComponentSrc.includes('canOrderPrintedCertificate(certificate)'));
+    assert.ok(orderComponentSrc.includes('PRINTED_CERTIFICATE_PRICE_LABEL'));
+    assert.ok(!/\b149\b/.test(orderComponentSrc), 'OrderPrintedCertificate.tsx must not hardcode 149');
+    assert.ok(orderComponentSrc.includes('We will print your certificate and send it to your address.'));
+    assert.ok(orderComponentSrc.includes('Order details prepared in WhatsApp'));
+    assert.ok(orderComponentSrc.includes('not confirmed or paid yet'));
+    assert.ok(orderComponentSrc.includes('press Send in WhatsApp'));
+    assert.ok(orderComponentSrc.includes('buildPrintedCertificateWhatsAppHref'));
+
+    const orderUtilSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'utils', 'printedCertificateOrder.ts'),
+      'utf8'
+    );
+    assert.ok(!/\b149\b/.test(orderUtilSrc), 'printedCertificateOrder.ts must not hardcode 149');
+    assert.ok(orderUtilSrc.includes('getSupportWhatsAppHref'));
+
+    const guideSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'components', 'learning', 'GuideStepPlayer.tsx'),
+      'utf8'
+    );
+    assert.ok(!guideSrc.includes('View, print, or share'));
+    assert.ok(guideSrc.includes('order a printed copy'));
 
     const cssSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
     assert.ok(cssSrc.includes('@page certificate-page'));

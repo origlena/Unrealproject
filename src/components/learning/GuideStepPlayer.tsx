@@ -725,7 +725,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
             <div className="space-y-1">
               <h3 className="text-lg font-extrabold text-emerald-950">Verified! Certificate Ready</h3>
               <p className="text-xs sm:text-sm text-emerald-800">
-                Your project build passed verification. View, print, or share your official CraftoLearn certificate.
+                Your project build passed verification. View, share, or order a printed copy of your official CraftoLearn certificate.
               </p>
             </div>
             {certificateId && (
@@ -735,7 +735,7 @@ export const GuideStepPlayer: React.FC<GuideStepPlayerProps> = ({
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold cursor-pointer transition-colors"
               >
                 <Award className="w-4 h-4" />
-                <span>View &amp; Download Certificate</span>
+                <span>View Certificate</span>
                 <ExternalLink className="w-4 h-4" />
               </button>
             )}
